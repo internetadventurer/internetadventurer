@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
+import { CollectionsTeaser } from "~/components/CollectionsTeaser";
 import { Link, useNavigate } from "@tanstack/solid-router";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { BookOpen, Download, ExternalLink, Heart, Home, MapPin, Meh, Plane, Repeat, Sparkles, Users } from "@lucide/solid";
@@ -45,6 +46,7 @@ export default function Story() {
         <Stat label="Trips" value={n(d().totals.trips)} />
       </div>
       <ProposedLists lists={d().lists} writes={d().writes} />
+      <CollectionsTeaser class="mb-6" />
       <Lived lived={d().lived} />
       <Eras eras={d().eras} years={d().years} />
       <Trends rows={d().trends ?? []} eras={d().eras} />

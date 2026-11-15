@@ -297,3 +297,17 @@ test("your story: proposed lists, eras, and comparing with an explorer", async (
   await page.goto("/story/compare/nobody-here");
   await expect(page.getByText("No public explorer called @nobody-here")).toBeVisible();
 });
+
+test("wonders & parks: collections, drill into a country and a state", async ({ page }) => {
+  await signIn(page, "owner");
+  await page.goto("/wonders");
+  await expect(page.getByRole("button", { name: /US National Parks/ })).toBeVisible();
+  await page.getByRole("button", { name: /UNESCO World Heritage/ }).click();
+  await expect(page.getByText("Old Town of Venue One").first()).toBeVisible();
+  await page.getByRole("button", { name: /Spain/ }).click();
+  await expect(page).toHaveURL(/cc=ES/);
+  await page.goto("/wonders?key=us_state_parks");
+  await page.getByRole("button", { name: /California/ }).first().click();
+  await expect(page).toHaveURL(/state=California/);
+  await expect(page.getByText("Example State Park").first()).toBeVisible();
+});

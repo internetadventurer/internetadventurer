@@ -91,6 +91,7 @@ export const userStats = pgTable("user_stats", {
   checkins: integer(), places: integer(), bestSeen: integer(), bestTotal: integer(), km: bigint({ mode: "number" }),
   streak: integer(), years: integer(), first: epoch(), categories: text(), headline: text(), trips: integer(),
   checkinsYear: integer(), newPlacesMonth: integer(), categoryCount: integer(),   // this calendar year, last 30 days
+  usParks: integer(), stateParks: integer(), worldParks: integer(), unesco: integer(), wonders: integer(),   // collections visited
   updatedAt: epoch(),
 });
 
@@ -119,6 +120,24 @@ export const userCities = pgTable("user_cities", {
   userId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
   cc: text().notNull(), city: text().notNull(), checkins: integer(), places: integer(), firstAt: epoch(), lastAt: epoch(),
 }, (t) => [primaryKey({ columns: [t.userId, t.cc, t.city] }), index().on(t.cc, t.city)]);
+
+/** Reference places for collections (parks, UNESCO sites, wonders), shared by everyone. `points` holds extra
+ * [lat, lng] pairs for serial sites; `r` is the match radius in km. */
+export const sites = pgTable("sites", {
+  collection: text().notNull(), id: text().notNull(), source: text().notNull(), name: text().notNull(), cc: text(), state: text(),
+  lat: doublePrecision().notNull(), lng: doublePrecision().notNull(), r: doublePrecision().notNull(), points: jsonb(), meta: jsonb(),
+}, (t) => [primaryKey({ columns: [t.collection, t.id] }), index().on(t.source), index().on(t.collection, t.cc, t.state)]);
+
+/** Refresh state of each reference source (curated file, Wikidata query, one Overpass query per US state). */
+export const siteSources = pgTable("site_sources", {
+  source: text().primaryKey(), status: text().notNull(), at: epoch().notNull(), count: integer(), detail: text(),
+});
+
+/** Which collection sites each approved member has been to (community counts and leaderboards). */
+export const userSites = pgTable("user_sites", {
+  userId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
+  collection: text().notNull(), siteId: text().notNull(),
+}, (t) => [primaryKey({ columns: [t.userId, t.collection, t.siteId] }), index().on(t.collection, t.siteId)]);
 
 export const journalShares = pgTable("journal_shares", {   // one trip journal shared at an unlisted link
   token: text().primaryKey(),

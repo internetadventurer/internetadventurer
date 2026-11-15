@@ -11,13 +11,14 @@ import { MIN_RATING_SIGNALS, TOP_MIN_RATING, TOP_MIN_SCORE, fsq } from "../env.j
 import { ApiError, type FsqClient } from "../fsq/client.js";
 import { indexPeople, storeCheckin, upsertVenue } from "./venues.js";
 import * as atlas from "../features/atlas.js";
+import * as collections from "../features/collections.js";
 import * as publish from "./publish.js";
 
 const PRIO: Record<string, number> = { profile: 100, categories: 90, atlas_country: 85, lists_index: 80,
-  list_page: 70, checkins_page: 70, ml_delete: 49, ml_ensure: 48, ml_remove: 47, save_venue: 40, ml_add: 30, venue_details: 20, collection: 60, discover: 25 };
+  list_page: 70, checkins_page: 70, ml_delete: 49, ml_ensure: 48, ml_remove: 47, save_venue: 40, ml_add: 30, venue_details: 20, collection: 60, discover: 25, collection_ref: 84 };
 export const GROUP: Record<string, string> = { profile: "users", lists_index: "users", checkins_page: "users",
   list_page: "lists", save_venue: "lists", categories: "venues", venue_details: "venues", collection: "users", atlas_country: "geo", ml_delete: "lists",
-  ml_ensure: "lists", ml_remove: "lists", ml_add: "lists", discover: "places" };
+  ml_ensure: "lists", ml_remove: "lists", ml_add: "lists", discover: "places", collection_ref: "geo" };
 const SAVED = SAVED_LIST, LIKED = LIKED_LIST;
 /** The only tasks that change a member's Foursquare account. */
 export const WRITE_KINDS = ["save_venue", "ml_delete", "ml_ensure", "ml_add", "ml_remove"];
@@ -390,9 +391,17 @@ const hSaveVenue: Handler = async ({ client }, tx, p) => {
 };
 
 const hAtlasCountry: Handler = async ({ client }, tx, p) => atlas.build(client, tx, p.cc);
+const hCollectionRef: Handler = async ({ client }, tx, p) => collections.build(client, tx, p.source);
+
+/** Collections reference data: the curated file now, each stale open-data source as its own task. */
+async function planCollectionsRef(tx: Tx): Promise<void> {
+  await collections.ensureCurated(tx);
+  const day = Math.floor(nowInt() / 86400);
+  for (const source of await collections.staleSources(tx)) await enqueue(tx, "collection_ref", `${source}:${day}`, { source });
+}
 
 export const HANDLERS: Record<string, Handler> = {
-  profile: hProfile, categories: hCategories, checkins_page: hCheckinsPage, lists_index: hListsIndex, discover: hDiscover,
+  profile: hProfile, categories: hCategories, checkins_page: hCheckinsPage, lists_index: hListsIndex, discover: hDiscover, collection_ref: hCollectionRef,
   list_page: hListPage, save_venue: hSaveVenue, venue_details: hVenueDetails, collection: hCollection, atlas_country: hAtlasCountry,
   ml_delete: publish.hDelete, ml_ensure: publish.hEnsure, ml_add: publish.hAdd, ml_remove: publish.hRemove,
 };
@@ -447,6 +456,7 @@ export async function plan(tx: Tx): Promise<void> {
   await ensurePeopleIndex(tx);
   await planCollections(tx);
   await planAtlas(tx);
+  await planCollectionsRef(tx);
   await planVenueDetails(tx);
   if (!(await listsSynced(tx))) return;
   await planDiscovery(tx);

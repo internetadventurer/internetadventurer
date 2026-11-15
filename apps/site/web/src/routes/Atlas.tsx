@@ -1,4 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/solid-query";
+import { CollectionsTeaser } from "~/components/CollectionsTeaser";
 import { useNavigate, useSearch } from "@tanstack/solid-router";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { Check, ChevronRight, Download, Map as MapIcon, MapPinned, Star } from "@lucide/solid";
@@ -113,6 +114,7 @@ export default function Atlas() {
           <Stat big label="Best places seen" value={`${pct(rows().reduce((a: number, r: any) => a + (r.best_seen || 0), 0), rows().reduce((a: number, r: any) => a + (r.best_total || 0), 0))}%`} />
         </div>
         <TopCards rows={worldTop()} title="Best places in the world" />
+        <CollectionsTeaser class="mb-6" />
         <Card class="mb-6"><CardHeader title={<span class="flex items-center gap-2"><MapIcon class="h-4 w-4 text-primary" />Countries</span>} subtitle="Bubble size = checkins · click a row to open its regions" />
           <CardContent><MapView data={geo() as any} mode="checkins" height={380} onPick={(id) => go({ cc: id }, true)} /></CardContent></Card>
         <Card><CardContent class="pt-5">

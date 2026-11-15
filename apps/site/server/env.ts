@@ -59,6 +59,9 @@ export const CREDIT_BACKOFF_MIN = 3600;
 export const CREDIT_BACKOFF_MAX = 86400;
 
 /** OpenStreetMap (Nominatim) polygons: the fallback for regions when geoBoundaries publishes none. */
+/** Open reference data for collections: Wikidata (UNESCO sites, national parks) and OpenStreetMap Overpass (state parks). */
+export const WIKIDATA_SPARQL = () => env("WIKIDATA_SPARQL_URL") ?? "https://query.wikidata.org/sparql";
+export const OVERPASS = () => env("OVERPASS_URL") ?? "https://overpass-api.de/api/interpreter";
 export const OSM_SEARCH = () => env("OSM_SEARCH_URL") ?? "https://nominatim.openstreetmap.org/search";
 export const BOUNDARIES_META = () =>
   env("BOUNDARIES_META_URL") ?? "https://www.geoboundaries.org/api/current/gbOpen/{iso3}/ALL/";

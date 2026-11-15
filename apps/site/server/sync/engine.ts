@@ -21,7 +21,7 @@ const GROUP_LABELS: Record<string, string> = { users: "Profile & checkins", list
 const CREDIT_LABELS: Record<string, string> = { save_venue: "Saving places to your Foursquare Saved list" };
 export const STAGE_LABELS: [string, string][] = [
   ["profile", "Profile"], ["categories", "Category taxonomy"], ["checkins_page", "Checkin history"],
-  ["lists_index", "List index"], ["list_page", "List pages (saved, liked, followed, created)"],
+  ["collection_ref", "Parks, UNESCO sites and wonders (reference data)"], ["lists_index", "List index"], ["list_page", "List pages (saved, liked, followed, created)"],
   ["save_venue", "Add to Saved"], ["venue_details", "Place details"], ["collection", "Friends, tips, mayorships, photos, trips"], ["atlas_country", "Boundaries (regions, provinces, counties)"],
   ["ml_delete", "Best-of lists: delete (recreate)"], ["ml_ensure", "Best-of lists: create / rename"],
   ["ml_remove", "Best-of lists: removals"], ["ml_add", "Best-of lists: additions"],

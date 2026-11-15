@@ -1,0 +1,231 @@
+/**
+ * Collections: US national parks, US state parks, UNESCO World Heritage, national parks worldwide, wonders of the
+ * world, premier nature regions and the 50 greatest wonders. Reference places live in the shared `sites` table:
+ * curated ones from server/data/collections.json, the rest from open data (Wikidata for UNESCO and national parks,
+ * OpenStreetMap Overpass for US state parks, one query per state), built by whichever member's sync gets there first.
+ * A place counts as visited when one of your checkins is inside its radius (derived from its area where known).
+ */
+import { sql } from "drizzle-orm";
+import { readFileSync } from "node:fs";
+import { queryOne, queryRows, type Tx } from "../db/client.js";
+import { nowInt } from "../db/kv.js";
+import { OVERPASS, WIKIDATA_SPARQL } from "../env.js";
+import type { FsqClient } from "../fsq/client.js";
+import { US_CODES } from "../geo/admin1.js";
+import { countryName } from "../geo/taxonomy.js";
+
+type Curated = { version: number; collections: { key: string; title: string; group: string; source: string; drill?: string;
+  sites: { name: string; cc: string; state?: string; lat: number; lng: number; r: number; group?: string }[] }[] };
+let curatedData: Curated | undefined;
+const curated = (): Curated => (curatedData ??= JSON.parse(readFileSync(new URL("../data/collections.json", import.meta.url), "utf8")));
+
+/** Every collection, in display order. `sources` are what build it (one per US state for state parks). */
+export const COLLECTIONS: { key: string; title: string; group: string; source: string; drill: "country" | "state"; remote?: string[];
+  park?: RegExp }[] = [
+  { key: "us_national_parks", title: "US National Parks", group: "Parks", source: "National Park Service (63 parks)", drill: "state" },
+  { key: "us_state_parks", title: "US State Parks", group: "Parks", source: "OpenStreetMap", drill: "state",
+    remote: Object.keys(US_CODES).map((c) => `us_sp:${c}`), park: /state\s*\/\s*provincial park|state park/i },
+  { key: "world_national_parks", title: "National Parks of the World", group: "Parks", source: "Wikidata", drill: "country",
+    remote: ["world_np"], park: /national park/i },
+  { key: "nature_regions", title: "Premier Nature Regions", group: "Parks", source: "Curated", drill: "country" },
+  { key: "unesco", title: "UNESCO World Heritage", group: "Heritage", source: "UNESCO via Wikidata", drill: "country", remote: ["unesco"] },
+  { key: "wonders", title: "Wonders of the World", group: "Wonders", source: "New7Wonders and the Seven Natural Wonders", drill: "country" },
+  { key: "top50", title: "50 Greatest Wonders", group: "Wonders", source: "Curated", drill: "country" },
+];
+const REFRESH_OK = 90 * 86400, RETRY_FAILED = 86400;
+const slug = (s: string) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+// ------------------------------------------------------------------------------------------------ building ---
+/** Load the curated collections when the bundled file's version changes (cheap check; runs in any member's plan). */
+export async function ensureCurated(tx: Tx): Promise<void> {
+  const d = curated();
+  const st = await queryOne(tx, sql`select detail from site_sources where source = 'curated'`);
+  if (st?.detail === String(d.version)) return;
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext('collections:curated'))`);
+  if ((await queryOne(tx, sql`select detail from site_sources where source = 'curated'`))?.detail === String(d.version)) return;
+  await tx.execute(sql`delete from sites where source = 'curated'`);
+  let n = 0;
+  for (const c of d.collections) {
+    const rows = c.sites.map((s) => ({ collection: c.key, id: slug(s.name), name: s.name, cc: s.cc, state: s.state ?? null,
+      lat: s.lat, lng: s.lng, r: s.r, meta: s.group ? { group: s.group } : null }));
+    n += rows.length;
+    await tx.execute(sql`insert into sites(collection, id, source, name, cc, state, lat, lng, r, meta)
+      select collection, id, 'curated', name, cc, state, lat, lng, r, meta from json_to_recordset(${JSON.stringify(rows)}::json)
+        as x(collection text, id text, name text, cc text, state text, lat float8, lng float8, r float8, meta jsonb)
+      on conflict (collection, id) do nothing`);
+  }
+  await saveSource(tx, "curated", "ok", n, String(d.version));
+}
+
+const saveSource = (tx: Tx, source: string, status: string, count: number | null, detail: string | null) =>
+  tx.execute(sql`insert into site_sources(source, status, at, count, detail) values (${source}, ${status}, ${nowInt()}, ${count}, ${detail})
+    on conflict (source) do update set status = excluded.status, at = excluded.at, count = excluded.count, detail = excluded.detail`);
+
+/** Remote sources that are missing or stale (each is one task; whoever syncs first builds it for everyone). */
+export async function staleSources(tx: Tx): Promise<string[]> {
+  const st = new Map((await queryRows(tx, sql`select source, status, at from site_sources`)).map((r) => [r.source, r]));
+  const t = nowInt();
+  return COLLECTIONS.flatMap((c) => c.remote ?? []).filter((s) => {
+    const r: any = st.get(s);
+    return !r || (r.status === "ok" ? r.at < t - REFRESH_OK : r.at < t - RETRY_FAILED);
+  });
+}
+
+/** Area (m², from Wikidata) to a match radius in km: the radius of a circle that size, a little generous. */
+const radiusOf = (m2: number | null | undefined, fallback: number) =>
+  m2 && m2 > 0 ? Math.min(80, Math.max(1, 1.1 * Math.sqrt(m2 / 1e6 / Math.PI))) : fallback;
+const point = (wkt: string) => { const m = /Point\(([-\d.eE]+) ([-\d.eE]+)\)/.exec(wkt ?? ""); return m ? [Number(m[2]), Number(m[1])] : null; };
+
+const UNESCO_Q = `SELECT ?item ?itemLabel ?whs ?coord ?iso WHERE {
+  ?item wdt:P757 ?whs; wdt:P625 ?coord.
+  OPTIONAL { ?item wdt:P17 ?c. ?c wdt:P297 ?iso. }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } }`;
+const PARKS_Q = `SELECT ?item ?itemLabel ?coord ?iso ?area WHERE {
+  ?item wdt:P31 wd:Q46169; wdt:P625 ?coord.
+  OPTIONAL { ?item wdt:P17 ?c. ?c wdt:P297 ?iso. }
+  OPTIONAL { ?item p:P2046/psn:P2046/wikibase:quantityAmount ?area. }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } }`;
+const stateParksQ = (code: string) => `[out:json][timeout:120];
+area["ISO3166-2"="US-${code}"]["admin_level"="4"]->.s;
+(nwr["leisure"~"^(park|nature_reserve)$"]["name"~"State (Park|Beach|Recreation Area|Natural Area|Historic Park|Seashore|Reserve)$"](area.s);
+ nwr["boundary"="protected_area"]["name"~"State (Park|Beach|Recreation Area|Natural Area|Historic Park|Seashore|Reserve)$"](area.s););
+out center tags;`;
+
+/** Build one remote source into `sites`, replacing what it had. */
+export async function build(client: FsqClient, tx: Tx, source: string): Promise<void> {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"collections:" + source}))`);
+  if (!(await staleSources(tx)).includes(source)) return;   // someone else just built it
+  type Row = { collection: string; id: string; name: string; cc: string | null; state: string | null; lat: number; lng: number;
+    r: number; points: number[][] | null; meta: any };
+  let rows: Row[] = [];
+  try {
+    if (source === "unesco" || source === "world_np") {
+      const res = await client.fetchJson(`${WIKIDATA_SPARQL()}?format=json&query=${encodeURIComponent(source === "unesco" ? UNESCO_Q : PARKS_Q)}`);
+      const by = new Map<string, Row>();
+      for (const b of res?.results?.bindings ?? []) {
+        const p = point(b.coord?.value);
+        if (!p) continue;
+        const id = source === "unesco" ? `whs-${b.whs?.value}` : String(b.item?.value ?? "").split("/").pop()!;
+        const name = b.itemLabel?.value ?? id, cc = b.iso?.value ?? null;
+        const ex = by.get(id);
+        if (ex) { (ex.points ??= []).push(p); continue; }   // serial sites: one place, many components
+        by.set(id, { collection: source === "unesco" ? "unesco" : "world_national_parks", id, name, cc, state: null, lat: p[0], lng: p[1],
+          r: source === "unesco" ? 2 : radiusOf(Number(b.area?.value), 10), points: null, meta: source === "unesco" ? { whs: b.whs?.value } : null });
+      }
+      rows = [...by.values()];
+    } else if (source.startsWith("us_sp:")) {
+      const code = source.slice(6), state = US_CODES[code];
+      const res = await client.fetchJson(`${OVERPASS()}?data=${encodeURIComponent(stateParksQ(code))}`);
+      const by = new Map<string, Row>();
+      for (const e of res?.elements ?? []) {
+        const name = e.tags?.name, lat = e.lat ?? e.center?.lat, lng = e.lon ?? e.center?.lon;
+        if (!name || lat == null || lng == null) continue;
+        const id = `${code}-${slug(name)}`;
+        const ex = by.get(id);
+        if (ex) { (ex.points ??= []).push([lat, lng]); continue; }
+        by.set(id, { collection: "us_state_parks", id, name, cc: "US", state, lat, lng, r: 2.5, points: null, meta: null });
+      }
+      rows = [...by.values()];
+    } else return;
+  } catch (e: any) {
+    await saveSource(tx, source, "error", null, String(e?.message ?? e).slice(0, 300));
+    return;
+  }
+  await tx.execute(sql`delete from sites where source = ${source}`);
+  for (let i = 0; i < rows.length; i += 500)
+    await tx.execute(sql`insert into sites(collection, id, source, name, cc, state, lat, lng, r, points, meta)
+      select collection, id, ${source}, name, cc, state, lat, lng, r, points, meta from json_to_recordset(${JSON.stringify(rows.slice(i, i + 500))}::json)
+        as x(collection text, id text, name text, cc text, state text, lat float8, lng float8, r float8, points jsonb, meta jsonb)
+      on conflict (collection, id) do nothing`);
+  await saveSource(tx, source, "ok", rows.length, null);
+}
+
+// ------------------------------------------------------------------------------------------------ matching ---
+type Visit = { checkins: number; first: number; last: number; venue: string };
+const rad = (d: number) => (d * Math.PI) / 180;
+function km(a: number, b: number, c: number, d: number) {
+  const x = Math.sin(rad(c - a) / 2) ** 2 + Math.cos(rad(a)) * Math.cos(rad(c)) * Math.sin(rad(d - b) / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(x));
+}
+
+/** Which sites the member has been to: every visited venue (with checkins) against every site point within radius,
+ * via a 1° grid. Plus parks from Foursquare's own categories that no reference list has (US / world parks). */
+export async function visits(tx: Tx) {
+  const vs = await queryRows(tx, sql`with x as (select venue_id, count(*)::int n, min(created_at) first, max(created_at) last
+      from checkins group by venue_id)
+    select v.id, v.name, v.lat, v.lng, v.cc, v.category, coalesce(va.region, v.state) state, x.n, x.first, x.last
+    from x join venues v on v.id = x.venue_id left join venue_areas va on va.venue_id = v.id where v.lat is not null`);
+  const grid = new Map<string, any[]>();
+  for (const v of vs) { const k = `${Math.floor(v.lat)},${Math.floor(v.lng)}`; (grid.get(k) ?? grid.set(k, []).get(k)!).push(v); }
+  const sitesRows = await queryRows(tx, sql`select collection, id, name, cc, state, lat, lng, r, points, meta from sites`);
+  const out = new Map<string, Map<string, Visit>>();   // collection -> site id -> visit
+  const matched = new Set<string>();
+  for (const s of sitesRows) {
+    const pts: number[][] = [[s.lat, s.lng], ...((s.points as number[][]) ?? [])];
+    let best: Visit | null = null;
+    for (const [la, lo] of pts) {
+      const dLat = s.r / 111, dLng = s.r / (111 * Math.max(0.1, Math.cos(rad(la))));
+      for (let gy = Math.floor(la - dLat); gy <= Math.floor(la + dLat); gy++)
+        for (let gx = Math.floor(lo - dLng); gx <= Math.floor(lo + dLng); gx++)
+          for (const v of grid.get(`${gy},${gx}`) ?? []) {
+            if (Math.abs(v.lat - la) > dLat || Math.abs(v.lng - lo) > dLng || km(la, lo, v.lat, v.lng) > s.r) continue;
+            matched.add(v.id);
+            best = best ? { checkins: best.checkins + v.n, first: Math.min(best.first, v.first), last: Math.max(best.last, v.last),
+              venue: best.checkins >= v.n ? best.venue : v.name } : { checkins: v.n, first: v.first, last: v.last, venue: v.name };
+          }
+    }
+    if (best) (out.get(s.collection) ?? out.set(s.collection, new Map()).get(s.collection)!).set(s.id, best);
+  }
+  // parks only Foursquare knows about (category match, not near any reference site of that collection)
+  const extra: Record<string, any[]> = {};
+  for (const c of COLLECTIONS.filter((x) => x.park)) {
+    extra[c.key] = vs.filter((v) => c.park!.test(v.category ?? "") && !matched.has(v.id)
+      && (c.key !== "us_state_parks" || v.cc === "US") && (c.key !== "world_national_parks" || v.cc !== "US"))
+      .map((v) => ({ id: v.id, name: v.name, cc: v.cc, country: v.cc ? countryName(v.cc) : null, state: v.state, checkins: v.n, first: v.first, last: v.last }));
+  }
+  return { visits: out, extra, sites: sitesRows };
+}
+
+/** Summary per collection: totals, visited, and how the reference data is doing. */
+export async function summary(tx: Tx, v: Awaited<ReturnType<typeof visits>>) {
+  const totals = new Map<string, number>();
+  for (const s of v.sites) totals.set(s.collection, (totals.get(s.collection) ?? 0) + 1);
+  const st = new Map((await queryRows(tx, sql`select source, status, at, count, detail from site_sources`)).map((r) => [r.source, r]));
+  return COLLECTIONS.map((c) => {
+    const total = totals.get(c.key) ?? 0, seen = v.visits.get(c.key)?.size ?? 0;
+    const srcs = (c.remote ?? ["curated"]).map((s) => st.get(s));
+    const status = c.remote ? (srcs.every((x: any) => x?.status === "ok") ? "ok" : srcs.some((x: any) => x?.status === "ok") ? "partial"
+      : srcs.some((x: any) => x?.status === "error") ? "error" : "pending") : "ok";
+    return { key: c.key, title: c.title, group: c.group, source: c.source, drill: c.drill, total, visited: seen,
+      pct: total ? Math.round((1000 * seen) / total) / 10 : 0, extra: v.extra[c.key]?.length ?? 0, status,
+      sources: { ok: srcs.filter((x: any) => x?.status === "ok").length, of: srcs.length } };
+  });
+}
+
+/** One collection, optionally scoped to a country or a US state: places with visits and a breakdown one level down. */
+export function detail(v: Awaited<ReturnType<typeof visits>>, key: string, scope: { cc?: string; state?: string }) {
+  const c = COLLECTIONS.find((x) => x.key === key)!;
+  const seen = v.visits.get(key) ?? new Map();
+  const all = v.sites.filter((s) => s.collection === key);
+  const inScope = all.filter((s) => (!scope.cc || s.cc === scope.cc) && (!scope.state || s.state === scope.state));
+  const places = inScope.map((s) => {
+    const x = seen.get(s.id);
+    return { id: s.id, name: s.name, cc: s.cc, country: s.cc ? countryName(s.cc) : null, state: s.state, lat: s.lat, lng: s.lng, r: s.r,
+      group: s.meta?.group ?? null, visited: Boolean(x), checkins: x?.checkins ?? 0, first: x?.first ?? null, last: x?.last ?? null,
+      venue: x?.venue ?? null };
+  }).sort((a, b) => Number(b.visited) - Number(a.visited) || b.checkins - a.checkins || a.name.localeCompare(b.name));
+  // one level down: countries (world), states (a US collection or the US), else nothing
+  const level = scope.state ? null : (c.drill === "state" || scope.cc === "US") ? "state" : scope.cc ? null : "country";
+  const groups = new Map<string, { key: string; name: string; total: number; visited: number }>();
+  if (level) for (const p of places) {
+    const k = level === "state" ? p.state : p.cc;
+    if (!k) continue;
+    const g = groups.get(k) ?? { key: k, name: level === "state" ? k : countryName(k) ?? k, total: 0, visited: 0 };
+    g.total++; if (p.visited) g.visited++;
+    groups.set(k, g);
+  }
+  const extra = (v.extra[key] ?? []).filter((e) => (!scope.cc || e.cc === scope.cc) && (!scope.state || e.state === scope.state));
+  return { key, title: c.title, source: c.source, drill: c.drill, scope, level,
+    total: places.length, visited: places.filter((p) => p.visited).length, places,
+    breakdown: [...groups.values()].sort((a, b) => b.visited - a.visited || b.total - a.total || a.name.localeCompare(b.name)), extra };
+}

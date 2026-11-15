@@ -51,7 +51,7 @@ export class FakeFoursquare {
     { id: "u7", firstName: "Cai", lastName: "Dee" }];
   tips: any[] = []; libraryPhotos: any[] = [];
   /** place details: the member token is out of premium quota (402) → the app falls back to the Places API key */
-  venue402 = false; venueCalls = 0; placesCalls = 0; searchCalls = 0; placesKey = "PLACES-KEY";
+  venue402 = false; venueCalls = 0; placesCalls = 0; searchCalls = 0; refCalls = 0; placesKey = "PLACES-KEY";
   /** the owner's Foursquare profile */
   owner: any = { id: "1", firstName: "D", lastName: "Owner", homeCity: "Madrid, Spain", contact: { email: "owner@example.com" } };
   /** who the next authorization code signs in as */
@@ -119,6 +119,20 @@ export class FakeFoursquare {
     app.get("/osm/search", (c) => c.req.query("countrycodes") !== "it" ? c.json({ type: "FeatureCollection", features: [] })
       : c.json({ type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Polygon",
         coordinates: [[[6.5, 36.5], [18.6, 36.5], [18.6, 47.1], [6.5, 47.1], [6.5, 36.5]]] } }] }));
+    // Wikidata SPARQL: two UNESCO sites (one a serial site with a component at Venue 1), one national park at Venue 2
+    app.get("/wikidata/sparql", (c) => {
+      this.refCalls++;
+      const q = String(c.req.query("query"));
+      const b = (o: Record<string, string>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }]));
+      return c.json({ results: { bindings: /P757/.test(q) ? [
+        b({ item: "http://www.wikidata.org/entity/Q1", itemLabel: "Old Town of Venue One", whs: "999", coord: "Point(-2.9 40.02)", iso: "ES" }),
+        b({ item: "http://www.wikidata.org/entity/Q2", itemLabel: "Far Temple", whs: "998", coord: "Point(35.44 30.33)", iso: "JO" }),
+        b({ item: "http://www.wikidata.org/entity/Q3", itemLabel: "Far Temple, part 2", whs: "998", coord: "Point(35.50 30.40)", iso: "JO" }),
+      ] : [b({ item: "http://www.wikidata.org/entity/Q10", itemLabel: "Parque Nacional Uno", coord: "Point(-2.8 40.04)", iso: "ES", area: "50000000" })] } });
+    });
+    // Overpass: one state park in California, none elsewhere
+    app.get("/overpass", (c) => { this.refCalls++; return c.json({ elements: /US-CA/.test(String(c.req.query("data")))
+      ? [{ type: "way", id: 1, center: { lat: 37.8, lon: -122.4 }, tags: { name: "Example State Park" } }] : [] }); });
     app.get("/gbfiles/:file", (c) => { this.geoCalls++; return c.json(espBoundaries(Number(c.req.param("file").at(-9)))); });
 
     // API
@@ -243,7 +257,8 @@ export class FakeFoursquare {
   /** Environment that points the app at this fake. */
   env(): Record<string, string> {
     return { FOURSQUARE_API_BASE: `${this.url}/v2`, FOURSQUARE_AUTH_URL: `${this.url}/oauth2/authenticate`,
-      FOURSQUARE_TOKEN_URL: `${this.url}/oauth2/access_token`, BOUNDARIES_META_URL: `${this.url}/gb/{iso3}/ALL/`, OSM_SEARCH_URL: `${this.url}/osm/search`,
+      FOURSQUARE_TOKEN_URL: `${this.url}/oauth2/access_token`, BOUNDARIES_META_URL: `${this.url}/gb/{iso3}/ALL/`, OSM_SEARCH_URL: `${this.url}/osm/search`, WIKIDATA_SPARQL_URL: `${this.url}/wikidata/sparql`,
+      OVERPASS_URL: `${this.url}/overpass`,
       FOURSQUARE_CLIENT_ID: "CID", FOURSQUARE_CLIENT_SECRET: "CSEC" };
   }
 }

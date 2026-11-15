@@ -35,7 +35,7 @@ const PROTECTED = ["/api/", "/checkins/export", "/top/export", "/best/export", "
 const SELF_SERVICE = ["/api/v1/account"];   // your own account (export), even while pending
 const EXPORT_TABLES = ["checkins", "venues", "categories", "lists", "list_items", "venue_areas", "managed_lists", "managed_items", "writes", "fsq_items"];
 const BOARD_METRICS = ["countries", "continents", "regions", "provinces", "cities", "checkins", "places", "km", "streak", "years",
-  "trips", "checkins_year", "new_places_month", "category_count"] as const;
+  "trips", "checkins_year", "new_places_month", "category_count", "us_parks", "state_parks", "world_parks", "unesco", "wonders"] as const;
 const STUCK_AFTER = 3600;
 const epoch = (d: Date | null | undefined) => (d ? Math.floor(d.getTime() / 1000) : null);
 const starts = (p: string, xs: string[]) => xs.some((x) => p.startsWith(x));
@@ -318,7 +318,8 @@ export function createApp() {
   const statCols = { countries: userStats.countries, continents: userStats.continents, regions: userStats.regions, cities: userStats.cities,
     checkins: userStats.checkins, places: userStats.places, km: userStats.km, years: userStats.years, updated_at: userStats.updatedAt,
     provinces: userStats.provinces, streak: userStats.streak, trips: userStats.trips, checkins_year: userStats.checkinsYear,
-    new_places_month: userStats.newPlacesMonth, category_count: userStats.categoryCount };
+    new_places_month: userStats.newPlacesMonth, category_count: userStats.categoryCount, us_parks: userStats.usParks,
+    state_parks: userStats.stateParks, world_parks: userStats.worldParks, unesco: userStats.unesco, wonders: userStats.wonders };
 
   // Countries explored on one continent (AF, AN, AS, EU, NA, OC, SA): ranked from the per-country table.
   app.get("/api/v1/community/leaderboard/continent/:code", async (c) => {

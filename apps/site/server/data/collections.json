@@ -1,0 +1,1334 @@
+{
+"version": 1,
+"collections": [
+{
+"key": "us_national_parks",
+"title": "US National Parks",
+"group": "Parks",
+"source": "NPS (63 national parks)",
+"drill": "state",
+"sites": [
+{
+"name": "Acadia",
+"cc": "US",
+"state": "Maine",
+"lat": 44.35,
+"lng": -68.21,
+"r": 15.0
+},
+{
+"name": "American Samoa",
+"cc": "US",
+"state": "American Samoa",
+"lat": -14.25,
+"lng": -170.68,
+"r": 10.0
+},
+{
+"name": "Arches",
+"cc": "US",
+"state": "Utah",
+"lat": 38.68,
+"lng": -109.57,
+"r": 12.0
+},
+{
+"name": "Badlands",
+"cc": "US",
+"state": "South Dakota",
+"lat": 43.75,
+"lng": -102.5,
+"r": 25.0
+},
+{
+"name": "Big Bend",
+"cc": "US",
+"state": "Texas",
+"lat": 29.25,
+"lng": -103.25,
+"r": 40.0
+},
+{
+"name": "Biscayne",
+"cc": "US",
+"state": "Florida",
+"lat": 25.65,
+"lng": -80.08,
+"r": 15.0
+},
+{
+"name": "Black Canyon of the Gunnison",
+"cc": "US",
+"state": "Colorado",
+"lat": 38.57,
+"lng": -107.72,
+"r": 10.0
+},
+{
+"name": "Bryce Canyon",
+"cc": "US",
+"state": "Utah",
+"lat": 37.57,
+"lng": -112.18,
+"r": 10.0
+},
+{
+"name": "Canyonlands",
+"cc": "US",
+"state": "Utah",
+"lat": 38.2,
+"lng": -109.93,
+"r": 30.0
+},
+{
+"name": "Capitol Reef",
+"cc": "US",
+"state": "Utah",
+"lat": 38.2,
+"lng": -111.17,
+"r": 25.0
+},
+{
+"name": "Carlsbad Caverns",
+"cc": "US",
+"state": "New Mexico",
+"lat": 32.17,
+"lng": -104.44,
+"r": 10.0
+},
+{
+"name": "Channel Islands",
+"cc": "US",
+"state": "California",
+"lat": 34.01,
+"lng": -119.42,
+"r": 30.0
+},
+{
+"name": "Congaree",
+"cc": "US",
+"state": "South Carolina",
+"lat": 33.78,
+"lng": -80.78,
+"r": 8.0
+},
+{
+"name": "Crater Lake",
+"cc": "US",
+"state": "Oregon",
+"lat": 42.94,
+"lng": -122.1,
+"r": 15.0
+},
+{
+"name": "Cuyahoga Valley",
+"cc": "US",
+"state": "Ohio",
+"lat": 41.24,
+"lng": -81.55,
+"r": 12.0
+},
+{
+"name": "Death Valley",
+"cc": "US",
+"state": "California",
+"lat": 36.24,
+"lng": -116.82,
+"r": 70.0
+},
+{
+"name": "Denali",
+"cc": "US",
+"state": "Alaska",
+"lat": 63.33,
+"lng": -150.5,
+"r": 80.0
+},
+{
+"name": "Dry Tortugas",
+"cc": "US",
+"state": "Florida",
+"lat": 24.63,
+"lng": -82.87,
+"r": 12.0
+},
+{
+"name": "Everglades",
+"cc": "US",
+"state": "Florida",
+"lat": 25.32,
+"lng": -80.93,
+"r": 50.0
+},
+{
+"name": "Gates of the Arctic",
+"cc": "US",
+"state": "Alaska",
+"lat": 67.78,
+"lng": -153.3,
+"r": 100.0
+},
+{
+"name": "Gateway Arch",
+"cc": "US",
+"state": "Missouri",
+"lat": 38.625,
+"lng": -90.185,
+"r": 1.0
+},
+{
+"name": "Glacier",
+"cc": "US",
+"state": "Montana",
+"lat": 48.8,
+"lng": -114.0,
+"r": 45.0
+},
+{
+"name": "Glacier Bay",
+"cc": "US",
+"state": "Alaska",
+"lat": 58.5,
+"lng": -137.0,
+"r": 70.0
+},
+{
+"name": "Grand Canyon",
+"cc": "US",
+"state": "Arizona",
+"lat": 36.06,
+"lng": -112.14,
+"r": 45.0
+},
+{
+"name": "Grand Teton",
+"cc": "US",
+"state": "Wyoming",
+"lat": 43.73,
+"lng": -110.8,
+"r": 25.0
+},
+{
+"name": "Great Basin",
+"cc": "US",
+"state": "Nevada",
+"lat": 38.98,
+"lng": -114.3,
+"r": 15.0
+},
+{
+"name": "Great Sand Dunes",
+"cc": "US",
+"state": "Colorado",
+"lat": 37.73,
+"lng": -105.51,
+"r": 15.0
+},
+{
+"name": "Great Smoky Mountains",
+"cc": "US",
+"state": "Tennessee",
+"lat": 35.68,
+"lng": -83.53,
+"r": 35.0
+},
+{
+"name": "Guadalupe Mountains",
+"cc": "US",
+"state": "Texas",
+"lat": 31.92,
+"lng": -104.87,
+"r": 15.0
+},
+{
+"name": "Haleakalā",
+"cc": "US",
+"state": "Hawaii",
+"lat": 20.72,
+"lng": -156.17,
+"r": 12.0
+},
+{
+"name": "Hawaiʻi Volcanoes",
+"cc": "US",
+"state": "Hawaii",
+"lat": 19.38,
+"lng": -155.2,
+"r": 30.0
+},
+{
+"name": "Hot Springs",
+"cc": "US",
+"state": "Arkansas",
+"lat": 34.51,
+"lng": -93.05,
+"r": 5.0
+},
+{
+"name": "Indiana Dunes",
+"cc": "US",
+"state": "Indiana",
+"lat": 41.65,
+"lng": -87.05,
+"r": 10.0
+},
+{
+"name": "Isle Royale",
+"cc": "US",
+"state": "Michigan",
+"lat": 48.1,
+"lng": -88.55,
+"r": 40.0
+},
+{
+"name": "Joshua Tree",
+"cc": "US",
+"state": "California",
+"lat": 33.79,
+"lng": -115.9,
+"r": 40.0
+},
+{
+"name": "Katmai",
+"cc": "US",
+"state": "Alaska",
+"lat": 58.5,
+"lng": -155.0,
+"r": 70.0
+},
+{
+"name": "Kenai Fjords",
+"cc": "US",
+"state": "Alaska",
+"lat": 59.92,
+"lng": -149.65,
+"r": 40.0
+},
+{
+"name": "Kings Canyon",
+"cc": "US",
+"state": "California",
+"lat": 36.8,
+"lng": -118.55,
+"r": 35.0
+},
+{
+"name": "Kobuk Valley",
+"cc": "US",
+"state": "Alaska",
+"lat": 67.55,
+"lng": -159.28,
+"r": 40.0
+},
+{
+"name": "Lake Clark",
+"cc": "US",
+"state": "Alaska",
+"lat": 60.97,
+"lng": -153.42,
+"r": 70.0
+},
+{
+"name": "Lassen Volcanic",
+"cc": "US",
+"state": "California",
+"lat": 40.49,
+"lng": -121.51,
+"r": 15.0
+},
+{
+"name": "Mammoth Cave",
+"cc": "US",
+"state": "Kentucky",
+"lat": 37.18,
+"lng": -86.1,
+"r": 12.0
+},
+{
+"name": "Mesa Verde",
+"cc": "US",
+"state": "Colorado",
+"lat": 37.18,
+"lng": -108.49,
+"r": 12.0
+},
+{
+"name": "Mount Rainier",
+"cc": "US",
+"state": "Washington",
+"lat": 46.85,
+"lng": -121.75,
+"r": 20.0
+},
+{
+"name": "New River Gorge",
+"cc": "US",
+"state": "West Virginia",
+"lat": 37.95,
+"lng": -81.07,
+"r": 20.0
+},
+{
+"name": "North Cascades",
+"cc": "US",
+"state": "Washington",
+"lat": 48.7,
+"lng": -121.2,
+"r": 35.0
+},
+{
+"name": "Olympic",
+"cc": "US",
+"state": "Washington",
+"lat": 47.97,
+"lng": -123.5,
+"r": 45.0
+},
+{
+"name": "Petrified Forest",
+"cc": "US",
+"state": "Arizona",
+"lat": 35.07,
+"lng": -109.78,
+"r": 20.0
+},
+{
+"name": "Pinnacles",
+"cc": "US",
+"state": "California",
+"lat": 36.48,
+"lng": -121.16,
+"r": 8.0
+},
+{
+"name": "Redwood",
+"cc": "US",
+"state": "California",
+"lat": 41.3,
+"lng": -124.0,
+"r": 20.0
+},
+{
+"name": "Rocky Mountain",
+"cc": "US",
+"state": "Colorado",
+"lat": 40.4,
+"lng": -105.58,
+"r": 25.0
+},
+{
+"name": "Saguaro",
+"cc": "US",
+"state": "Arizona",
+"lat": 32.25,
+"lng": -110.5,
+"r": 20.0
+},
+{
+"name": "Sequoia",
+"cc": "US",
+"state": "California",
+"lat": 36.43,
+"lng": -118.68,
+"r": 30.0
+},
+{
+"name": "Shenandoah",
+"cc": "US",
+"state": "Virginia",
+"lat": 38.53,
+"lng": -78.35,
+"r": 40.0
+},
+{
+"name": "Theodore Roosevelt",
+"cc": "US",
+"state": "North Dakota",
+"lat": 46.97,
+"lng": -103.45,
+"r": 20.0
+},
+{
+"name": "Virgin Islands",
+"cc": "US",
+"state": "U.S. Virgin Islands",
+"lat": 18.33,
+"lng": -64.73,
+"r": 8.0
+},
+{
+"name": "Voyageurs",
+"cc": "US",
+"state": "Minnesota",
+"lat": 48.5,
+"lng": -92.88,
+"r": 25.0
+},
+{
+"name": "White Sands",
+"cc": "US",
+"state": "New Mexico",
+"lat": 32.78,
+"lng": -106.17,
+"r": 15.0
+},
+{
+"name": "Wind Cave",
+"cc": "US",
+"state": "South Dakota",
+"lat": 43.57,
+"lng": -103.48,
+"r": 10.0
+},
+{
+"name": "Wrangell–St. Elias",
+"cc": "US",
+"state": "Alaska",
+"lat": 61.0,
+"lng": -142.0,
+"r": 120.0
+},
+{
+"name": "Yellowstone",
+"cc": "US",
+"state": "Wyoming",
+"lat": 44.6,
+"lng": -110.5,
+"r": 55.0
+},
+{
+"name": "Yosemite",
+"cc": "US",
+"state": "California",
+"lat": 37.83,
+"lng": -119.5,
+"r": 30.0
+},
+{
+"name": "Zion",
+"cc": "US",
+"state": "Utah",
+"lat": 37.3,
+"lng": -113.05,
+"r": 15.0
+}
+]
+},
+{
+"key": "wonders",
+"title": "Wonders of the World",
+"group": "Wonders",
+"source": "New7Wonders (2007, 2011) and the Seven Natural Wonders",
+"sites": [
+{
+"name": "Great Wall of China",
+"cc": "CN",
+"lat": 40.4,
+"lng": 116.4,
+"r": 30.0,
+"group": "New 7 Wonders"
+},
+{
+"name": "Petra",
+"cc": "JO",
+"lat": 30.329,
+"lng": 35.444,
+"r": 4.0,
+"group": "New 7 Wonders"
+},
+{
+"name": "Christ the Redeemer",
+"cc": "BR",
+"lat": -22.952,
+"lng": -43.211,
+"r": 2.0,
+"group": "New 7 Wonders"
+},
+{
+"name": "Machu Picchu",
+"cc": "PE",
+"lat": -13.163,
+"lng": -72.545,
+"r": 3.0,
+"group": "New 7 Wonders"
+},
+{
+"name": "Chichén Itzá",
+"cc": "MX",
+"lat": 20.684,
+"lng": -88.568,
+"r": 3.0,
+"group": "New 7 Wonders"
+},
+{
+"name": "Colosseum",
+"cc": "IT",
+"lat": 41.89,
+"lng": 12.492,
+"r": 1.0,
+"group": "New 7 Wonders"
+},
+{
+"name": "Taj Mahal",
+"cc": "IN",
+"lat": 27.175,
+"lng": 78.042,
+"r": 1.5,
+"group": "New 7 Wonders"
+},
+{
+"name": "Great Pyramid of Giza (honorary)",
+"cc": "EG",
+"lat": 29.979,
+"lng": 31.134,
+"r": 3.0,
+"group": "New 7 Wonders"
+},
+{
+"name": "Amazon Rainforest",
+"cc": "BR",
+"lat": -3.1,
+"lng": -60.02,
+"r": 150.0,
+"group": "New 7 Wonders of Nature"
+},
+{
+"name": "Ha Long Bay",
+"cc": "VN",
+"lat": 20.91,
+"lng": 107.18,
+"r": 25.0,
+"group": "New 7 Wonders of Nature"
+},
+{
+"name": "Iguazu Falls",
+"cc": "AR",
+"lat": -25.695,
+"lng": -54.437,
+"r": 10.0,
+"group": "New 7 Wonders of Nature"
+},
+{
+"name": "Jeju Island",
+"cc": "KR",
+"lat": 33.38,
+"lng": 126.55,
+"r": 40.0,
+"group": "New 7 Wonders of Nature"
+},
+{
+"name": "Komodo",
+"cc": "ID",
+"lat": -8.55,
+"lng": 119.49,
+"r": 40.0,
+"group": "New 7 Wonders of Nature"
+},
+{
+"name": "Puerto Princesa Underground River",
+"cc": "PH",
+"lat": 10.19,
+"lng": 118.93,
+"r": 10.0,
+"group": "New 7 Wonders of Nature"
+},
+{
+"name": "Table Mountain",
+"cc": "ZA",
+"lat": -33.963,
+"lng": 18.403,
+"r": 6.0,
+"group": "New 7 Wonders of Nature"
+},
+{
+"name": "Grand Canyon",
+"cc": "US",
+"lat": 36.06,
+"lng": -112.14,
+"r": 45.0,
+"group": "Seven Natural Wonders"
+},
+{
+"name": "Great Barrier Reef",
+"cc": "AU",
+"lat": -16.6,
+"lng": 146.0,
+"r": 80.0,
+"group": "Seven Natural Wonders"
+},
+{
+"name": "Harbour of Rio de Janeiro",
+"cc": "BR",
+"lat": -22.9,
+"lng": -43.17,
+"r": 10.0,
+"group": "Seven Natural Wonders"
+},
+{
+"name": "Mount Everest",
+"cc": "NP",
+"lat": 27.988,
+"lng": 86.925,
+"r": 40.0,
+"group": "Seven Natural Wonders"
+},
+{
+"name": "Parícutin",
+"cc": "MX",
+"lat": 19.493,
+"lng": -102.251,
+"r": 10.0,
+"group": "Seven Natural Wonders"
+},
+{
+"name": "Victoria Falls",
+"cc": "ZM",
+"lat": -17.925,
+"lng": 25.857,
+"r": 5.0,
+"group": "Seven Natural Wonders"
+},
+{
+"name": "Northern Lights (Tromsø)",
+"cc": "NO",
+"lat": 69.65,
+"lng": 18.96,
+"r": 30.0,
+"group": "Seven Natural Wonders"
+}
+]
+},
+{
+"key": "top50",
+"title": "50 Greatest Wonders",
+"group": "Wonders",
+"source": "Curated by Internet Adventurer",
+"sites": [
+{
+"name": "Machu Picchu",
+"cc": "PE",
+"lat": -13.163,
+"lng": -72.545,
+"r": 3.0
+},
+{
+"name": "Great Wall of China (Mutianyu & Badaling)",
+"cc": "CN",
+"lat": 40.4,
+"lng": 116.4,
+"r": 30.0
+},
+{
+"name": "Petra",
+"cc": "JO",
+"lat": 30.329,
+"lng": 35.444,
+"r": 4.0
+},
+{
+"name": "Taj Mahal",
+"cc": "IN",
+"lat": 27.175,
+"lng": 78.042,
+"r": 1.5
+},
+{
+"name": "Colosseum",
+"cc": "IT",
+"lat": 41.89,
+"lng": 12.492,
+"r": 1.0
+},
+{
+"name": "Chichén Itzá",
+"cc": "MX",
+"lat": 20.684,
+"lng": -88.568,
+"r": 3.0
+},
+{
+"name": "Christ the Redeemer",
+"cc": "BR",
+"lat": -22.952,
+"lng": -43.211,
+"r": 2.0
+},
+{
+"name": "Pyramids of Giza",
+"cc": "EG",
+"lat": 29.979,
+"lng": 31.134,
+"r": 3.0
+},
+{
+"name": "Angkor Wat",
+"cc": "KH",
+"lat": 13.412,
+"lng": 103.867,
+"r": 10.0
+},
+{
+"name": "Grand Canyon",
+"cc": "US",
+"lat": 36.06,
+"lng": -112.14,
+"r": 45.0
+},
+{
+"name": "Victoria Falls",
+"cc": "ZM",
+"lat": -17.925,
+"lng": 25.857,
+"r": 5.0
+},
+{
+"name": "Iguazu Falls",
+"cc": "AR",
+"lat": -25.695,
+"lng": -54.437,
+"r": 10.0
+},
+{
+"name": "Niagara Falls",
+"cc": "CA",
+"lat": 43.079,
+"lng": -79.075,
+"r": 3.0
+},
+{
+"name": "Mount Everest",
+"cc": "NP",
+"lat": 27.988,
+"lng": 86.925,
+"r": 40.0
+},
+{
+"name": "Great Barrier Reef",
+"cc": "AU",
+"lat": -16.6,
+"lng": 146.0,
+"r": 80.0
+},
+{
+"name": "Ha Long Bay",
+"cc": "VN",
+"lat": 20.91,
+"lng": 107.18,
+"r": 25.0
+},
+{
+"name": "Santorini",
+"cc": "GR",
+"lat": 36.4,
+"lng": 25.46,
+"r": 12.0
+},
+{
+"name": "Eiffel Tower",
+"cc": "FR",
+"lat": 48.858,
+"lng": 2.294,
+"r": 1.0
+},
+{
+"name": "Sagrada Família",
+"cc": "ES",
+"lat": 41.404,
+"lng": 2.174,
+"r": 1.0
+},
+{
+"name": "Acropolis of Athens",
+"cc": "GR",
+"lat": 37.972,
+"lng": 23.726,
+"r": 1.0
+},
+{
+"name": "Stonehenge",
+"cc": "GB",
+"lat": 51.179,
+"lng": -1.826,
+"r": 2.0
+},
+{
+"name": "Alhambra",
+"cc": "ES",
+"lat": 37.176,
+"lng": -3.588,
+"r": 1.5
+},
+{
+"name": "Neuschwanstein Castle",
+"cc": "DE",
+"lat": 47.558,
+"lng": 10.75,
+"r": 3.0
+},
+{
+"name": "Mont-Saint-Michel",
+"cc": "FR",
+"lat": 48.636,
+"lng": -1.511,
+"r": 3.0
+},
+{
+"name": "Venice",
+"cc": "IT",
+"lat": 45.437,
+"lng": 12.334,
+"r": 4.0
+},
+{
+"name": "Burj Khalifa",
+"cc": "AE",
+"lat": 25.197,
+"lng": 55.274,
+"r": 1.0
+},
+{
+"name": "Sydney Opera House",
+"cc": "AU",
+"lat": -33.857,
+"lng": 151.215,
+"r": 1.0
+},
+{
+"name": "Golden Gate Bridge",
+"cc": "US",
+"lat": 37.82,
+"lng": -122.478,
+"r": 2.0
+},
+{
+"name": "Statue of Liberty",
+"cc": "US",
+"lat": 40.689,
+"lng": -74.045,
+"r": 1.5
+},
+{
+"name": "Yellowstone",
+"cc": "US",
+"lat": 44.6,
+"lng": -110.5,
+"r": 55.0
+},
+{
+"name": "Yosemite Valley",
+"cc": "US",
+"lat": 37.745,
+"lng": -119.59,
+"r": 12.0
+},
+{
+"name": "Moraine Lake & Lake Louise",
+"cc": "CA",
+"lat": 51.36,
+"lng": -116.2,
+"r": 15.0
+},
+{
+"name": "Galápagos Islands",
+"cc": "EC",
+"lat": -0.6,
+"lng": -90.5,
+"r": 120.0
+},
+{
+"name": "Uluru",
+"cc": "AU",
+"lat": -25.345,
+"lng": 131.036,
+"r": 15.0
+},
+{
+"name": "Milford Sound",
+"cc": "NZ",
+"lat": -44.64,
+"lng": 167.9,
+"r": 15.0
+},
+{
+"name": "Bagan",
+"cc": "MM",
+"lat": 21.17,
+"lng": 94.86,
+"r": 10.0
+},
+{
+"name": "Borobudur",
+"cc": "ID",
+"lat": -7.608,
+"lng": 110.204,
+"r": 3.0
+},
+{
+"name": "Forbidden City",
+"cc": "CN",
+"lat": 39.916,
+"lng": 116.397,
+"r": 1.5
+},
+{
+"name": "Fushimi Inari Taisha",
+"cc": "JP",
+"lat": 34.967,
+"lng": 135.773,
+"r": 1.5
+},
+{
+"name": "Mount Fuji",
+"cc": "JP",
+"lat": 35.361,
+"lng": 138.727,
+"r": 25.0
+},
+{
+"name": "Hagia Sophia",
+"cc": "TR",
+"lat": 41.008,
+"lng": 28.98,
+"r": 1.0
+},
+{
+"name": "Cappadocia",
+"cc": "TR",
+"lat": 38.643,
+"lng": 34.83,
+"r": 20.0
+},
+{
+"name": "Pamukkale",
+"cc": "TR",
+"lat": 37.92,
+"lng": 29.12,
+"r": 5.0
+},
+{
+"name": "Salar de Uyuni",
+"cc": "BO",
+"lat": -20.13,
+"lng": -67.49,
+"r": 60.0
+},
+{
+"name": "Torres del Paine",
+"cc": "CL",
+"lat": -50.94,
+"lng": -73.41,
+"r": 40.0
+},
+{
+"name": "Perito Moreno Glacier",
+"cc": "AR",
+"lat": -50.48,
+"lng": -73.05,
+"r": 15.0
+},
+{
+"name": "Antelope Canyon",
+"cc": "US",
+"lat": 36.862,
+"lng": -111.374,
+"r": 5.0
+},
+{
+"name": "Zhangjiajie",
+"cc": "CN",
+"lat": 29.32,
+"lng": 110.43,
+"r": 20.0
+},
+{
+"name": "Plitvice Lakes",
+"cc": "HR",
+"lat": 44.88,
+"lng": 15.62,
+"r": 8.0
+},
+{
+"name": "Matterhorn",
+"cc": "CH",
+"lat": 45.976,
+"lng": 7.658,
+"r": 12.0
+}
+]
+},
+{
+"key": "nature_regions",
+"title": "Premier Nature Regions",
+"group": "Parks",
+"source": "Curated by Internet Adventurer",
+"sites": [
+{
+"name": "Patagonia (El Chaltén & Fitz Roy)",
+"cc": "AR",
+"lat": -49.33,
+"lng": -72.89,
+"r": 80.0
+},
+{
+"name": "Torres del Paine",
+"cc": "CL",
+"lat": -50.94,
+"lng": -73.41,
+"r": 50.0
+},
+{
+"name": "Serengeti",
+"cc": "TZ",
+"lat": -2.33,
+"lng": 34.83,
+"r": 80.0
+},
+{
+"name": "Masai Mara",
+"cc": "KE",
+"lat": -1.49,
+"lng": 35.14,
+"r": 50.0
+},
+{
+"name": "Okavango Delta",
+"cc": "BW",
+"lat": -19.3,
+"lng": 22.9,
+"r": 100.0
+},
+{
+"name": "Kruger",
+"cc": "ZA",
+"lat": -23.99,
+"lng": 31.55,
+"r": 120.0
+},
+{
+"name": "Galápagos Islands",
+"cc": "EC",
+"lat": -0.6,
+"lng": -90.5,
+"r": 120.0
+},
+{
+"name": "Amazon Rainforest",
+"cc": "BR",
+"lat": -3.1,
+"lng": -60.02,
+"r": 150.0
+},
+{
+"name": "Swiss Alps (Jungfrau Region)",
+"cc": "CH",
+"lat": 46.6,
+"lng": 7.95,
+"r": 40.0
+},
+{
+"name": "Dolomites",
+"cc": "IT",
+"lat": 46.41,
+"lng": 11.84,
+"r": 50.0
+},
+{
+"name": "Scottish Highlands (Glencoe & Skye)",
+"cc": "GB",
+"lat": 57.0,
+"lng": -5.6,
+"r": 90.0
+},
+{
+"name": "Norwegian Fjords (Geiranger & Nærøy)",
+"cc": "NO",
+"lat": 61.8,
+"lng": 7.0,
+"r": 90.0
+},
+{
+"name": "Lofoten Islands",
+"cc": "NO",
+"lat": 68.2,
+"lng": 13.9,
+"r": 60.0
+},
+{
+"name": "Iceland South Coast & Golden Circle",
+"cc": "IS",
+"lat": 63.9,
+"lng": -20.0,
+"r": 120.0
+},
+{
+"name": "Faroe Islands",
+"cc": "FO",
+"lat": 62.0,
+"lng": -6.8,
+"r": 50.0
+},
+{
+"name": "Canadian Rockies (Banff & Jasper)",
+"cc": "CA",
+"lat": 51.8,
+"lng": -116.5,
+"r": 150.0
+},
+{
+"name": "Fiordland",
+"cc": "NZ",
+"lat": -45.4,
+"lng": 167.7,
+"r": 80.0
+},
+{
+"name": "Kimberley",
+"cc": "AU",
+"lat": -16.0,
+"lng": 126.0,
+"r": 250.0
+},
+{
+"name": "Atacama Desert",
+"cc": "CL",
+"lat": -22.91,
+"lng": -68.2,
+"r": 80.0
+},
+{
+"name": "Annapurna & Everest Himalaya",
+"cc": "NP",
+"lat": 28.3,
+"lng": 85.0,
+"r": 200.0
+},
+{
+"name": "Guilin & Li River",
+"cc": "CN",
+"lat": 24.78,
+"lng": 110.49,
+"r": 50.0
+},
+{
+"name": "Sahara (Erg Chebbi)",
+"cc": "MA",
+"lat": 31.1,
+"lng": -4.01,
+"r": 50.0
+},
+{
+"name": "Wadi Rum",
+"cc": "JO",
+"lat": 29.57,
+"lng": 35.42,
+"r": 30.0
+},
+{
+"name": "Lapland",
+"cc": "FI",
+"lat": 67.5,
+"lng": 26.0,
+"r": 200.0
+},
+{
+"name": "Big Sur",
+"cc": "US",
+"lat": 36.27,
+"lng": -121.81,
+"r": 50.0
+},
+{
+"name": "Utah's Mighty 5 & Moab",
+"cc": "US",
+"lat": 38.0,
+"lng": -111.0,
+"r": 200.0
+},
+{
+"name": "Alaska Interior (Denali)",
+"cc": "US",
+"lat": 63.33,
+"lng": -150.5,
+"r": 150.0
+},
+{
+"name": "Hawaiian Volcanoes",
+"cc": "US",
+"lat": 19.6,
+"lng": -155.5,
+"r": 80.0
+},
+{
+"name": "Bora Bora & Society Islands",
+"cc": "PF",
+"lat": -16.9,
+"lng": -150.5,
+"r": 150.0
+},
+{
+"name": "Maldives",
+"cc": "MV",
+"lat": 3.2,
+"lng": 73.22,
+"r": 200.0
+},
+{
+"name": "Monteverde & Arenal",
+"cc": "CR",
+"lat": 10.4,
+"lng": -84.75,
+"r": 40.0
+},
+{
+"name": "Amalfi Coast",
+"cc": "IT",
+"lat": 40.63,
+"lng": 14.6,
+"r": 20.0
+},
+{
+"name": "Cinque Terre",
+"cc": "IT",
+"lat": 44.13,
+"lng": 9.71,
+"r": 10.0
+},
+{
+"name": "Madeira",
+"cc": "PT",
+"lat": 32.75,
+"lng": -16.95,
+"r": 40.0
+},
+{
+"name": "Azores",
+"cc": "PT",
+"lat": 37.78,
+"lng": -25.5,
+"r": 200.0
+},
+{
+"name": "Tasmanian Wilderness",
+"cc": "AU",
+"lat": -42.2,
+"lng": 146.2,
+"r": 150.0
+},
+{
+"name": "Yosemite & the High Sierra",
+"cc": "US",
+"lat": 37.8,
+"lng": -119.4,
+"r": 80.0
+},
+{
+"name": "Great Smoky Mountains",
+"cc": "US",
+"lat": 35.68,
+"lng": -83.53,
+"r": 50.0
+}
+]
+}
+]
+}

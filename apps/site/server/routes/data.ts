@@ -1,5 +1,6 @@
 /** A member's own data API (checkins, places, best-of, atlas, lists, trips, photos) and its downloads. Every
  * handler runs in withMember, so it can only ever read the signed-in member's rows. */
+import * as collections from "../features/collections.js";
 import { memberCached } from "../features/cache.js";
 import * as social from "../features/social.js";
 import { SAVED_OR_LIKED } from "../fsq/lists.js";
@@ -7,7 +8,7 @@ import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { Hono, type Context } from "hono";
 import { HTTPException } from "hono/http-exception";
-import { queryOne, queryRows, withMember, type Tx } from "../db/client.js";
+import { db, queryOne, queryRows, withMember, type Tx } from "../db/client.js";
 import { kvGet, nowInt } from "../db/kv.js";
 import { rateSnapshot } from "../fsq/client.js";
 import { MIN_RATING_SIGNALS, MAP_MIN_RATING, TOP_MIN_RATING, TOP_MIN_SCORE, fsq } from "../env.js";
@@ -371,6 +372,33 @@ export function dataRoutes() {
   }));
 
   // ---------------------------------------------------------------------------------------------- lists
+  // Collections: parks, UNESCO sites and wonders you've been to (memoized per data and reference-data version)
+  const visitMemo = new Map<string, Promise<Awaited<ReturnType<typeof collections.visits>>>>();
+  const collectionVisits = async (c: any, tx: Tx) => {
+    const v = await queryOne(tx, sql`select (select coalesce(max(at), 0) from site_sources) sat,
+      (select v from kv where k = 'data_version') dv`);
+    const key = `${c.get("user").id}:${v.dv}:${v.sat}`;
+    if (!visitMemo.has(key)) { if (visitMemo.size > 50) visitMemo.clear(); visitMemo.set(key, collections.visits(tx)); }
+    try { return await visitMemo.get(key)!; } catch (e) { visitMemo.delete(key); throw e; }
+  };
+  app.get("/api/v1/collections", (c) => member(c, async (tx) => {
+    const v = await collectionVisits(c, tx);
+    return c.json({ collections: await collections.summary(tx, v) });
+  }));
+  app.get("/api/v1/collections/:key", (c) => member(c, async (tx) => {
+    const key = c.req.param("key");
+    if (!collections.COLLECTIONS.some((x) => x.key === key)) throw new HTTPException(404, { message: "No such collection" });
+    const q = c.req.query(), cc = (q.cc ?? "").toUpperCase() || undefined, state = q.state || undefined;
+    const d = collections.detail(await collectionVisits(c, tx), key, { cc, state });
+    // how many explorers have been to each place (approved members, aggregates only)
+    const ids = d.places.map((p) => p.id);
+    const counts = ids.length ? new Map(((await db().execute(sql`select us.site_id, count(*)::int n from user_sites us
+        join "user" u on u.id = us.user_id where us.collection = ${key} and us.site_id = any(${sql.param(ids)})
+          and u.role in ('admin', 'member') and coalesce(u.banned, false) = false group by us.site_id`)).rows as any[])
+      .map((r) => [r.site_id, r.n])) : new Map();
+    return c.json({ ...d, places: d.places.map((p) => ({ ...p, explorers: counts.get(p.id) ?? 0 })) });
+  }));
+
   // Discovery: the best-rated places around your cities (Places search, rating order), with what you've done there.
   app.get("/api/v1/discover", (c) => member(c, async (tx) => {
     const cities = await queryRows(tx, sql`select l.id, l.name, l.raw, l.synced_at, l.item_count from lists l

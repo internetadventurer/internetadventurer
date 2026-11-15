@@ -20,6 +20,11 @@ const METRICS: { key: string; label: string; unit: string }[] = [
   { key: "category_count", label: "Variety", unit: "kinds of places" },
   { key: "streak", label: "Longest streak", unit: "days" },
   { key: "years", label: "Years exploring", unit: "years" },
+  { key: "us_parks", label: "US national parks", unit: "of 63 parks" },
+  { key: "state_parks", label: "State parks", unit: "state parks" },
+  { key: "world_parks", label: "National parks", unit: "parks worldwide" },
+  { key: "unesco", label: "UNESCO sites", unit: "World Heritage sites" },
+  { key: "wonders", label: "Greatest wonders", unit: "of 50 wonders" },
   { key: "trips", label: "Trips", unit: "trips" },
   { key: "provinces", label: "Provinces & counties", unit: "provinces" },
 ];
