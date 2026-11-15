@@ -24,7 +24,8 @@ import Flatbush from "flatbush";
 import type { Feature, FeatureCollection, MultiPolygon, Polygon } from "geojson";
 import { queryRows, type Tx } from "../db/client.js";
 import { nowInt } from "../db/kv.js";
-import { BEST_MIN_RATING, BEST_MIN_SIGNALS, BOUNDARIES_META } from "../env.js";
+import { BOUNDARIES_META } from "../env.js";
+import { BEST_SQL } from "./best.js";
 import type { FsqClient } from "../fsq/client.js";
 import { admin1Names, admin1Points, tidy } from "../geo/admin1.js";
 import { countries, countryName, MACRO_EN, macroOf, regionOf } from "../geo/taxonomy.js";
@@ -46,6 +47,12 @@ function display(name: string): string {
 const iso3 = (cc: string) => (countries()[cc.toUpperCase()]?.iso3 as string | undefined) ?? null;
 
 type AtlasStatus = { status: string; at: number; [k: string]: unknown };
+
+/** Bump when the boundary source or build changes: "none" results from an older build are retried. */
+export const ATLAS_V = 2;
+/** Fresh = built OK within a year, or confirmed empty by this build version within 30 days. */
+export const atlasFresh = (st: AtlasStatus | null) => !!st && st.status !== "pending" && (st.status === "ok"
+  ? st.at > nowInt() - 365 * 86400 : (st as any).v === ATLAS_V && st.at > nowInt() - 30 * 86400);
 
 export async function status(tx: Tx, cc: string): Promise<AtlasStatus | null> {
   const r = (await queryRows(tx, sql`select status, at, info from atlas_countries where cc = ${cc.toUpperCase()}`))[0];
@@ -110,7 +117,7 @@ export async function build(client: FsqClient, tx: Tx, ccIn: string): Promise<vo
   const cc = ccIn.toUpperCase();
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"atlas:" + cc}))`);
   const known = await status(tx, cc);
-  if (known && known.status !== "pending" && known.at > nowInt() - 365 * 86400) { await assign(tx, cc, true); return; }
+  if (atlasFresh(known)) { await assign(tx, cc, true); return; }
 
   const code = iso3(cc);
   let meta = code ? await client.fetchJson(BOUNDARIES_META().replace("{iso3}", code)) : null;
@@ -121,7 +128,7 @@ export async function build(client: FsqClient, tx: Tx, ccIn: string): Promise<vo
     if (/^ADM\d+$/.test(t) && Number(t.slice(3)) >= 1 && m.simplifiedGeometryGeoJSON) levels.set(Number(t.slice(3)), m);
   }
   const save = async (st: string, info: object) => tx.execute(sql`insert into atlas_countries(cc, status, at, info)
-    values (${cc}, ${st}, ${nowInt()}, ${JSON.stringify(info)}::jsonb)
+    values (${cc}, ${st}, ${nowInt()}, ${JSON.stringify({ ...info, v: ATLAS_V })}::jsonb)
     on conflict (cc) do update set status = excluded.status, at = excluded.at, info = excluded.info`);
   if (!levels.size) { await save("none", { detail: "no boundaries published" }); return; }
 
@@ -259,7 +266,7 @@ export async function countriesNeeded(tx: Tx): Promise<string[]> {
 }
 
 // ---------------------------------------------------------------------------------------------------- stats ---
-const BEST = `v.is_private = 0 and coalesce(v.closed, 0) = 0 and v.rating >= ${BEST_MIN_RATING} and v.rating_signals >= ${BEST_MIN_SIGNALS}`;
+const BEST = BEST_SQL.replace("and v.cc is not null", "");
 
 type Stats = { checkins: number; places_visited: number; best_total: number; best_seen: number; saved_total: number;
   saved_left: number; first: number | null; last: number | null; top: any; top_unvisited: any; been?: boolean;
@@ -267,7 +274,7 @@ type Stats = { checkins: number; places_visited: number; best_total: number; bes
 const blank = (): Stats => ({ checkins: 0, places_visited: 0, best_total: 0, best_seen: 0, saved_total: 0, saved_left: 0,
   first: null, last: null, top: null, top_unvisited: null });
 const place = (r: any) => ({ id: r.id, name: r.name, category: r.category, city: r.city, rating: r.rating,
-  ratings: r.rating_signals, visited: Boolean(r.n), lat: r.lat, lng: r.lng });
+  ratings: r.rating_signals, score: r.score, visited: Boolean(r.n), lat: r.lat, lng: r.lng });
 
 function add(s: Stats, r: any) {
   if (r.n) {
@@ -312,6 +319,27 @@ export async function countryStats(tx: Tx, ccIn: string) {
   }
   finish(out.country);
   for (const l of LEVELS) for (const k of Object.keys(out[l])) finish(out[l][k]);
+  return out;
+}
+
+/** Countries without published boundaries roll up to the country, with regions taken from the places' own
+ * (normalized) state field — no shapes, but the same stats, top places and drill-down to Best. */
+export async function rollupStats(tx: Tx, ccIn: string) {
+  const cc = ccIn.toUpperCase();
+  const out: Record<string, any> = { country: blank(), region: {} };
+  const rows = await queryRows(tx, sql.raw(`
+    with vis as materialized (select venue_id, count(*) n, min(created_at) first, max(created_at) last
+                              from checkins group by venue_id)
+    select nullif(trim(v.state), '') region, v.id, v.name, v.category, v.city, v.lat, v.lng, v.rating, v.rating_signals,
+           v.is_private, coalesce(vis.n, 0) n, vis.first, vis.last, v.score score, (${BEST}) best,
+           exists(select 1 from list_items li where li.venue_id = v.id and li.list_id in ${SAVED_OR_LIKED}) saved
+    from venues v left join vis on vis.venue_id = v.id where v.cc = '${cc.replace(/'/g, "''")}'`));
+  for (const r of rows) {
+    add(out.country, r);
+    if (r.region) add((out.region[r.region] ??= blank()), r);
+  }
+  finish(out.country);
+  for (const k of Object.keys(out.region)) finish(out.region[k]);
   return out;
 }
 

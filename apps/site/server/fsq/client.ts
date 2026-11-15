@@ -204,7 +204,9 @@ export class FsqClient {
     try { body = JSON.parse(text); } catch { /* not JSON */ }
     const etype: string = body?.meta?.errorType ?? "";
     const detail: string = body?.meta?.errorDetail ?? text.slice(0, 200);
-    if ((r.status === 403 || r.status === 429) && (etype.includes("rate_limit") || r.status === 429)) {
+    // out of hourly quota: Foursquare sometimes answers 402/403 instead of 429 once X-RateLimit-Remaining hits 0
+    const exhausted = remaining === 0 && (r.status === 402 || r.status === 403);
+    if (exhausted || ((r.status === 403 || r.status === 429) && (etype.includes("rate_limit") || etype.includes("quota") || r.status === 429))) {
       const until = reset ?? now() + 3600;
       await this.limiter.pause(grp, until);
       throw new RateLimited(grp, until);

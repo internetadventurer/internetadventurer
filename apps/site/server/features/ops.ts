@@ -64,6 +64,8 @@ export async function drill(uid: string) {
     const recent = await queryRows(tx, sql`select ts, grp, method, path, status, remaining, lim from api_calls order by ts desc limit 60`);
     const failed = await queryRows(tx, sql`select kind, key, attempts, last_error, updated_at from tasks where status = 'failed'
       order by updated_at desc limit 30`);
+    const skipped = await queryRows(tx, sql`select kind, key, attempts, last_error, updated_at from tasks where status = 'skipped'
+      order by updated_at desc limit 30`);
     const upcoming = await queryRows(tx, sql`select kind, key, priority, next_at, attempts, last_error from tasks
       where status = 'pending' order by next_at, priority desc limit 20`);
     const lease = await kvGet<any>(tx, "pass_lease");
@@ -71,7 +73,7 @@ export async function drill(uid: string) {
     return {
       member: { id: u.id, handle: u.handle, name: u.name, status: statusOf(u), state: u.syncState ?? "idle", message: u.syncMessage,
         last_tick: u.lastTick, writes: u.allowWrites },
-      queue: { ...(await queueSummary(tx, t)), stages: [...stages.values()], upcoming, failed },
+      queue: { ...(await queueSummary(tx, t)), stages: [...stages.values()], upcoming, failed, skipped },
       rate: await rateSnapshot(tx, undefined, t),
       calls: { history_hours: CALL_HISTORY / 3600, hourly, recent },
       cache: { data_version: await kvGet(tx, "data_version", 0), snapshot_at: snap?.at ?? null,

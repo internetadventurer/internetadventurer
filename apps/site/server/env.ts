@@ -40,6 +40,10 @@ export const BEST_MIN_SIGNALS = 8;    // "Best of …": at least this many ratin
 export const LIST_CAP = 200;          // Foursquare list size cap
 export const MAP_MIN_RATING = 9.1;    // saved places that count as "top" on the places map
 export const TOP_MIN_RATING = 9.0;
+/** Favorites score (rating-free): endorsements from followed lists, your likes/saves/visits and popularity.
+ * Foursquare only returns ratings through paid venue details, so this is what ranks "best" by default. */
+export const BEST_MIN_SCORE = 5;
+export const TOP_MIN_SCORE = 7;
 export const TOP_LIST_SIZE = 200;
 export const TOP_LIST_NAME = "Best of My Saved Places";
 export const WORLD_LIST_NAME = "Best of the World";
@@ -52,7 +56,7 @@ export const CREDIT_BACKOFF_MIN = 3600;
 export const CREDIT_BACKOFF_MAX = 86400;
 
 export const BOUNDARIES_META = () =>
-  env("BOUNDARIES_META_URL") ?? "https://www.geoboundaries.org/api/v1/current/gbOpen/{iso3}/ALL/";
+  env("BOUNDARIES_META_URL") ?? "https://www.geoboundaries.org/api/current/gbOpen/{iso3}/ALL/";
 
 /** App secret (Better Auth, share links, encrypted email). Required on Vercel. */
 export function secret(): string {

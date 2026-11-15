@@ -8,7 +8,7 @@ import { user } from "../db/schema.js";
 import { afterPass, statusSnapshot } from "../features/snapshots.js";
 import { pass, REFRESH_HOURS } from "./engine.js";
 import { registerLocal, wake } from "./queue.js";
-import { startRun, WRITE_KINDS, WRITES_OFF } from "./tasks.js";
+import { currentRun, enqueue, startRun, WRITE_KINDS, WRITES_OFF } from "./tasks.js";
 
 const PASS_BUDGET = 240;   // seconds of work per delivery (function max duration 300 s)
 
@@ -102,4 +102,23 @@ export async function schedule(): Promise<{ woken: string[] }> {
     if (due || m.last == null) { await wake(m.id); woken.push(m.handle ?? m.id); }
   }
   return { woken };
+}
+
+/** Re-read every list (followed, created, saved, liked) and re-score favorites once they land. With maxAge, only when
+ * the last re-index is older than that many seconds (used at sign-in so curators' changes flow in). */
+export async function reindexLists(uid: string, maxAge = 0): Promise<{ ok: boolean; run?: number; skipped?: boolean }> {
+  const out = await withMember(uid, async (tx) => {
+    const last = (await kvGet<number>(tx, "lists_reindex_at")) ?? 0;
+    if (maxAge && nowInt() - last < maxAge) return null;
+    const run = await currentRun(tx);
+    await tx.execute(sql`update tasks set status = 'pending', attempts = 0, next_at = 0, last_error = null
+      where kind = 'list_page' and status in ('skipped', 'failed')`);
+    await enqueue(tx, "lists_index", `run${run}:reindex:${nowInt()}`, {}, { force: true });
+    await kvSet(tx, "scored_run", 0);
+    await kvSet(tx, "lists_reindex_at", nowInt());
+    return { run };
+  });
+  if (!out) return { ok: true, skipped: true };
+  await wake(uid);
+  return { ok: true, ...out };
 }

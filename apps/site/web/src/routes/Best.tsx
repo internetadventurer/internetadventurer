@@ -71,8 +71,8 @@ export default function Best() {
     { accessorKey: "Rank", header: "#", cell: (c) => <span class={cn("grid h-7 w-7 place-items-center rounded-lg text-xs font-bold tabular-nums", c.getValue() <= 10 ? "vibrant text-white" : "bg-muted text-muted-foreground")}>{c.getValue()}</span> },
     { accessorKey: "Name", header: "Place", cell: (c) => <div><a href={c.row.original.Foursquare} target="_blank" class="font-medium hover:text-primary">{c.getValue()}</a><div class="text-xs text-muted-foreground">{c.row.original.Category} · {c.row.original.Group}</div></div> },
     { accessorKey: "City", header: "Where", cell: (c) => <div>{c.getValue() || "—"}<div class="text-xs text-muted-foreground">{c.row.original.State ? `${c.row.original.State} · ` : ""}{c.row.original.Country}</div></div> },
-    { accessorKey: "Rating", header: "Rating", cell: (c) => <span class="inline-flex items-center gap-1 font-semibold tabular-nums"><Star class="h-3.5 w-3.5 fill-primary text-primary" />{c.getValue()}</span> },
-    { accessorKey: "Ratings", header: "Ratings", cell: (c) => compact(c.getValue()), meta: { class: "text-right tabular-nums" } },
+    { accessorKey: "Score", header: "Score", cell: (c) => <span class="inline-flex items-center gap-1 font-semibold tabular-nums" title="Favorites score: curated-list endorsements, your likes and visits, popularity, and rating when known"><Star class="h-3.5 w-3.5 fill-primary text-primary" />{c.getValue() ?? "—"}</span> },
+    { accessorKey: "Rating", header: "Rating", cell: (c) => c.getValue() ? <span class="tabular-nums">{c.getValue()} <span class="text-xs text-muted-foreground">({compact(c.row.original.Ratings)})</span></span> : <span class="text-xs text-muted-foreground">—</span>, meta: { class: "text-right" } },
     { accessorKey: "Status", header: "Status", cell: (c) => c.getValue() === "Visited" ? <Badge variant="ok">visited</Badge> : <Badge variant="outline">to go</Badge> },
     { accessorKey: "On best-of list", header: "List", cell: (c) => c.getValue() === "Yes"
       ? <a href={c.row.original["List URL"] || undefined} target="_blank" class="inline-flex"><Badge>{c.row.original.List?.replace(/^Best of .*?★[\d.]+\+\s*·?\s*/, "") || "listed"}</Badge></a>
@@ -127,7 +127,7 @@ export default function Best() {
     <Show when={s()} fallback={<Skeleton class="h-96" />}>
       <PageHeader crumbs={<Crumbs />}
         title={<>Best of <span class="vibrant-text">{title()}</span></>}
-        subtitle={<>Every place rated ★{s().rule.min_rating}+ with at least {s().rule.min_ratings} ratings, as published on your public “Best of &lt;Country&gt;” lists ({s().rule.list_cap} per list)</>}
+        subtitle={<>Places rated ★{s().rule.min_rating}+ ({s().rule.min_ratings}+ ratings) or with a favorites score of 5+ — endorsed by the curated lists you follow, your likes and repeat visits — as published on your public “Best of &lt;Country&gt;” lists ({s().rule.list_cap} per list)</>}
         actions={<For each={FMT}>{(f) => <ButtonLink variant="outline" size="sm" href={exportHref(f)}><Download class="h-3.5 w-3.5" />{f.toUpperCase()}</ButtonLink>}</For>} />
 
       <Show when={scopeAgg()}>{(a) => (

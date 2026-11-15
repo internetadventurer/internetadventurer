@@ -10,6 +10,7 @@
  * Lists are reused instead of recreated: when the structure changes, an existing list is renamed and re-filled for
  * the new list it overlaps most, so published URLs survive.
  */
+import { BEST_SQL } from "../features/best.js";
 import { sql } from "drizzle-orm";
 import { queryRows, type Tx } from "../db/client.js";
 import { kvGet, kvSet, nowInt } from "../db/kv.js";
@@ -21,11 +22,10 @@ import { countryName } from "../geo/taxonomy.js";
 import { currentRun, enqueue, logWrite, TOP_SQL, type Ctx } from "./tasks.js";
 
 const CREDIT = "Curated with Internet Adventurer · internetadventurer.com";
-const BEST_WHERE = `v.is_private = 0 and coalesce(v.closed, 0) = 0 and v.cc is not null and v.lat is not null
-  and v.rating >= ${BEST_MIN_RATING} and v.rating_signals >= ${BEST_MIN_SIGNALS}`;
+const BEST_WHERE = `${BEST_SQL} and v.lat is not null`;
 
-const desc = (where: string) => `Top-rated places in ${where}: Foursquare rating ${BEST_MIN_RATING}+ with at least `
-  + `${BEST_MIN_SIGNALS} ratings, ranked by rating and popularity. ${CREDIT}`;
+const desc = (where: string) => `The best places in ${where}: Foursquare rating ${BEST_MIN_RATING}+ (at least `
+  + `${BEST_MIN_SIGNALS} ratings) or endorsed by many curated lists, ranked by favorites score. ${CREDIT}`;
 
 type Want = { title: string; description: string; kind: string; cc: string | null; region: string | null;
   province: string | null; venues: string[] };

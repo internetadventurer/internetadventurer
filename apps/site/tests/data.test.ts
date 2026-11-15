@@ -36,7 +36,8 @@ describe("full sync with writes on", () => {
     const { BEST_SQL } = await import("../server/sync/tasks.js");
     const best = (await q(`select v.id from venues v where ${BEST_SQL}`)).map((r) => r.id).sort();
     expect(best.length).toBeGreaterThan(0);
-    expect(Math.min(...best.map((v) => h.fake.venues[v].rating))).toBeGreaterThanOrEqual(8.8);
+    const sc = new Map((await q(`select id, score from venues`)).map((r) => [r.id, r.score]));
+    for (const v of best) expect(h.fake.venues[v].rating >= 8.8 || sc.get(v) >= 5).toBe(true);
     const ml = await q("select * from managed_lists where kind = 'best_of'");
     const on = ml.flatMap((m) => h.fake.lists[m.list_id]).sort();
     expect(on).toEqual(best);
@@ -50,8 +51,7 @@ describe("full sync with writes on", () => {
     expect(h.fake.meta[top][1]).toBe("Best of My Saved Places");
     const savedSet = new Set([...h.fake.lists["self/todos"], ...h.fake.lists["self/venuelikes"]]);
     for (const v of h.fake.lists[top]) {
-      expect(h.fake.venues[v].rating).toBeGreaterThanOrEqual(9);
-      expect(h.fake.venues[v].ratingSignals).toBeGreaterThan(10);
+      expect(h.fake.venues[v].rating >= 9 && h.fake.venues[v].ratingSignals > 10 || (sc.get(v) ?? 0) >= 7).toBe(true);
       expect(savedSet.has(v)).toBe(true);
     }
   });
@@ -81,7 +81,7 @@ describe("data API and downloads", () => {
   it("top, best and leaderboard", async () => {
     const top = await c().json("/top/export.json");
     expect(top.length).toBeGreaterThan(0);
-    expect(top.map((r: any) => r.Ratings)).toEqual([...top.map((r: any) => r.Ratings)].sort((a, b) => b - a));
+    expect(top.map((r: any) => r.Score)).toEqual([...top.map((r: any) => r.Score)].sort((a, b) => b - a));
     const t = await c().json("/api/v1/top");
     expect(t.total).toBe(top.length);
     expect(t.list.kind).toBe("top");

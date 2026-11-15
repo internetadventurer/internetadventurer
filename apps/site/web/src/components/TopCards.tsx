@@ -29,8 +29,8 @@ export function TopCards(props: { rows: any[]; title?: string; limit?: number; c
                 <div class="mt-auto pt-3">
                   <div class="truncate text-[11px] text-muted-foreground">{[r.City, r.Province && r.Province !== r.City ? r.Province : "", r.State].filter(Boolean).join(" · ") || r.Country}</div>
                   <div class="mt-1.5 flex items-center gap-2 text-xs">
-                    <span class="inline-flex items-center gap-1 font-semibold tabular-nums"><Star class="h-3.5 w-3.5 fill-primary text-primary" />{r.Rating}</span>
-                    <span class="text-muted-foreground tabular-nums">{compact(r.Ratings)} ratings</span>
+                    <span class="inline-flex items-center gap-1 font-semibold tabular-nums"><Star class="h-3.5 w-3.5 fill-primary text-primary" />{r.Rating || r.Score}</span>
+                    <span class="text-muted-foreground tabular-nums">{r.Rating ? `${compact(r.Ratings)} ratings` : "favorites score"}</span>
                     <span class={cn("ml-auto inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold",
                       visited() ? "bg-ok-soft text-ok-fg" : "bg-ice text-primary")}>
                       {visited() ? <><Check class="h-3 w-3" />been</> : "to go"}

@@ -46,6 +46,10 @@ export class FakeFoursquare {
   calls = 0; failEvery = 0; rateLimit = 100000; nextList = 0;
   writes: [string, string, string?][] = []; deleted: string[] = []; renames: [string, string][] = [];
   saved402 = false; savedCalls = 0; geoCalls = 0;
+  /** collections */
+  friends = [{ id: "u9", firstName: "Ana", lastName: "Bravo", homeCity: "Madrid" }, { id: "u8", firstName: "Ben", lastName: "Cole" },
+    { id: "u7", firstName: "Cai", lastName: "Dee" }];
+  tips: any[] = []; libraryPhotos: any[] = [];
   /** place details: the member token is out of premium quota (402) → the app falls back to the Places API key */
   venue402 = false; venueCalls = 0; placesCalls = 0; placesKey = "PLACES-KEY";
   /** the owner's Foursquare profile */
@@ -74,6 +78,14 @@ export class FakeFoursquare {
     this.checkins[6].shout = "Café con leche ☕";
     for (let i = 2; i < 30; i += 4)   // friends tagged on some checkins ("with")
       this.checkins[i].with = [{ id: "u9", firstName: "Ana", lastName: "Bravo" }, ...(i % 8 === 2 ? [{ id: "u8", firstName: "Ben", lastName: "Cole" }] : [])];
+    for (let i = 3; i < 60; i += 5) {   // friends liking and commenting on checkins
+      this.checkins[i].likes = { count: 2, groups: [{ type: "friends", items: [{ id: "u9", firstName: "Ana", lastName: "Bravo" }, { id: "u7", firstName: "Cai", lastName: "Dee" }] }] };
+      this.checkins[i].comments = { count: 1, items: [{ id: `cm${i}`, text: "Nice!", user: { id: "u8", firstName: "Ben", lastName: "Cole" } }] };
+    }
+    this.tips = range(0, 4).map((v, i) => ({ id: `t${i}`, createdAt: 1400000000 + i * 86400, text: `Try the special at ${v}`,
+      agreeCount: i, venue: this.venues[v] }));
+    this.libraryPhotos = [{ id: "lib1", createdAt: 1500000000, prefix: "https://fastly.4sqi.net/img/general/", suffix: "/lib1.jpg",
+      width: 800, height: 600, venue: this.venues.v3 }];
   }
 
   app() {
@@ -125,6 +137,11 @@ export class FakeFoursquare {
         if (path === "/v2/users/self/checkins") return ok(c, { checkins: { count: 0, items: [] } });
         if (path === "/v2/users/self/lists") return ok(c, { lists: { count: 0, items: [] } });
         if (path === "/v2/venues/categories") return ok(c, { categories: [] });
+        if (path === "/v2/users/self/friends") return ok(c, { friends: { count: 0, items: [] } });
+        if (path === "/v2/users/self/tips") return ok(c, { tips: { count: 0, items: [] } });
+        if (path === "/v2/users/self/mayorships") return ok(c, { mayorships: { count: 0, items: [] } });
+        if (path === "/v2/users/self/photos") return ok(c, { photos: { count: 0, items: [] } });
+        if (path === "/v2/users/self/trips") return err(c, 404, "endpoint_error", "not found");
         if (/^\/v2\/lists\/self\//.test(path)) return ok(c, { list: { listItems: { count: 0, items: [] } } });
         return err(c, 401, "invalid_auth", "not in the fake");
       }
@@ -137,6 +154,13 @@ export class FakeFoursquare {
       const v = this.venues[c.req.param("id")];
       return v ? ok(c, { venue: v }) : err(c, 404, "not_found", "no venue");
     });
+    // collections: friends, tips, mayorships, photo library; Swarm trips aren't offered (404)
+    const page = (c: any, all: any[]) => all.slice(Number(c.req.query("offset") ?? 0), Number(c.req.query("offset") ?? 0) + Number(c.req.query("limit") ?? 100));
+    app.get("/v2/users/self/friends", (c) => ok(c, { friends: { count: this.friends.length, items: page(c, this.friends) } }));
+    app.get("/v2/users/self/tips", (c) => ok(c, { tips: { count: this.tips.length, items: page(c, this.tips) } }));
+    app.get("/v2/users/self/mayorships", (c) => ok(c, { mayorships: { count: 2, items: [{ venue: this.venues.v1 }, { venue: this.venues.v7 }] } }));
+    app.get("/v2/users/self/photos", (c) => ok(c, { photos: { count: this.libraryPhotos.length, items: page(c, this.libraryPhotos) } }));
+    app.get("/v2/users/self/trips", (c) => err(c, 404, "endpoint_error", "not found"));
     app.get("/v2/users/self", (c) => ok(c, { user: { ...this.owner, checkins: { count: this.checkins.length } } }));
     app.get("/v2/venues/categories", (c) => ok(c, { categories: [{ id: "food", name: "Food", categories: [{ id: "c2", name: "Pizza Place" }] },
       { id: "night", name: "Nightlife Spot", categories: [{ id: "c1", name: "Cocktail Bar" }] }] }));

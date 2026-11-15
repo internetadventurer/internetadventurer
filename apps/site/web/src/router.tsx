@@ -20,6 +20,8 @@ const Admin = page(() => import("./routes/Admin"));
 const Login = page(() => import("./routes/Login"));
 const Trips = page(() => import("./routes/Trips"));
 const SharedJournal = page(() => import("./routes/SharedJournal"));
+const Friends = page(() => import("./routes/Friends"));
+const Habits = page(() => import("./routes/Habits"));
 
 const strings = (s: Record<string, unknown>) =>
   Object.fromEntries(Object.entries(s).filter(([, v]) => v !== undefined && v !== null && v !== "").map(([k, v]) => [k, String(v)])) as Record<string, string>;
@@ -47,10 +49,12 @@ const routes = {
   login: r("/authentication/login", Login, true),
   trips: r("/trips", Trips, true),
   journal: r("/j/$token", SharedJournal),
+  friends: r("/friends", Friends),
+  habits: r("/habits", Habits),
 };
 
 const routeTree = root.addChildren([routes.overview, routes.explore, routes.checkins, routes.places, routes.atlas, routes.best, routes.top, routes.lists,
-  routes.list, routes.account, routes.privacy, routes.terms, routes.community, routes.explorer, routes.admin, routes.login, routes.trips, routes.journal]);
+  routes.list, routes.account, routes.privacy, routes.terms, routes.community, routes.explorer, routes.admin, routes.login, routes.trips, routes.journal, routes.friends, routes.habits]);
 function ErrorView(props: { error: Error; reset: () => void }) {
   return (
     <div class="mx-auto mt-24 max-w-md rounded-xl border bg-card p-8 text-center glow">

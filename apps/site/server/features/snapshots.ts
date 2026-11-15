@@ -5,9 +5,9 @@
  */
 import { LIKED_LIST, SAVED_LIST } from "../fsq/lists.js";
 import { eq, sql } from "drizzle-orm";
-import { db, withMember, type Tx } from "../db/client.js";
+import { db, queryOne, queryRows, withMember, type Tx } from "../db/client.js";
 import { kvDel, kvGet, kvSet, now, nowInt } from "../db/kv.js";
-import { user, userCountries, userStats } from "../db/schema.js";
+import { communityVotes, user, userCountries, userStats } from "../db/schema.js";
 import { isApproved } from "../auth.js";
 import { status as engineStatus, type PassResult } from "../sync/engine.js";
 import { invalidateCommunity } from "./cache.js";
@@ -76,15 +76,23 @@ export async function publishStats(uid: string, tx?: Tx): Promise<void> {
   const read = async (t: Tx) => {
     const snap = await kvGet<any>(t, "snap_overview");
     if (!snap) return null;
-    return { snap, globe: (await kvGet<any>(t, "snap_globe"))?.data ?? [], trips: trips.publicCounts(await trips.cached(t)) };
+    // extra leaderboard metrics: checkins this calendar year, new places in the last 30 days, kinds of places visited
+    const yearStart = Date.UTC(new Date().getUTCFullYear(), 0, 1) / 1000;
+    const extra = await queryOne(t, sql`select
+        (select count(*) from checkins where created_at >= ${yearStart})::int checkins_year,
+        (select count(*) from (select venue_id from checkins group by venue_id having min(created_at) >= ${nowInt() - 30 * 86400}) f)::int new_places_month,
+        (select count(distinct v.category_id) from venues v where v.is_private = 0 and v.id in (select venue_id from checkins))::int category_count`);
+    return { snap, extra, globe: (await kvGet<any>(t, "snap_globe"))?.data ?? [], trips: trips.publicCounts(await trips.cached(t)) };
   };
   const got = tx ? await read(tx) : await withMember(uid, read);
+  await publishFavorites(uid, tx).catch((e) => console.warn("publishFavorites failed:", e?.message ?? e));
   if (!got) return;
   const h = got.snap.data.headline ?? {}, reach = h.reach ?? {}, act = h.activity ?? {};
   const stats = { countries: reach.countries, regions: reach.regions, provinces: reach.provinces,
     continents: (reach.continents ?? []).length, cities: reach.cities, checkins: act.checkins, places: act.places,
     bestSeen: h.bucket?.best_seen, bestTotal: h.bucket?.best_total, km: Math.trunc(reach.km ?? 0), streak: act.streak?.days,
-    years: act.years, trips: got.trips.total,
+    years: act.years, trips: got.trips.total, checkinsYear: got.extra.checkins_year, newPlacesMonth: got.extra.new_places_month,
+    categoryCount: got.extra.category_count,
     headline: JSON.stringify({ ...publicHeadline(got.snap.data, got.globe), trips: got.trips }), updatedAt: nowInt() };
   const countries = got.globe.filter((r: any) => r.cc && (r.checkins ?? 0) > 0)
     .map((r: any) => ({ userId: uid, cc: r.cc, checkins: r.checkins ?? 0, places: r.places ?? 0 }));
@@ -119,4 +127,34 @@ export async function afterPass(uid: string, r: PassResult): Promise<void> {
     return full;
   });
   if (publish) await publishStats(uid);
+}
+
+/** Publish this member's favorite places to the community table once per scoring run (see recomputeScores). */
+export async function publishFavorites(uid: string, tx?: Tx): Promise<number> {
+  const read = async (t: Tx) => {
+    const run = await kvGet<number>(t, "scored_run");
+    if (!run || (await kvGet<number>(t, "favorites_published_run")) === run) return null;
+    const rows = await queryRows(t, sql`with li as (select li.venue_id,
+        count(distinct li.list_id) filter (where l.kind = 'followed') f, bool_or(l.kind = 'liked') lk, bool_or(l.kind = 'saved') sv
+        from list_items li join lists l on l.id = li.list_id group by li.venue_id)
+      select v.id, v.name, v.cc, coalesce(va.region, v.state) state, v.city, v.category, v.lat, v.lng, v.score,
+        coalesce(li.sv, false) saved, coalesce(li.lk, false) liked, coalesce(li.f, 0) endorsements,
+        exists(select 1 from checkins k where k.venue_id = v.id) visited
+      from venues v left join li on li.venue_id = v.id left join venue_areas va on va.venue_id = v.id
+      where v.is_private = 0 and coalesce(v.closed, 0) = 0 and v.lat is not null and v.score >= 3
+      order by v.score desc limit 25000`);
+    await kvSet(t, "favorites_published_run", run);
+    return rows;
+  };
+  const rows = tx ? await read(tx) : await withMember(uid, read);
+  if (!rows) return 0;
+  const vals = rows.map((r) => ({ userId: uid, venueId: r.id, name: r.name, cc: r.cc, state: r.state, city: r.city,
+    category: r.category, lat: r.lat, lng: r.lng, score: r.score, saved: r.saved ? 1 : 0, liked: r.liked ? 1 : 0,
+    visited: r.visited ? 1 : 0, endorsements: Number(r.endorsements) || 0 }));
+  await db().transaction(async (t) => {
+    await t.delete(communityVotes).where(eq(communityVotes.userId, uid));
+    for (let i = 0; i < vals.length; i += 1000) await t.insert(communityVotes).values(vals.slice(i, i + 1000));
+  });
+  await invalidateCommunity();
+  return vals.length;
 }

@@ -1,8 +1,9 @@
 import { Link, Outlet, useLocation } from "@tanstack/solid-router";
 import { authApi } from "~/lib/auth";
+import { cancelJob, dismissJob, job } from "~/lib/jobs";
 import { useQuery, useQueryClient } from "@tanstack/solid-query";
 import { createEffect, createSignal, For, Show } from "solid-js";
-import { Award, BarChart3, Compass, FileText, Globe2, List, LogIn, LogOut, Map as MapIcon, Moon, Plane, Settings, Shield,
+import { Award, BarChart3, HeartHandshake, Repeat, Compass, FileText, Globe2, List, LogIn, LogOut, Map as MapIcon, Moon, Plane, Settings, Shield,
   ShieldCheck, Star, Sun, Trophy, Users } from "@lucide/solid";
 import { approved, LOGIN, useSession } from "~/lib/session";
 import { get } from "~/lib/api";
@@ -17,6 +18,8 @@ const NAV = [
   { to: "/explore", label: "Explore", icon: Compass },
   { to: "/checkins", label: "Checkins", icon: Globe2 },
   { to: "/trips", label: "Trips", icon: Plane },
+  { to: "/friends", label: "Friends", icon: HeartHandshake },
+  { to: "/habits", label: "Habits", icon: Repeat },
   { to: "/places", label: "Saved places", icon: Star },
   { to: "/atlas", label: "Atlas", icon: MapIcon },
   { to: "/best", label: "Best of", icon: Award },
@@ -171,6 +174,7 @@ export function Layout() {
           <Show when={approved(ses.data) || isPublic(loc().pathname) || (!!ses.data?.user && loc().pathname === "/account")}
             fallback={<SignInCard pending={!!ses.data?.user} />}>
             <Outlet />
+            <JobPanel />
           </Show>
         </div>
         <footer class="mx-auto mt-auto flex w-full max-w-7xl flex-wrap items-center gap-x-4 gap-y-1 border-t px-5 py-6 text-xs text-muted-foreground md:px-8">
@@ -188,5 +192,28 @@ export function Layout() {
         </footer>
       </main>
     </div>
+  );
+}
+
+/** Progress of a background download (backup or photo ZIP), on every page while it runs. */
+export function JobPanel() {
+  const pct = () => { const j = job(); return j && j.total ? Math.round((100 * j.done) / j.total) : 0; };
+  return (
+    <Show when={job()}>
+      {(j) => (
+        <div role="status" data-testid="job-panel" class="fixed bottom-4 right-4 z-50 w-80 rounded-2xl border bg-card p-4 text-sm shadow-xl">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-semibold">{j().label}</span>
+            <Show when={j().status === "running"} fallback={<button class="text-xs text-muted-foreground hover:text-foreground" onClick={dismissJob}>Close</button>}>
+              <button class="text-xs text-muted-foreground hover:text-bad" onClick={cancelJob}>Cancel</button></Show>
+          </div>
+          <Show when={j().status === "running"} fallback={<p class={`mt-1 text-xs ${j().status === "error" ? "text-bad" : "text-ok"}`}>{j().message}</p>}>
+            <div class="mt-1 text-xs text-muted-foreground">{j().phase}{j().total ? ` · ${j().done.toLocaleString()} of ${j().total.toLocaleString()}` : ""}</div>
+            <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-primary transition-[width]" style={{ width: `${pct()}%` }} /></div>
+            <p class="mt-2 text-[11px] text-muted-foreground">Keep this tab open; you can keep browsing.</p>
+          </Show>
+        </div>
+      )}
+    </Show>
   );
 }

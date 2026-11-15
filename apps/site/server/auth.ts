@@ -205,6 +205,8 @@ export const auth = betterAuth({
           // an approved member who has never synced starts right away (not at the next 15-minute cron)
           const [u] = await db().select({ role: user.role, banned: user.banned, lastTick: user.lastTick }).from(user).where(eq(user.id, s.userId)).limit(1);
           if (u && isApproved(u) && u.lastTick == null) await wake(s.userId).catch(() => {});
+          // returning members: refresh every list at most twice a day so curators' changes reach Best and the community
+          else if (u && isApproved(u)) await import("./sync/worker.js").then((w) => w.reindexLists(s.userId, 12 * 3600)).catch(() => {});
         },
       },
     },

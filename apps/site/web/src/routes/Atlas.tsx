@@ -49,6 +49,8 @@ export default function Atlas() {
   const best = useQuery(() => ({ queryKey: ["best-places", { cc: cc(), macro: search().macro, state: search().region }],
     queryFn: () => get("/api/v1/best/places", { cc: cc(), macro: search().macro, state: search().region }), enabled: !!cc(), placeholderData: keepPreviousData }));
   const top = createMemo(() => (best.data?.rows ?? []).map((r: any, i: number) => ({ ...r, Rank: i + 1 })));
+  const worldBest = useQuery(() => ({ queryKey: ["best-places", {}], queryFn: () => get("/api/v1/best/places", {}), enabled: !cc(), staleTime: 60_000 }));
+  const worldTop = createMemo(() => (worldBest.data?.rows ?? []).map((r: any, i: number) => ({ ...r, Rank: i + 1 })));
   const d = () => country.data;
 
   const unit = () => (level() === "province" ? "provinces / counties" : "regions");
@@ -68,22 +70,21 @@ export default function Atlas() {
     { id: "top", header: "#1 place", cell: (c) => c.row.original.top
       ? <a href={`https://foursquare.com/v/${c.row.original.top.id}`} target="_blank" onClick={(e) => e.stopPropagation()} class="group block max-w-56">
           <span class="truncate text-sm group-hover:text-primary">{c.row.original.top.name}</span>
-          <span class="flex items-center gap-1 text-[11px] text-muted-foreground"><Star class="h-3 w-3 fill-primary text-primary" />{c.row.original.top.rating}
+          <span class="flex items-center gap-1 text-[11px] text-muted-foreground"><Star class="h-3 w-3 fill-primary text-primary" />{c.row.original.top.rating ?? c.row.original.top.score}
             {c.row.original.top.visited ? <span class="text-ok-fg">· been</span> : ""}</span></a> : <span class="text-xs text-muted-foreground">—</span> },
     { id: "next", header: "Best still to see", cell: (c) => c.row.original.top_unvisited
       ? <a href={`https://foursquare.com/v/${c.row.original.top_unvisited.id}`} target="_blank" onClick={(e) => e.stopPropagation()} class="group block max-w-56">
           <span class="truncate text-sm text-primary group-hover:underline">{c.row.original.top_unvisited.name}</span>
-          <span class="flex items-center gap-1 text-[11px] text-muted-foreground"><Star class="h-3 w-3 fill-primary text-primary" />{c.row.original.top_unvisited.rating} · {compact(c.row.original.top_unvisited.ratings)}</span></a>
+          <span class="flex items-center gap-1 text-[11px] text-muted-foreground"><Star class="h-3 w-3 fill-primary text-primary" />{c.row.original.top_unvisited.rating ?? c.row.original.top_unvisited.score}{c.row.original.top_unvisited.ratings ? ` · ${compact(c.row.original.top_unvisited.ratings)}` : ""}</span></a>
       : <span class="text-xs text-muted-foreground">—</span> },
   ];
-  const drill = (r: any) => (level() === "region" && d()?.levels?.province ? go({ cc: cc(), macro: search().macro, region: r.key }, true)
+  const drill = (r: any) => (level() === "region" && !d()?.rollup && d()?.levels?.province ? go({ cc: cc(), macro: search().macro, region: r.key }, true)
     : navigate({ to: "/best", search: { cc: cc(), state: r.region || r.name, ...(level() === "province" ? { province: r.name } : {}) } as any }));
 
   const countryCols: Col[] = [
     { accessorKey: "country", header: "Country", cell: (c) => <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full" style={{ background: REGION_COLORS[c.row.original.region_of_world] }} /><span class="font-medium">{c.getValue()}</span></div> },
     { accessorKey: "checkins", header: "Checkins", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
-    { id: "regions", header: "Regions been", cell: (c) => { const v = c.row.original.coverage?.region; return v ? <Seen seen={v.been} total={v.total} pct={pct(v.been, v.total)} /> : <span class="text-xs text-muted-foreground">{c.row.original.atlas === "none" ? "no boundaries" : "loading…"}</span>; } },
-    { id: "provinces", header: "Provinces / counties been", cell: (c) => { const v = c.row.original.coverage?.province; return v ? <Seen seen={v.been} total={v.total} pct={pct(v.been, v.total)} /> : <span class="text-xs text-muted-foreground">—</span>; } },
+    { accessorKey: "places_visited", header: "Places", cell: (c) => n(c.getValue() ?? 0), meta: { class: "text-right tabular-nums" } },
     { accessorKey: "best_pct", header: "Best seen", cell: (c) => <Seen seen={c.row.original.best_seen ?? 0} total={c.row.original.best_total ?? 0} pct={c.getValue()} /> },
   ];
 
@@ -99,20 +100,19 @@ export default function Atlas() {
   // ------------------------------------------------------------------ world
   const worldView = () => {
     const rows = () => world.data?.countries ?? [];
-    const tot = (lvl: string, k: "been" | "total") => rows().reduce((a: number, r: any) => a + (r.coverage?.[lvl]?.[k] ?? 0), 0);
     const geo = () => ({ type: "FeatureCollection", features: rows().filter((r: any) => r.lat != null).map((r: any) => ({
       type: "Feature", geometry: { type: "Point", coordinates: [r.lng, r.lat] },
-      properties: { id: r.cc, name: r.country, category: `${r.coverage?.region?.been ?? 0}/${r.coverage?.region?.total ?? "?"} regions`, city: `${r.best_seen ?? 0}/${r.best_total ?? 0} best seen`, n: r.checkins || 0, private: 0 } })) });
+      properties: { id: r.cc, name: r.country, category: `${n(r.places_visited ?? 0)} places`, city: `${r.best_seen ?? 0}/${r.best_total ?? 0} best seen`, n: r.checkins || 0, private: 0 } })) });
     return (
       <Show when={world.data} fallback={<Skeleton class="h-96" />}>
         <PageHeader title={<>Atlas of <span class="vibrant-text">everywhere</span></>}
           subtitle="Every country, region and province/county — where you've been and where the best places are still waiting" />
-        <div class="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">
+        <div class="mb-6 grid grid-cols-2 gap-4 md:grid-cols-3">
           <Stat big label="Countries" value={n(rows().filter((r: any) => r.checkins).length)} hint={`${n(rows().length)} with saved places`} />
-          <Stat big label="Regions been" value={n(tot("region", "been"))} hint={`of ${n(tot("region", "total"))} in those countries`} />
-          <Stat big label="Provinces / counties" value={n(tot("province", "been"))} hint={`of ${n(tot("province", "total"))}`} />
+          <Stat big label="Places visited" value={n(rows().reduce((a: number, r: any) => a + (r.places_visited || 0), 0))} hint="open a country for its regions" />
           <Stat big label="Best places seen" value={`${pct(rows().reduce((a: number, r: any) => a + (r.best_seen || 0), 0), rows().reduce((a: number, r: any) => a + (r.best_total || 0), 0))}%`} />
         </div>
+        <TopCards rows={worldTop()} title="Best places in the world" />
         <Card class="mb-6"><CardHeader title={<span class="flex items-center gap-2"><MapIcon class="h-4 w-4 text-primary" />Countries</span>} subtitle="Bubble size = checkins · click a row to open its regions" />
           <CardContent><MapView data={geo() as any} mode="checkins" height={380} /></CardContent></Card>
         <Card><CardContent class="pt-5">
@@ -125,12 +125,14 @@ export default function Atlas() {
   // ------------------------------------------------------------------ country / macro / region
   const countryView = () => (
     <Show when={d()} fallback={<Skeleton class="h-96" />}>
-      <Show when={d().status === "ok"} fallback={
+      <Show when={d().status === "ok" || d().rollup} fallback={
         <Card class="p-10 text-center"><p class="text-lg font-semibold">{d().country}</p>
           <p class="mt-1 text-sm text-muted-foreground">{d().status === "none" ? "No administrative boundaries are published for this country." : "Boundaries are downloading with the sync — check back in a minute."}</p></Card>}>
         <PageHeader crumbs={<Crumbs />}
           title={<>{search().region ? <>{search().region}<span class="text-muted-foreground">, </span></> : search().macro ? <>{search().macro}<span class="text-muted-foreground">, </span></> : ""}<span class="vibrant-text">{d().country}</span></>}
-          subtitle={<>{n(been().length)} of {n(areas().length)} {unit()} been to · <span class="text-primary">{n(left().length)} left</span> · boundaries: {d().source ?? "geoBoundaries"}</>}
+          subtitle={<>{n(been().length)} of {n(areas().length)} {unit()} been to · <span class="text-primary">{n(left().length)} left</span> · {d().rollup
+            ? (d().status === "pending" ? "boundaries downloading — regions from place addresses for now" : "no published boundaries — regions from place addresses")
+            : <>boundaries: {d().source ?? "geoBoundaries"}</>}</>}
           actions={<>
             <For each={["csv", "json", "geojson", "kml"]}>{(f) => <ButtonLink variant="outline" size="sm" href={exportHref(f)}><Download class="h-3.5 w-3.5" />{f.toUpperCase()}</ButtonLink>}</For>
             <ButtonLink size="sm" href={exportHref("csv", "unvisited")}><Download class="h-3.5 w-3.5" />Left to visit</ButtonLink></>} />
@@ -139,7 +141,7 @@ export default function Atlas() {
           <Stat big label={level() === "province" ? "Provinces / counties" : "Regions"} value={<>{n(been().length)}<span class="text-lg text-muted-foreground">/{n(areas().length)}</span></>}
             hint={<Progress class="mt-2" value={pct(been().length, areas().length)} />} />
           <Stat big label="Checkins" value={n(d().scope?.checkins ?? 0)} hint={`${n(d().scope?.places_visited ?? 0)} places`} />
-          <Stat big label="Best places seen" value={`${d().scope?.best_pct ?? 0}%`} hint={`${n(d().scope?.best_seen ?? 0)} of ${n(d().scope?.best_total ?? 0)} rated ★8.8+`} />
+          <Stat big label="Best places seen" value={`${d().scope?.best_pct ?? 0}%`} hint={`${n(d().scope?.best_seen ?? 0)} of ${n(d().scope?.best_total ?? 0)} best places`} />
           <Stat big label="Saved, still to go" value={n(d().scope?.saved_left ?? 0)} hint={`of ${n(d().scope?.saved_total ?? 0)} saved`} />
         </div>
 
@@ -156,7 +158,7 @@ export default function Atlas() {
           </div>
         </Show>
 
-        <Card class="mb-6">
+        <Show when={!d().rollup}><Card class="mb-6">
           <CardHeader title={<span class="flex items-center gap-2"><MapPinned class="h-4 w-4 text-primary" />{level() === "province" ? "Provinces / counties" : "Regions"}</span>}
             subtitle={<ChoroLegend mode={mode()} />}
             action={<div class="inline-flex rounded-full bg-muted p-1 text-xs">
@@ -169,7 +171,7 @@ export default function Atlas() {
               </Show>
             </Show>
           </CardContent>
-        </Card>
+        </Card></Show>
 
         <TopCards rows={top()} title={`Top 10 in ${search().region || search().macro || d().country}`} />
 

@@ -7,16 +7,16 @@ import { SAVED_LIST, LIKED_LIST } from "../fsq/lists.js";
 import { sql } from "drizzle-orm";
 import { queryOne, type Tx } from "../db/client.js";
 import { kvGet, kvSet, now, nowInt } from "../db/kv.js";
-import { BEST_MIN_RATING, BEST_MIN_SIGNALS, MIN_RATING_SIGNALS, TOP_MIN_RATING, fsq } from "../env.js";
-import type { FsqClient } from "../fsq/client.js";
+import { MIN_RATING_SIGNALS, TOP_MIN_RATING, TOP_MIN_SCORE, fsq } from "../env.js";
+import { ApiError, type FsqClient } from "../fsq/client.js";
 import { storeCheckin, upsertVenue } from "./venues.js";
 import * as atlas from "../features/atlas.js";
 import * as publish from "./publish.js";
 
 const PRIO: Record<string, number> = { profile: 100, categories: 90, atlas_country: 85, lists_index: 80,
-  list_page: 70, checkins_page: 70, ml_delete: 49, ml_ensure: 48, ml_remove: 47, save_venue: 40, ml_add: 30, venue_details: 20 };
+  list_page: 70, checkins_page: 70, ml_delete: 49, ml_ensure: 48, ml_remove: 47, save_venue: 40, ml_add: 30, venue_details: 20, collection: 60 };
 export const GROUP: Record<string, string> = { profile: "users", lists_index: "users", checkins_page: "users",
-  list_page: "lists", save_venue: "lists", categories: "venues", venue_details: "venues", atlas_country: "geo", ml_delete: "lists",
+  list_page: "lists", save_venue: "lists", categories: "venues", venue_details: "venues", collection: "users", atlas_country: "geo", ml_delete: "lists",
   ml_ensure: "lists", ml_remove: "lists", ml_add: "lists" };
 const SAVED = SAVED_LIST, LIKED = LIKED_LIST;
 /** The only tasks that change a member's Foursquare account. */
@@ -141,6 +141,60 @@ const hCheckinsPage: Handler = async ({ client }, tx, p) => {
   }
 };
 
+// ----------------------------------------------------------------------------------- Foursquare collections ---
+/** Friends, tips, mayorships, the photo library and Swarm trips, refreshed once per run into fsq_items. `replace`
+ * kinds are rewritten on each refresh (an unfriend or a lost mayorship disappears); the others accumulate. */
+const COLLECTIONS: Record<string, { path: string; key: string; limit: number; replace?: boolean; params?: Record<string, string> }> = {
+  friend: { path: "users/self/friends", key: "friends", limit: 500, replace: true },
+  tip: { path: "users/self/tips", key: "tips", limit: 500, params: { sort: "recent" } },
+  mayorship: { path: "users/self/mayorships", key: "mayorships", limit: 500, replace: true },
+  photo: { path: "users/self/photos", key: "photos", limit: 200 },
+  trip: { path: "users/self/trips", key: "trips", limit: 100 },
+};
+export const COLLECTION_KINDS = Object.keys(COLLECTIONS);
+
+async function planCollections(tx: Tx): Promise<void> {
+  const run = await currentRun(tx);
+  if (!run) return;
+  for (const kind of COLLECTION_KINDS)
+    if (!(await kvGet(tx, `collection_unsupported:${kind}`)))
+      await enqueue(tx, "collection", `run${run}:${kind}:0`, { kind, offset: 0 });
+}
+
+const itemTime = (it: any) => it.createdAt ?? it.startDate ?? null;
+const itemVenue = (it: any) => it.venue ?? null;
+
+const hCollection: Handler = async ({ client }, tx, p) => {
+  const c = COLLECTIONS[p.kind];
+  if (!c) return;
+  let res: any;
+  try {
+    res = await client.request("GET", c.path, { limit: c.limit, offset: p.offset, ...(c.params ?? {}) });
+  } catch (e) {
+    // an endpoint this account or API version doesn't offer: note it and stop asking (never retried as a failure)
+    if (e instanceof ApiError && [400, 404, 405, 410].includes(e.status)) {
+      await kvSet(tx, `collection_unsupported:${p.kind}`, { status: e.status, detail: e.detail.slice(0, 200), at: nowInt() });
+      return;
+    }
+    throw e;
+  }
+  const box = res[c.key] ?? {};
+  const items: any[] = box.items ?? [];
+  if (c.replace && p.offset === 0) await tx.execute(sql`delete from fsq_items where kind = ${p.kind}`);
+  for (const it of items) {
+    const v = itemVenue(it);
+    const vid = v?.id ? await upsertVenue(tx, v) : null;
+    const id = String(it.id ?? v?.id ?? "");
+    if (!id) continue;
+    await tx.execute(sql`insert into fsq_items(kind, id, created_at, venue_id, raw)
+      values (${p.kind}, ${id}, ${itemTime(it)}, ${vid}, ${JSON.stringify(it)})
+      on conflict (user_id, kind, id) do update set created_at = excluded.created_at, venue_id = excluded.venue_id, raw = excluded.raw`);
+  }
+  await kvSet(tx, `collection_count:${p.kind}`, box.count ?? items.length);
+  if (items.length >= c.limit)
+    await enqueue(tx, "collection", `run${await currentRun(tx)}:${p.kind}:${p.offset + c.limit}`, { kind: p.kind, offset: p.offset + c.limit });
+};
+
 /** Full details (rating, price, stats) for visited places that came without them, a batch at a time. */
 const DETAILS_BATCH = 200;
 async function planVenueDetails(tx: Tx): Promise<void> {
@@ -245,7 +299,7 @@ const hAtlasCountry: Handler = async ({ client }, tx, p) => atlas.build(client, 
 
 export const HANDLERS: Record<string, Handler> = {
   profile: hProfile, categories: hCategories, checkins_page: hCheckinsPage, lists_index: hListsIndex,
-  list_page: hListPage, save_venue: hSaveVenue, venue_details: hVenueDetails, atlas_country: hAtlasCountry,
+  list_page: hListPage, save_venue: hSaveVenue, venue_details: hVenueDetails, collection: hCollection, atlas_country: hAtlasCountry,
   ml_delete: publish.hDelete, ml_ensure: publish.hEnsure, ml_add: publish.hAdd, ml_remove: publish.hRemove,
 };
 
@@ -254,30 +308,51 @@ export async function listsSynced(tx: Tx): Promise<boolean> {
   return (await kvGet(tx, "lists_index_run")) === (await currentRun(tx)) && (await pendingOf(tx, "lists_index", "list_page")) === 0;
 }
 
-export const BEST_SQL = `v.is_private = 0 and coalesce(v.closed, 0) = 0 and v.cc is not null
-  and v.rating >= ${BEST_MIN_RATING} and v.rating_signals >= ${BEST_MIN_SIGNALS}`;
+export { BEST_SQL } from "../features/best.js";
+import { BEST_SQL } from "../features/best.js";
+
+/** Recompute every venue's favorites score in one statement. Like a citation count: each followed list that
+ * features a place is a vote from a curator; your own likes and repeat visits add weight (saves don't: we auto-save best places, which would feed back); popularity
+ * (log of Foursquare visitors) breaks ties; a known rating adds a bonus. */
+export async function recomputeScores(tx: Tx): Promise<number> {
+  const r = await tx.execute(sql`with li as (
+      select li.venue_id, count(distinct li.list_id) filter (where l.kind = 'followed') f,
+        count(distinct li.list_id) filter (where l.kind = 'created') c,
+        bool_or(l.kind = 'liked') lk, bool_or(l.kind = 'saved') sv
+      from list_items li join lists l on l.id = li.list_id group by li.venue_id),
+    ck as (select venue_id, count(*) n from checkins group by venue_id),
+    s as (select v.id, round((2 * least(coalesce(li.f, 0), 5) + 0.5 * least(coalesce(li.c, 0), 4)
+        + 3 * coalesce(li.lk, false)::int
+        + least(3, log(2, 1 + coalesce(ck.n, 0))) + log(1 + coalesce(v.users_count, 0))
+        + case when v.rating is not null then 2 * greatest(0, v.rating - 8) else 0 end)::numeric, 3)::float8 score
+      from venues v left join li on li.venue_id = v.id left join ck on ck.venue_id = v.id)
+    update venues v set score = s.score from s where s.id = v.id and v.score is distinct from s.score`);
+  await kvSet(tx, "scored_run", await currentRun(tx));
+  return r.rowCount ?? 0;
+}
 
 export const TOP_SQL = `select v.* from venues v where v.is_private = 0 and coalesce(v.closed, 0) = 0
-  and v.rating >= ${TOP_MIN_RATING} and v.rating_signals > ${MIN_RATING_SIGNALS}
+  and ((v.rating >= ${TOP_MIN_RATING} and v.rating_signals > ${MIN_RATING_SIGNALS}) or coalesce(v.score, 0) >= ${TOP_MIN_SCORE})
   and v.id in (select venue_id from list_items where list_id in ('${SAVED}', '${LIKED}'))
-  order by v.rating_signals desc, v.rating desc, v.users_count desc nulls last`;
+  order by v.score desc nulls last, v.rating_signals desc nulls last, v.users_count desc nulls last`;
 
 /** Boundaries for every country in the archive (refreshed yearly); new places get assigned locally. */
 async function planAtlas(tx: Tx): Promise<void> {
-  const stale = nowInt() - 365 * 86400;
   for (const cc of await atlas.countriesNeeded(tx)) {
     const st = await atlas.status(tx, cc);
-    if (!st || (st.at ?? 0) < stale) await enqueue(tx, "atlas_country", `${cc}:${st?.at ?? 0}`, { cc });
-    else if (st.status === "ok") await atlas.assign(tx, cc);
+    if (!atlas.atlasFresh(st)) await enqueue(tx, "atlas_country", `${cc}:${st?.at ?? 0}:v${atlas.ATLAS_V}`, { cc });
+    else if (st?.status === "ok") await atlas.assign(tx, cc);
   }
 }
 
 /** Idempotent: add any tasks implied by the current data. Safe to call often. */
 export async function plan(tx: Tx): Promise<void> {
   await ensureCheckinBackfill(tx);
+  await planCollections(tx);
   await planAtlas(tx);
   await planVenueDetails(tx);
   if (!(await listsSynced(tx))) return;
+  if ((await kvGet(tx, "scored_run")) !== (await currentRun(tx))) await recomputeScores(tx);
   const [writes, selection] = await writesPolicy(tx);
   if (writes && selection) await publish.plan(tx, selection);
   if (!writes) return;

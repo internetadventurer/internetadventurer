@@ -3,8 +3,7 @@ import { Link } from "@tanstack/solid-router";
 import { createSignal, For, Show } from "solid-js";
 import { Activity, Camera, Download, Globe2, ListPlus, Lock, Mail, Monitor, ShieldCheck, Trash2, UserRound } from "@lucide/solid";
 import { AuthError, authApi } from "~/lib/auth";
-import { downloadExport } from "~/lib/export";
-import { downloadPhotos } from "~/lib/photos";
+import { job, startJob } from "~/lib/jobs";
 import { get } from "~/lib/api";
 import { FOURSQUARE, LOGIN, useSession } from "~/lib/session";
 import { ListPublisher, SELF, SyncProgress } from "~/components/SyncPanel";
@@ -35,9 +34,8 @@ export default function Account() {
   const del = useMutation(() => ({ mutationFn: () => authApi.deleteAccount(), onSuccess: () => { location.href = "/"; } }));
   const delError = () => del.error instanceof AuthError && del.error.code === "SESSION_EXPIRED"
     ? "For safety, deleting needs a recent sign-in. Sign in again, then delete." : del.error ? String(del.error.message).slice(0, 160) : "";
-  const [progress, setProgress] = createSignal<string | null>(null);
-  const exp = useMutation(() => ({ mutationFn: () => downloadExport((d, t) => setProgress(`${d.toLocaleString()} of ${t.toLocaleString()} rows`)),
-    onSettled: () => setProgress(null) }));
+  const busy = () => job()?.status === "running";
+  const exp = useMutation(() => ({ mutationFn: (photos: boolean) => startJob(photos ? "Full backup with photos" : "Data backup", { kind: "backup", photos }) }));
   return (
     <Show when={u()} fallback={<Card class="p-6">Sign in to manage your account. <a href={LOGIN} class="font-medium text-primary">Sign in with Foursquare →</a></Card>}>
       <PageHeader title="Account" subtitle={<>Signed in as <b>{u().name}</b> · @{u().handle}</>} />
@@ -85,14 +83,16 @@ export default function Account() {
 
         <Show when={u().status === "approved"}><PhotoHistory /></Show>
 
-        <Card><CardHeader title="Export your data" subtitle="Everything we hold for you, as a ZIP" />
+        <Card><CardHeader title="Back up everything" subtitle="All your content, as a ZIP built in the background" />
           <CardContent class="space-y-3 text-sm">
-            <p class="text-muted-foreground">Every synced table as JSON Lines (including the raw Foursquare responses), your summary stats,
-              and your checkins and saved places as GeoJSON and KML for maps.</p>
+            <p class="text-muted-foreground">Every synced table as JSON Lines (including the raw Foursquare responses: checkins, lists, friends,
+              tips, mayorships, photo library), your stats, friends and habits, trips, and your checkins and saved places as GeoJSON and
+              KML for maps. With photos, every photo is included as the original file. It's built in the background: keep using the
+              site while it runs (progress shows in the corner); keep this tab open until it downloads.</p>
             <div class="flex flex-wrap items-center gap-3">
-              <Button disabled={exp.isPending} onClick={() => exp.mutate()}><Download class="h-4 w-4" />{exp.isPending ? "Preparing…" : "Download my data"}</Button>
-              <Show when={progress()}><span class="text-muted-foreground" role="status">{progress()}</span></Show>
-              <Show when={exp.isError}><span class="text-bad">Export failed: {String(exp.error?.message ?? "").slice(0, 120)}</span></Show>
+              <Button disabled={busy()} onClick={() => exp.mutate(true)}><Download class="h-4 w-4" />Full backup with photos</Button>
+              <Button variant="outline" disabled={busy()} onClick={() => exp.mutate(false)}><Download class="h-4 w-4" />Data only (smaller)</Button>
+              <Show when={exp.isError}><span class="text-bad">Backup failed: {String(exp.error?.message ?? "").slice(0, 120)}</span></Show>
             </div>
           </CardContent></Card>
 
@@ -121,16 +121,11 @@ export default function Account() {
 
 function PhotoHistory() {
   const q = useQuery(() => ({ queryKey: ["photo-years"], queryFn: () => get("/api/v1/photos") }));
-  const [busy, setBusy] = createSignal<number | null>(null);
-  const [progress, setProgress] = createSignal("");
   const [note, setNote] = createSignal("");
-  const dl = async (year: number) => {
-    setBusy(year); setNote("");
-    try {
-      const got = await downloadPhotos({ year, name: `internet-adventurer-photos-${year}` }, (d, t) => setProgress(`${d} of ${t}`));
-      setNote(`${year}: ${got} photos downloaded`);
-    } catch (e: any) { setNote(`Download failed: ${String(e?.message ?? e).slice(0, 120)}`); }
-    finally { setBusy(null); setProgress(""); }
+  const dl = (year: number) => {
+    setNote("");
+    startJob(`Photos ${year}`, { kind: "photos", scope: { year }, name: `internet-adventurer-photos-${year}` })
+      .catch((e: any) => setNote(String(e?.message ?? e).slice(0, 120)));
   };
   return (
     <Card><CardHeader title={<><Camera class="mr-1.5 inline h-4 w-4" />Photo history</>} subtitle="The photos on your checkins, one ZIP per year" />
@@ -141,8 +136,8 @@ function PhotoHistory() {
               Single trips can be downloaded from their journal on the Trips page.</p>
             <div class="flex flex-wrap gap-2">
               <For each={q.data.years}>{(y: any) => (
-                <Button size="sm" variant="outline" disabled={busy() !== null} onClick={() => dl(y.year)}>
-                  <Download class="h-4 w-4" />{busy() === y.year ? progress() || "Preparing…" : `${y.year} (${y.photos})`}</Button>
+                <Button size="sm" variant="outline" disabled={job()?.status === "running"} onClick={() => dl(y.year)}>
+                  <Download class="h-4 w-4" />{`${y.year} (${y.photos})`}</Button>
               )}</For>
             </div>
           </Show>

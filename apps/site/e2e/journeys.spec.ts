@@ -119,7 +119,7 @@ test("a new sign-up waits for approval", async ({ page }) => {
   expect((await page.request.get("/api/v1/admin/users")).status()).toBe(403);
   await page.goto("/account");
   await expect(page.getByText("waiting for approval")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Download my data" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Data only (smaller)" })).toBeVisible();
   await expect(page.getByTestId("progress-self")).toHaveCount(0);
 });
 
@@ -170,10 +170,10 @@ test("a profile can go private", async ({ page, browser }) => {
   await anon.close();
 });
 
-test("Download my data exports everything as a ZIP", async ({ page }) => {
+test("Back up everything builds a ZIP in the background", async ({ page }) => {
   await signIn(page, "owner");
   await page.goto("/account");
-  const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), page.getByRole("button", { name: "Download my data" }).click()]);
+  const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), page.getByRole("button", { name: "Data only (smaller)" }).click()]);
   expect(dl.suggestedFilename()).toMatch(/^internet-adventurer-.+-\d{4}-\d\d-\d\d\.zip$/);
   const z = unzipSync(readFileSync((await dl.path())!));
   for (const n of ["manifest.json", "summary.json", "README.txt", "tables/checkins.jsonl", "tables/venues.jsonl", "geo/checkins.geojson",

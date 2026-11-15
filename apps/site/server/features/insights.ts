@@ -1,4 +1,5 @@
 /** Overview statistics. Local time = UTC + the checkin's timeZoneOffset (minutes). Call inside withMember. */
+import { BEST_SQL } from "./best.js";
 import { SAVED_OR_LIKED } from "../fsq/lists.js";
 import { sql } from "drizzle-orm";
 import type { Tx } from "../db/client.js";
@@ -10,8 +11,7 @@ const UTC = (col: string) => `(to_timestamp(${col}) at time zone 'UTC')`;
 const DAY = `to_char(${LOCAL}, 'YYYY-MM-DD')`;
 const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const SAVED_LISTS = SAVED_OR_LIKED;
-const BEST = `v.is_private = 0 and coalesce(v.closed, 0) = 0 and v.rating >= ${BEST_MIN_RATING}
-  and v.rating_signals >= ${BEST_MIN_SIGNALS}`;
+const BEST = BEST_SQL;
 
 const q = async (tx: Tx, text: string, ...params: unknown[]) => {
   const parts = text.split("?");
@@ -113,10 +113,9 @@ export async function overview(tx: Tx): Promise<any> {
   out.saved = await one(tx, `select count(distinct li.venue_id) saved,
       count(distinct case when li.venue_id in (select venue_id from checkins) then li.venue_id end) visited
     from list_items li join venues v on v.id = li.venue_id where li.list_id in ${SAVED_LISTS} and v.is_private = 0`);
-  out.best_unvisited = await top(`select v.id, v.name, v.city, v.cc, v.category, v.rating, v.rating_signals from venues v
-    where v.is_private = 0 and v.rating >= ${TOP_MIN_RATING} and v.rating_signals > ${MIN_RATING_SIGNALS}
-      and v.id in (select venue_id from list_items where list_id in ${SAVED_LISTS})
-      and v.id not in (select venue_id from checkins) order by v.rating_signals desc, v.id`);
+  out.best_unvisited = await top(`select v.id, v.name, v.city, v.cc, v.category, v.rating, v.rating_signals, v.score from venues v
+    where ${BEST} and v.id in (select venue_id from list_items where list_id in ${SAVED_LISTS})
+      and v.id not in (select venue_id from checkins) order by v.score desc nulls last, v.rating_signals desc nulls last, v.id`);
   out.with_photos = (await one(tx, `select count(*) n from checkins where (raw::jsonb #>> '{photos,count}')::int > 0`)).n;
   out.with_shout = (await one(tx, `select count(*) n from checkins where shout is not null and shout <> ''`)).n;
   for (const key of ["top_venues", "top_cities", "top_countries", "best_unvisited"]) for (const r of out[key]) r.country = countryName(r.cc);

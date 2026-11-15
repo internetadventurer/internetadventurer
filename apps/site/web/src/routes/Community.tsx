@@ -15,7 +15,17 @@ const METRICS: { key: string; label: string; unit: string }[] = [
   { key: "checkins", label: "Checkins", unit: "checkins" },
   { key: "places", label: "Places", unit: "places" },
   { key: "km", label: "Distance", unit: "km" },
+  { key: "checkins_year", label: "Active this year", unit: "checkins this year" },
+  { key: "new_places_month", label: "New places (30 days)", unit: "new places" },
+  { key: "category_count", label: "Variety", unit: "kinds of places" },
+  { key: "streak", label: "Longest streak", unit: "days" },
+  { key: "years", label: "Years exploring", unit: "years" },
+  { key: "trips", label: "Trips", unit: "trips" },
+  { key: "provinces", label: "Provinces & counties", unit: "provinces" },
 ];
+/** One board per continent: countries explored there. */
+const CONTINENTS: [string, string][] = [["EU", "Europe"], ["AS", "Asia"], ["NA", "North America"], ["SA", "South America"],
+  ["AF", "Africa"], ["OC", "Oceania"], ["AN", "Antarctica"]];
 
 export function Avatar(props: { photo?: string | null; name?: string; size?: number }) {
   const s = () => props.size ?? 36;
@@ -34,9 +44,13 @@ export default function Community() {
   const ses = useSession();
   const [by, setBy] = createSignal("countries");
   const totals = useQuery(() => ({ queryKey: ["community"], queryFn: () => get("/api/v1/community"), staleTime: 300_000 }));
-  const board = useQuery(() => ({ queryKey: ["board", by()], queryFn: () => get("/api/v1/community/leaderboard", { by: by() }), staleTime: 300_000 }));
+  const continent = () => (by().startsWith("continent:") ? by().slice(10) : null);
+  const board = useQuery(() => ({ queryKey: ["board", by()], staleTime: 300_000,
+    queryFn: () => continent() ? get(`/api/v1/community/leaderboard/continent/${continent()}`) : get("/api/v1/community/leaderboard", { by: by() }) }));
   const globe = useQuery(() => ({ queryKey: ["community-globe"], queryFn: () => get("/api/v1/community/globe"), staleTime: 300_000 }));
-  const metric = () => METRICS.find((m) => m.key === by())!;
+  const metric = () => METRICS.find((m) => m.key === by())
+    ?? { key: "countries", label: `Countries in ${CONTINENTS.find(([c]) => c === continent())?.[1] ?? ""}`, unit: "countries" };
+  const value = (r: any) => (continent() ? r.countries : r[by()]) ?? 0;
   const signedOut = () => !ses.data?.user;
   return (
     <div class="space-y-6">
@@ -73,13 +87,18 @@ export default function Community() {
         <div class="flex flex-wrap items-end justify-between gap-3">
           <div>
             <div class="eyebrow text-glow">Leaderboards</div>
-            <h2 class="font-display mt-1 text-3xl font-semibold">Most {metric().label.toLowerCase()}</h2>
+            <h2 class="font-display mt-1 text-3xl font-semibold">{continent() ? metric().label : `Most ${metric().label.toLowerCase()}`}</h2>
           </div>
           <div class="flex flex-wrap gap-1.5" role="tablist" aria-label="Leaderboard metric">
             <For each={METRICS}>{(m) => (
               <button role="tab" aria-selected={by() === m.key ? "true" : "false"} onClick={() => setBy(m.key)}
                 class={`rounded-full px-3 py-1.5 text-xs font-medium transition ${by() === m.key ? "aurora" : "ring-1 ring-border text-muted-foreground hover:bg-muted"}`}>{m.label}</button>
             )}</For>
+            <select aria-label="Countries by continent" value={continent() ? by() : ""} onChange={(e) => e.currentTarget.value && setBy(e.currentTarget.value)}
+              class={`rounded-full px-3 py-1.5 text-xs font-medium ${continent() ? "aurora" : "ring-1 ring-border text-muted-foreground"} bg-transparent`}>
+              <option value="">By continent…</option>
+              <For each={CONTINENTS}>{([c, name]) => <option value={`continent:${c}`}>{name}</option>}</For>
+            </select>
           </div>
         </div>
         <Show when={board.data} fallback={<div class="mt-5 h-48 animate-pulse rounded-2xl bg-muted" />}>
@@ -91,10 +110,10 @@ export default function Community() {
                   <Avatar photo={r.photo} name={r.name} />
                   <Link to="/u/$handle" params={{ handle: r.handle }} class="min-w-0 flex-1 group">
                     <div class="truncate font-semibold group-hover:text-primary">{r.name}</div>
-                    <div class="truncate text-xs text-muted-foreground">{[r.home_city, `${n(r.countries)} countries`, `${n(r.cities)} cities`, `${compact(r.checkins || 0)} checkins`].filter(Boolean).join(" · ")}</div>
+                    <div class="truncate text-xs text-muted-foreground">{[r.home_city, `${n(r.countries)} countries`, r.cities != null ? `${n(r.cities)} cities` : null, `${compact(r.checkins || 0)} checkins`].filter(Boolean).join(" · ")}</div>
                   </Link>
                   <div class="text-right">
-                    <div class="font-display text-2xl font-semibold text-glow">{by() === "km" ? compact(r.km || 0) : n(r[by()] ?? 0)}</div>
+                    <div class="font-display text-2xl font-semibold text-glow">{by() === "km" ? compact(r.km || 0) : n(value(r))}</div>
                     <div class="text-[10px] uppercase tracking-wider text-muted-foreground">{metric().unit}</div>
                   </div>
                 </li>
@@ -103,6 +122,8 @@ export default function Community() {
           )}
         </Show>
       </section>
+
+      <CommunityBest />
 
       <Show when={(globe.data?.countries ?? []).length}>
         <section class="rounded-[24px] border bg-card p-5 md:p-6">
@@ -171,6 +192,48 @@ export function HowItWorks(props: { signedOut: boolean }) {
           <p class="mt-2 text-xs text-white/55">Beta accounts are approved individually.</p>
         </Show>
       </div>
+    </section>
+  );
+}
+
+/** The community's best places: every explorer's favorites (likes, curated-list endorsements, repeat visits) pooled,
+ * drillable World → country → region. Only aggregates — never who saved what. */
+function CommunityBest() {
+  const [scope, setScope] = createSignal<{ cc?: string; state?: string }>({});
+  const q = useQuery(() => ({ queryKey: ["community-places", scope()], staleTime: 300_000,
+    queryFn: () => get("/api/v1/community/places", { ...scope(), limit: 50 }) }));
+  const title = () => scope().state ? `${scope().state}` : scope().cc ? (q.data?.rows?.[0]?.country ?? scope().cc) : "the world";
+  return (
+    <section class="rounded-[24px] border bg-card p-5 md:p-6">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div><div class="eyebrow text-glow">Community favorites</div>
+          <h2 class="font-display mt-1 text-3xl font-semibold">Best places in {title()}</h2>
+          <p class="mt-1 text-xs text-muted-foreground">Pooled from every explorer's likes, the curated lists they follow and the places they return to.</p></div>
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <button class="rounded-full px-3 py-1.5 ring-1 ring-border hover:bg-muted" onClick={() => setScope({})}>World</button>
+          <Show when={scope().cc}><button class="rounded-full px-3 py-1.5 ring-1 ring-border hover:bg-muted" onClick={() => setScope({ cc: scope().cc })}>{scope().cc}</button></Show>
+          <Show when={!scope().state && (q.data?.scopes ?? []).length}>
+            <select aria-label={scope().cc ? "Region" : "Country"} class="rounded-full bg-transparent px-3 py-1.5 ring-1 ring-border"
+              onChange={(e) => { const v = e.currentTarget.value; if (v) setScope(scope().cc ? { cc: scope().cc, state: v } : { cc: v }); }}>
+              <option value="">{scope().cc ? "Region…" : "Country…"}</option>
+              <For each={q.data?.scopes ?? []}>{(x: any) => <option value={x.key}>{x.name} · {n(x.places)}</option>}</For>
+            </select>
+          </Show>
+        </div>
+      </div>
+      <Show when={q.data} fallback={<div class="mt-5 h-48 animate-pulse rounded-2xl bg-muted" />}>
+        <ol class="mt-5 grid gap-2 md:grid-cols-2">
+          <For each={q.data!.rows} fallback={<li class="py-8 text-center text-sm text-muted-foreground md:col-span-2">No favorites published here yet.</li>}>{(r: any) => (
+            <li><a href={`https://foursquare.com/v/${r.id}`} target="_blank" rel="noopener" class="flex items-center gap-3 rounded-2xl border px-3 py-2.5 transition hover:border-primary/40 hover:bg-muted/50">
+              <span class={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-bold ${r.rank <= 3 ? "bg-mint text-night" : "bg-muted text-muted-foreground"}`}>{r.rank}</span>
+              <div class="min-w-0 flex-1"><div class="truncate text-sm font-semibold">{r.name}</div>
+                <div class="truncate text-xs text-muted-foreground">{[r.category, r.city, r.state, scope().cc ? null : r.country].filter(Boolean).join(" · ")}</div></div>
+              <div class="text-right text-[11px] text-muted-foreground tabular-nums">
+                <div class="font-display text-lg font-semibold text-glow">{r.score}</div>
+                {r.members > 1 ? `${r.members} explorers` : r.endorsements ? `${r.endorsements} lists` : r.likes ? "liked" : "favorite"}</div>
+            </a></li>)}</For>
+        </ol>
+      </Show>
     </section>
   );
 }

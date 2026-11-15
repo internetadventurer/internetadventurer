@@ -27,13 +27,14 @@ import { STAGE_LABELS } from "./sync/engine.js";
 import * as publish from "./sync/publish.js";
 import { listsSynced } from "./sync/tasks.js";
 import { wake } from "./sync/queue.js";
-import { recordSyncError, restartSync, schedule, syncWrites } from "./sync/worker.js";
+import { recordSyncError, reindexLists, restartSync, schedule, syncWrites } from "./sync/worker.js";
 
 const PUBLIC_API = ["/api/v1/session", "/api/v1/public/", "/api/v1/community", "/api/v1/vercel/cron/", "/api/v1/health", "/api/authentication/", SWARM_PATH + "/"];
 const PROTECTED = ["/api/", "/checkins/export", "/top/export", "/best/export", "/atlas/export", "/trips/export"];
 const SELF_SERVICE = ["/api/v1/account"];   // your own account (export), even while pending
-const EXPORT_TABLES = ["checkins", "venues", "categories", "lists", "list_items", "venue_areas", "managed_lists", "managed_items", "writes"];
-const BOARD_METRICS = ["countries", "continents", "regions", "cities", "checkins", "places", "km"] as const;
+const EXPORT_TABLES = ["checkins", "venues", "categories", "lists", "list_items", "venue_areas", "managed_lists", "managed_items", "writes", "fsq_items"];
+const BOARD_METRICS = ["countries", "continents", "regions", "provinces", "cities", "checkins", "places", "km", "streak", "years",
+  "trips", "checkins_year", "new_places_month", "category_count"] as const;
 const STUCK_AFTER = 3600;
 const epoch = (d: Date | null | undefined) => (d ? Math.floor(d.getTime() / 1000) : null);
 const starts = (p: string, xs: string[]) => xs.some((x) => p.startsWith(x));
@@ -147,6 +148,8 @@ export function createApp() {
   app.get("/api/v1/lists/publish", async (c) => c.json(await listCandidates(c.get("user").id)));
   app.post("/api/v1/lists/publish", async (c) => c.json(await dispatchLists(c.get("user").id, await c.req.json())));
   app.post("/api/v1/lists/recreate", async (c) => c.json(await recreateLists(c.get("user").id)));
+  // re-read every followed/created/saved/liked list from Foursquare and re-score favorites once they land
+  app.post("/api/v1/lists/reindex", async (c) => c.json(await reindexLists(c.get("user").id)));
 
   // --------------------------------------------------------------------------------------- admin (owner)
   app.get("/api/v1/admin/users", async (c) => {
@@ -275,7 +278,47 @@ export function createApp() {
   });
 
   const statCols = { countries: userStats.countries, continents: userStats.continents, regions: userStats.regions, cities: userStats.cities,
-    checkins: userStats.checkins, places: userStats.places, km: userStats.km, years: userStats.years, updated_at: userStats.updatedAt };
+    checkins: userStats.checkins, places: userStats.places, km: userStats.km, years: userStats.years, updated_at: userStats.updatedAt,
+    provinces: userStats.provinces, streak: userStats.streak, trips: userStats.trips, checkins_year: userStats.checkinsYear,
+    new_places_month: userStats.newPlacesMonth, category_count: userStats.categoryCount };
+
+  // Countries explored on one continent (AF, AN, AS, EU, NA, OC, SA): ranked from the per-country table.
+  app.get("/api/v1/community/leaderboard/continent/:code", async (c) => {
+    const code = c.req.param("code").toUpperCase();
+    if (!/^(AF|AN|AS|EU|NA|OC|SA)$/.test(code)) throw new HTTPException(400, { message: "continent must be one of AF, AN, AS, EU, NA, OC, SA" });
+    cdn(c);
+    const meta = countries();
+    const ccs = Object.entries(meta).filter(([, m]: any) => m.continentcode === code).map(([cc]) => cc);
+    const rows = await communityCached(`board:continent:${code}`, async () => !ccs.length ? [] : (await db().select({ handle: user.handle,
+      name: user.name, photo: user.image, home_city: user.homeCity, countries: count(), checkins: sum(userCountries.checkins).mapWith(Number) })
+      .from(userCountries).innerJoin(user, eq(user.id, userCountries.userId))
+      .where(and(PUBLIC_MEMBER, sql`${userCountries.cc} = any(${sql.param(ccs)})`)).groupBy(user.id)
+      .orderBy(desc(count()), desc(sum(userCountries.checkins)), asc(user.handle)).limit(100)).map((r, i) => ({ ...r, rank: i + 1 })));
+    return c.json({ continent: code, total: ccs.length, rows });
+  });
+
+  // Community best places: every approved member's favorites, aggregated (never who saved what), scoped like Best.
+  app.get("/api/v1/community/places", async (c) => {
+    const q = c.req.query(), cc = (q.cc ?? "").toUpperCase(), state = q.state ?? "", limit = Math.max(1, Math.min(Number(q.limit ?? 100), 500));
+    if (cc && !/^[A-Z]{2}$/.test(cc)) throw new HTTPException(400, { message: "cc must be a 2-letter country code" });
+    cdn(c);
+    const out = await communityCached(`places:${cc}:${state}:${limit}`, async () => {
+      const where = sql`u.role in ('admin', 'member') and coalesce(u.banned, false) = false
+        ${cc ? sql`and cv.cc = ${cc}` : sql``} ${state ? sql`and cv.state = ${state}` : sql``}`;
+      const rows = (await db().execute(sql`select cv.venue_id id, max(cv.name) name, max(cv.city) city, max(cv.state) state,
+          max(cv.cc) cc, max(cv.category) category, avg(cv.lat) lat, avg(cv.lng) lng, count(*)::int members,
+          sum(cv.saved)::int saves, sum(cv.liked)::int likes, sum(cv.visited)::int visitors, sum(cv.endorsements)::int endorsements,
+          round((sum(cv.score) + 3 * (count(*) - 1))::numeric, 1)::float8 score
+        from community_votes cv join "user" u on u.id = cv.user_id where ${where}
+        group by cv.venue_id order by score desc, members desc limit ${limit}`)).rows as any[];
+      const scopes = (await db().execute(sql`select ${cc ? sql`cv.state` : sql`cv.cc`} key, count(distinct cv.venue_id)::int places,
+          count(distinct cv.user_id)::int members from community_votes cv join "user" u on u.id = cv.user_id
+        where ${where} and ${cc ? sql`cv.state` : sql`cv.cc`} is not null group by 1 order by places desc limit 300`)).rows as any[];
+      return { rows: rows.map((r, i) => ({ ...r, rank: i + 1, country: countryName(r.cc) })),
+        scopes: scopes.map((r) => ({ ...r, name: cc ? r.key : countryName(r.key) })) };
+    });
+    return c.json({ cc, state, ...out });
+  });
 
   app.get("/api/v1/community/leaderboard", async (c) => {
     const by = c.req.query("by") ?? "countries", limit = Math.max(1, Math.min(Number(c.req.query("limit") ?? 50), 200));

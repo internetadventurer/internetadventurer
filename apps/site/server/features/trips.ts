@@ -429,6 +429,34 @@ export async function photosFor(tx: Tx, opts: { year?: number; trip?: Trip } = {
   let ps = await photoIndex(tx);
   if (opts.trip) { const ids = new Set((await checkinsOf(tx, opts.trip)).map((c) => c.id)); ps = ps.filter((p) => ids.has(p.checkin_id)); }
   else if (opts.year) ps = ps.filter((p) => p.year === opts.year);
-  return ps.map((p) => ({ id: p.id, date: p.date, venue: p.venue, city: p.city, cc: p.cc, width: p.width, height: p.height,
-    filename: photoFilename(p) }));
+  return ps.map((p) => ({ id: p.id, c: p.checkin_id, date: p.date, venue: p.venue, city: p.city, cc: p.cc, width: p.width,
+    height: p.height, filename: photoFilename(p) }));
+}
+
+/** Every photo for a full backup: checkin photos plus photo-library photos not attached to a checkin. */
+export async function allPhotos(tx: Tx) {
+  const fromCheckins = await photosFor(tx);
+  const seen = new Set(fromCheckins.map((p) => p.id));
+  const library = (await tx.execute(sql`select f.id, f.created_at ts, f.raw, v.name venue, v.city, v.state, v.cc
+    from fsq_items f left join venues v on v.id = f.venue_id where f.kind = 'photo' order by f.created_at desc`)).rows as any[];
+  const extra = library.filter((r) => !seen.has(r.id)).map((r) => {
+    const raw = JSON.parse(r.raw || "{}"), d = new Date((r.ts ?? 0) * 1000);
+    const p = { id: r.id, date: ymd(d), venue: r.venue, city: r.city || r.state, cc: r.cc,
+      src: `${raw.prefix}original${raw.suffix}` };
+    return { id: r.id, c: null, date: p.date, venue: p.venue, city: p.city, cc: p.cc, width: raw.width, height: raw.height,
+      filename: `library/${photoFilename(p)}` };
+  });
+  return [...fromCheckins, ...extra];
+}
+
+/** One photo's image URLs without scanning the whole photo index: from its checkin, or the photo library. */
+export async function photoById(tx: Tx, id: string, checkinId?: string): Promise<{ src: string; thumb: string } | null> {
+  if (checkinId) {
+    const r = (await tx.execute(sql`select raw, created_at from checkins where id = ${checkinId}`)).rows[0] as any;
+    const p = r && photoRefs(JSON.parse(r.raw || "{}"), checkinId, r.created_at).find((x) => x.id === id);
+    if (p) return p;
+  }
+  const lib = (await tx.execute(sql`select raw from fsq_items where kind = 'photo' and id = ${id}`)).rows[0] as any;
+  if (lib) { const raw = JSON.parse(lib.raw); return { src: `${raw.prefix}original${raw.suffix}`, thumb: `${raw.prefix}500x500${raw.suffix}` }; }
+  return (await photoIndex(tx)).find((x) => x.id === id) ?? null;
 }

@@ -1,13 +1,15 @@
 /** A member's own data API (checkins, places, best-of, atlas, lists, trips, photos) and its downloads. Every
  * handler runs in withMember, so it can only ever read the signed-in member's rows. */
+import * as social from "../features/social.js";
 import { SAVED_OR_LIKED } from "../fsq/lists.js";
 import { createHash } from "node:crypto";
 import { sql, type SQL } from "drizzle-orm";
 import { Hono, type Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { queryOne, queryRows, withMember, type Tx } from "../db/client.js";
-import { kvGet } from "../db/kv.js";
-import { MIN_RATING_SIGNALS, MAP_MIN_RATING, TOP_MIN_RATING } from "../env.js";
+import { kvGet, nowInt } from "../db/kv.js";
+import { rateSnapshot } from "../fsq/client.js";
+import { MIN_RATING_SIGNALS, MAP_MIN_RATING, TOP_MIN_RATING, TOP_MIN_SCORE } from "../env.js";
 import * as atlas from "../features/atlas.js";
 import * as ex from "../features/exports.js";
 import { cachedGlobe, cachedOverview, cachedStatus, publishStats } from "../features/snapshots.js";
@@ -25,6 +27,13 @@ const download = (c: Context, body: string, type: string, name: string) =>
 const exportRoute = (section: string, fmts: string) => `/${section}/:file{export\\.(?:${fmts})}`;
 const fmtOf = (c: Context) => c.req.param("file")!.split(".")[1];
 
+/** Top place: a strong rating, or a strong favorites score (ratings need paid venue details). */
+const isTop = (r: any) => ((r.rating ?? 0) >= TOP_MIN_RATING && (r.rating_signals ?? 0) > MIN_RATING_SIGNALS)
+  || (r.score ?? 0) >= TOP_MIN_SCORE;
+/** Heat weight: rating above 7 (squared) × how established, else how far the favorites score clears the bar. */
+const placeWeight = (r: any) => r.rating != null ? Math.max(0, r.rating - 7) ** 2 * Math.log10(1 + (r.rating_signals ?? 0))
+  : Math.max(0, (r.score ?? 0) - 3) ** 1.5;
+
 export function dataRoutes() {
   const app = new Hono<Env>();
   const member = <T>(c: Context<Env>, fn: (tx: Tx, uid: string) => Promise<T>) => withMember(c.get("user").id, (tx) => fn(tx, c.get("user").id));
@@ -32,7 +41,7 @@ export function dataRoutes() {
   // Conditional GETs for read-only data views: the version is the member's data_version (bumped when synced data
   // changes, including real-time pushes) plus their last sync pass, so an unchanged dashboard costs one kv read
   // and a 304 instead of re-running its queries.
-  const VERSIONED = /^\/api\/v1\/(overview|globe|checkins(\/geo)?|places(\/geo)?|explore\/hotspots|top|best(\/places)?|leaderboard|atlas(\/[A-Z]{2}(\/shapes)?)?)$/;
+  const VERSIONED = /^\/api\/v1\/(overview|friends|places\/breakdown|globe|checkins(\/geo)?|places(\/geo)?|explore\/hotspots|top|best(\/places)?|leaderboard|atlas(\/[A-Z]{2}(\/shapes)?)?)$/;
   app.use("/api/*", async (c, next) => {
     if (c.req.method !== "GET" || !VERSIONED.test(c.req.path) || !c.get("user")) return next();
     const u = c.get("user");
@@ -50,6 +59,8 @@ export function dataRoutes() {
       totals: snap.totals ?? {}, profile: snap.profile, snapshot_at: snap.at ?? null,
       data_version: (await kvGet<number>(tx, "data_version", 0)) ?? 0 });   // the SPA refetches its views when this moves
   }));
+  app.get("/api/v1/friends", (c) => member(c, async (tx) => c.json(await social.friends(tx))));
+  app.get("/api/v1/places/breakdown", (c) => member(c, async (tx) => c.json(await social.breakdown(tx))));
   app.get("/api/v1/overview", (c) => member(c, async (tx) => c.json(await cachedOverview(tx))));
   app.get("/api/v1/globe", (c) => member(c, async (tx) => c.json({ countries: await cachedGlobe(tx) })));
 
@@ -142,13 +153,13 @@ export function dataRoutes() {
 
   // ------------------------------------------------------------------------------- saved places, top, best
   app.get("/api/v1/places", (c) => member(c, async (tx) => {
-    const rs = await queryRows(tx, sql`select v.cc, v.category, cat.top_name, v.rating, v.rating_signals,
+    const rs = await queryRows(tx, sql`select v.cc, v.category, cat.top_name, v.rating, v.rating_signals, v.score,
         exists(select 1 from checkins k where k.venue_id = v.id) visited
       from venues v left join categories cat on cat.id = v.category_id
       where v.is_private = 0 and v.id in (select venue_id from list_items where list_id in ${sql.raw(SAVED_OR_LIKED)})`);
     const by: Record<string, Map<string, any>> = { region: new Map(), country: new Map(), group: new Map() };
     for (const r of rs) {
-      const top = (r.rating ?? 0) >= MAP_MIN_RATING && (r.rating_signals ?? 0) > MIN_RATING_SIGNALS;
+      const top = ((r.rating ?? 0) >= MAP_MIN_RATING && (r.rating_signals ?? 0) > MIN_RATING_SIGNALS) || (r.score ?? 0) >= TOP_MIN_SCORE;
       for (const [k, v] of [["region", regionOf(r.cc)], ["country", r.cc], ["group", categoryGroup(r.category, r.top_name)]]) {
         const d = by[k].get(v) ?? { total: 0, visited: 0, top: 0 };
         d.total++; d.visited += r.visited ? 1 : 0; d.top += top ? 1 : 0;
@@ -166,7 +177,7 @@ export function dataRoutes() {
     const where = scope === "top" ? sql`v.id in (select id from (${sql.raw(TOP_SQL)}) t)`
       : scope === "best" ? sql.raw(BEST_SQL)
       : sql`v.is_private = 0 and v.id in (select venue_id from list_items where list_id in ${sql.raw(SAVED_OR_LIKED)})`;
-    const rs = await queryRows(tx, sql`select v.id, v.name, v.lat, v.lng, v.rating, v.rating_signals, v.category, v.city, v.cc, cat.top_name,
+    const rs = await queryRows(tx, sql`select v.id, v.name, v.lat, v.lng, v.rating, v.rating_signals, v.score, v.category, v.city, v.cc, cat.top_name,
       exists(select 1 from checkins k where k.venue_id = v.id) visited from venues v left join categories cat on cat.id = v.category_id
       where ${where} and v.lat is not null limit 100000`);
     return c.json({ type: "FeatureCollection", features: rs.map((r) => {
@@ -174,15 +185,13 @@ export function dataRoutes() {
       return { type: "Feature", geometry: { type: "Point", coordinates: [Math.round(r.lng * 1e5) / 1e5, Math.round(r.lat * 1e5) / 1e5] },
         properties: { id: r.id, name: r.name, rating, ratings: sig, category: r.category ?? "", group: categoryGroup(r.category, r.top_name),
           city: r.city ?? "", cc: r.cc ?? "", country: r.cc ? countryName(r.cc) : "", visited: r.visited,
-          top: Number(rating >= TOP_MIN_RATING && sig > MIN_RATING_SIGNALS),
-          // heat weight: how good a place is (rating above 7, squared) × how established (log #ratings)
-          w: Math.round(Math.max(0, rating - 7) ** 2 * Math.log10(1 + sig) * 1000) / 1000 } };
+          score: r.score ?? 0, top: Number(isTop(r)), w: Math.round(placeWeight(r) * 1000) / 1000 } };
     }) });
   }));
 
   app.get("/api/v1/explore/hotspots", (c) => member(c, async (tx) => {
     const limit = Number(c.req.query("limit") ?? 60);
-    const rs = await queryRows(tx, sql`select v.cc, v.city, v.lat, v.lng, v.rating, v.rating_signals,
+    const rs = await queryRows(tx, sql`select v.cc, v.city, v.lat, v.lng, v.rating, v.rating_signals, v.score,
         exists(select 1 from checkins k where k.venue_id = v.id) visited
       from venues v where v.is_private = 0 and v.city is not null and v.lat is not null
         and v.id in (select venue_id from list_items where list_id in ${sql.raw(SAVED_OR_LIKED)})`);
@@ -194,8 +203,8 @@ export function dataRoutes() {
       d.saved++; d.lat += r.lat; d.lng += r.lng;
       if (r.visited) { d.visited++; continue; }
       const rating = r.rating ?? 0, sig = r.rating_signals ?? 0;
-      d.to_go++; d.top_to_go += Number(rating >= TOP_MIN_RATING && sig > MIN_RATING_SIGNALS);
-      d.score += Math.max(0, rating - 7) ** 2 * Math.log10(1 + sig);
+      d.to_go++; d.top_to_go += Number(isTop(r));
+      d.score += placeWeight(r);
       if (rating) { d.rsum += rating; d.rn++; }
     }
     const cities = [...agg.values()].filter((d) => d.to_go).map((d) => ({ cc: d.cc, city: d.city, country: countryName(d.cc),
@@ -297,7 +306,13 @@ export function dataRoutes() {
   app.get("/api/v1/atlas/:cc", (c) => member(c, async (tx) => {
     const cc = c.req.param("cc").toUpperCase(), { macro = "", region = "" } = c.req.query();
     const st = await atlas.status(tx, cc);
-    if (st?.status !== "ok") return c.json({ cc, country: countryName(cc), status: st?.status ?? "pending", levels: {} });
+    if (st?.status !== "ok") {   // no boundaries (yet): roll up to the country, regions from the places' own state field
+      const r = await atlas.rollupStats(tx, cc);
+      const areas = Object.entries(r.region).map(([name, sx]: [string, any]) => ({ key: name, name, region: name, ...sx }))
+        .sort((a: any, b: any) => (b.checkins ?? 0) - (a.checkins ?? 0) || (b.best_total ?? 0) - (a.best_total ?? 0));
+      return c.json({ cc, country: countryName(cc), status: st?.status ?? "pending", rollup: true, levels: {}, level: "region",
+        scope: r.country, macros: [], areas });
+    }
     const stats = await atlas.countryStats(tx, cc), levels = (st.levels ?? {}) as any;
     const level = region ? "province" : "region";
     const scope = region ? stats.region[region] ?? {} : macro ? stats.macro[macro] ?? {} : stats.country;
@@ -352,14 +367,27 @@ export function dataRoutes() {
         (select count(*) from list_items li where li.list_id = l.id) local_items,
         (select count(*) from list_items li where li.list_id = l.id and li.venue_id in (select venue_id from checkins)) visited,
         (select count(*) from list_items li where li.list_id = l.id and li.venue_id in
-          (select venue_id from list_items where list_id in ${sql.raw(SAVED_OR_LIKED)})) saved
-      from lists l where (${kind} = '' or l.kind = ${kind}) order by l.kind, l.item_count desc nulls last`);
+          (select venue_id from list_items where list_id in ${sql.raw(SAVED_OR_LIKED)})) saved,
+        st.status sync_status, st.last_error sync_error, st.next_at sync_next_at
+      from lists l left join lateral (select t.status, t.last_error, t.next_at from tasks t
+          where t.kind = 'list_page' and t.payload::json->>'list_id' = l.id order by t.updated_at desc nulls last limit 1) st on true
+      where (${kind} = '' or l.kind = ${kind}) order by l.kind, l.item_count desc nulls last`);
     const best = (await queryRows(tx, sql.raw(`select v.cc, count(*) qualifying,
         count(*) filter (where v.id in (select li.venue_id from list_items li join managed_lists m on m.list_id = li.list_id and m.kind = 'best_of')) added,
         count(*) filter (where v.id in (select venue_id from checkins)) visited,
         (select count(*) from managed_lists m where m.cc = v.cc and m.kind = 'best_of') parts
       from venues v where ${BEST_SQL} group by v.cc order by qualifying desc`))).map((b) => ({ ...b, country: countryName(b.cc) }));
-    return c.json({ lists, kinds: await queryRows(tx, sql`select kind, count(*) n, sum(item_count) items from lists group by kind`), best });
+    const sync = await queryOne(tx, sql`select count(*) filter (where status = 'pending') pending,
+        count(*) filter (where status = 'running') running, count(*) filter (where status = 'done') done,
+        count(*) filter (where status = 'failed') failed, count(*) filter (where status = 'skipped') skipped,
+        min(next_at) filter (where status = 'pending' and next_at > ${nowInt()}) next_at,
+        (select last_error from tasks t2 where t2.kind = 'list_page' and t2.last_error is not null
+          order by t2.updated_at desc nulls last limit 1) last_error
+      from tasks where kind in ('lists_index', 'list_page')`);
+    const rate = (await rateSnapshot(tx, ["lists", "users"])).map((g) => ({ group: g.group, used: g.used, budget: g.budget,
+      limit: g.limit, wait: g.wait, paused_until: g.paused_until }));
+    return c.json({ lists, kinds: await queryRows(tx, sql`select kind, count(*) n, sum(item_count) items from lists group by kind`), best,
+      sync: { ...sync, reindex_at: await kvGet(tx, "lists_reindex_at"), scored_run: await kvGet(tx, "scored_run") }, rate });
   }));
   app.get("/api/v1/lists/:id{.+}", (c) => member(c, async (tx) => {
     const id = c.req.param("id");
@@ -367,7 +395,7 @@ export function dataRoutes() {
     if (!lst) throw new HTTPException(404);
     const items = (await queryRows(tx, sql`select v.id, v.name, v.category, v.city, v.cc, v.rating, v.rating_signals, v.lat, v.lng,
         exists(select 1 from checkins k where k.venue_id = v.id) visited
-      from list_items li join venues v on v.id = li.venue_id where li.list_id = ${id} order by v.rating desc nulls last limit 5000`))
+      from list_items li join venues v on v.id = li.venue_id where li.list_id = ${id} order by v.score desc nulls last, v.rating desc nulls last limit 5000`))
       .map((r) => ({ ...r, country: countryName(r.cc) }));
     return c.json({ list: lst, items });
   }));
@@ -420,7 +448,8 @@ export function dataRoutes() {
   }));
 
   app.get("/api/v1/photos", (c) => member(c, async (tx) => {
-    const { year, trip } = c.req.query();
+    const { year, trip, all } = c.req.query();
+    if (all) return c.json({ photos: await trips.allPhotos(tx) });
     if (trip) return c.json({ photos: await trips.photosFor(tx, { trip: await tripOr404(tx, trip) }) });
     if (year) return c.json({ photos: await trips.photosFor(tx, { year: Number(year) }) });
     const by = new Map<number, number>();
@@ -429,7 +458,7 @@ export function dataRoutes() {
       total: [...by.values()].reduce((a, b) => a + b, 0) });
   }));
   app.get("/api/v1/photos/:id", async (c) => {
-    const p = await member(c, async (tx) => (await trips.photoIndex(tx)).find((x) => x.id === c.req.param("id")));
+    const p = await member(c, (tx) => trips.photoById(tx, c.req.param("id"), c.req.query("c") || undefined));
     if (!p) throw new HTTPException(404);
     return proxyPhoto(c.req.query("thumb") ? p.thumb : p.src);
   });

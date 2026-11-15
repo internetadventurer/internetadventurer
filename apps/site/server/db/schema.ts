@@ -90,6 +90,7 @@ export const userStats = pgTable("user_stats", {
   countries: integer(), regions: integer(), provinces: integer(), continents: integer(), cities: integer(),
   checkins: integer(), places: integer(), bestSeen: integer(), bestTotal: integer(), km: bigint({ mode: "number" }),
   streak: integer(), years: integer(), first: epoch(), categories: text(), headline: text(), trips: integer(),
+  checkinsYear: integer(), newPlacesMonth: integer(), categoryCount: integer(),   // this calendar year, last 30 days
   updatedAt: epoch(),
 });
 
@@ -97,6 +98,15 @@ export const userCountries = pgTable("user_countries", {
   userId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
   cc: text().notNull(), checkins: integer(), places: integer(),
 }, (t) => [primaryKey({ columns: [t.userId, t.cc] })]);
+
+/** Each approved member's favorite places (favorites score ≥ 3), published for the community-wide best places.
+ * Like user_countries: shared, owner-written, never exposes who saved what — only aggregates are served. */
+export const communityVotes = pgTable("community_votes", {
+  userId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
+  venueId: text().notNull(), name: text(), cc: text(), state: text(), city: text(), category: text(),
+  lat: doublePrecision(), lng: doublePrecision(), score: doublePrecision(),
+  saved: integer().default(0), liked: integer().default(0), visited: integer().default(0), endorsements: integer().default(0),
+}, (t) => [primaryKey({ columns: [t.userId, t.venueId] }), index().on(t.venueId), index().on(t.cc, t.state)]);
 
 export const journalShares = pgTable("journal_shares", {   // one trip journal shared at an unlisted link
   token: text().primaryKey(),
@@ -203,5 +213,10 @@ export const rateState = pgTable("rate_state", {
   updated: doublePrecision(),
 }, (t) => [primaryKey({ columns: [t.userId, t.grp] }), memberRows]).enableRLS();
 
+/** Foursquare collections beyond checkins and lists: kind = friend | tip | mayorship | photo | trip. */
+export const fsqItems = pgTable("fsq_items", {
+  ...owned(), kind: text().notNull(), id: text().notNull(), createdAt: epoch(), venueId: text(), raw: text(),
+}, (t) => [primaryKey({ columns: [t.userId, t.kind, t.id] }), index().on(t.userId, t.kind, t.createdAt), memberRows]).enableRLS();
+
 export const MEMBER_TABLES = ["kv", "venues", "categories", "checkins", "lists", "list_items", "managed_lists",
-  "managed_items", "venue_areas", "writes", "tasks", "api_calls", "rate_state"] as const;
+  "managed_items", "venue_areas", "writes", "tasks", "api_calls", "rate_state", "fsq_items"] as const;

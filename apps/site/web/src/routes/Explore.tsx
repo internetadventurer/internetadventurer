@@ -103,7 +103,7 @@ export default function Explore() {
         <div class="flex flex-wrap items-center gap-4 border-t px-5 py-2.5 text-xs text-muted-foreground">
           <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-ok" />visited</span>
           <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-primary" />to go</span>
-          <span>bigger pin = ★9+</span>
+          <span>bigger pin = top place</span>
           <span class="flex items-center gap-1.5">heat: <span class="h-2.5 w-24 rounded-full" style={{ background: `linear-gradient(90deg, ${MODES.find((m) => m.id === mode())!.colors.join(",")})` }} /></span>
         </div>
       </Card>
@@ -112,7 +112,7 @@ export default function Explore() {
         <Stat big label="Saved in view" value={n(stats().total)} icon={<MapPinned class="h-3.5 w-3.5" />} hint={`${stats().countries} countries`} />
         <Stat big label="Visited" value={n(stats().visited)} hint={`${pct(stats().visited, stats().total)}% done`} />
         <Stat big label="Left to see" value={n(stats().togo)} />
-        <Stat big label="★9+ left" value={n(stats().togoTop)} hint="top-rated, not yet visited" />
+        <Stat big label="Top places left" value={n(stats().togoTop)} hint="top favorites, not yet visited" />
         <Stat label="Progress" value={`${pct(stats().visited, stats().total)}%`} hint={<Progress value={pct(stats().visited, stats().total)} tone="ok" class="mt-2" />} />
       </div>
 
@@ -124,7 +124,7 @@ export default function Explore() {
                 onClick={() => setFly({ lng: h.lng, lat: h.lat, zoom: 11.5, key: h.city + h.cc })}>
                 <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-xs font-bold text-white" style={{ background: REGION_COLORS[h.region] ?? "#999" }}>{i() + 1}</span>
                 <div class="min-w-0 flex-1"><div class="truncate text-sm font-medium group-hover:text-primary">{h.city}</div>
-                  <div class="truncate text-[11px] text-muted-foreground">{h.country} · {h.to_go} to go · {h.top_to_go} ★9+ · {h.done_pct}% done</div></div>
+                  <div class="truncate text-[11px] text-muted-foreground">{h.country} · {h.to_go} to go · {h.top_to_go} top · {h.done_pct}% done</div></div>
                 <div class="text-right"><div class="text-sm font-semibold tabular-nums">{Math.round(h.score)}</div><div class="text-[10px] text-muted-foreground">score</div></div>
               </button>)}</For>
           </CardContent></Card>

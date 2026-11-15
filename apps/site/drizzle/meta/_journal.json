@@ -22,6 +22,27 @@
       "when": 1794711063947,
       "tag": "0002_member_security",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1794713161968,
+      "tag": "0003_collections",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794713162821,
+      "tag": "0004_collections_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794714389064,
+      "tag": "0005_community_votes",
+      "breakpoints": true
     }
   ]
 }

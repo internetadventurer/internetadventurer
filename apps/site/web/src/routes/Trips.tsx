@@ -4,7 +4,7 @@ import { createMemo, createSignal, For, Show } from "solid-js";
 import { Camera, Download, EyeOff, Eye, Home, Link2, Merge, Pencil, Plane, Scissors, SlidersHorizontal, X } from "@lucide/solid";
 import { get, post } from "~/lib/api";
 import { n } from "~/lib/utils";
-import { downloadPhotos } from "~/lib/photos";
+import { startJob } from "~/lib/jobs";
 import { Card, CardContent, CardHeader } from "~/components/ui/card";
 import { Button } from "~/components/ui/button";
 import { Badge } from "~/components/ui/badge";
@@ -124,7 +124,6 @@ function TripDetail(props: { id: string; onGone: () => void }) {
   const [renaming, setRenaming] = createSignal(false);
   const [name, setName] = createSignal("");
   const [note, setNote] = createSignal<string | null>(null);
-  const [progress, setProgress] = createSignal<string | null>(null);
   const edit = useMutation(() => ({
     mutationFn: (a: { action: string; body?: any }) => post(`/api/v1/trips/${encodeURIComponent(props.id)}/${a.action}`, a.body ?? {}),
     onSuccess: (d: any, a) => {
@@ -137,9 +136,8 @@ function TripDetail(props: { id: string; onGone: () => void }) {
     onError: (e: any) => setNote(errText(e)),
   }));
   const photos = useMutation(() => ({
-    mutationFn: () => downloadPhotos({ trip: props.id, name: `trip-${q.data.trip.start}-photos` }, (d, t) => setProgress(`${d} of ${t} photos`)),
-    onSettled: () => setProgress(null),
-    onSuccess: (got: number) => setNote(got ? `${got} photos downloaded` : "This trip has no photos."),
+    mutationFn: () => startJob("Trip photos", { kind: "photos", scope: { trip: props.id }, name: `trip-${q.data.trip.start}-photos` }),
+    onError: (e: any) => setNote(String(e?.message ?? e).slice(0, 120)),
   }));
   const share = () => q.data?.share ? `${location.origin}${q.data.share}` : null;
   return (
@@ -171,7 +169,7 @@ function TripDetail(props: { id: string; onGone: () => void }) {
                 <Link2 class="h-4 w-4" />{d().share ? "Stop sharing" : "Share journal"}</Button>
               <a href={`/trips/export.kml?id=${encodeURIComponent(props.id)}`} class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium ring-1 ring-border hover:bg-muted"><Download class="h-4 w-4" />KML</a>
               <Button size="sm" variant="outline" disabled={photos.isPending || !d().journal.photos} onClick={() => photos.mutate()}>
-                <Camera class="h-4 w-4" />{photos.isPending ? progress() ?? "Preparing…" : `Photos (${d().journal.photos})`}</Button>
+                <Camera class="h-4 w-4" />{photos.isPending ? "Preparing in background…" : `Photos (${d().journal.photos})`}</Button>
             </div>
             <Show when={share()}>{(url) => (
               <div class="flex flex-wrap items-center gap-2 rounded-xl bg-primary/5 px-3 py-2 text-sm">Anyone with this link can read this journal (first names only, no home):

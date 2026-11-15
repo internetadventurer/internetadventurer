@@ -22,7 +22,7 @@ const CREDIT_LABELS: Record<string, string> = { save_venue: "Saving places to yo
 export const STAGE_LABELS: [string, string][] = [
   ["profile", "Profile"], ["categories", "Category taxonomy"], ["checkins_page", "Checkin history"],
   ["lists_index", "List index"], ["list_page", "List pages (saved, liked, followed, created)"],
-  ["save_venue", "Add to Saved"], ["venue_details", "Place details"], ["atlas_country", "Boundaries (regions, provinces, counties)"],
+  ["save_venue", "Add to Saved"], ["venue_details", "Place details"], ["collection", "Friends, tips, mayorships, photos, trips"], ["atlas_country", "Boundaries (regions, provinces, counties)"],
   ["ml_delete", "Best-of lists: delete (recreate)"], ["ml_ensure", "Best-of lists: create / rename"],
   ["ml_remove", "Best-of lists: removals"], ["ml_add", "Best-of lists: additions"],
 ];
@@ -71,9 +71,9 @@ async function process(tx: Tx, uid: string, client: FsqClient, row: any): Promis
         where kind = ${row.kind} and status in ('pending', 'running')`);
       await kvSet(tx, k, { wait, until, probes: (prev.probes ?? 0) + 1 });
     } else if (e instanceof ApiError && e.status === 402) {
-      // paid endpoint without credits: skip this task and every queued task of the same kind
+      // this one resource needs credits (e.g. a premium list): skip just this task, never its whole kind
       await tx.execute(sql`update tasks set status = 'skipped', last_error = ${`402 ${e.errorType}: ${e.detail}`.slice(0, 300)},
-        updated_at = ${now()} where kind = ${row.kind} and status in ('pending', 'running')`);
+        updated_at = ${now()} where id = ${row.id}`);
     } else { // retry with backoff, then park as failed
       const attempts = row.attempts + 1;
       const retryable = e instanceof ApiError ? e.retryable : true;
