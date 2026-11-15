@@ -38,7 +38,7 @@ export const COLLECTIONS: { key: string; title: string; group: string; source: s
   { key: "wd_gardens", title: "Botanical Gardens of the World", group: "Culture", source: "Wikidata (most notable)", drill: "country", remote: ["wd_gardens"] },
   { key: "wd_monuments", title: "Landmarks of the World", group: "Heritage", source: "Wikidata (most notable)", drill: "country", remote: ["wd_monuments"] },
 ];
-const REFRESH_OK = 90 * 86400, RETRY_FAILED = 86400;
+const REFRESH_OK = 90 * 86400, RETRY_FAILED = 3600;
 const slug = (s: string) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 // ------------------------------------------------------------------------------------------------ building ---
@@ -92,14 +92,16 @@ const PARKS_Q = `SELECT ?item ?itemLabel ?coord ?iso ?area WHERE {
   OPTIONAL { ?item p:P2046/psn:P2046/wikibase:quantityAmount ?area. }
   SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } }`;
 /** Notable places of one kind: instances of a class (or subclasses), ranked by how many Wikipedias cover them. */
-const WD_CLASSES: Record<string, { collection: string; classes: string[]; minLinks: number; r: number }> = {
-  wd_museums: { collection: "wd_museums", classes: ["Q207694"], minLinks: 25, r: 0.6 },              // art museum
-  wd_gardens: { collection: "wd_gardens", classes: ["Q167346", "Q1107656"], minLinks: 15, r: 1.2 },  // botanical garden, garden
-  wd_monuments: { collection: "wd_monuments", classes: ["Q4989906", "Q570116"], minLinks: 40, r: 1 }, // monument, tourist attraction
+// subclasses: true walks the class tree (precise but heavy); broad classes use direct instances only to stay in time
+const WD_CLASSES: Record<string, { collection: string; classes: string[]; minLinks: number; r: number; subclasses?: boolean }> = {
+  wd_museums: { collection: "wd_museums", classes: ["Q207694"], minLinks: 25, r: 0.6, subclasses: true },   // art museum
+  wd_gardens: { collection: "wd_gardens", classes: ["Q167346", "Q1107656", "Q2244616"], minLinks: 12, r: 1.2 },   // botanical, garden, arboretum
+  wd_monuments: { collection: "wd_monuments", classes: ["Q4989906", "Q570116", "Q839954", "Q16560", "Q23413", "Q2977", "Q12518", "Q44539"],
+    minLinks: 45, r: 1 },   // monument, attraction, archaeological site, palace, castle, cathedral, tower, temple
 };
-const notableQ = (classes: string[], minLinks: number) => `SELECT ?item ?itemLabel ?coord ?iso ?links WHERE {
+const notableQ = (classes: string[], minLinks: number, subclasses = false) => `SELECT ?item ?itemLabel ?coord ?iso ?links WHERE {
   VALUES ?cls { ${classes.map((c) => `wd:${c}`).join(" ")} }
-  ?item wdt:P31/wdt:P279* ?cls; wdt:P625 ?coord; wikibase:sitelinks ?links.
+  ?item ${subclasses ? "wdt:P31/wdt:P279*" : "wdt:P31"} ?cls; wdt:P625 ?coord; wikibase:sitelinks ?links.
   FILTER(?links >= ${minLinks})
   OPTIONAL { ?item wdt:P17 ?c. ?c wdt:P297 ?iso. }
   SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } } LIMIT 3000`;
@@ -133,7 +135,7 @@ export async function build(client: FsqClient, tx: Tx, source: string): Promise<
       rows = [...by.values()];
     } else if (WD_CLASSES[source]) {
       const k = WD_CLASSES[source];
-      const res = await client.fetchJson(`${WIKIDATA_SPARQL()}?format=json&query=${encodeURIComponent(notableQ(k.classes, k.minLinks))}`);
+      const res = await client.fetchJson(`${WIKIDATA_SPARQL()}?format=json&query=${encodeURIComponent(notableQ(k.classes, k.minLinks, k.subclasses))}`);
       const by = new Map<string, Row>();
       for (const b of res?.results?.bindings ?? []) {
         const p = point(b.coord?.value), id = String(b.item?.value ?? "").split("/").pop()!;

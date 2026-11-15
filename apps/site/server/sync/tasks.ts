@@ -410,9 +410,9 @@ const hCollectionRef: Handler = async ({ client }, tx, p) => collections.build(c
 /** Collections reference data: the curated file now, each stale open-data source as its own task. */
 async function planCollectionsRef(tx: Tx): Promise<void> {
   await collections.ensureCurated(tx);
-  const day = Math.floor(nowInt() / 86400);
   // force: re-open a task an older deployment parked; the handler itself skips sources someone else just built
-  for (const source of await collections.staleSources(tx)) await enqueue(tx, "collection_ref", `${source}:${day}`, { source }, { force: true });
+  const hour = Math.floor(nowInt() / 3600);
+  for (const source of await collections.staleSources(tx)) await enqueue(tx, "collection_ref", `${source}:${hour}`, { source }, { force: true });
 }
 
 export const HANDLERS: Record<string, Handler> = {

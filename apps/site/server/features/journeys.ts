@@ -50,18 +50,25 @@ type Site = { key: string; name: string; cc: string | null; state: string | null
 export async function recommend(tx: Tx, uid: string, v: Visits) {
   // one entry per real place: the same wonder can sit on several lists (top 50, monuments, UNESCO)
   const merged = new Map<string, Site>(), seenW = new Map<string, Site>();
+  const grid = new Map<string, Site[]>();   // same place under other names: within a kilometre, same country
+  const cell = (lat: number, lng: number) => `${Math.round(lat * 50)},${Math.round(lng * 50)}`;
   for (const s of v.sites) {
     const visited = v.visits.get(s.collection)?.has(s.id);
     const target = visited ? seenW : merged;
     const key = `${s.cc}|${norm(s.name)}`;
     const w = weight(s.collection, s.meta?.rank);
-    const ex = target.get(key);
+    const ex = target.get(key) ?? (grid.get(cell(s.lat, s.lng)) ?? []).find((x) => x.cc === s.cc && target.has(x.key) && km(x.lat, x.lng, s.lat, s.lng) <= 1);
     if (ex) {
       ex.w = Math.max(ex.w, w) + 0.5 * Math.min(ex.w, w);
       ex.collections.push({ collection: s.collection, id: s.id, rank: s.meta?.rank ?? null });
       ex.days = Math.max(ex.days, DAYS[s.collection] ?? 0.5);
-    } else target.set(key, { key, name: s.name, cc: s.cc, state: s.state, lat: s.lat, lng: s.lng, r: s.r, w,
-      collections: [{ collection: s.collection, id: s.id, rank: s.meta?.rank ?? null }], days: (DAYS[s.collection] ?? 0.5) * (s.r > 10 ? 1.5 : 1) });
+    } else {
+      const site: Site = { key, name: s.name, cc: s.cc, state: s.state, lat: s.lat, lng: s.lng, r: s.r, w,
+        collections: [{ collection: s.collection, id: s.id, rank: s.meta?.rank ?? null }], days: (DAYS[s.collection] ?? 0.5) * (s.r > 10 ? 1.5 : 1) };
+      target.set(key, site);
+      const c = cell(s.lat, s.lng);
+      (grid.get(c) ?? grid.set(c, []).get(c)!).push(site);
+    }
   }
   const unseen = [...merged.values()].sort((a, b) => b.w - a.w), seen = [...seenW.values()];
 
@@ -102,7 +109,8 @@ export async function recommend(tx: Tx, uid: string, v: Visits) {
     const route = order(g.members);
     const routeKm = route.slice(1).reduce((a, s, j) => a + km(route[j].lat, route[j].lng, s.lat, s.lng), 0);
     const days = Math.max(2, Math.ceil(route.reduce((a: number, s: Site) => a + s.days, 0) + routeKm / 350));
-    const cc = mode(route.map((s) => s.cc)), state = cc === "US" ? mode(route.map((s) => s.state)) : null;
+    const ccs = ranked(route.map((s) => s.cc)), cc = ccs[0] ?? null;
+    const state = cc === "US" && ccs.length === 1 ? mode(route.map((s) => s.state)) : null;
     const pick = (re: RegExp, k: number) => {
       const xs = [...g.savedHere.map((x: any) => ({ ...x, why: "saved" })), ...g.communityHere.map((x: any) => ({ ...x, why: "community" }))]
         .filter((x) => re.test(x.category ?? "") && route.some((s) => km(s.lat, s.lng, x.lat, x.lng) <= STOP_KM));
@@ -111,7 +119,8 @@ export async function recommend(tx: Tx, uid: string, v: Visits) {
       return [...ded.values()].sort((a, b) => (b.members ?? 0) - (a.members ?? 0) || (b.score ?? 0) - (a.score ?? 0)).slice(0, k)
         .map((x) => ({ id: x.id, name: x.name, category: x.category, city: x.city ?? null, why: x.why, lat: x.lat, lng: x.lng }));
     };
-    const where = state ? `${state}, United States` : cc ? countryName(cc) ?? cc : "Somewhere";
+    const where = state ? `${state}, United States` : ccs.length ? ccs.slice(0, 3).map((c) => countryName(c) ?? c).join(" & ")
+      + (ccs.length > 3 ? ` +${ccs.length - 3}` : "") : "Somewhere";
     return {
       id: slugId(g.seed), rank: i + 1, name: `${where}: ${route.slice(0, 2).map((s) => s.name).join(" & ")}`, where, cc, state,
       lat: g.lat, lng: g.lng, score: Math.round(g.score * 10) / 10, distance_km: g.distance, long_haul: g.distance != null && g.distance > 5000,
@@ -139,6 +148,12 @@ function order(xs: Site[]): Site[] {
   return out;
 }
 
+/** Distinct values, most frequent first. */
+const ranked = <T>(xs: T[]) => {
+  const m = new Map<T, number>();
+  for (const x of xs) if (x != null) m.set(x, (m.get(x) ?? 0) + 1);
+  return [...m].sort((a, b) => b[1] - a[1]).map(([x]) => x);
+};
 const mode = <T>(xs: T[]) => {
   const m = new Map<T, number>();
   for (const x of xs) if (x != null) m.set(x, (m.get(x) ?? 0) + 1);
