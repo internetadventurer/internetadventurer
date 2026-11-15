@@ -9,7 +9,7 @@ import { queryOne, type Tx } from "../db/client.js";
 import { kvGet, kvSet, now, nowInt } from "../db/kv.js";
 import { MIN_RATING_SIGNALS, TOP_MIN_RATING, TOP_MIN_SCORE, fsq } from "../env.js";
 import { ApiError, type FsqClient } from "../fsq/client.js";
-import { indexPeople, storeCheckin, upsertVenue } from "./venues.js";
+import { indexPeople, indexStickers, storeCheckin, upsertVenue } from "./venues.js";
 import * as atlas from "../features/atlas.js";
 import * as collections from "../features/collections.js";
 import * as publish from "./publish.js";
@@ -132,7 +132,11 @@ const hCheckinsPage: Handler = async ({ client }, tx, p) => {
     beforeTimestamp: before, afterTimestamp: floor || null });
   const items: any[] = (res.checkins?.items ?? []).filter((c: any) => (c.createdAt ?? 0) > floor);
   for (const c of items) await storeCheckin(tx, c);
-  if (items.length) await indexPeople(tx, sql`k.id = any(${sql.param(items.map((c) => c.id))})`);
+  if (items.length) {
+    const ids = sql`k.id = any(${sql.param(items.map((c) => c.id))})`;
+    await indexPeople(tx, ids);
+    await indexStickers(tx, ids);
+  }
   if (items.length < 250 && floor === 0) {
     const oldestAll = (await queryOne(tx, sql`select min(created_at) m from checkins`)).m;
     await kvSet(tx, `backfill_exhausted:${oldestAll}`, true);
@@ -288,9 +292,14 @@ const hDiscover: Handler = async ({ client }, tx, p) => {
 /** One-time (per PEOPLE_V): index the people on every stored checkin, for members synced before checkin_people. */
 const PEOPLE_V = 1;
 async function ensurePeopleIndex(tx: Tx): Promise<void> {
-  if ((await kvGet(tx, "people_v")) === PEOPLE_V) return;
-  await indexPeople(tx, sql`true`);
-  await kvSet(tx, "people_v", PEOPLE_V);
+  if ((await kvGet(tx, "people_v")) !== PEOPLE_V) {
+    await indexPeople(tx, sql`true`);
+    await kvSet(tx, "people_v", PEOPLE_V);
+  }
+  if ((await kvGet(tx, "stickers_v")) !== 1) {
+    await indexStickers(tx, sql`true`);
+    await kvSet(tx, "stickers_v", 1);
+  }
 }
 
 /** If history is incomplete and no checkin task is queued, continue backwards from the oldest stored checkin. */

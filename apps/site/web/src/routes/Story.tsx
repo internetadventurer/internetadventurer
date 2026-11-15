@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
 import { exploreUrl, nearOf } from "~/lib/fsq";
 import { venueUrl } from "~/lib/fsq";
 import { CollectionsTeaser } from "~/components/CollectionsTeaser";
+import { MyStickers } from "~/components/Stickers";
 import { Link, useNavigate } from "@tanstack/solid-router";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { BookOpen, Download, ExternalLink, Heart, Home, MapPin, Meh, Plane, Repeat, Sparkles, Users } from "@lucide/solid";
@@ -58,6 +59,7 @@ export default function Story() {
       </div>
       <Recurring cities={d().cities} regions={d().regions} community={cm.data} />
       <Show when={cm.data}>{(c) => <VsCommunity c={c()} />}</Show>
+      <MyStickers />
     </Show>
   );
 }

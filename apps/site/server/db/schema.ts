@@ -92,6 +92,7 @@ export const userStats = pgTable("user_stats", {
   streak: integer(), years: integer(), first: epoch(), categories: text(), headline: text(), trips: integer(),
   checkinsYear: integer(), newPlacesMonth: integer(), categoryCount: integer(),   // this calendar year, last 30 days
   usParks: integer(), stateParks: integer(), worldParks: integer(), unesco: integer(), wonders: integer(),   // collections visited
+  stickers: integer(),   // distinct Swarm stickers used
   updatedAt: epoch(),
 });
 
@@ -132,6 +133,18 @@ export const sites = pgTable("sites", {
 export const siteSources = pgTable("site_sources", {
   source: text().primaryKey(), status: text().notNull(), at: epoch().notNull(), count: integer(), detail: text(),
 });
+
+/** Swarm sticker catalog, learned from members' checkins (shared). */
+export const stickers = pgTable("stickers", {
+  id: text().primaryKey(), name: text(), image: text(), type: text(), grp: text(), unlock: text(), tease: text(), bonus: text(),
+  seenAt: epoch(),
+});
+
+/** Which stickers each approved member has used, how often, since when (community rarity and boards). */
+export const userStickers = pgTable("user_stickers", {
+  userId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
+  stickerId: text().notNull(), uses: integer().notNull(), firstAt: epoch(), lastAt: epoch(),
+}, (t) => [primaryKey({ columns: [t.userId, t.stickerId] }), index().on(t.stickerId)]);
 
 /** A collection site matched to its Foursquare venue (for publishing journey plans as lists); venue_id null = not found. */
 export const siteVenues = pgTable("site_venues", {
@@ -257,10 +270,15 @@ export const checkinPeople = pgTable("checkin_people", {
 }, (t) => [primaryKey({ columns: [t.userId, t.checkinId, t.kind, t.personId] }), index().on(t.userId, t.kind, t.personId),
   memberRows]).enableRLS();
 
+/** The Swarm sticker on each checkin (indexed from the raw JSON). */
+export const checkinStickers = pgTable("checkin_stickers", {
+  ...owned(), checkinId: text().notNull(), stickerId: text().notNull(), createdAt: epoch(),
+}, (t) => [primaryKey({ columns: [t.userId, t.checkinId] }), index().on(t.userId, t.stickerId), memberRows]).enableRLS();
+
 /** Foursquare collections beyond checkins and lists: kind = friend | tip | mayorship | photo | trip. */
 export const fsqItems = pgTable("fsq_items", {
   ...owned(), kind: text().notNull(), id: text().notNull(), createdAt: epoch(), venueId: text(), raw: text(),
 }, (t) => [primaryKey({ columns: [t.userId, t.kind, t.id] }), index().on(t.userId, t.kind, t.createdAt), memberRows]).enableRLS();
 
 export const MEMBER_TABLES = ["kv", "venues", "categories", "checkins", "lists", "list_items", "managed_lists",
-  "managed_items", "venue_areas", "writes", "tasks", "api_calls", "rate_state", "fsq_items", "checkin_people"] as const;
+  "managed_items", "venue_areas", "writes", "tasks", "api_calls", "rate_state", "fsq_items", "checkin_people", "checkin_stickers"] as const;

@@ -5,6 +5,7 @@
  *  - approved: their own dashboard; every query runs as that member (withMember + row-level security)
  *  - administrator (first account): also /api/v1/admin/*
  */
+import * as stickers from "./features/stickers.js";
 import * as collections from "./features/collections.js";
 import * as journeys from "./features/journeys.js";
 import * as story from "./features/story.js";
@@ -37,7 +38,7 @@ const PROTECTED = ["/api/", "/checkins/export", "/top/export", "/best/export", "
 const SELF_SERVICE = ["/api/v1/account"];   // your own account (export), even while pending
 const EXPORT_TABLES = ["checkins", "venues", "categories", "lists", "list_items", "venue_areas", "managed_lists", "managed_items", "writes", "fsq_items"];
 const BOARD_METRICS = ["countries", "continents", "regions", "provinces", "cities", "checkins", "places", "km", "streak", "years",
-  "trips", "checkins_year", "new_places_month", "category_count", "us_parks", "state_parks", "world_parks", "unesco", "wonders"] as const;
+  "trips", "checkins_year", "new_places_month", "category_count", "us_parks", "state_parks", "world_parks", "unesco", "wonders", "stickers"] as const;
 const STUCK_AFTER = 3600;
 const epoch = (d: Date | null | undefined) => (d ? Math.floor(d.getTime() / 1000) : null);
 const starts = (p: string, xs: string[]) => xs.some((x) => p.startsWith(x));
@@ -150,6 +151,8 @@ export function createApp() {
   // ------------------------------------------------------------------------ best-of lists on your account
   app.get("/api/v1/lists/publish", async (c) => c.json(await listCandidates(c.get("user").id)));
   app.post("/api/v1/lists/publish", async (c) => c.json(await dispatchLists(c.get("user").id, await c.req.json())));
+  // ------------------------------------------------------------------------------------------ your stickers
+  app.get("/api/v1/stickers", async (c) => c.json(await withMember(c.get("user").id, (tx) => stickers.mine(tx))));
   // ------------------------------------------------------------------------------------------ your story
   app.get("/api/v1/story", async (c) => {
     const uid = c.get("user").id, u = await getUser(uid);
@@ -334,7 +337,8 @@ export function createApp() {
     checkins: userStats.checkins, places: userStats.places, km: userStats.km, years: userStats.years, updated_at: userStats.updatedAt,
     provinces: userStats.provinces, streak: userStats.streak, trips: userStats.trips, checkins_year: userStats.checkinsYear,
     new_places_month: userStats.newPlacesMonth, category_count: userStats.categoryCount, us_parks: userStats.usParks,
-    state_parks: userStats.stateParks, world_parks: userStats.worldParks, unesco: userStats.unesco, wonders: userStats.wonders };
+    state_parks: userStats.stateParks, world_parks: userStats.worldParks, unesco: userStats.unesco, wonders: userStats.wonders,
+    stickers: userStats.stickers };
 
   // Countries explored on one continent (AF, AN, AS, EU, NA, OC, SA): ranked from the per-country table.
   app.get("/api/v1/community/leaderboard/continent/:code", async (c) => {
@@ -374,6 +378,12 @@ export function createApp() {
     return c.json({ cc, state, ...out });
   });
 
+  // Stickers: the rarest (fewest explorers have them) and the most collected, with public holders of the rarest
+  app.get("/api/v1/community/stickers", async (c) => {
+    cdn(c);
+    return c.json(await communityCached("stickers", () => stickers.community()));
+  });
+
   app.get("/api/v1/community/leaderboard", async (c) => {
     const by = c.req.query("by") ?? "countries", limit = Math.max(1, Math.min(Number(c.req.query("limit") ?? 50), 200));
     if (!(BOARD_METRICS as readonly string[]).includes(by)) throw new HTTPException(400, { message: `by must be one of ${BOARD_METRICS.join(", ")}` });
@@ -411,7 +421,10 @@ export function createApp() {
     const data = JSON.parse(r.headline ?? "{}");
     const { headline: _h, created, ...profile } = r;
     cdn(c);
-    return c.json({ explorer: { ...profile, created_at: epoch(created) }, ranks, headline: data.headline ?? null, globe: data.globe ?? [], trips: data.trips ?? null });
+    const [{ id: pid }] = await db().select({ id: user.id }).from(user).where(eq(user.handle, c.req.param("handle"))).limit(1);
+    const stickerSet = await communityCached(`stickers:profile:${pid}`, () => stickers.profile(pid));
+    return c.json({ explorer: { ...profile, created_at: epoch(created) }, ranks, headline: data.headline ?? null, globe: data.globe ?? [],
+      trips: data.trips ?? null, stickers: stickerSet });
   });
 
   app.route("/", dataRoutes());

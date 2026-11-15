@@ -76,6 +76,10 @@ export class FakeFoursquare {
         suffix: `/abc${i}.jpg`, width: 1440, height: 1920 }] };
     }
     this.checkins[6].shout = "Café con leche ☕";
+    const sticker = (id: string, name: string) => ({ id, name, stickerType: "unlockable", group: { name: "collectible", index: 1 },
+      image: { prefix: "https://fastly.4sqi.net/img/sticker/", sizes: [60, 94], name: `/${id}.png` }, teaseText: `Unlock ${name}` });
+    for (let i = 0; i < 40; i++) this.checkins[i].sticker = sticker(i % 4 ? "st_sunny" : "st_outdoors", i % 4 ? "Sunny" : "The Great Outdoors");
+    this.checkins[45].sticker = sticker("st_rare", "Couch Surfer");
     for (let i = 2; i < 30; i += 4)   // friends tagged on some checkins ("with")
       this.checkins[i].with = [{ id: "u9", firstName: "Ana", lastName: "Bravo" }, ...(i % 8 === 2 ? [{ id: "u8", firstName: "Ben", lastName: "Cole" }] : [])];
     for (let i = 3; i < 60; i += 5) {   // friends liking and commenting on checkins

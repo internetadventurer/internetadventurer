@@ -82,6 +82,25 @@ describe("collections and social views", () => {
     expect((await c.get("/api/v1/community/leaderboard/continent/XX")).status).toBe(400);
   });
 
+  it("indexes Swarm stickers: your collection, rarity, the community boards and profiles", async () => {
+    await synced();
+    const c = h.client;
+    const me = await c.json("/api/v1/stickers");
+    expect(me.total).toBe(3);
+    expect(me.stickers[0]).toMatchObject({ id: "st_sunny", name: "Sunny", uses: 30 });
+    expect(me.stickers[0].image).toBe("https://fastly.4sqi.net/img/sticker/94/st_sunny.png");
+    expect(me.rarest.map((s: any) => s.id)).toContain("st_rare");
+    const board = await c.json("/api/v1/community/leaderboard?by=stickers");
+    expect(board.rows[0]).toMatchObject({ handle: "d-owner", stickers: 3 });
+    const com = await c.json("/api/v1/community/stickers");
+    expect(com.collectors).toBe(1);
+    expect(com.rarest[0]).toMatchObject({ holders: 1, pct: 100 });
+    expect(com.popular.map((s: any) => s.id)).toEqual(expect.arrayContaining(["st_sunny", "st_outdoors", "st_rare"]));
+    const prof = await c.json("/api/v1/community/explorers/d-owner");
+    expect(prof.stickers).toMatchObject({ total: 3 });
+    expect(prof.stickers.favourites[0]).toMatchObject({ id: "st_sunny", uses: 30 });
+  });
+
   it("scores favorites without ratings, publishes them to the community, and re-indexes lists on demand", async () => {
     await synced();
     const c = h.client;

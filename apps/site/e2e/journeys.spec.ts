@@ -160,12 +160,15 @@ test("a profile can go private", async ({ page, browser }) => {
   const anon = await browser.newPage();
   await anon.goto(`${new URL(page.url()).origin}/u/${handle}`);
   await expect(anon.getByRole("heading", { name: "Dana Owner" })).toBeVisible();
+  await expect(anon.getByTestId("explorer-stickers")).toContainText("3 Swarm stickers collected");
+  await anon.goto(`${new URL(page.url()).origin}/community`);
+  await expect(anon.getByTestId("community-stickers")).toContainText("Couch Surfer");
   await page.goto("/account");
   const sw = page.getByRole("switch", { name: "Public profile" });
   await expect(sw).toHaveAttribute("aria-checked", "true");
   await sw.click();
   await expect(sw).toHaveAttribute("aria-checked", "false");
-  await anon.reload();
+  await anon.goto(`${new URL(page.url()).origin}/u/${handle}`);
   await expect(anon.getByRole("heading", { name: "Explorer not found" })).toBeVisible();
   await sw.click();
   await expect(sw).toHaveAttribute("aria-checked", "true");
@@ -290,6 +293,10 @@ test("your story: proposed lists, eras, and comparing with an explorer", async (
   await page.getByRole("button", { name: /Top 100/ }).click();
   await expect(page.getByText("My Top 100 Places")).toBeVisible();
   await expect(page.getByText("Eras of your story").first()).toBeVisible();
+  const st = page.getByTestId("my-stickers");
+  await expect(st).toContainText("3 stickers");
+  await st.getByRole("tab", { name: "Rarest" }).click();
+  await expect(st).toContainText("Couch Surfer");
   const [csv] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "CSV" }).click()]);
   expect(csv.suggestedFilename()).toBe("My Top 100 Places.csv");
   const handle = (await session(page)).handle;

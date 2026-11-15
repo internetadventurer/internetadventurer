@@ -13,6 +13,20 @@ export async function storeCheckin(tx: Tx, c: any): Promise<void> {
       venue_id = excluded.venue_id, shout = excluded.shout, raw = excluded.raw`);
 }
 
+/** (Re)index the sticker on each checkin matching `where` (k = checkins), and learn new stickers for the catalog. */
+export async function indexStickers(tx: Tx, where: SQL): Promise<void> {
+  await tx.execute(sql`delete from checkin_stickers s using checkins k where s.checkin_id = k.id and ${where}`);
+  await tx.execute(sql`insert into checkin_stickers(checkin_id, sticker_id, created_at)
+    select k.id, k.raw::jsonb #>> '{sticker,id}', k.created_at from checkins k
+    where ${where} and k.raw::jsonb #>> '{sticker,id}' is not null on conflict do nothing`);
+  await tx.execute(sql`insert into stickers(id, name, image, type, grp, unlock, tease, bonus, seen_at)
+    select distinct on (s->>'id') s->>'id', s->>'name', (s#>>'{image,prefix}') || '94' || (s#>>'{image,name}'), s->>'stickerType',
+      s#>>'{group,name}', s->>'unlockText', s->>'teaseText', s->>'bonusText', ${nowInt()}
+    from (select k.raw::jsonb->'sticker' s from checkins k where ${where} and k.raw::jsonb #>> '{sticker,id}' is not null) x
+    on conflict (id) do update set name = excluded.name, image = excluded.image, type = excluded.type, grp = excluded.grp,
+      unlock = excluded.unlock, tease = excluded.tease, bonus = excluded.bonus`);
+}
+
 /** (Re)build checkin_people for the checkins matching `where` (k = checkins) straight from their raw JSON. */
 export async function indexPeople(tx: Tx, where: SQL): Promise<void> {
   await tx.execute(sql`delete from checkin_people p using checkins k where p.checkin_id = k.id and ${where}`);

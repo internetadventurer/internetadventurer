@@ -7,6 +7,7 @@ import { approved, LOGIN, useSession } from "~/lib/session";
 import { Globe } from "~/components/Globe";
 import { compact, date, n } from "~/lib/utils";
 import { Avatar } from "./Community";
+import { ProfileStickers } from "~/components/Stickers";
 
 const CONTINENT_NAMES: Record<string, string> = { AF: "Africa", AN: "Antarctica", AS: "Asia", EU: "Europe", NA: "North America", OC: "Oceania", SA: "South America" };
 
@@ -66,6 +67,7 @@ export default function Explorer() {
                   )}</For>
                 </section>
 
+                <ProfileStickers s={d().stickers} />
                 <Show when={d().trips?.total}>
                   <section class="rounded-[24px] border bg-card p-5 md:p-6" data-testid="explorer-trips">
                     <div class="eyebrow text-glow">Trips</div>

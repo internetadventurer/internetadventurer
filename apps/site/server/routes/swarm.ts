@@ -13,7 +13,7 @@ import { kvDel, kvGet, kvSet, nowInt } from "../db/kv.js";
 import { user } from "../db/schema.js";
 import { env, OAUTH_CALLBACK_PATH, WEBHOOK_PATH } from "../env.js";
 import { wake } from "../sync/queue.js";
-import { indexPeople, storeCheckin } from "../sync/venues.js";
+import { indexPeople, indexStickers, storeCheckin } from "../sync/venues.js";
 
 /** Debounce: a burst of checkins shares one sync pass a minute later. */
 const WAKE_DELAY = 60;
@@ -45,6 +45,7 @@ export function swarmRoutes() {
     await withMember(m.id, async (tx) => {
       await storeCheckin(tx, checkin);
       await indexPeople(tx, sql`k.id = ${checkin.id}`);
+      await indexStickers(tx, sql`k.id = ${checkin.id}`);
       await kvDel(tx, "snap_overview");   // the next sync pass (woken below) re-snapshots the headline
       await kvSet(tx, "data_version", ((await kvGet<number>(tx, "data_version", 0)) ?? 0) + 1);   // views revalidate
       await kvSet(tx, "last_push", { at: nowInt(), checkin: String(checkin.id) });

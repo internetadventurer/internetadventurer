@@ -7,7 +7,8 @@ import { LIKED_LIST, SAVED_LIST } from "../fsq/lists.js";
 import { eq, sql } from "drizzle-orm";
 import { db, queryOne, queryRows, withMember, type Tx } from "../db/client.js";
 import { kvDel, kvGet, kvSet, now, nowInt } from "../db/kv.js";
-import { communityVotes, user, userCities, userCountries, userSites, userStats } from "../db/schema.js";
+import { communityVotes, user, userCities, userCountries, userSites, userStats, userStickers } from "../db/schema.js";
+import * as stickersF from "./stickers.js";
 import * as collections from "./collections.js";
 import * as story from "./story.js";
 import { isApproved } from "../auth.js";
@@ -85,7 +86,7 @@ export async function publishStats(uid: string, tx?: Tx): Promise<void> {
         (select count(*) from (select venue_id from checkins group by venue_id having min(created_at) >= ${nowInt() - 30 * 86400}) f)::int new_places_month,
         (select count(distinct v.category_id) from venues v where v.is_private = 0 and v.id in (select venue_id from checkins))::int category_count`);
     return { snap, extra, globe: (await kvGet<any>(t, "snap_globe"))?.data ?? [], trips: trips.publicCounts(await trips.cached(t)),
-      cities: await story.cityRows(t), sites: await collections.visits(t) };
+      cities: await story.cityRows(t), sites: await collections.visits(t), stickers: await stickersF.usage(t) };
   };
   const got = tx ? await read(tx) : await withMember(uid, read);
   await publishFavorites(uid, tx).catch((e) => console.warn("publishFavorites failed:", e?.message ?? e));
@@ -98,7 +99,7 @@ export async function publishStats(uid: string, tx?: Tx): Promise<void> {
     categoryCount: got.extra.category_count,
     usParks: got.sites.visits.get("us_national_parks")?.size ?? 0, stateParks: got.sites.visits.get("us_state_parks")?.size ?? 0,
     worldParks: got.sites.visits.get("world_national_parks")?.size ?? 0, unesco: got.sites.visits.get("unesco")?.size ?? 0,
-    wonders: got.sites.visits.get("top50")?.size ?? 0,
+    wonders: got.sites.visits.get("top50")?.size ?? 0, stickers: got.stickers.length,
     headline: JSON.stringify({ ...publicHeadline(got.snap.data, got.globe), trips: got.trips }), updatedAt: nowInt() };
   const countries = got.globe.filter((r: any) => r.cc && (r.checkins ?? 0) > 0)
     .map((r: any) => ({ userId: uid, cc: r.cc, checkins: r.checkins ?? 0, places: r.places ?? 0 }));
@@ -106,6 +107,9 @@ export async function publishStats(uid: string, tx?: Tx): Promise<void> {
     await t.insert(userStats).values({ userId: uid, ...stats }).onConflictDoUpdate({ target: userStats.userId, set: stats });
     await t.delete(userCountries).where(eq(userCountries.userId, uid));
     if (countries.length) await t.insert(userCountries).values(countries);
+    await t.delete(userStickers).where(eq(userStickers.userId, uid));
+    if (got.stickers.length) await t.insert(userStickers).values(got.stickers.map((s: any) => ({ userId: uid, stickerId: s.sticker_id,
+      uses: s.uses, firstAt: s.first_at, lastAt: s.last_at })));
     await t.delete(userSites).where(eq(userSites.userId, uid));
     const visited = [...got.sites.visits].flatMap(([collection, m]) => [...m.keys()].map((siteId) => ({ userId: uid, collection, siteId })));
     for (let i = 0; i < visited.length; i += 1000) await t.insert(userSites).values(visited.slice(i, i + 1000));
