@@ -411,7 +411,8 @@ const hCollectionRef: Handler = async ({ client }, tx, p) => collections.build(c
 async function planCollectionsRef(tx: Tx): Promise<void> {
   await collections.ensureCurated(tx);
   const day = Math.floor(nowInt() / 86400);
-  for (const source of await collections.staleSources(tx)) await enqueue(tx, "collection_ref", `${source}:${day}`, { source });
+  // force: re-open a task an older deployment parked; the handler itself skips sources someone else just built
+  for (const source of await collections.staleSources(tx)) await enqueue(tx, "collection_ref", `${source}:${day}`, { source }, { force: true });
 }
 
 export const HANDLERS: Record<string, Handler> = {

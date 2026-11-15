@@ -38,8 +38,12 @@ type Outcome = "next" | "auth";
 /** Run one task and record the outcome, inside the caller's transaction. */
 async function process(tx: Tx, uid: string, client: FsqClient, row: any): Promise<Outcome> {
   const t = now();
-  if (!HANDLERS[row.kind]) { // a task type retired by an upgrade: park it, never retry
-    await tx.execute(sql`update tasks set status = 'skipped', last_error = 'retired task kind', updated_at = ${t} where id = ${row.id}`);
+  if (!HANDLERS[row.kind]) {
+    // unknown here: either retired by an upgrade, or new and this is an older deployment still draining the queue.
+    // Wait for a newer worker; park it for good only after a week.
+    const old = (row.updated_at ?? t) < t - 7 * 86400;
+    await tx.execute(old ? sql`update tasks set status = 'skipped', last_error = 'retired task kind', updated_at = ${t} where id = ${row.id}`
+      : sql`update tasks set status = 'pending', next_at = ${t + 600}, last_error = 'waiting for the latest deployment' where id = ${row.id}`);
     return "next";
   }
   if (WRITE_KINDS.includes(row.kind) && !(await writesPolicy(tx))[0]) { // never write without consent
