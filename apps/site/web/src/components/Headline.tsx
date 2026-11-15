@@ -140,7 +140,7 @@ export function Headline(props: { h: any; name?: string; globe?: any[]; public?:
           <p class="mt-5 max-w-xl text-[15px] leading-relaxed text-white/75">
             Connect Foursquare and years of Swarm checkins become your travel story: every country and city on a living globe, the
             places you've lived and loved, the world's wonders you've ticked off, and your next great trip planned day by day.
-            Free, private by default, and nothing is ever sold.
+            Free, your checkins never public, and nothing is ever sold.
           </p>
           <div class="mt-7 flex flex-wrap items-center gap-3 text-sm">
             <Show when={props.public} fallback={

@@ -1,0 +1,25 @@
+name: External link audit
+# Weekly report of dead outside links; opens (or updates) one issue, never blocks deploys.
+on:
+  schedule: [{ cron: "23 6 * * 1" }]   # Mondays 06:23 UTC
+  workflow_dispatch: {}
+permissions: { contents: read, issues: write }
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npx -y tsx scripts/check-links.ts --json > links.json || echo "dead links found"
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const r = JSON.parse(require("fs").readFileSync("links.json", "utf8"));
+            const title = "Dead external links";
+            const { data: open } = await github.rest.issues.listForRepo({ ...context.repo, state: "open", labels: "links" });
+            const existing = open.find((i) => i.title === title);
+            if (!r.dead.length) { if (existing) await github.rest.issues.update({ ...context.repo, issue_number: existing.number, state: "closed" }); return; }
+            const body = `${r.dead.length} of ${r.checked} links are dead:\n\n` + r.dead.map((d) => `- ${d.url} (${d.status ?? d.note})\n  in ${d.in.join(", ")}`).join("\n");
+            if (existing) await github.rest.issues.update({ ...context.repo, issue_number: existing.number, body });
+            else await github.rest.issues.create({ ...context.repo, title, body, labels: ["links"] });

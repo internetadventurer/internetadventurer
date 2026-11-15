@@ -6,7 +6,7 @@
 import type * as ML from "maplibre-gl";
 
 export type MapConfig = { provider: "openfreemap" | "protomaps" | "mapbox"; pmtiles_url?: string; glyphs?: string | null; mapbox_token?: string };
-export const OPENFREEMAP = "https://tiles.openfreemap.org/styles/positron";
+const OPENFREEMAP = "https://tiles.openfreemap.org/styles/positron";
 const ASSETS = "https://protomaps.github.io/basemaps-assets";
 
 let cfg: MapConfig = { provider: "openfreemap" };
@@ -50,7 +50,7 @@ export async function prepareBasemap(ml: typeof ML) {
 export const basemapStyle = () => style;
 /** Font for our own labels (cluster counts, ranks); it must exist in the active style's glyph set. */
 export const labelFont = () => [basemapProvider() === "protomaps" ? "Noto Sans Medium" : "Noto Sans Bold"];
-export const basemapProvider = () => (style === OPENFREEMAP ? "openfreemap" : cfg.provider);
+const basemapProvider = () => (style === OPENFREEMAP ? "openfreemap" : cfg.provider);
 
 /** If the chosen tiles error before the map first loads, switch to OpenFreeMap once. */
 export function basemapFallback(map: ML.Map) {

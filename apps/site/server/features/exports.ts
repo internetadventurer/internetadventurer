@@ -24,9 +24,9 @@ export function toCsv(rows: Record<string, unknown>[], cols: string[]): string {
 // ------------------------------------------------------------------------------------------- KML pieces ---
 export const KML_HEAD = (name: string) => '<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document>'
   + `<name>${esc(name)}</name>`
-  + '<Style id="visited"><IconStyle><color>ff3cb371</color><Icon><href>http://maps.google.com/mapfiles/kml/paddle/grn-circle.png</href></Icon></IconStyle></Style>'
-  + '<Style id="togo"><IconStyle><color>ff3c14dc</color><Icon><href>http://maps.google.com/mapfiles/kml/paddle/red-circle.png</href></Icon></IconStyle></Style>'
-  + '<Style id="checkin"><IconStyle><scale>0.6</scale><Icon><href>http://maps.google.com/mapfiles/kml/shapes/placemark_circle.png</href></Icon></IconStyle></Style>';
+  + '<Style id="visited"><IconStyle><color>ff3cb371</color><Icon><href>https://maps.google.com/mapfiles/kml/paddle/grn-circle.png</href></Icon></IconStyle></Style>'
+  + '<Style id="togo"><IconStyle><color>ff3c14dc</color><Icon><href>https://maps.google.com/mapfiles/kml/paddle/red-circle.png</href></Icon></IconStyle></Style>'
+  + '<Style id="checkin"><IconStyle><scale>0.6</scale><Icon><href>https://maps.google.com/mapfiles/kml/shapes/placemark_circle.png</href></Icon></IconStyle></Style>';
 
 export function kmlPlacemark(r: Record<string, any>, style: string): string {
   const ext = Object.entries(r).filter(([k, v]) => !["Latitude", "Longitude", "Name"].includes(k) && v !== "" && v != null)

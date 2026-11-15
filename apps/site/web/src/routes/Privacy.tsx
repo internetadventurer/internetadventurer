@@ -19,7 +19,13 @@ export default function Privacy() {
         { id: "collect", h: "What we collect", body: <>
           <p><b>From Foursquare, only after you authorize us:</b> your Foursquare user ID, name, handle, profile photo reference, home
             city and the email address on your Foursquare account; your checkins (venue, time, shout, and any photo references attached to them); and your lists and saved places. Photos
-            stay hosted by Foursquare; we store references to them, not copies.</p>
+            stay hosted by Foursquare and we store references to them, with two exceptions: sticker images, and the photos of the site
+            administrator (and of members who ask to be included), which we archive in our backup storage so they outlive Foursquare's
+            servers. Archived photos are only ever shown to their owner.</p>
+          <p><b>Open place facts:</b> to label your photos with a landmark or neighborhood and to let you search by them, we look up the
+            <b>places</b> you've been (their Foursquare id and map coordinates, never who visited them or when) in open datasets:
+            OpenStreetMap (Nominatim), Overture Maps and Foursquare Open Source Places. These facts describe places, not people, and are
+            shared across the site.</p>
           <p><b>Access token:</b> the OAuth token Foursquare issues so we can read your data. It is encrypted at rest and never shown in
             the browser. We never receive your Foursquare password.</p>
           <p><b>Your profile and sign-ins:</b> the display name, home city and email address you keep on your Account page (name and
@@ -78,6 +84,12 @@ export default function Privacy() {
             <li><b>Resend</b>: sends account emails and sign-in links (your name and email address, and the message).</li>
             <li><b>Cloudflare R2</b>: encrypted storage for backups of the database and the media archive.</li>
             <li><b>Wikimedia Commons</b>: photos of famous places in the games load from Wikimedia, which sees your IP address.</li>
+            <li><b>Map tiles</b>: maps load their background from OpenFreeMap (the default), from our own copy of the Protomaps map on
+              Cloudflare, or from Mapbox, whichever the administrator has chosen. The tile provider sees your IP address and which part of
+              the map you're looking at, not who you are.</li>
+            <li><b>OpenStreetMap Nominatim, Overture Maps, Foursquare Open Source Places</b>: open place data, looked up by place
+              coordinates and ids only (see "Open place facts" above).</li>
+            <li><b>GitHub</b>: runs our monthly map and place-data jobs; it receives place ids and coordinates, never member data.</li>
           </ul>
           <p>We may disclose information if required by law or to protect the Service and its users. If the Service is discontinued, data
             is deleted, not transferred.</p>
@@ -86,8 +98,8 @@ export default function Privacy() {
           <p>Foursquare owns its data and its terms come first. We keep your Foursquare-sourced data only while your account is connected,
             use it only to provide the Service, and refresh it from Foursquare rather than treating our copy as a permanent record.</p>
           <p>When you disconnect or ask us to delete your account, we revoke and delete your token immediately and delete your data and
-            derived statistics within 30 days. Copies in backups roll off as the backups expire (at most 12 months for monthly backups);
-            a deleted account is never restored from a backup. Inactive accounts may be deleted after 12 months.
+            derived statistics within 30 days. Backups may hold a deleted account for at most 30 days; after that it is removed from every
+            backup, along with any archived photos, and a deleted account is never restored from a backup. Inactive accounts may be deleted after 12 months.
             Data you exported is under your control.</p>
         </> },
         { id: "rights", h: "Your choices & rights", body: <>

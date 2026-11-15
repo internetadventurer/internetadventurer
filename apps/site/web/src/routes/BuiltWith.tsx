@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/solid-query";
 import { Link } from "@tanstack/solid-router";
 import { For, Show } from "solid-js";
-import { Archive, Award, BookOpen, Bot, CalendarHeart, Compass, Database, Dices, FlaskConical, Globe2, Grid3x3, History, Layers, Map as MapIcon, Mountain, Route, ShieldCheck, Stamp, Sticker, Users, Wine, Workflow } from "@lucide/solid";
+import { Archive, Gauge, HardDrive, Search, Zap, Award, BookOpen, Bot, CalendarHeart, Compass, Database, Dices, FlaskConical, Globe2, Grid3x3, History, Layers, Map as MapIcon, Mountain, Route, ShieldCheck, Stamp, Sticker, Users, Wine, Workflow } from "@lucide/solid";
 import { get } from "~/lib/api";
 import { compact, n } from "~/lib/utils";
 
@@ -23,7 +23,15 @@ const FEATURES = [
   { icon: Grid3x3, title: "Bingo & quests", to: "/bingo", body: "A travel bingo card that fills itself in, and a bronze-to-platinum quest for every collection." },
   { icon: FlaskConical, title: "Labs", to: "/labs", body: "Experiments: your travel twin, your antipode and four corners of the world, and a postcard maker." },
   { icon: Archive, title: "Your archive", to: "/account", body: "Your permanent record as plain JSON, a PDF of your life on Foursquare, and an offline copy on your device." },
+  { icon: Search, title: "Search everything", to: "/features", body: "Press ⌘K: places, neighborhoods, landmarks, explorers, lists and pages in one animated overlay, typos forgiven." },
   { icon: Users, title: "Community", to: "/community", body: "Leaderboards (countries, parks, wonders, stickers and more), the community's best places, and public profiles. Aggregates only." },
+];
+
+const LEAN = [
+  { icon: Gauge, title: "Cost modes", body: "A built-in meter prices every request. At 80% of the budget the site goes light (longer caches, paid extras paused); at 100%, minimal. Vercel's limit is the hard stop." },
+  { icon: Zap, title: "Deploy-time snapshots", body: "Every deploy prerenders the public pages and writes JSON snapshots, so they load instantly and keep working if the API or database doesn't." },
+  { icon: MapIcon, title: "Your choice of map", body: "OpenFreeMap by default, our own Protomaps planet on R2 for about $2 a month, or Mapbox. If tiles fail, maps fall back on their own." },
+  { icon: HardDrive, title: "Storage that tidies itself", body: "Admin sees every byte in R2 and Postgres with the saving per clean-up. Logs and expired tokens clear weekly; backups pause, resume and stop." },
 ];
 
 const STACK: { group: string; items: Item[] }[] = [
@@ -31,12 +39,15 @@ const STACK: { group: string; items: Item[] }[] = [
     { name: "SolidJS 2", url: "https://www.solidjs.com", what: "Fine-grained reactive UI" },
     { name: "TanStack Router & Query", url: "https://tanstack.com", what: "Routing, data fetching and caching" },
     { name: "Tailwind CSS 4", url: "https://tailwindcss.com", what: "Styling and the light and dark themes" },
+    { name: "PMTiles & Protomaps", url: "https://protomaps.com", what: "Our own planet map, one file on R2, read with HTTP range requests" },
     { name: "MapLibre GL", url: "https://maplibre.org", what: "The globe, maps and the atlas" },
     { name: "Chart.js", url: "https://www.chartjs.org", what: "Charts" },
     { name: "flag-icons", url: "https://flagicons.lipis.dev", what: "Country flags, one small SVG per country, loaded only when shown" },
     { name: "Vite", url: "https://vite.dev", what: "Build tooling" },
   ] },
   { group: "Server", items: [
+    { name: "DuckDB", url: "https://duckdb.org", what: "Monthly open-data matching straight from Parquet on S3 and Hugging Face" },
+    { name: "Postgres pg_trgm + full-text", url: "https://www.postgresql.org/docs/current/pgtrgm.html", what: "Typo-tolerant search with no search service to run" },
     { name: "Hono", url: "https://hono.dev", what: "The API, split into feature modules, on Vercel Functions" },
     { name: "Better Auth", url: "https://www.better-auth.com", what: "Sign in with Foursquare, sessions and admin approvals" },
     { name: "Drizzle ORM", url: "https://orm.drizzle.team", what: "Schema, migrations and queries" },
@@ -58,6 +69,10 @@ const STACK: { group: string; items: Item[] }[] = [
 const DATA: Item[] = [
   { name: "Foursquare & Swarm", url: "https://foursquare.com", what: "Your checkins, lists, likes, tips, photos, stickers and place details, through the official APIs",
     license: "Foursquare's terms; Foursquare owns the data" },
+  { name: "Overture Maps", url: "https://overturemaps.org", what: "Place names, aliases and categories that label your photos and power search", license: "CDLA-Permissive 2.0 / ODbL" },
+  { name: "Foursquare Open Source Places", url: "https://opensource.foursquare.com/os-places/", what: "Locality, categories and closures, matched on the same venue ids", license: "Apache 2.0" },
+  { name: "OpenStreetMap Nominatim", url: "https://nominatim.org", what: "Neighborhoods for every place, one polite request a second", license: "ODbL" },
+  { name: "OpenFreeMap & Protomaps", url: "https://openfreemap.org", what: "The map under every map: free hosted tiles, or our own copy on R2", license: "ODbL (OpenStreetMap)" },
   { name: "Wikidata", url: "https://www.wikidata.org", what: "UNESCO World Heritage sites, national parks, and notable museums, gardens and landmarks", license: "CC0" },
   { name: "OpenStreetMap", url: "https://www.openstreetmap.org/copyright", what: "US state parks (Overpass), region outlines and place lookups (Nominatim)", license: "ODbL, © OpenStreetMap contributors" },
   { name: "geoBoundaries", url: "https://www.geoboundaries.org", what: "Country, region and county boundaries", license: "CC BY 4.0" },
@@ -163,9 +178,22 @@ export default function BuiltWith() {
           Postgres, where row-level security keeps every member's rows apart. Reference data (parks, wonders, boundaries) comes from open
           sources, with a budgeted research run once a week. Only summary stats reach the community pages.</p>
         <p class="mt-2 text-sm text-muted-foreground"><ShieldCheck class="mr-1 inline h-3.5 w-3.5" />Built to outlast its dependencies: every table is
-          backed up to Cloudflare R2 every day (7 daily, 8 weekly and 12 monthly kept), with a daily master copy of the community roll-up and an
-          archive of photos and sticker images. If Foursquare stopped answering tomorrow, explorers could still sign in with an email link,
+          backed up to Cloudflare R2 every day (3 daily, 4 weekly, 6 monthly and every yearly copy kept, and always the newest), with a daily
+          master copy of the community roll-up and an archive of photos and sticker images. Deleted accounts leave every backup within 30 days. If Foursquare stopped answering tomorrow, explorers could still sign in with an email link,
           browse everything, and download their whole record as JSON and a PDF.</p>
+      </section>
+
+      <section class="night topo relative overflow-hidden rounded-[24px] p-5 text-white ring-1 ring-white/10 md:p-8" data-testid="runs-lean">
+        <div class="eyebrow text-mint"><Gauge class="mr-1 inline h-3.5 w-3.5" />Runs lean, stays up, stays free</div>
+        <h2 class="mt-2 max-w-2xl font-display text-3xl font-semibold leading-tight">About 20 cents a member a year, and it watches its own bill.</h2>
+        <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <For each={LEAN}>{(x, i) => (
+            <div class="lean-card rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/10 backdrop-blur" style={{ "--i": i() }}>
+              <x.icon class="h-5 w-5 text-mint" />
+              <div class="mt-2 font-semibold">{x.title}</div>
+              <p class="mt-1 text-sm text-white/70">{x.body}</p>
+            </div>)}</For>
+        </div>
       </section>
 
       <section class="rounded-[24px] border bg-card p-5 md:p-6">

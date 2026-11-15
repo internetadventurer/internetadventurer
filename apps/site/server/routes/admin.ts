@@ -12,6 +12,8 @@ import * as research from "../features/research.js";
 import * as security from "../features/security.js";
 import * as costs from "../features/costs.js";
 import * as basemap from "../features/basemap.js";
+import * as audit from "../features/storage-audit.js";
+import * as archiveFx from "../features/archive.js";
 import * as settings from "../features/settings.js";
 import { wake } from "../sync/queue.js";
 import { progress, startSync } from "./account.js";
@@ -61,6 +63,20 @@ export function adminRoutes() {
   // costs: the mode in force, why, the budget, this month's meter and estimate
   const costView = async () => ({ settings: await costs.settings(), ...(await costs.mode()), effects: costs.EFFECTS, spend: await costs.spend() });
   app.get("/api/v1/admin/costs", async (c) => { await costs.flush(); return c.json(await costView()); });
+  // storage & budget: inventory, clear-out list with savings, and the clear-out itself
+  app.get("/api/v1/admin/storage", async (c) => c.json(await audit.overview()));
+  app.post("/api/v1/admin/storage/optimize", async (c) => {
+    const ids = (await c.req.json().catch(() => ({}))).ids;
+    if (!Array.isArray(ids) || !ids.length) return c.json({ detail: "Pick what to clear." }, 400);
+    const removed = await audit.optimize(ids.map(String));
+    return c.json({ removed, ...(await audit.overview()) });
+  });
+  app.post("/api/v1/admin/archive/job/:action", async (c) => {
+    const a = c.req.param("action");
+    if (!["pause", "resume", "stop"].includes(a)) return c.json({ detail: "pause, resume or stop" }, 400);
+    try { return c.json({ job: await archiveFx.control(a as any, c.get("user")?.name ?? null) }); }
+    catch (e: any) { return c.json({ detail: e.message }, e.status ?? 400); }
+  });
   const mapView = async () => ({ provider: await basemap.chosen(), available: basemap.available(), providers: basemap.PROVIDERS });
   app.get("/api/v1/admin/map", async (c) => c.json(await mapView()));
   app.post("/api/v1/admin/map", async (c) => {

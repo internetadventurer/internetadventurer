@@ -2,7 +2,7 @@
 
 /** Public data has a copy made at deploy time (/snapshot/…): used when the API can't answer, and first in minimal mode. */
 const PUBLIC = /^\/api\/v1\/(public\/(home|numbers|archive\/community\.json)|community(\/|$))/;
-export function snapshotFile(path: string, params: Record<string, unknown> = {}) {
+function snapshotFile(path: string, params: Record<string, unknown> = {}) {
   const q = Object.entries(params).filter(([, v]) => v !== "" && v != null).map(([k, v]) => [k, String(v)] as const)
     .sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${k}=${v}`).join("&");
   return `/snapshot${path}${q ? `__${q.replace(/[^A-Za-z0-9=&_.-]/g, "_")}` : ""}.json`;

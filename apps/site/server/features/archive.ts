@@ -29,7 +29,7 @@ const MEMBER = new Set<string>(MEMBER_TABLES);
 const nowS = () => Math.floor(Date.now() / 1000);
 const ident = (t: string) => `"${t.replace(/"/g, "")}"`;
 
-export type Keep = { daily: number; weekly: number; monthly: number; yearly: number };
+type Keep = { daily: number; weekly: number; monthly: number; yearly: number };
 export type Settings = { schedule: "off" | "daily" | "weekly"; hour: number; weekday: number; scope: "data+app" | "app"; media: boolean; master: boolean; keep: Keep };
 // relaxed by default (cheaper), with guarantees: the newest good data backup is never pruned, one backup a year is kept
 // for good, and the daily master copy is separate and never pruned
@@ -81,6 +81,7 @@ type Job = {
   id: string; kind: "backup" | "restore"; scope: "data+app" | "app"; tags: string[]; started: number; by: string | null;
   steps: Step[]; i: number; cursor: string | null; part: number; files: { key: string; table: string; uid?: string; rows: number; bytes: number }[];
   rows: number; bytes: number; error?: string; done?: number; from?: string; phase?: string; sessions?: any[]; then?: string;
+  paused?: number;   // a paused backup holds its place (nothing else starts) and picks up from the same step on resume
 };
 const JOB = "backup_job";
 export const current = () => stateGet<Job | null>(JOB, null);
@@ -120,10 +121,24 @@ async function newBackup(scope: "data+app" | "app", tags: string[], by: string |
   return { id: `${stamp()}-${scope === "app" ? "app" : "full"}`, kind: "backup", scope, tags, started: nowS(), by, steps, i: 0, cursor: null, part: 0, files: [], rows: 0, bytes: 0 };
 }
 
+/** Pause, resume or stop the running backup. Restores can't be paused or stopped: half a restore is worse than either. */
+export async function control(action: "pause" | "resume" | "stop", by: string | null) {
+  const j = await current();
+  if (!j || j.done || j.error) throw Object.assign(new Error("Nothing is running."), { status: 409 });
+  if (j.kind === "restore" || j.then) throw Object.assign(new Error("A restore (and its safety backup) can't be paused or stopped."), { status: 409 });
+  if (action === "pause") await save({ ...j, paused: nowS() });
+  else if (action === "resume") await save({ ...j, paused: undefined });
+  else {
+    await save({ ...j, paused: undefined, error: `Stopped by ${by ?? "the administrator"}` });
+    await storage.delPrefix(`backups/${j.id}/`).catch(() => {});   // no half-backups left behind
+  }
+  return summary(await current());
+}
+
 /** Do up to `budgetMs` of the running job. Returns the job's state. */
 export async function step(budgetMs = 40_000) {
   let j = await current();
-  if (!j || j.done || j.error) return j;
+  if (!j || j.done || j.error || j.paused) return j;
   const until = Date.now() + budgetMs;
   try {
     while (Date.now() < until && j && !j.done) {
@@ -253,7 +268,8 @@ export async function index(refresh = false): Promise<any[]> {
 }
 /** Retention (relaxed, configurable; defaults 3 daily, 4 weekly, 6 monthly, every yearly): on-demand and pre-restore
  * backups stay until deleted, and the newest data backup is always kept whatever the counts say. */
-export async function prune() {
+/** Remove backups beyond the keep counts (dry: only say which). */
+export async function prune(dry = false) {
   const all = await index(true);
   const { keep: K } = await settings();
   const keep = new Set<string>();
@@ -262,6 +278,7 @@ export async function prune() {
   if (newestData) keep.add(newestData.id);
   for (const [tag, n] of Object.entries(K)) all.filter((b) => b.tags.includes(tag)).slice(0, n).forEach((b) => keep.add(b.id));
   const gone = all.filter((b) => !keep.has(b.id));
+  if (dry) return gone.map((b) => b.id);
   for (const b of gone) await storage.delPrefix(`backups/${b.id}/`);
   if (gone.length) await index(true);
   return gone.map((b) => b.id);
@@ -303,8 +320,8 @@ export async function tick(budgetMs = 35_000) {
   if (!storage.configured()) return { ...out, storage: "not configured" };
   const s = await settings();
   const running = await current();
-  if (running && !running.done && !running.error) return { ...out, job: summary(await step(budgetMs)) };
-  const d = await due(s);
+  if (running && !running.done && !running.error && !running.paused) return { ...out, job: summary(await step(budgetMs)) };
+  const d = running?.paused && !running.done && !running.error ? null : await due(s);   // a paused backup holds the slot
   if (d) {
     await stateSet("backup_scheduled", { day: d.day });
     await start("backup", { scope: s.scope, tags: d.tags, by: "schedule" });
@@ -327,7 +344,8 @@ export async function tick(budgetMs = 35_000) {
 }
 export const summary = (j: Job | null) => j && { id: j.id, kind: j.kind, scope: j.scope, tags: j.tags, started: j.started, done: j.done ?? null,
   error: j.error ?? null, phase: j.phase ?? null, progress: j.steps.length ? Math.round((100 * j.i) / j.steps.length) : j.done ? 100 : 0,
-  steps: j.steps.length, step: j.i, rows: j.rows, bytes: j.bytes, from: j.from ?? null, then: j.then ?? null };
+  steps: j.steps.length, step: j.i, rows: j.rows, bytes: j.bytes, from: j.from ?? null, then: j.then ?? null, paused: j.paused ?? null,
+  state: j.done ? "done" : j.error ? (j.error.startsWith("Stopped") ? "stopped" : "failed") : j.paused ? "paused" : "running" };
 
 // ------------------------------------------------------------------------------------------- media archive ---
 const MEDIA_KINDS = { photo: "media/photos", sticker: "media/stickers" } as const;
@@ -396,3 +414,50 @@ export async function probeFoursquare() {
   return { up, fails: next.fails };
 }
 export const foursquareDown = async () => (await stateGet<{ fails: number }>("fsq_health", { fails: 0 })).fails >= 3;
+
+// ---------------------------------------------------------------------------------------- deleted accounts ---
+const DELETED_GRACE_DAYS = 30;
+const OWNER_COLS = ["user_id", "host_id", "userId"] as const;
+/**
+ * Backups forget deleted members 30 days after deletion (the privacy policy's promise): their per-member files are
+ * deleted from every backup, and their rows are filtered out of the shared tables' files (user, sessions, games…).
+ * Until then a backup can still hold them, but a restore never brings a deleted account back.
+ */
+export async function scrubDeleted(budgetMs = 25_000) {
+  if (!storage.configured()) return { scrubbed: [] as string[] };
+  const at = await stateGet<Record<string, number>>("deleted_users_at", {});
+  const done = new Set(await stateGet<string[]>("deleted_users_scrubbed", []));
+  const due = Object.entries(at).filter(([id, t]) => !done.has(id) && t <= nowS() - DELETED_GRACE_DAYS * 86400).map(([id]) => id);
+  if (!due.length) return { scrubbed: [] as string[] };
+  const until = Date.now() + budgetMs, gone = new Set(due), scrubbed: string[] = [];
+  for (const b of await index(true)) {
+    if (Date.now() > until) return { scrubbed, more: true };
+    const m = await manifest(b.id);
+    if (!m?.tables) continue;
+    let changed = false;
+    for (const [table, t] of Object.entries<any>(m.tables)) {
+      const keep: string[] = [];
+      for (const key of t.files as string[]) {
+        const uid = key.match(/\.([A-Za-z0-9_-]+)\.\d{4}\.jsonl\.gz$/)?.[1];
+        if (uid && gone.has(uid)) { await storage.delPrefix(key); changed = true; continue; }   // a member's own file
+        if (!uid) {
+          const r = await storage.get(key);
+          if (r) {
+            const lines = gunzipSync(Buffer.from(await r.arrayBuffer())).toString().split("\n").filter(Boolean);
+            const left = lines.filter((l) => { const row = JSON.parse(l); return !(table === "user" ? gone.has(row.id) : OWNER_COLS.some((c) => gone.has(row[c]))); });
+            if (left.length !== lines.length) {
+              await storage.put(key, gzipSync(Buffer.from(left.join("\n") + (left.length ? "\n" : ""))), "application/gzip");
+              t.rows -= lines.length - left.length; changed = true;
+            }
+          }
+        }
+        keep.push(key);
+      }
+      t.files = keep;
+    }
+    if (changed) { m.scrubbed = [...new Set([...(m.scrubbed ?? []), ...due])]; await storage.put(`backups/${b.id}/manifest.json`, JSON.stringify(m, null, 1), "application/json"); }
+  }
+  for (const id of due) { await storage.delPrefix(`media/photos/${id}/`).catch(() => {}); scrubbed.push(id); }
+  await stateSet("deleted_users_scrubbed", [...done, ...scrubbed].slice(-5000));
+  return { scrubbed };
+}

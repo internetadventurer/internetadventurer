@@ -63,6 +63,7 @@ function AdminPanel() {
         <Research />
       </div>
       <CostsPanel />
+      <StoragePanel />
       <MapPanel />
       <SecurityPanel />
       <ArchivePanel />
@@ -279,8 +280,14 @@ function ArchivePanel() {
   const act = async (path: string, body?: any) => { setErr(""); try { const d = await post(`/api/v1/admin/archive/${path}`, body); set(d); return d; } catch (e: any) { setErr(e.message.replace(/^\d+ /, "").replace(/^\{"detail":"|"\}$/g, "")); } };
   // while a job runs, keep it moving (each call does ~40 s of work)
   let driving = false;
-  const drive = async () => { if (driving) return; driving = true; try { for (let i = 0; i < 200; i++) { const d = await act("step"); if (!d?.job || d.job.done || d.job.error) break; } } finally { driving = false; } };
+  const drive = async () => { if (driving) return; driving = true; try { for (let i = 0; i < 200; i++) { const d = await act("step"); if (!d?.job || d.job.done || d.job.error || d.job.paused) break; } } finally { driving = false; } };
   const running = () => q.data?.job && !q.data.job.done && !q.data.job.error;
+  const [stopArmed, setStopArmed] = createSignal(false);
+  const jobCtl = async (action: "pause" | "resume" | "stop") => {
+    setErr("");
+    try { await post(`/api/v1/admin/archive/job/${action}`, {}); await qc.invalidateQueries({ queryKey: ["admin-archive"] }); qc.invalidateQueries({ queryKey: ["admin-storage"] }); if (action === "resume") drive(); }
+    catch (e: any) { setErr(String(e.message).replace(/^\d+ /, "").replace(/^\{"detail":"|"\}$/g, "")); }
+  };
   const mb = (b: number) => (b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.round(b / 1e3)} kB`);
   const when = (t: number) => new Date(t * 1000).toLocaleString();
   return (
@@ -316,8 +323,22 @@ function ArchivePanel() {
               </div>
               <Show when={d().job}>{(j) => (
                 <div role="status" class="rounded-xl bg-muted p-3 text-xs" data-testid="backup-job">
-                  <b>{j().kind === "restore" ? "Restore" : "Backup"} {j().id}</b>: {j().error ? `failed: ${j().error}` : j().done ? `done · ${n2(j().rows)} rows · ${mb(j().bytes)}` : `${j().progress}% · ${n2(j().rows)} rows`}
-                  <Show when={!j().done && !j().error}> <button class="underline" onClick={drive}>keep going</button></Show>
+                  <div class="flex items-center gap-2">
+                    <span class={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${({ running: "bg-primary/15 text-primary", paused: "bg-warn/20", done: "bg-good/20", stopped: "bg-muted-foreground/15", failed: "bg-bad/20" } as any)[j().state] ?? ""}`} data-testid="backup-state">{j().state}</span>
+                    <b class="truncate">{j().kind === "restore" ? "Restore" : "Backup"} {j().id}</b></div>
+                  <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-background"><div class="aurora h-full rounded-full transition-all" style={{ width: `${j().done ? 100 : j().progress}%` }} /></div>
+                  <div class="mt-1.5">{j().state === "failed" ? `failed: ${j().error}` : j().state === "stopped" ? j().error : j().done ? `done · ${n2(j().rows)} rows · ${mb(j().bytes)}` : `${j().progress}% · step ${j().step} of ${j().steps} · ${n2(j().rows)} rows · ${mb(j().bytes)}`}</div>
+                  <Show when={!j().done && !j().error}>
+                    <div class="mt-2 flex flex-wrap gap-2">
+                      <Show when={j().state === "running"}><Button size="sm" variant="outline" onClick={drive}>Keep going now</Button></Show>
+                      <Show when={j().kind === "backup" && !j().then}>
+                        <Show when={j().state === "paused"} fallback={<Button size="sm" variant="outline" onClick={() => jobCtl("pause")}>Pause</Button>}>
+                          <Button size="sm" onClick={() => jobCtl("resume")}>Resume</Button></Show>
+                        <Show when={stopArmed()} fallback={<Button size="sm" variant="outline" onClick={() => setStopArmed(true)}>Stop…</Button>}>
+                          <Button size="sm" variant="destructive" onClick={() => { setStopArmed(false); jobCtl("stop"); }}>Stop and delete its files</Button></Show>
+                      </Show>
+                    </div>
+                  </Show>
                   <Show when={j().then}><div>A restore of {j().then} starts when this safety backup is done.</div></Show>
                 </div>)}</Show>
             </div>
@@ -370,6 +391,68 @@ function ArchivePanel() {
 const n2 = (x: number) => new Intl.NumberFormat().format(x ?? 0);
 
 /** Cost modes and the budget guard: normal, light (80% of budget), minimal (100%); manual override. */
+function StoragePanel() {
+  const qc = useQueryClient();
+  const q = useQuery(() => ({ queryKey: ["admin-storage"], queryFn: () => get("/api/v1/admin/storage"), staleTime: 60_000 }));
+  const [pick, setPick] = createSignal<Set<string>>(new Set());
+  const [armed, setArmed] = createSignal(false), [busy, setBusy] = createSignal(false), [last, setLast] = createSignal<any>(null);
+  const size = (b: number) => (b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(2)} GB` : b >= 1024 ** 2 ? `${(b / 1024 ** 2).toFixed(1)} MB` : `${Math.round(b / 1024)} kB`);
+  const usd = (x: number) => (x < 0.01 ? `$${x.toFixed(4)}` : `$${x.toFixed(2)}`);
+  const toggle = (id: string) => { const n = new Set(pick()); n.has(id) ? n.delete(id) : n.add(id); setPick(n); setArmed(false); };
+  const chosen = () => (q.data?.items ?? []).filter((i: any) => pick().has(i.id));
+  const run = async () => {
+    setBusy(true);
+    try { const d = await post("/api/v1/admin/storage/optimize", { ids: [...pick()] }); setLast(d.removed); qc.setQueryData(["admin-storage"], d); setPick(new Set<string>()); }
+    finally { setBusy(false); setArmed(false); }
+  };
+  return (
+    <Card class="mb-6" data-testid="admin-storage"><CardHeader title="Storage & budget"
+      subtitle="Everything we store, what it costs a month at list prices, and what can safely go. Logs, counters and expired tokens are cleared weekly on their own; the rest waits for you." />
+      <CardContent><Show when={q.data}>{(d) => (
+        <div class="space-y-6">
+          <div class="grid gap-4 lg:grid-cols-2">
+            <div>
+              <div class="mb-2 flex items-baseline justify-between text-sm"><b>Cloudflare R2</b>
+                <span class="text-muted-foreground">{d().r2.configured ? `${size(d().r2.bytes)} · ${n2(d().r2.objects)} objects · ${usd(d().r2.monthly)}/mo (first 10 GB free)` : "not configured"}</span></div>
+              <For each={d().r2.shelves}>{(sh: any) => (
+                <div class="mb-1.5 text-xs"><div class="flex justify-between"><span>{sh.label}</span><span class="tabular-nums text-muted-foreground">{size(sh.bytes)} · {n2(sh.objects)}</span></div>
+                  <div class="mt-0.5 h-1.5 rounded-full bg-muted"><div class="aurora h-full rounded-full" style={{ width: `${Math.max(1, (100 * sh.bytes) / Math.max(1, d().r2.bytes))}%` }} /></div></div>)}</For>
+            </div>
+            <div>
+              <div class="mb-2 flex items-baseline justify-between text-sm"><b>Neon Postgres</b>
+                <span class="text-muted-foreground">{size(d().postgres.bytes)} · {usd(d().postgres.monthly)}/mo · geo data {size(d().postgres.geo_bytes)}</span></div>
+              <Show when={d().places}>{(pl) => <p class="mb-2 text-xs text-muted-foreground" data-testid="place-facts">Open place facts: {n2(pl().facts)} places · {n2(pl().neighborhoods)} neighborhoods · {n2(pl().landmarks)} landmarks · Overture {n2(pl().overture)} · Foursquare Open {n2(pl().fsq_os)} · Nominatim {n2(pl().nominatim)}</p>}</Show>
+              <For each={d().postgres.tables.slice(0, 8)}>{(t: any) => (
+                <div class="mb-1.5 text-xs"><div class="flex justify-between"><span>{t.table}{t.geo ? " · geo" : ""}</span><span class="tabular-nums text-muted-foreground">{size(t.bytes)} · {n2(t.rows)} rows</span></div>
+                  <div class="mt-0.5 h-1.5 rounded-full bg-muted"><div class={`h-full rounded-full ${t.geo ? "bg-primary" : "bg-muted-foreground/40"}`} style={{ width: `${Math.max(1, (100 * t.bytes) / Math.max(1, d().postgres.tables[0].bytes))}%` }} /></div></div>)}</For>
+            </div>
+          </div>
+          <div>
+            <div class="mb-2 flex flex-wrap items-baseline justify-between gap-2 text-sm"><b>Optimize</b>
+              <span class="text-muted-foreground" data-testid="savings">Up to {size(d().bytes_saving)} and {usd(d().monthly_saving)}/mo to save</span></div>
+            <Show when={d().items.length} fallback={<p class="text-sm text-muted-foreground">Nothing to clear. Everything stored is in use.</p>}>
+              <div class="divide-y rounded-xl border">
+                <For each={d().items}>{(i: any) => (
+                  <label class="flex cursor-pointer items-start gap-3 p-3 text-sm hover:bg-muted/50">
+                    <input type="checkbox" class="mt-1" checked={pick().has(i.id)} onChange={() => toggle(i.id)} aria-label={i.label} />
+                    <div class="min-w-0 flex-1"><div class="font-medium">{i.label} <span class="text-xs text-muted-foreground">· {i.where === "r2" ? "R2" : "Postgres"}</span></div>
+                      <div class="text-xs text-muted-foreground">{i.what}</div></div>
+                    <div class="text-right text-xs tabular-nums"><div>{n2(i.count)} · {size(i.bytes)}</div><div class="text-muted-foreground">{usd(i.monthly_saving)}/mo</div></div>
+                  </label>)}</For>
+              </div>
+              <div class="mt-3 flex flex-wrap items-center gap-2">
+                <Show when={armed()} fallback={<Button size="sm" disabled={!pick().size || busy()} onClick={() => setArmed(true)}>Clear {pick().size || ""} selected…</Button>}>
+                  <Button size="sm" variant="destructive" disabled={busy()} onClick={run}>{busy() ? "Clearing…" : `Delete ${chosen().reduce((a: number, i: any) => a + i.count, 0)} items for good`}</Button>
+                  <Button size="sm" variant="outline" onClick={() => setArmed(false)}>Cancel</Button>
+                </Show>
+                <span class="text-xs text-muted-foreground">Never on this list: the newest data backup, yearly and manual backups, the latest master copy.</span>
+              </div>
+            </Show>
+            <Show when={last()}>{(r) => <p role="status" class="mt-2 text-xs text-good">Cleared: {Object.entries(r()).map(([k, v]) => `${k} ${v}`).join(" · ")}</p>}</Show>
+          </div>
+        </div>)}</Show></CardContent></Card>);
+}
+
 function MapPanel() {
   const qc = useQueryClient();
   const q = useQuery(() => ({ queryKey: ["admin-map"], queryFn: () => get("/api/v1/admin/map") }));

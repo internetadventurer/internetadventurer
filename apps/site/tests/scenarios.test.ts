@@ -217,4 +217,105 @@ describe("scenarios", () => {
     expect((await h.newClient().json(`/api/v1/search?q=a`)).hits.explorer).toEqual([]);   // too short
   });
 
+  it("B storage & budget: inventory, savings, clear-out keeps the guarantees; backup pause / resume / stop", async () => {
+    await owner();
+    const { db: d, sql } = await db();
+    const old = Math.floor(Date.now() / 1000) - 40 * 86400;
+    await d().execute(sql`insert into security_events(at, kind, ip, path, detail) values (${old}, 'failed_sign_in', '1.2.3.4', '/x', 'old')`);
+    await d().execute(sql`insert into place_facts(venue_id, sources, at, neighborhood) values ('gone-venue', '{nominatim}', 1, 'Nowhere')`);
+    const put = (k: string, n: number) => h.fake.s3.set(k, { body: new Uint8Array(n), type: "application/octet-stream" });
+    put("media/photos/someone-who-left/p1", 5000);
+    put("backups/20190101T000000000Zabcd-full/data/x.jsonl.gz", 7000);          // no manifest: an unfinished backup
+    put("master/community-2020-03-04.json.gz", 3000); put("master/community-2020-03-01.json.gz", 3000);
+    let o = await h.client.json("/api/v1/admin/storage");
+    expect(o.r2.configured).toBe(true);
+    expect(o.r2.shelves.map((x: any) => x.label)).toEqual(expect.arrayContaining(["Media library: photos", "Backups", "Master JSON roll-ups"]));
+    expect(o.postgres.bytes).toBeGreaterThan(0);
+    const ids = o.items.map((i: any) => i.id);
+    expect(ids).toEqual(expect.arrayContaining(["security_events", "place_facts", "media_orphans", "backups_partial", "master_daily"]));
+    for (const i of o.items) expect(i.monthly_saving).toBeGreaterThanOrEqual(0);
+    o = await h.client.json("/api/v1/admin/storage/optimize", { method: "POST", json: { ids } });
+    expect(o.removed).toMatchObject({ security_events: 1, place_facts: 1, media_orphans: 1, backups_partial: 1, master_daily: 1 });
+    expect(h.fake.s3.has("master/community-2020-03-01.json.gz")).toBe(true);          // the monthly copy stays
+    expect(h.fake.s3.has("media/photos/someone-who-left/p1")).toBe(false);
+    expect(o.items.map((i: any) => i.id)).not.toContain("security_events");
+    expect((await h.newClient().get("/api/v1/admin/storage")).status).toBe(401);
+    expect((await h.client.post("/api/v1/admin/storage/optimize", { ids: [] })).status).toBe(400);
+
+    // backup control
+    const archive = await import("../server/features/archive.js");
+    expect((await h.client.post("/api/v1/admin/archive/job/pause", {})).status).toBe(409);   // nothing running
+    await archive.start("backup", { scope: "data+app", tags: ["manual"], by: "test" });
+    let j = await h.client.json("/api/v1/admin/archive/job/pause", { method: "POST", json: {} });
+    expect(j.job.state).toBe("paused");
+    const at = (await archive.current())!.i;
+    await archive.step(2000);
+    expect((await archive.current())!.i).toBe(at);                                           // paused: no progress
+    await expect(archive.start("backup", { by: "test" })).rejects.toThrow(/already running/);  // holds the slot
+    j = await h.client.json("/api/v1/admin/archive/job/resume", { method: "POST", json: {} });
+    expect(j.job.state).toBe("running");
+    put(`backups/${j.job.id}/data/partial.jsonl.gz`, 100);                                  // as if a few parts were written
+    j = await h.client.json("/api/v1/admin/archive/job/stop", { method: "POST", json: {} });
+    expect(j.job.state).toBe("stopped");
+    expect([...h.fake.s3.keys()].some((k) => k.startsWith(`backups/${j.job.id}/`))).toBe(false);   // no half-backup left
+    await archive.start("backup", { scope: "app", tags: ["manual"], by: "test" });            // a new one can start
+    await archive.step(30_000);
+    expect((await archive.current())!.done).toBeTruthy();
+  });
+
+  it("R deleted accounts leave every backup 30 days after deletion; the weekly clean-up clears only safe items", async () => {
+    await owner();
+    const archive = await import("../server/features/archive.js");
+    const audit = await import("../server/features/storage-audit.js");
+    const { stateSet } = await import("../server/features/settings.js");
+    const { db: d, sql } = await db();
+    // a second member with data, then a full backup that includes them
+    const eve = h.newClient();
+    await h.signIn("eve", eve);
+    const eid = (await eve.json("/api/v1/session")).user.id;
+    await d().execute(sql`insert into game_runs(id, user_id, game, state, at) values ('run-eve', ${eid}, 'hl', '{}', 1)`);
+    await archive.start("backup", { scope: "data+app", tags: ["manual"], by: "test" });
+    for (let i = 0; i < 20 && !(await archive.current())!.done; i++) await archive.step(30_000);
+    const id = (await archive.current())!.id;
+    const hasEve = async () => { const m = await (await import("../server/features/storage.js")).get(`backups/${id}/manifest.json`).then((r) => r!.json());
+      const zlib = await import("node:zlib");
+      for (const [, t] of Object.entries<any>(m.tables)) for (const k of t.files) {
+        if (k.includes(`.${eid}.`)) return true;
+        if (k.includes("/app_state.")) continue;   // keeps the deleted id itself, so a restore never brings the account back
+        const body = h.fake.s3.get(k)?.body; if (body && zlib.gunzipSync(Buffer.from(body)).toString().includes(eid)) return true;
+      }
+      return false; };
+    expect(await hasEve()).toBe(true);
+    // deleted 10 days ago: still inside the grace period
+    await stateSet("deleted_users_at", { [eid]: Math.floor(Date.now() / 1000) - 10 * 86400 });
+    expect((await archive.scrubDeleted()).scrubbed).toEqual([]);
+    expect(await hasEve()).toBe(true);
+    // 31 days ago: scrubbed from every file, once
+    await stateSet("deleted_users_at", { [eid]: Math.floor(Date.now() / 1000) - 31 * 86400 });
+    expect((await archive.scrubDeleted()).scrubbed).toEqual([eid]);
+    expect(await hasEve()).toBe(false);
+    expect((await archive.scrubDeleted()).scrubbed).toEqual([]);
+    // the weekly clean-up: safe items only, at most once a week
+    const w = await audit.weekly();
+    expect(Object.keys(w.removed).sort()).toEqual([...audit.SAFE].sort());
+    expect((await audit.weekly()).removed).toBeUndefined();
+  });
+
+  it("U a member who makes their page private disappears from search; a visitor never sees members' places or lists", async () => {
+    await owner();
+    const { db: d, sql } = await db();
+    const me = (await h.client.json("/api/v1/session")).user;
+    await d().execute(sql`update "user" set is_public = true, handle = coalesce(handle, 'owner') where id = ${me.id}`);
+    const name = encodeURIComponent(me.name as string);
+    const found = await h.newClient().json(`/api/v1/search?q=${name}`);
+    expect(found.hits.explorer.length).toBeGreaterThan(0);
+    await d().execute(sql`update "user" set is_public = false where id = ${me.id}`);
+    expect((await h.newClient().json(`/api/v1/search?q=${name}`)).hits.explorer).toEqual([]);
+    const anon = await h.newClient().json("/api/v1/search?q=venue");
+    expect(anon.hits.place).toEqual([]); expect(anon.hits.list).toEqual([]);
+    // abusive search is rate limited like any other read
+    const rs = await Promise.all(Array.from({ length: 5 }, () => h.newClient().get("/api/v1/search?q=%25%25%25")));
+    for (const r of rs) expect([200, 429]).toContain(r.status);
+  });
+
 });

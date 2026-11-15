@@ -321,7 +321,7 @@ export async function kml(tx: Tx, data: TripsData, tripId?: string): Promise<str
   const parts = ['<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document>',
     `<name>${esc(tripId && trips.length ? trips[0].name : "My trips")}</name>`,
     '<Style id="route"><LineStyle><color>ffd47a1e</color><width>3</width></LineStyle></Style>',
-    '<Style id="stop"><IconStyle><scale>0.7</scale><Icon><href>http://maps.google.com/mapfiles/kml/shapes/placemark_circle.png</href></Icon></IconStyle></Style>'];
+    '<Style id="stop"><IconStyle><scale>0.7</scale><Icon><href>https://maps.google.com/mapfiles/kml/shapes/placemark_circle.png</href></Icon></IconStyle></Style>'];
   for (const t of [...trips].sort((a, b) => a.start_ts - b.start_ts)) {
     const cs = await checkinsOf(tx, t);
     const desc = `${t.start} → ${t.end} · ${t.days} days · ${t.checkins} checkins · ${t.countries.join(", ")}`;

@@ -240,3 +240,13 @@ dialog.mc-search[open]:where(:not([data-closing])) {
   #root { transition: transform .35s cubic-bezier(.2,.9,.2,1), filter .35s; transform-origin: 50% 20vh; }
 }
 @media (prefers-reduced-motion: reduce) { dialog.mc-search, dialog.mc-search::backdrop { transition-duration: .1s; } }
+
+/* Built with: the "runs lean" cards rise in one after another when they scroll into view */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .lean-card { animation: lean-in linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+  }
+  @keyframes lean-in { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
+  .lean-card { transition: transform .2s, background-color .2s; }
+  .lean-card:hover { transform: translateY(-3px); background-color: rgb(255 255 255 / .1); }
+}

@@ -22,7 +22,7 @@ export type CostSettings = { mode: "auto" | Mode; budget: number; alerted?: stri
 const DEFAULTS: CostSettings = { mode: "auto", budget: 50 };
 
 /** List prices used by the meter (USD), November 2026. Kept in one place so the forecast and the guard agree. */
-export const PRICES = {
+const PRICES = {
   invocation: 0.60 / 1e6,          // Vercel Functions, per invocation
   cpuHour: 0.128,                  // Vercel Active CPU, per hour
   memGbHour: 0.0106,               // Vercel provisioned memory, per GB-hour

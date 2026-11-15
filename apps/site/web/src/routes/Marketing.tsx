@@ -38,8 +38,8 @@ const CASES = [
     points: ["Next journeys from saved places", "Best of by country and city", "Routes in Google Maps"] },
   { icon: Gamepad2, title: "Play with real places", text: "A daily guess-the-place round, higher or lower, live races against other explorers and challenges you can send a friend. Built from real venues and landmarks.",
     points: ["Daily boards", "Live race rooms", "Challenge a friend"] },
-  { icon: Share2, title: "Share as much or as little as you like", text: "A public explorer page if you want one, a story to compare with a friend, unlisted links for single trip journals. Private by default; you choose what's public.",
-    points: ["Private by default", "Public profile optional", "Unlisted journal links"] },
+  { icon: Share2, title: "Share as much or as little as you like", text: "An explorer page with your totals for the leaderboards, a story to compare with a friend, unlisted links for single trip journals. Your checkins, times and homes are never public, and one switch makes your page private.",
+    points: ["Checkins never public", "One-switch private page", "Unlisted journal links"] },
 ];
 
 export function UseCases() {
@@ -67,7 +67,7 @@ const PLATFORM = [
   { icon: Search, title: "Search everything", text: "Press ⌘K for places, neighborhoods, landmarks, explorers and lists, typos and all." },
   { icon: Download, title: "Every export", text: "CSV, JSON, KML for maps, a ZIP of photos, a full archive and a PDF overview of your life on Foursquare." },
   { icon: WifiOff, title: "Works offline", text: "Save a copy on your device and browse your travels with no connection." },
-  { icon: Shield, title: "Private by default", text: "Row-level security keeps your data yours; nothing is public unless you make it public." },
+  { icon: Shield, title: "Yours, and locked down", text: "Row-level security keeps your data yours. Only totals ever go public, and you can switch even those off." },
   { icon: Heart, title: "Free", text: "No plans, no paywall, no ads. Open map and places data keeps it that way." },
 ];
 

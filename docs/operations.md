@@ -1,0 +1,187 @@
+# Operations guide
+
+How Internet Adventurer runs in production, what it costs, what it depends on, and what to do when something breaks.
+Read [architecture.md](architecture.md) first for how the pieces fit together.
+
+> **The short version.** One Vercel project serves the site and the API. One Neon Postgres database holds everything
+> live. One Cloudflare R2 bucket holds backups, archived photos and (optionally) the map. A 15-minute cron drives all
+> background work. Admin › Costs & modes watches the bill and steps the site down on its own if the bill climbs.
+
+---
+
+## 1. The moving parts
+
+| Piece | Service | What it does | If it's down |
+|---|---|---|---|
+| Web app + API | Vercel (Functions, Fluid compute) | Serves the SolidJS app, the Hono API, prerendered public pages and JSON snapshots | Public pages still load from Vercel's CDN cache and the deploy-time snapshot |
+| Background work | Vercel Cron (every 15 min) + Vercel Queues | Sync steps, backups, research, clean-up, cost meter | Work waits; nothing is lost (state lives in Postgres) |
+| Database | Neon Postgres (row-level security) | All member data, settings, caches | API answers 503 with Retry-After; public pages fall back to snapshots |
+| Object storage | Cloudflare R2 | Backups, media library, master roll-ups, Protomaps planet | Backups pause; photos fall back to Foursquare's CDN |
+| Sign-in + data | Foursquare (OAuth, Places API, real-time push) | The source of every member's history | Sync pauses; magic-link sign-in lets members reach their copy |
+| Email | Resend | Magic links, notices | Foursquare sign-in still works |
+| Map tiles | OpenFreeMap (default), Protomaps on R2, or Mapbox | The base map under every map | Maps fall back to OpenFreeMap automatically |
+| Open places data | Overture Maps, Foursquare Open Source Places, OSM Nominatim | Neighborhoods, landmarks, aliases for photos and search | Labels and search-by-neighborhood stop updating; nothing breaks |
+| Paid extras | Firecrawl, Google Places | Weekly landmark research, exact Google Maps links | Paused automatically in light and minimal modes |
+
+## 2. Data dependencies, one by one
+
+Each outside source, what we take, how often, the licence, and what happens without it.
+
+- **Foursquare / Swarm API** (`server/sync`): checkins, venues, lists, photos, tips, friends. Synced on
+  sign-up, then kept current by Foursquare's real-time push plus a refresh every 20 hours (72 in light mode, a week in
+  minimal). Rate-limited per member; the sync pauses itself and resumes when the window opens. Without it: no new data,
+  but every page keeps working from what's stored, and members can still export everything.
+- **Foursquare Open Source Places** (Apache 2.0, Hugging Face): matched on the venue id, monthly, by
+  `scripts/places/enrich.py`. Adds locality, categories, website, closed date.
+- **Overture Maps places** (CDLA-Permissive 2.0 / ODbL by source): matched within 150 m and by name similarity,
+  monthly. Adds aliases, categories and the landmark kind.
+- **OSM Nominatim** (ODbL; usage policy: at most 1 request a second, identified, no heavy bulk): reverse geocoding of every
+  venue once, then only new venues. A first pass over 20,000 venues takes about 6 hours, spread over runs.
+  We send only a venue's coordinates, never who visited it.
+- **Map tiles**: OpenFreeMap (free, hosted, OSM data); Protomaps daily planet build (ODbL), copied to R2 monthly;
+  Mapbox raster tiles (commercial, per-tile billing). Attribution is shown on every map.
+- **Wikidata / Wikimedia Commons** (CC0 / CC BY-SA): landmark collections and their pictures. Queried by the server
+  with a descriptive User-Agent; never through a proxy (Wikimedia blocks those).
+- **Natural Earth, NPS, UNESCO lists**: boundaries and curated collections, bundled at build time.
+
+## 3. Cost modes and the spend cap
+
+The app meters itself (requests, CPU time, emails, Firecrawl credits) every 30 seconds into `usage_daily`, prices that
+at list rates, and compares the month's projected total with the budget set in Admin (default $50).
+
+| Mode | When (automatic) | What changes | What still works |
+|---|---|---|---|
+| Normal | under 80% of budget | Everything on | Everything |
+| Light | 80–100% | Caches 12× longer; syncs every 3 days; paid extras (Firecrawl, Google Places, new photo lookups) paused; slower game polling | All pages, sign-in, sync, exports, games |
+| Minimal | over 100% | Caches 60× longer; weekly syncs; no new live race rooms; public pages read the deploy-time snapshot first | Signing in, your own data, exports, offline copies |
+| Hard stop | Vercel's spend limit | Vercel pauses the project | Nothing; set it as the last line of defence |
+
+**Scenarios.**
+1. *A launch day spike* (10,000 sign-ups in a day): first syncs are the expensive part (≈2,500 invocations and
+   90 CPU-seconds each). Light mode trips first, slowing refreshes so first syncs get the capacity.
+2. *A runaway bot*: rate limits and auto-blocks stop it at the edge; the meter shows requests climbing without
+   sign-ups; minimal mode caps the damage until you block it in Admin › Security.
+3. *A quiet month*: everything stays normal; the weekly clean-up keeps the database lean.
+4. *Over budget on the 20th*: minimal mode until the 1st; raise the budget in Admin to lift it, or wait.
+
+Set Vercel's own spend limit (Settings › Billing › Spend Management) a little above the in-app budget: the app degrades
+first, Vercel stops it only if that wasn't enough.
+
+## 4. Yearly forecast
+
+From `docs/forecast.py` (re-run it when prices or usage change). Usage per monthly active member: 400 function calls,
+10 CPU-seconds, 15 MB of database, one email; each new member's first sync costs ≈2,500 calls. A launch spike is
+one month of sign-ups; a quarter of them stay. Backups follow the retention below.
+
+| Members (monthly active) | Launch spike | Hobby (today) | Pro + Neon Launch | Pro + Neon Scale | Per member / year | Break-even fee if 5% pay |
+|---|---|---|---|---|---|---|
+| 100 | none | $0 (fits) | $332 | $745 | $3.32 | $66.49 |
+| 1,000 | none | $0 (fits) | $416 | $896 | $0.42 | $8.32 |
+| 1,000 | +10,000 | over limits | $557 | $1,085 | $0.16 | $3.18 |
+| 1,000 | +100,000 | over limits | $2,075 | $2,899 | $0.08 | $1.60 |
+| 10,000 | none | over limits | $1,575 | $2,651 | $0.16 | $3.15 |
+| 10,000 | +10,000 | over limits | $1,727 | $2,843 | $0.14 | $2.76 |
+| 10,000 | +100,000 | over limits | $3,308 | $4,675 | $0.09 | $1.89 |
+| 100,000 | none | over limits | $17,883 | $23,218 | $0.18 | $3.58 |
+| 100,000 | +100,000 | over limits | $19,685 | $25,337 | $0.16 | $3.15 |
+| 1,000,000 | none | over limits | $198,168 | $249,230 | $0.20 | $3.96 |
+
+**Reading it.**
+- *Today (Hobby)* is free up to roughly a thousand active members. Hobby is for non-commercial use and stops at its
+  limits (1M invocations, 4 CPU-hours, 100 GB transfer a month); a launch spike needs Pro.
+- *Pro + Neon Launch* is the right default to about 100,000 members: Neon scales to zero at night.
+  At 10,000 members with a 100,000 sign-up spike the year costs about $3,300: Neon $1,955, Vercel $841,
+  email $316, R2 $196.
+- *Pro + Neon Scale* adds always-on compute and longer history retention; worth it past ~100,000 members or when
+  point-in-time recovery beyond Launch's window matters.
+- *Database storage* is the cost that grows with members; compute grows with activity.
+- **Break-even fee.** The app costs about $0.20 per member per year at scale. If everyone paid, a $1 a year
+  "supporter" fee would more than cover it; if 5% of members chose to support it, about **$5 a year** each would
+  break even at 1,000 members and up. Below ~1,000 members the fixed costs dominate, so it stays free and
+  the owner covers the ~$30 a month.
+
+### Map tiles
+
+| Provider | Yearly cost at 10k / 100k / 1M members | Notes |
+|---|---|---|
+| OpenFreeMap (default) | $0 / $0 / $0 | Free, hosted, no key; a third party we depend on |
+| Protomaps on R2 | ≈$22 / ≈$22 / ≈$22 | 120 GB planet × $0.015/GB-month; served by Cloudflare's CDN with $0 egress; refreshed monthly by `.github/workflows/protomaps.yml` |
+| Mapbox raster | ≈$46,800 / ≈$478,800 / ≈$4.8M | 200,000 tiles a month free, then ≈$0.50 per 1,000; ~40 tiles per map view. Only for small audiences |
+
+Protomaps setup: create an R2 bucket (or reuse ours) with a custom domain (e.g. `tiles.internetadventurer.com`),
+enable caching on it, add a CORS rule allowing `GET, HEAD` with the `Range` header from our origin, run the workflow
+once, then set `PMTILES_URL` in Vercel and pick Protomaps in Admin › Map tiles.
+
+## 5. Backups, retention and restore
+
+- **What**: a backup is every table as gzip'd JSON Lines (member tables one file per member, read under that member's
+  row security), plus the app's settings, migrations and (with `GITHUB_TOKEN`) the source tarball. A manifest lists
+  every file. Stored at `backups/<id>/` in R2.
+- **When**: daily at the hour set in Admin › Backups (or weekly), and before every restore.
+- **Keep** (relaxed in Nov 2026): 3 daily, 4 weekly, 6 monthly, every yearly. Always kept whatever the counts say:
+  the newest data backup, every manual backup, every yearly backup. Each copy is about a fifth of the live database.
+- **Guaranteed copies**: at least one complete data backup always exists; the daily master roll-up
+  (`master/community-latest.json.gz`) always exists; members' own exports never expire.
+- **Deleted accounts**: a backup can hold a deleted member for at most **30 days**; then their files are deleted from
+  every backup and their rows filtered out of shared tables (`archive.scrubDeleted`, run by the cron). A restore never
+  brings a deleted account back.
+- **Control**: Admin › Backups shows the running job with Pause, Resume and Stop. Stopping deletes the partial files.
+  Restores (and the safety backup before one) can't be paused or stopped: half a restore is worse than either.
+- **Restore**: Admin › Backups › Restore takes a safety backup, then reloads tables in dependency order.
+
+## 6. Storage & budget (Admin)
+
+Admin › Storage & budget shows R2 by shelf (backups, media photos, stickers, master roll-ups, map tiles) and Postgres by
+table (geo tables highlighted), then a clear-out list with an estimated monthly saving per item:
+expired sessions and magic links, old rate counters, security log over 30 days (as the privacy policy promises), finished race rooms over 30 days,
+abandoned game runs, stale lobby presence, cost meter over 13 months, Google place links over a year, landmark image
+links over 180 days, open-data facts for venues nobody has, backups past retention, unfinished backups, daily master
+roll-ups over 30 days (monthly ones stay), photos of deleted accounts.
+
+The safe ones (logs, counters, expired tokens, game leftovers) run weekly by themselves. Everything touching backups,
+media or facts waits for you to tick it and confirm.
+
+## 7. Environment variables
+
+Set in Vercel (Production). Secrets live only there; never in code, commits or logs.
+
+| Name | Needed for |
+|---|---|
+| `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | Neon (pooled for the app, direct for migrations) |
+| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | Sessions and sign-in |
+| `FOURSQUARE_CLIENT_ID`, `FOURSQUARE_CLIENT_SECRET`, `FOURSQUARE_WEBHOOK_SECRET`, `FOURSQUARE_API_KEY_SECRET` | Sign-in, sync, real-time push, Places API |
+| `CRON_SECRET` | The scheduler and the enrichment endpoints |
+| `S3_ENDPOINT`, `S3_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | R2: backups, media, snapshots of record |
+| `RESEND_API_KEY`, `MAIL_FROM`, `MAIL_REPLY_TO` | Email |
+| `OWNER_EMAIL` | The administrator account |
+| `GOOGLE_CLIENT_ID` | Saving exports to Google Drive (optional) |
+| `PMTILES_URL` (optional `PMTILES_GLYPHS`) | Protomaps tiles |
+| `MAPBOX_TOKEN` | Mapbox tiles (a public `pk.` token restricted to our domain) |
+| `FIRECRAWL_API_KEY`, `GOOGLE_MAPS_API_KEY` (cap: `GOOGLE_PLACES_DAILY_CAP`) | Paid extras |
+| `VERCEL_API_TOKEN`, `VERCEL_TEAM_ID` | Billed spend in the cost meter (optional) |
+| `GITHUB_TOKEN` | Source tarball in backups (optional) |
+
+GitHub Actions secrets: `CRON_SECRET`, `HF_TOKEN`, `NOMINATIM_EMAIL` (enrichment); `S3_ENDPOINT`, `TILES_BUCKET`,
+`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (Protomaps).
+
+## 8. Scheduled work
+
+| Job | Where | When |
+|---|---|---|
+| Sync steps, research, backups, master roll-up, media archive, cost meter, weekly clean-up, deleted-account scrub | Vercel Cron → `/api/v1/vercel/cron/schedule` | every 15 minutes |
+| Open places enrichment | `.github/workflows/places.yml` (or `uv run scripts/places/enrich.py` on a Mac) | monthly, 7th |
+| Protomaps planet to R2 | `.github/workflows/protomaps.yml` | monthly, 3rd |
+| External link audit | `.github/workflows/links.yml` | weekly, Mondays |
+| Tests, types, lint, e2e | `.github/workflows/ci.yml` | every push |
+
+## 9. Runbook
+
+- **Site is slow or erroring**: Vercel › Logs (runtime errors first), then Admin › Operations. A wave of 503s with
+  "database" means Neon: check its status page; the site serves snapshots meanwhile.
+- **Bill climbing**: Admin › Costs & modes shows the meter; force Light or Minimal; look for a bot in Admin › Security.
+- **Sync stuck for a member**: Admin › Members › the member › retry. "Rate limited" resolves on its own.
+- **Foursquare down**: the health probe flips after three failures; magic-link sign-in turns on automatically.
+- **Backup failed**: Admin › Backups shows the error; Stop it (deletes partial files) and start a new one.
+- **Restore**: pick a backup, confirm; a safety backup runs first. Expect a few minutes per 100k rows.
+- **Maps blank**: switch Admin › Map tiles back to OpenFreeMap; check `PMTILES_URL` CORS and Range headers.
+- **Dead external links**: the weekly issue lists each with the file it's in.

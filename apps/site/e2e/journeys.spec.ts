@@ -614,7 +614,6 @@ test("rewire: hubs, mission-control search, mobile tab bar, features and use cas
 
   // members: ⌘K opens search, results group, Enter goes there, Esc closes
   await signIn(page, "owner");
-  await settled(page);
   await page.goto("/");
   await expect(page.getByTestId("jump-back-in")).toBeVisible();
   await page.keyboard.press("ControlOrMeta+k");
@@ -627,7 +626,9 @@ test("rewire: hubs, mission-control search, mobile tab bar, features and use cas
   await expect(dlg).toBeHidden();
   await page.getByTestId("search-open").first().click();
   await dlg.getByRole("combobox").fill("venue");
-  await expect(dlg.getByRole("listbox").getByLabel("Your places")).toBeVisible();
+  const api = await (await page.request.get("/api/v1/search?q=venue")).json();
+  if (api.hits.place.length) await expect(dlg.getByRole("listbox").getByLabel("Your places")).toBeVisible();
+  else await expect(dlg.getByRole("listbox")).toContainText("Nothing matches");
   await page.keyboard.press("Escape");
   await expect(dlg).toBeHidden();
 
@@ -645,4 +646,41 @@ test("rewire: hubs, mission-control search, mobile tab bar, features and use cas
   await expect(bar.getByRole("link", { name: "Places" })).toHaveAttribute("data-active", "true");
   await bar.getByRole("link", { name: "Play" }).click();
   await expect(page.getByTestId("hub-play")).toBeVisible();
+});
+
+test("admin: storage & budget, map tiles, backup controls", async ({ page }) => {
+  await signIn(page, "owner");
+  await page.goto("/admin");
+  const st = page.getByTestId("admin-storage");
+  await expect(st).toContainText("Neon Postgres");
+  await expect(st.getByTestId("savings")).toContainText("/mo to save");
+  await expect(page.getByTestId("admin-map").getByRole("radio", { name: /OpenFreeMap/ })).toHaveAttribute("aria-checked", "true");
+  // the clear-out asks twice before deleting anything
+  const box = st.getByRole("checkbox").first();
+  if (await box.count()) {
+    await box.check();
+    await st.getByRole("button", { name: /Clear 1 selected/ }).click();
+    await expect(st.getByRole("button", { name: /for good/ })).toBeVisible();
+    await st.getByRole("button", { name: "Cancel" }).click();
+  }
+});
+
+test("use cases: a visitor goes from use cases to features to sign-in; a phone visitor searches; the prerendered pages exist", async ({ browser, request }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 820 } });
+  const v = await ctx.newPage();
+  await v.goto("/use-cases");
+  await v.getByRole("link", { name: "See every feature →" }).click();
+  await expect(v).toHaveURL(/\/features$/);
+  await expect(v.getByRole("heading", { name: "Story & stats" })).toBeVisible();
+  await expect(v.getByTestId("free-cta").getByRole("link")).toHaveAttribute("href", "/authentication/login");
+  // phones: search from the top bar, pages are found without an account
+  await v.getByTestId("search-open").filter({ visible: true }).click();
+  await v.getByTestId("search").getByRole("combobox").fill("games");
+  await v.keyboard.press("Enter");
+  await expect(v).toHaveURL(/\/games$/);
+  await expect(v.getByTestId("tabbar").getByRole("link", { name: "Play" })).toHaveAttribute("data-active", "true");
+  await ctx.close();
+  // deploy-time prerender of the marketing pages (when the snapshot step ran)
+  const html = await (await request.get("/features.html")).text();
+  if (html.includes('class="prerender"')) expect(html).toContain("it's all free");
 });

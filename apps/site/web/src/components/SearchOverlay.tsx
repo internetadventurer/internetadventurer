@@ -50,7 +50,7 @@ async function closeTopLayer(el: HTMLDialogElement) {
 }
 
 let opener: (() => void) | undefined;
-export const openSearch = () => opener?.();
+const openSearch = () => opener?.();
 
 /** The search icon; any number of them can open the one overlay. */
 export function SearchButton(props: { class?: string; label?: boolean }) {

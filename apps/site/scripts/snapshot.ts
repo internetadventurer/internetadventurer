@@ -82,7 +82,7 @@ async function main() {
     write(path === "/" ? "index.html" : `${path.slice(1)}.html`, html);
     manifest.files.push(path === "/" ? "index.html" : `${path.slice(1)}.html`);
   };
-  const nav = `<nav class="prerender-nav"><a href="/">Home</a> · <a href="/community">Community</a> · <a href="/games">Games</a> · <a href="/built-with">Built with</a> · <a href="/authentication/login">Sign in</a></nav>`;
+  const nav = `<nav class="prerender-nav"><a href="/">Home</a> · <a href="/community">Community</a> · <a href="/games">Games</a> · <a href="/features">Features</a> · <a href="/use-cases">Use cases</a> · <a href="/built-with">Built with</a> · <a href="/authentication/login">Sign in</a></nav>`;
   const t = community?.totals ?? {};
   const h = home?.headline?.reach ?? {};
   page("/", { title: "Internet Adventurer · Travel Insights", description: "Your Foursquare & Swarm checkins as a living atlas: every country and city on a 3D globe, the places you lived and loved, the world's wonders you've seen, games, and your next trip planned day by day.",
@@ -99,6 +99,10 @@ async function main() {
     body: `${nav}<h1>Play the world</h1><ul><li>Spin the globe for your next adventure</li><li>Place of the day: one mystery place, same for everyone</li><li>Guess where: pin five famous places</li><li>Higher or lower: taller, older, farther north?</li><li>Race friends live</li></ul>` });
   page("/built-with", { title: "Built with · Internet Adventurer", description: "How Internet Adventurer is made: SolidJS, Hono, Postgres with row-level security, Vercel, Cloudflare R2 backups, open data from Wikidata, OpenStreetMap and more.",
     body: `${nav}<h1>Built with</h1><p>A small, non-commercial app on SolidJS, Hono, Neon Postgres (row-level security), Vercel Functions, Queues and Cron, Cloudflare R2 backups and Resend email, standing on open data from Wikidata, OpenStreetMap, geoBoundaries, Natural Earth and Wikimedia Commons.</p>` });
+  page("/features", { title: "Features · Internet Adventurer", description: "Everything Internet Adventurer does with your Foursquare and Swarm history, and it's all free: maps, atlas, trips, passport, year in review, games, search, exports and offline.",
+    body: `${nav}<h1>Everything Internet Adventurer does, and it's all free.</h1><h2>Map &amp; places</h2><p>Explore map, best of, atlas, wonders, tastes, next journeys, lists, checkins.</p><h2>Story &amp; stats</h2><p>Your story, trips with journals and photos, passport, year in review, time machine, habits, friends.</p><h2>Play</h2><p>Daily guess, higher or lower, live races, challenges, bingo and quests, labs.</p><h2>Community</h2><p>The explorers' globe, leaderboards and public explorer pages.</p><h2>Under the hood</h2><p>Self-syncing, ⌘K search, every export, offline copies, row-level security, free.</p>` });
+  page("/use-cases", { title: "Use cases · Internet Adventurer", description: "Never lose a decade of travel, see your whole world at once, relive trips automatically, plan the next one, and play with real places. Free.",
+    body: `${nav}<h1>Your travel history, finally doing something for you.</h1><ul><li>Never lose a decade of travel</li><li>See your whole world at once</li><li>Relive trips, automatically</li><li>Plan the next one from what you saved</li><li>Play with real places</li><li>Share as much or as little as you like</li></ul><p>All of it is free.</p>` });
   page("/privacy-policy", { title: "Privacy Policy · Internet Adventurer", description: "What Internet Adventurer collects, why, who processes it, and how to delete it.", body: `${nav}<h1>Privacy Policy</h1><p>Loading the full policy…</p>` });
   page("/terms-of-use", { title: "Terms of Use · Internet Adventurer", description: "The terms for using Internet Adventurer.", body: `${nav}<h1>Terms of Use</h1><p>Loading the full terms…</p>` });
   for (const [handle, p] of Object.entries(profiles)) {

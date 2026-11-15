@@ -6,7 +6,7 @@
 import { Award, BarChart3, BookOpen, CalendarHeart, Compass, Dices, FlaskConical, Globe2, Grid3x3, HeartHandshake, History,
   LayoutGrid, List, Map as MapIcon, Mountain, Navigation, Plane, Repeat, Sparkles, Stamp, Users, Wine } from "@lucide/solid";
 
-export type Page = { to: string; label: string; icon: any; blurb: string; public?: boolean };
+type Page = { to: string; label: string; icon: any; blurb: string; public?: boolean };
 export type Hub = { id: "home" | "places" | "you" | "play" | "together"; to: string; label: string; short: string; icon: any; blurb: string; pages: Page[] };
 
 export const HUBS: Hub[] = [
