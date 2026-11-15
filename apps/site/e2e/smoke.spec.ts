@@ -1,0 +1,38 @@
+/** Read-only checks that are safe against production: BASE_URL=https://internetadventurer.com npm run e2e */
+import { expect, test } from "@playwright/test";
+
+test("health @smoke", async ({ request }) => {
+  expect((await (await request.get("/api/v1/health")).json()).ok).toBe(true);
+});
+
+for (const [path, heading] of [["/", "Map everywhere"], ["/community", "Explorers"], ["/privacy-policy", "Privacy Policy"],
+  ["/terms-of-use", "Terms of Use"]] as const) {
+  test(`public page ${path} renders @smoke`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await page.goto(path);
+    await expect(page.getByRole("heading", { name: new RegExp(heading) }).first()).toBeVisible();
+    await expect(page.getByText("Powered by Foursquare").first()).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}
+
+test("member pages ask to sign in @smoke", async ({ page }) => {
+  await page.goto("/checkins");
+  await expect(page.getByRole("heading", { name: "Sign in to explore" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sign in with Foursquare" }).first()).toHaveAttribute("href", "/authentication/login");
+});
+
+test("login page @smoke", async ({ page }) => {
+  await page.goto("/authentication/login");
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Continue with Foursquare" })).toHaveAttribute("href", "/api/authentication/foursquare");
+  const r = await page.request.get("/api/authentication/foursquare", { maxRedirects: 0 });
+  expect([302, 303, 307]).toContain(r.status());
+  expect(r.headers().location).toContain("%2Fapi%2Fv1%2Fintegrations%2Fswarm%2Fcallback");
+});
+
+test("admin and account APIs need a session @smoke", async ({ request }) => {
+  expect((await request.get("/api/v1/admin/users")).status()).toBe(401);
+  expect((await request.get("/api/v1/account/export")).status()).toBe(401);
+});

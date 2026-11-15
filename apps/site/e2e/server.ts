@@ -1,0 +1,64 @@
+/**
+ * The app, the built SPA and a fake Foursquare on one port, for the browser suite.
+ *   tsx e2e/server.ts <port>
+ * Foursquare's consent screen is replaced by an instant approval for whoever POST /_fake/next-user named ("owner"
+ * has a 600-checkin history; "eve" and "max" are new, empty accounts). Email lands in GET /_fake/outbox.
+ */
+import { serve } from "@hono/node-server";
+import { serveStatic } from "@hono/node-server/serve-static";
+import { Hono } from "hono";
+import { readFileSync } from "node:fs";
+import pg from "pg";
+import { FakeFoursquare, PEOPLE } from "../tests/fake-foursquare.js";
+
+const port = Number(process.argv[2] ?? 4173);
+const base = `http://127.0.0.1:${port}`;
+const dbUrl = process.env.E2E_DATABASE_URL ?? "postgresql://postgres@localhost:5433/ia_e2e";
+Object.assign(process.env, {
+  DATABASE_URL: dbUrl, BETTER_AUTH_URL: base,
+  BETTER_AUTH_SECRET: "e".repeat(40), CRON_SECRET: "e2e-cron", MAIL_CAPTURE: "1", QUEUE_MODE: "local", QUEUE_AUTORUN: "1",
+  FOURSQUARE_API_BASE: `${base}/_fake/v2`, FOURSQUARE_AUTH_URL: `${base}/_fake/oauth2/authenticate`,
+  FOURSQUARE_TOKEN_URL: `${base}/_fake/oauth2/access_token`, BOUNDARIES_META_URL: `${base}/_fake/gb/{iso3}/ALL/`,
+  FOURSQUARE_CLIENT_ID: "e2e-client", FOURSQUARE_CLIENT_SECRET: "e2e-secret", RESEND_API_KEY: "re_e2e",
+});
+
+// a fresh database for every run
+const u = new URL(dbUrl), name = u.pathname.slice(1);
+const admin = new pg.Client({ connectionString: Object.assign(new URL(u), { pathname: "/postgres" }).toString() });
+await admin.connect();
+await admin.query(`drop database if exists ${name} with (force)`);
+await admin.query(`create database ${name}`);
+await admin.end();
+const { runMigrations } = await import("../server/db/migrate.js");
+await runMigrations(dbUrl);
+
+PEOPLE.eve = { id: "2", firstName: "Eve", lastName: "Explorer", homeCity: "Lisbon", contact: { email: "eve@example.com" } };
+PEOPLE.max = { id: "3", firstName: "Max", lastName: "Mapper", homeCity: "Oslo", contact: { email: "max@example.com" } };
+const fake = new FakeFoursquare();
+fake.url = `${base}/_fake`;
+fake.owner = { id: "1", firstName: "Dana", lastName: "Owner", homeCity: "Madrid", contact: { email: "dana@example.com" } };
+const fakeApp = fake.app();
+
+const { createApp } = await import("../server/app.js");
+const { outbox } = await import("../server/features/mailer.js");
+const { recordSyncError } = await import("../server/sync/worker.js");
+
+const app = new Hono();
+app.post("/_fake/next-user", async (c) => { fake.nextWho = (await c.req.json()).who; return c.json({ next: fake.nextWho }); });
+app.post("/_fake/rate-limit", async (c) => { fake.rateLimit = Number((await c.req.json()).limit); fake.calls = 0; return c.json({ limit: fake.rateLimit }); });
+app.post("/_fake/sync-error", async (c) => {
+  const b = await c.req.json();
+  return c.json({ message: await recordSyncError(b.uid, "step", new Error(b.message ?? "boom")) });
+});
+app.get("/_fake/outbox", (c) => c.json({ messages: outbox.map((m) => ({ ...m, to: [m.to], from: "Internet Adventurer <hello@internetadventurer.com>" })) }));
+app.route("/_fake", fakeApp);
+app.get("/_vercel/*", (c) => c.body("", 200, { "Content-Type": "text/javascript" }));   // Speed Insights only exists on Vercel
+const api = createApp();
+const toApi = (c: any) => api.fetch(c.req.raw);
+app.all("/api/*", toApi);
+app.get("/:section{(checkins|top|best|atlas|trips)}/:file{export\\..+}", toApi);
+app.use("/*", serveStatic({ root: "./web/dist" }));
+const index = readFileSync("web/dist/index.html", "utf8");
+app.get("*", (c) => c.html(index));   // SPA routes
+
+serve({ fetch: app.fetch, port, hostname: "127.0.0.1" }, () => console.log(`e2e server on ${base}`));

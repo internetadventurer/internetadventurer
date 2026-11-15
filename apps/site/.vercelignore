@@ -1,0 +1,6 @@
+# Anchored to the repo root
+/web/node_modules
+/tests
+/e2e
+/test-results
+/playwright-report

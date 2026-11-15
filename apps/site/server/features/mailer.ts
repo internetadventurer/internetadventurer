@@ -1,0 +1,50 @@
+/** Transactional email (beta approvals / denials, email-change verification) through Resend. Plain messages, no tracking pixels.
+ * Without RESEND_API_KEY nothing is sent and callers get {sent: false, skipped} so the admin UI can say so. */
+import { Resend } from "resend";
+import { env, siteUrl } from "../env.js";
+
+export const sender = () => env("MAIL_FROM") ?? `Internet Adventurer <hello@${env("RESEND_EMAIL_DOMAIN") ?? "internetadventurer.com"}>`;
+export const configured = () => Boolean(env("RESEND_API_KEY"));
+
+/** Tests capture mail here instead of calling Resend. */
+export const outbox: { to: string; subject: string; text: string }[] = [];
+
+const html = (text: string) => `<div style="font-family:Inter,Arial,sans-serif;font-size:15px;line-height:1.55;color:#0B1F4D">`
+  + text.trim().split("\n\n").map((p) => `<p>${p.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>")}</p>`).join("")
+  + "</div>";
+
+async function send(to: string | null, subject: string, text: string) {
+  if (!to) return { sent: false, skipped: "no email address on file" };
+  if (env("MAIL_CAPTURE") === "1") { outbox.push({ to, subject, text }); return { sent: true, id: `test-${outbox.length}` }; }
+  if (!configured()) return { sent: false, skipped: "email not configured (RESEND_API_KEY)" };
+  try {
+    const { data, error } = await new Resend(env("RESEND_API_KEY")).emails.send({ from: sender(), to: [to], subject, text,
+      html: html(text), ...(env("MAIL_REPLY_TO") ? { replyTo: env("MAIL_REPLY_TO") } : {}) });
+    return error ? { sent: false, error: `Resend: ${error.message}`.slice(0, 200) } : { sent: true, id: data?.id };
+  } catch (e) { // never fail the admin action because email is down
+    return { sent: false, error: String(e).slice(0, 200) };
+  }
+}
+
+export function decision(name: string | null, to: string | null, status: string, reason: string | null) {
+  const first = (name || "there").split(" ")[0], site = siteUrl();
+  if (status === "approved") {
+    return send(to, "You're in — welcome to Internet Adventurer", `Hi ${first},\n\nGood news: your Internet Adventurer beta access is approved.\n\n`
+      + `Sign in at ${site} with Foursquare and your travel history will start syncing into your atlas. `
+      + "A big history can take a few hours to finish; it carries on in the background.\n\n"
+      + (reason ? `A note from the admin: ${reason}\n\n` : "")
+      + `Your profile is public by default; you can make it private any time from your Account page.\n\nHappy exploring,\nInternet Adventurer\n${site}`);
+  }
+  return send(to, "About your Internet Adventurer beta request", `Hi ${first},\n\nThanks for your interest in Internet Adventurer. `
+    + `We're not able to approve your beta access right now.\n\nReason: ${reason || "not specified"}\n\n`
+    + "Your account data has not been synced. You can remove Internet Adventurer from your connected apps in "
+    + `your Foursquare settings at any time.\n\nInternet Adventurer\n${site}`);
+}
+
+/** Better Auth's change-email verification: the link goes to the new address and expires in an hour. */
+export function verifyEmail(name: string | null, to: string, url: string) {
+  const first = (name || "there").split(" ")[0];
+  return send(to, "Confirm your new Internet Adventurer email", `Hi ${first},\n\nConfirm this address for your Internet Adventurer `
+    + `account by opening the link below (it expires in an hour):\n\n${url}\n\nIf you didn't ask for this, ignore this email; `
+    + `nothing changes.\n\nInternet Adventurer\n${siteUrl()}`);
+}

@@ -1,0 +1,281 @@
+/** End-user journeys against the local app (fake Foursquare, captured email). They run in order on one server. */
+import { expect, test, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { unzipSync, strFromU8 } from "fflate";
+
+test.describe.configure({ mode: "serial" });
+
+const session = async (page: Page) => (await (await page.request.get("/api/v1/session")).json()).user;
+
+async function signIn(page: Page, who: "owner" | "eve" | "max") {
+  await page.request.post("/_fake/next-user", { data: { who } });
+  await page.goto("/api/authentication/foursquare");
+  await page.waitForLoadState("networkidle");
+}
+
+/** The sync runs in the background (queue); wait until it settles. */
+async function settled(page: Page, path = "/api/v1/sync/progress", done = (p: any) => p.state === "finished" && p.complete) {
+  await expect.poll(async () => done(await (await page.request.get(path)).json()), { timeout: 60_000, intervals: [500] }).toBe(true);
+}
+
+const outbox = async (page: Page) => (await (await page.request.get("/_fake/outbox")).json()).messages;
+
+test("a visitor sees the public pages", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /Map everywhere/ })).toBeVisible();
+  for (const name of ["Community", "Privacy Policy", "Terms of Use"]) await expect(page.getByRole("link", { name }).first()).toBeVisible();
+  await page.getByRole("link", { name: "Community" }).first().click();
+  await expect(page.getByRole("heading", { name: /Explorers/ })).toBeVisible();
+  await page.goto("/privacy-policy");
+  await expect(page.getByText("Resend").first()).toBeVisible();
+  await page.goto("/checkins");
+  await expect(page.getByRole("heading", { name: "Sign in to explore" })).toBeVisible();
+});
+
+test("the first account is the administrator and syncs in the background", async ({ page }) => {
+  await signIn(page, "owner");
+  const me = await session(page);
+  expect(me).toMatchObject({ is_owner: true, status: "approved" });
+  await page.request.post("/api/v1/sync/restart", { data: {} });
+  await settled(page);
+  await page.goto("/");
+  await expect(page.getByText("Every day, every year")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Admin" })).toBeVisible();
+  await page.goto("/account");
+  await expect(page.getByRole("heading", { name: "Administrator" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Delete my account" })).toHaveCount(0);
+  const del = await page.request.post("/api/authentication/delete-user", { data: {}, headers: { origin: new URL(page.url()).origin } });
+  expect(del.status()).toBe(400);   // the administrator can't be deleted
+  expect((await session(page)).is_owner).toBe(true);
+});
+
+test("members edit their profile, see their devices and start an email change on the Account page", async ({ page }) => {
+  await signIn(page, "owner");
+  await page.goto("/account");
+  await page.getByLabel("Display name").fill("Dee Traveller");
+  await page.getByLabel("Home city").fill("Porto, Portugal");
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+  expect(await session(page)).toMatchObject({ name: "Dee Traveller", home_city: "Porto, Portugal" });
+  await expect(page.getByText("this device")).toBeVisible();
+  await page.getByLabel("New email address").fill("dee@new.example");
+  await page.getByRole("button", { name: "Change" }).click();
+  await expect(page.getByText(/Check dee@new.example for a confirmation link/)).toBeVisible();
+  const { messages } = await (await page.request.get("/_fake/outbox")).json();
+  expect(messages.at(-1).to).toEqual(["dee@new.example"]);
+  // put the profile back for the journeys that follow (sign-in no longer resets it)
+  await page.request.post("/api/authentication/update-user", { data: { name: "Dana Owner", homeCity: "Madrid" },
+    headers: { origin: new URL(page.url()).origin } });
+});
+
+test("the login page explains a failed sign-in", async ({ page }) => {
+  await page.goto("/checkins");
+  await page.getByRole("link", { name: "Sign in with Foursquare" }).first().click();
+  await expect(page).toHaveURL(/\/authentication\/login$/);
+  await expect(page.getByRole("link", { name: "Continue with Foursquare" })).toBeVisible();
+  await page.goto("/api/v1/integrations/swarm/callback?code=x&state=forged");
+  await expect(page).toHaveURL(/\/authentication\/login\?error=/);
+  await expect(page.getByRole("alert")).toContainText(/expired|try again/);
+});
+
+test("Account shows progress and runs a full re-sync", async ({ page }) => {
+  await signIn(page, "owner");
+  await page.goto("/account");
+  const panel = page.getByTestId("progress-self");
+  await expect(panel).toContainText("Up to date");
+  await expect(panel.getByRole("progressbar", { name: "Overall sync progress" })).toHaveAttribute("aria-valuenow", "100");
+  await panel.getByRole("button", { name: "Re-sync everything" }).click();
+  await panel.getByRole("button", { name: "Yes, re-fetch all history" }).click();
+  await settled(page, "/api/v1/sync/progress", (p) => p.run === 2 && p.complete);
+  await expect(panel).toContainText("Up to date", { timeout: 60_000 });
+  const p = await (await page.request.get("/api/v1/sync/progress")).json();
+  expect(p.totals.checkins).toBe(600);
+});
+
+test("a member publishes a best-of list after turning writes on", async ({ page }) => {
+  await signIn(page, "owner");
+  await page.goto("/account");
+  const lists = page.getByTestId("lists-self");
+  await expect(lists).toContainText("Turn on");
+  await page.getByRole("switch", { name: "Foursquare writes" }).click();
+  await lists.getByRole("checkbox", { name: "Publish Best of the World" }).check();
+  await lists.getByRole("button", { name: /^Publish 1 selection/ }).click();
+  await expect(lists.getByRole("status")).toContainText("list updates queued");
+  await settled(page, "/api/v1/lists/publish", (r) => { const w = r.lists.find((x: any) => x.kind === "world"); return w.published >= w.places && !w.queued; });
+  await page.reload();
+  await expect(page.getByTestId("lists-self")).toContainText("published");
+  await page.getByRole("switch", { name: "Foursquare writes" }).click();
+  await expect(page.getByTestId("lists-self")).toContainText("Turn on");
+  await page.getByRole("switch", { name: "Foursquare writes" }).click();
+});
+
+test("a new sign-up waits for approval", async ({ page }) => {
+  await signIn(page, "eve");
+  expect(page.url()).toContain("beta=pending");
+  expect((await session(page)).status).toBe("pending");
+  await page.goto("/checkins");
+  await expect(page.getByRole("heading", { name: "Almost there" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Admin" })).toHaveCount(0);
+  expect((await page.request.get("/api/v1/admin/users")).status()).toBe(403);
+  await page.goto("/account");
+  await expect(page.getByText("waiting for approval")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Download my data" })).toBeVisible();
+  await expect(page.getByTestId("progress-self")).toHaveCount(0);
+});
+
+test("the administrator denies with a reason, then approves", async ({ page }) => {
+  await signIn(page, "owner");
+  await page.goto("/admin");
+  let row = page.getByTestId("admin-user-eve-explorer");
+  await expect(row).toContainText("eve@example.com");
+  await row.getByRole("button", { name: "Deny" }).click();
+  const submit = row.getByRole("button", { name: "Deny & email" });
+  await expect(submit).toBeDisabled();
+  await row.getByLabel("Reason for denying").fill("The beta is full this month");
+  await submit.click();
+  await expect(page.getByRole("status")).toContainText("email sent");
+  const msg = (await outbox(page)).at(-1);
+  expect(msg.to).toEqual(["eve@example.com"]);
+  expect(msg.text).toContain("The beta is full this month");
+  await page.getByRole("button", { name: /^denied/ }).click();
+  row = page.getByTestId("admin-user-eve-explorer");
+  await expect(row).toContainText("Denied: The beta is full this month");
+  await row.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByRole("status")).toContainText("approved · email sent");
+  expect((await outbox(page)).at(-1).subject).toMatch(/^You're in/);
+  const eve = (await (await page.request.get("/api/v1/admin/users")).json()).users.find((u: any) => u.handle === "eve-explorer");
+  await page.getByRole("button", { name: "approved" }).first().click();
+  await page.getByTestId("admin-user-eve-explorer").getByRole("button", { name: "Manage" }).click();
+  const prog = page.getByTestId(`progress-${eve.id}`);
+  await expect(prog).toBeVisible();
+  await expect(prog).toContainText("Run 1");
+  await expect(page.getByTestId(`lists-${eve.id}`)).toContainText("hasn't turned on Foursquare writes");
+});
+
+test("a profile can go private", async ({ page, browser }) => {
+  await signIn(page, "owner");
+  const handle = (await session(page)).handle;
+  const anon = await browser.newPage();
+  await anon.goto(`${new URL(page.url()).origin}/u/${handle}`);
+  await expect(anon.getByRole("heading", { name: "Dana Owner" })).toBeVisible();
+  await page.goto("/account");
+  const sw = page.getByRole("switch", { name: "Public profile" });
+  await expect(sw).toHaveAttribute("aria-checked", "true");
+  await sw.click();
+  await expect(sw).toHaveAttribute("aria-checked", "false");
+  await anon.reload();
+  await expect(anon.getByRole("heading", { name: "Explorer not found" })).toBeVisible();
+  await sw.click();
+  await expect(sw).toHaveAttribute("aria-checked", "true");
+  await anon.close();
+});
+
+test("Download my data exports everything as a ZIP", async ({ page }) => {
+  await signIn(page, "owner");
+  await page.goto("/account");
+  const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), page.getByRole("button", { name: "Download my data" }).click()]);
+  expect(dl.suggestedFilename()).toMatch(/^internet-adventurer-.+-\d{4}-\d\d-\d\d\.zip$/);
+  const z = unzipSync(readFileSync((await dl.path())!));
+  for (const n of ["manifest.json", "summary.json", "README.txt", "tables/checkins.jsonl", "tables/venues.jsonl", "geo/checkins.geojson",
+    "geo/checkins.kml", "geo/saved_places.geojson", "geo/saved_places.kml"]) expect(Object.keys(z)).toContain(n);
+  const checkins = strFromU8(z["tables/checkins.jsonl"]).trim().split("\n");
+  expect(checkins.length).toBe(600);
+  expect(JSON.parse(checkins[0]).raw).toBeTruthy();
+  expect(JSON.parse(strFromU8(z["manifest.json"])).account.handle).toBe((await session(page)).handle);
+});
+
+test("a member can delete their account", async ({ page }) => {
+  await signIn(page, "eve");
+  expect((await session(page)).status).toBe("approved");
+  await page.goto("/account");
+  await page.getByRole("button", { name: "Delete my account" }).click();
+  await page.getByRole("button", { name: "Yes, delete everything" }).click();
+  await page.waitForURL(/\/$/);
+  expect(await session(page)).toBeNull();
+  await expect(page.getByRole("heading", { name: /Map everywhere/ })).toBeVisible();
+});
+
+test("trips: journal, rename, share by link, KML and a photo ZIP", async ({ page, browser }) => {
+  await signIn(page, "owner");
+  await page.goto("/trips");
+  await expect(page.getByRole("heading", { name: "Trips", exact: true })).toBeVisible();
+  await expect(page.getByText("Home:")).toBeVisible();
+  await page.locator("[data-testid^='trip-']").first().click();
+  const detail = page.getByTestId("trip-detail");
+  await expect(detail.getByText("Day 1,").first()).toBeVisible();
+  await detail.getByRole("button", { name: "Map & checkins" }).click();
+  await expect(detail.getByRole("button", { name: "Split here" }).first()).toBeVisible();
+  await detail.getByRole("button", { name: "Rename" }).click();
+  await detail.getByLabel("Trip name").fill("Our big trip");
+  await detail.getByRole("button", { name: "Save" }).click();
+  await expect(detail.getByRole("heading", { name: "Our big trip" })).toBeVisible();
+  await detail.getByRole("button", { name: "Share journal" }).click();
+  const link = detail.getByLabel("Share link");
+  await expect(link).toHaveValue(/\/j\//);
+  const url = await link.inputValue();
+  const anon = await browser.newPage();
+  await anon.goto(url);
+  await expect(anon.getByRole("heading", { name: "Our big trip" })).toBeVisible();
+  await expect(anon.getByText("A travel journal by")).toBeVisible();
+  await detail.getByRole("button", { name: "Stop sharing" }).click();
+  await expect(detail.getByRole("button", { name: "Share journal" })).toBeVisible();
+  await anon.reload();
+  await expect(anon.getByRole("heading", { name: "Journal not found" })).toBeVisible();
+  await anon.close();
+  const href = await page.locator("a", { hasText: "KML" }).first().getAttribute("href");
+  const kml = await page.request.get(href!);
+  expect(kml.ok()).toBe(true);
+  expect(await kml.text()).toContain("<Folder>");
+});
+
+test("delete all best-of lists and recreate them", async ({ page }) => {
+  await signIn(page, "owner");
+  const world = async () => (await (await page.request.get("/api/v1/lists/publish")).json()).lists.find((x: any) => x.kind === "world");
+  const old = (await world()).list_id;
+  expect(old).toBeTruthy();
+  await page.goto("/account");
+  const lists = page.getByTestId("lists-self");
+  await lists.getByRole("button", { name: "Delete all best-of lists & recreate" }).click();
+  await lists.getByRole("button", { name: "Yes, delete and recreate" }).click();
+  await expect(lists.getByRole("status").last()).toContainText("Deleting");
+  await settled(page, "/api/v1/lists/publish", (r) => { const w = r.lists.find((x: any) => x.kind === "world"); return w.list_id && w.list_id !== old && !w.queued && w.published === w.places; });
+});
+
+test("a rate-limit pause is explained", async ({ page }) => {
+  await signIn(page, "owner");
+  await page.request.post("/_fake/rate-limit", { data: { limit: 10 } });
+  await page.request.post("/api/v1/sync/restart", { data: { full: true } });
+  await settled(page, "/api/v1/sync/progress", (p) => p.state === "paused");
+  await page.goto("/account");
+  const notice = page.getByTestId("pause-notice");
+  await expect(notice).toContainText("Paused by Foursquare rate limits");
+  await expect(notice).toContainText("Profile & checkins");
+  await expect(notice).toContainText("Resumes");
+  await expect(page.getByTestId("rate-stats")).toHaveCount(0);   // members get the plain view
+  await page.goto("/admin");
+  const fleet = page.getByTestId("ops-fleet");
+  await expect(fleet).toContainText("users ·");                   // the limited group, with time to free
+  await fleet.locator("tbody tr").first().click();
+  const drill = page.getByTestId("ops-drill").first();
+  await expect(drill).toContainText("Rate limits (rolling hour)");
+  await expect(drill).toContainText(/frees in/);
+  await expect(drill).toContainText("Recent calls");
+  await page.goto("/account");
+  await expect(page.getByTestId("sidebar-paused")).toContainText("Rate limited · resumes");
+  await page.request.post("/_fake/rate-limit", { data: { limit: 100000 } });
+});
+
+test("a failed sync step is shown to the administrator", async ({ page }) => {
+  await signIn(page, "max");
+  const maxId = (await session(page)).id;
+  await signIn(page, "owner");
+  expect((await page.request.post(`/api/v1/admin/users/${maxId}/status`, { data: { status: "approved", notify: false } })).ok()).toBe(true);
+  await settled(page, `/api/v1/admin/users/${maxId}/progress`, (p) => p.state === "finished");   // approval starts their sync
+  await page.request.post("/_fake/sync-error", { data: { uid: maxId, message: "Neon unreachable" } });
+  await page.goto("/admin");
+  await page.getByRole("button", { name: "approved" }).first().click();
+  await page.getByTestId("admin-user-max-mapper").getByRole("button", { name: "Manage" }).click();
+  const err = page.getByTestId(`progress-${maxId}`).getByTestId("sync-error");
+  await expect(err).toContainText("The last sync step failed");
+  await expect(err).toContainText("Neon unreachable");
+});

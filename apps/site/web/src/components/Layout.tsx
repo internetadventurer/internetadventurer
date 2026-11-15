@@ -1,0 +1,192 @@
+import { Link, Outlet, useLocation } from "@tanstack/solid-router";
+import { authApi } from "~/lib/auth";
+import { useQuery, useQueryClient } from "@tanstack/solid-query";
+import { createEffect, createSignal, For, Show } from "solid-js";
+import { Award, BarChart3, Compass, FileText, Globe2, List, LogIn, LogOut, Map as MapIcon, Moon, Plane, Settings, Shield,
+  ShieldCheck, Star, Sun, Trophy, Users } from "@lucide/solid";
+import { approved, LOGIN, useSession } from "~/lib/session";
+import { get } from "~/lib/api";
+import { AUTHOR, Logo, Wordmark } from "~/components/Logo";
+import { PoweredByFoursquare } from "~/components/Legal";
+import { cn } from "~/lib/utils";
+import { activePause, resumes } from "~/components/SyncPanel";
+
+const NAV = [
+  { to: "/", label: "Home", icon: BarChart3 },
+  { to: "/community", label: "Community", icon: Users },
+  { to: "/explore", label: "Explore", icon: Compass },
+  { to: "/checkins", label: "Checkins", icon: Globe2 },
+  { to: "/trips", label: "Trips", icon: Plane },
+  { to: "/places", label: "Saved places", icon: Star },
+  { to: "/atlas", label: "Atlas", icon: MapIcon },
+  { to: "/best", label: "Best of", icon: Award },
+  { to: "/top", label: "Top places", icon: Trophy },
+  { to: "/lists", label: "Lists", icon: List },
+  { to: "/account", label: "Account", icon: Settings },
+];
+const ACCOUNT = { to: "/account", label: "Account", icon: Settings };
+const ADMIN = { to: "/admin", label: "Admin", icon: ShieldCheck };
+
+/** The member's sync status. Only read .data behind approved(): a disabled query suspends whatever reads it. */
+function useStatus() {
+  const ses = useSession();
+  return useQuery(() => ({ queryKey: ["status"], queryFn: () => get("/api/v1/status"), enabled: approved(ses.data),
+    refetchInterval: (q: any) => (q.state.data?.engine?.state === "running" ? 10_000 : 60_000) }));
+}
+
+const PUBLIC_PATHS = new Set(["/", "/community", "/privacy-policy", "/terms-of-use", "/authentication/login"]);  // plus /u/<handle>; the rest needs an approved account
+const isPublic = (path: string) => PUBLIC_PATHS.has(path) || path.startsWith("/u/") || path.startsWith("/j/");
+const VISITOR_NAV = [
+  { to: "/", label: "Home", icon: BarChart3 },
+  { to: "/community", label: "Community", icon: Users },
+  { to: "/privacy-policy", label: "Privacy Policy", icon: Shield },
+  { to: "/terms-of-use", label: "Terms of Use", icon: FileText },
+];
+
+function SignInCard(props: { pending: boolean }) {
+  return (
+    <div class="night topo mx-auto mt-10 max-w-xl rounded-[24px] p-8 text-center text-white ring-1 ring-white/10">
+      <h1 class="font-display text-3xl font-semibold">{props.pending ? "Almost there" : "Sign in to explore"}</h1>
+      <p class="mt-3 text-sm text-white/70">{props.pending
+        ? "Your beta access is waiting for approval. You'll see your own travels here as soon as it's approved."
+        : "This page shows your own travel history. Connect Foursquare to join the beta."}</p>
+      <Show when={!props.pending}>
+        <a href={LOGIN} class="aurora mt-6 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold"><LogIn class="h-4 w-4" />Sign in with Foursquare</a>
+      </Show>
+      <div class="mt-4"><Link to="/" class="text-sm text-mint hover:underline">Back to home</Link></div>
+    </div>
+  );
+}
+
+let watching = false;
+
+/** The sync runs on its own in the background (Vercel Queues): while the site is open, keep the sidebar, progress
+ * and dashboards fresh. A kick (Account / list publishing queued new work) refreshes right away. */
+/** Queries that poll on their own (or describe the session); everything else is synced data. */
+const LIVE_KEYS = new Set(["session", "status", "progress", "sync-health", "auth-sessions", "admin-users", "admin-ops", "admin-drill"]);
+
+function useSyncRefresh() {
+  const ses = useSession();
+  const qc = useQueryClient();
+  createEffect(() => approved(ses.data), (on) => {
+    if (!on || watching) return;
+    watching = true;
+    const sleep = (ms: number) => new Promise<void>((r) => {
+      const done = () => { clearTimeout(t); window.removeEventListener("ia:sync-kick", done); r(); };
+      const t = setTimeout(done, ms);
+      window.addEventListener("ia:sync-kick", done);
+    });
+    (async () => {
+      // Views refetch exactly when the member's data changes (a sync pass or a real-time push bumps data_version);
+      // in between they stay cached, and a refetch of an unchanged view is a cheap 304 anyway.
+      let version: number | undefined;
+      for (;;) {
+        await sleep(document.hidden ? 120_000 : 20_000);
+        if (document.hidden) continue;
+        qc.invalidateQueries({ queryKey: ["progress", "self"] });
+        const s = await qc.fetchQuery({ queryKey: ["status"], queryFn: () => get("/api/v1/status"), staleTime: 0 }).catch(() => null);
+        const v = s?.data_version;
+        if (v != null && version != null && v !== version)
+          qc.invalidateQueries({ predicate: (q) => !LIVE_KEYS.has(String(q.queryKey[0])) });
+        if (v != null) version = v;
+      }
+    })();
+  });
+}
+
+export function Layout() {
+  const status = useStatus();
+  const ses = useSession();
+  useSyncRefresh();
+  const nav = () => !approved(ses.data) ? (ses.data?.user ? [...VISITOR_NAV, ACCOUNT] : VISITOR_NAV)
+    : [...NAV, ...(ses.data?.user?.is_owner ? [ADMIN] : [])];
+  const logout = async () => { await authApi.signOut().catch(() => {}); location.href = "/"; };
+  const loc = useLocation();
+  const [dark, setDark] = createSignal(document.documentElement.classList.contains("dark"));
+  const toggle = () => {
+    const d = !dark(); setDark(d);
+    document.documentElement.classList.toggle("dark", d);
+  };
+  const active = (to: string) => (to === "/" ? loc().pathname === "/" : loc().pathname.startsWith(to));
+  return (
+    <div class="flex min-h-screen">
+      <aside class="topo sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r bg-card/60 px-3 py-5 backdrop-blur md:flex">
+        <Link to="/" class="mb-6 px-2"><Wordmark /></Link>
+        <nav class="flex flex-col gap-0.5">
+          <For each={nav()}>{(item) => (
+            <Link to={item.to} class={cn("flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition",
+              active(item.to) ? "bg-primary/10 font-semibold text-primary shadow-[inset_3px_0_0_var(--emerald)]" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+              <item.icon class="h-4 w-4" />{item.label}
+              <Show when={item.to === "/account" && approved(ses.data) && ["auth_error", "error"].includes(status.data?.engine?.state)}><span class="ml-auto h-2 w-2 rounded-full bg-bad" /></Show>
+            </Link>
+          )}</For>
+        </nav>
+        <div class="mt-auto space-y-3 px-1">
+          <Show when={approved(ses.data) && status.data}>
+            {(s) => {
+              const paused = () => { const p = activePause(s().sync?.pause); return p?.blocked ? p : null; };
+              return (
+              <Link to="/account" class="block rounded-xl border bg-card p-3 text-xs glow">
+                <div class="flex items-center gap-2 font-medium">
+                  <span class={cn("h-2 w-2 rounded-full", paused() ? "bg-warn" : s().engine.state === "running" ? "animate-pulse bg-ok" : s().engine.state === "auth_error" || s().engine.state === "error" ? "bg-bad" : "bg-muted-foreground/40")} />
+                  {paused() ? "Paused" : s().engine.state === "error" ? "Sync error" : s().engine.state === "running" || s().engine.state === "paused" ? "Syncing" : s().engine.state === "auth_error" ? "Reconnect needed" : s().engine.state === "finished" ? "Up to date" : "Idle"}
+                  <span class="ml-auto tabular-nums text-muted-foreground">{s().sync?.eta_text}</span>
+                </div>
+                <Show when={paused()}>{(p) => (
+                  <div class="mt-1 text-muted-foreground" data-testid="sidebar-paused">
+                    {p().groups.length ? "Rate limited" : "Foursquare credits"} · resumes {resumes(p().until)}</div>
+                )}</Show>
+                <div class="mt-1 text-muted-foreground tabular-nums">{(s().totals?.checkins ?? 0).toLocaleString()} checkins · {(s().totals?.saved ?? 0).toLocaleString()} saved</div>
+              </Link>
+              );
+            }}
+          </Show>
+          <Show when={ses.data}>
+            <Show when={ses.data?.user} fallback={
+              <a href={LOGIN} class="aurora flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold">
+                <LogIn class="h-4 w-4" />Sign in with Foursquare</a>}>
+              {(u) => (
+                <div class="flex items-center gap-2.5 rounded-xl border bg-card p-2.5">
+                  <Show when={u().photo} fallback={<div class="h-8 w-8 rounded-full bg-muted" />}>
+                    <img src={u().photo} alt="" class="h-8 w-8 rounded-full object-cover" referrerpolicy="no-referrer" />
+                  </Show>
+                  <div class="min-w-0 flex-1 leading-tight">
+                    <div class="truncate text-sm font-semibold">{u().name}</div>
+                    <div class="text-[11px] text-muted-foreground">{u().status === "approved" ? (u().is_owner ? "Administrator" : "Explorer") : "Beta · pending"}</div>
+                  </div>
+                  <button onClick={logout} title="Sign out" class="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"><LogOut class="h-4 w-4" /></button>
+                </div>
+              )}
+            </Show>
+          </Show>
+        </div>
+      </aside>
+      <main class="flex min-h-screen min-w-0 flex-1 flex-col">
+        <div class="sticky top-0 z-20 flex items-center gap-1 overflow-x-auto border-b bg-card/80 px-3 py-2 backdrop-blur md:hidden">
+          <Logo class="mr-1 h-7 w-7 shrink-0 rounded-lg" />
+          <Show when={ses.data && !ses.data.user}><a href={LOGIN} class="aurora ml-auto order-last whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold">Sign in</a></Show>
+          <For each={nav()}>{(item) => <Link to={item.to} class={cn("whitespace-nowrap rounded-full px-3 py-1 text-xs", active(item.to) ? "vibrant text-white" : "text-muted-foreground")}>{item.label}</Link>}</For>
+        </div>
+        <div class="mx-auto w-full max-w-7xl flex-1 px-5 py-8 md:px-8">
+          <Show when={approved(ses.data) || isPublic(loc().pathname) || (!!ses.data?.user && loc().pathname === "/account")}
+            fallback={<SignInCard pending={!!ses.data?.user} />}>
+            <Outlet />
+          </Show>
+        </div>
+        <footer class="mx-auto mt-auto flex w-full max-w-7xl flex-wrap items-center gap-x-4 gap-y-1 border-t px-5 py-6 text-xs text-muted-foreground md:px-8">
+          <Logo class="h-5 w-5 rounded-md" /><span class="font-display font-semibold text-foreground">Internet Adventurer</span>
+          <span class="inline-flex items-center gap-1.5">
+            <PoweredByFoursquare class="font-medium text-foreground hover:text-primary" />
+            <span>· Made by <a href="https://dustinwhittle.com" class="font-medium text-foreground hover:text-primary">{AUTHOR}</a></span>
+          </span>
+          <Link to="/privacy-policy" class="hover:text-foreground">Privacy Policy</Link>
+          <Link to="/terms-of-use" class="hover:text-foreground">Terms of Use</Link>
+          <span>Non-commercial</span>
+          <button onClick={toggle} class="inline-flex items-center gap-1 hover:text-foreground" title="Switch light / dark theme">
+            <Show when={dark()} fallback={<Moon class="h-3.5 w-3.5" />}><Sun class="h-3.5 w-3.5" /></Show>{dark() ? "Light" : "Dark"} mode
+          </button>
+        </footer>
+      </main>
+    </div>
+  );
+}

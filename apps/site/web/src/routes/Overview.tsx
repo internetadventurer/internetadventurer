@@ -1,0 +1,264 @@
+import { useQuery } from "@tanstack/solid-query";
+import { Link, useNavigate } from "@tanstack/solid-router";
+import { createMemo, createSignal, For, Show } from "solid-js";
+import { CalendarDays, Clock, Compass, Flame, Globe2, MapPin, Plane, Repeat, Sparkles, Star } from "@lucide/solid";
+import { get } from "~/lib/api";
+import { compact, date, n, pct, PALETTE, REGION_COLORS , RAMPS } from "~/lib/utils";
+import { Card, CardContent, CardHeader } from "~/components/ui/card";
+import { Badge } from "~/components/ui/badge";
+import { Progress } from "~/components/ui/progress";
+import { Skeleton } from "~/components/ui/skeleton";
+import { Tabs } from "~/components/ui/tabs";
+import { Stat } from "~/components/Stat";
+import { ChartJS, gradient } from "~/components/ChartJS";
+import { CalendarHeatmap } from "~/components/CalendarHeatmap";
+import { Punchcard } from "~/components/Punchcard";
+import { RegionLegend, Treemap } from "~/components/Treemap";
+import { DataTable, type Col } from "~/components/DataTable";
+import { MapView } from "~/components/MapView";
+import { Community, Headline } from "~/components/Headline";
+import { approved, LOGIN, useSession } from "~/lib/session";
+import { ArrowRight, Compass as CompassIcon } from "@lucide/solid";
+
+const venueLink = (id: string, name: string) => <Link to="/checkins" search={{ venue: id }} class="font-medium hover:text-primary">{name}</Link>;
+
+export default function Overview() {
+  const ses = useSession();
+  return (
+    <Show when={ses.data} fallback={<div class="h-[520px] animate-pulse rounded-[28px] night opacity-60" />}>
+      <Show when={approved(ses.data)} fallback={<PublicHome />}><Dashboard /></Show>
+    </Show>
+  );
+}
+
+/** Visitors (and people waiting for beta approval): the featured explorer's public aggregates + the community. */
+function PublicHome() {
+  const ses = useSession();
+  const q = useQuery(() => ({ queryKey: ["public-home"], queryFn: () => get("/api/v1/public/home"), staleTime: 300_000 }));
+  return (
+    <>
+      <Show when={ses.data?.user?.status === "pending"}>
+        <div class="mb-5 rounded-2xl border border-mint/40 bg-mint/10 p-4 text-sm">
+          <b>Thanks for joining, {ses.data!.user.name}!</b> Your beta access is waiting for approval — you'll see your own
+          travels here as soon as it's approved and your history has synced.
+        </div>
+      </Show>
+      <Show when={q.data?.featured && q.data?.headline?.reach} fallback={<Welcome />}>
+        <Headline h={q.data.headline} name={q.data.featured.name} globe={q.data.globe} public />
+      </Show>
+    </>
+  );
+}
+
+function Welcome() {
+  return (
+    <div class="grid gap-5 lg:grid-cols-[1.35fr_1fr]">
+      <section class="night topo star-field relative overflow-hidden rounded-[28px] p-8 text-white ring-1 ring-white/10 md:p-12">
+        <div class="eyebrow inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-white/80 ring-1 ring-white/15">
+          <CompassIcon class="h-3.5 w-3.5 text-mint" />Travel Insights · Beta</div>
+        <h1 class="font-display mt-6 text-5xl font-semibold leading-[0.98] md:text-[64px]">Map everywhere<br />you've <em class="text-aurora">ever been.</em></h1>
+        <p class="mt-5 max-w-xl text-[15px] leading-relaxed text-white/75">
+          Internet Adventurer turns years of Foursquare &amp; Swarm checkins into a living atlas — every country, region and city you've
+          been to, the best places you've seen and the ones still waiting. The first explorers are syncing their history now.
+        </p>
+        <a href={LOGIN} class="aurora mt-7 inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-semibold shadow-lg shadow-emerald/30">
+          Join the beta with Foursquare<ArrowRight class="h-4 w-4" /></a>
+      </section>
+      <Community public />
+    </div>
+  );
+}
+
+function Dashboard() {
+  const ses = useSession();
+  const q = useQuery(() => ({ queryKey: ["overview"], queryFn: () => get("/api/v1/overview") }));
+  const navigate = useNavigate();
+  const geo = useQuery(() => ({ queryKey: ["places-geo", "saved"], queryFn: () => get("/api/v1/places/geo", { scope: "saved" }), staleTime: 300_000 }));
+  const [heatMode, setHeatMode] = createSignal<"togo" | "best">("togo");
+  const heatData = () => geo.data && ({ type: "FeatureCollection",
+    features: heatMode() === "togo" ? geo.data.features.filter((f: any) => !f.properties.visited) : geo.data.features });
+  const s = () => q.data?.stats;
+  const g = () => q.data?.graphs;
+  const t = () => s()?.totals ?? {};
+  const go = (search: Record<string, string>) => navigate({ to: "/checkins", search });
+
+  const yearsCfg = () => ({
+    type: "bar" as const,
+    data: {
+      labels: s().years.map((r: any) => r.y),
+      datasets: [
+        { type: "bar" as const, label: "Checkins", data: s().years.map((r: any) => r.n), yAxisID: "y", borderRadius: 6,
+          backgroundColor: (c: any) => gradient(c.chart.ctx, c.chart.chartArea, ["#7CC4FF", "#0A5CFF"], true) },
+        { type: "line" as const, label: "Countries visited", data: s().years.map((r: any) => r.countries), yAxisID: "y1",
+          borderColor: "#12B76A", backgroundColor: "#12B76A", tension: 0.35, pointRadius: 3 },
+        { type: "line" as const, label: "New countries", data: s().years.map((r: any) => r.new_countries), yAxisID: "y1",
+          borderColor: "#06AED4", backgroundColor: "#06AED4", tension: 0.35, pointRadius: 3, borderDash: [4, 4] },
+      ],
+    },
+    options: {
+      interaction: { mode: "index" as const, intersect: false },
+      scales: { y: { grid: { display: false } }, y1: { position: "right" as const, grid: { display: false } }, x: { grid: { display: false } } },
+      onClick: (_: any, els: any[]) => els.length && go({ year: s().years[els[0].index].y }),
+    },
+  });
+  const cumCfg = () => {
+    const c = g().cumulative;
+    const every = Math.max(1, Math.floor(c.months.length / 400));
+    const idx = c.months.map((_: string, i: number) => i).filter((i: number) => i % every === 0 || i === c.months.length - 1);
+    const mk = (label: string, key: string, color: string, axis: string) => ({
+      label, data: idx.map((i: number) => c[key][i]), borderColor: color, backgroundColor: color + "22", fill: axis === "y",
+      tension: 0.3, pointRadius: 0, borderWidth: 2.5, yAxisID: axis,
+    });
+    return {
+      type: "line" as const,
+      data: { labels: idx.map((i: number) => c.months[i]),
+        datasets: [mk("Unique places", "places", "#0A5CFF", "y"), mk("Cities", "cities", "#06AED4", "y1"), mk("Countries", "countries", "#12B76A", "y1")] },
+      options: { interaction: { mode: "index" as const, intersect: false },
+        scales: { x: { ticks: { maxTicksLimit: 10 }, grid: { display: false } }, y: { grid: { display: false } },
+          y1: { position: "right" as const, grid: { display: false } } } },
+    };
+  };
+  const distCfg = () => ({
+    type: "bar" as const,
+    data: { labels: g().distance.per_year.map((r: any) => r.y),
+      datasets: [{ label: "km travelled", data: g().distance.per_year.map((r: any) => r.km), borderRadius: 8,
+        backgroundColor: (c: any) => gradient(c.chart.ctx, c.chart.chartArea, ["#0A5CFF", "#0B1F4D"], true) }] },
+    options: { plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { grid: { display: false }, ticks: { callback: (v: any) => compact(v) } } } },
+  });
+  const donutCfg = (items: [string, number][], colors: (k: string, i: number) => string) => ({
+    type: "doughnut" as const,
+    data: { labels: items.map((x) => x[0]), datasets: [{ data: items.map((x) => x[1]), backgroundColor: items.map((x, i) => colors(x[0], i)), borderWidth: 0, spacing: 2 }] },
+    options: { cutout: "68%", plugins: { legend: { position: "right" as const } } },
+  });
+
+  const countryCols: Col[] = [
+    { header: "#", cell: (c) => <span class="text-muted-foreground">{c.row.index + 1}</span>, meta: { class: "w-8" } },
+    { accessorKey: "name", header: "Country", cell: (c) => <Link to="/checkins" search={{ cc: c.row.original.cc }} class="font-medium hover:text-primary">{c.getValue()}</Link> },
+    { accessorKey: "n", header: "Checkins", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
+    { accessorKey: "venues", header: "Places", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
+    { accessorKey: "cities", header: "Cities", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
+  ];
+  const cityCols: Col[] = [
+    { header: "#", cell: (c) => <span class="text-muted-foreground">{c.row.index + 1}</span>, meta: { class: "w-8" } },
+    { accessorKey: "city", header: "City", cell: (c) => <Link to="/checkins" search={{ cc: c.row.original.cc, state: c.row.original.state || "(none)", city: c.getValue() }} class="font-medium hover:text-primary">{c.getValue()}</Link> },
+    { accessorKey: "country", header: "Country", cell: (c) => <span class="text-muted-foreground">{c.getValue()}</span> },
+    { accessorKey: "n", header: "Checkins", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
+    { accessorKey: "venues", header: "Places", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
+  ];
+  const venueCols: Col[] = [
+    { header: "#", cell: (c) => <span class="text-muted-foreground">{c.row.index + 1}</span>, meta: { class: "w-8" } },
+    { accessorKey: "name", header: "Place", cell: (c) => <div>{venueLink(c.row.original.id, c.getValue())}<div class="text-xs text-muted-foreground">{c.row.original.category} · {c.row.original.city}, {c.row.original.country}</div></div> },
+    { id: "span", header: "Years", accessorFn: (r) => `${date(r.first, 4)}–${date(r.last, 4)}`, meta: { class: "text-muted-foreground tabular-nums" } },
+    { accessorKey: "n", header: "Checkins", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums font-semibold" } },
+  ];
+  const catCols: Col[] = [
+    { header: "#", cell: (c) => <span class="text-muted-foreground">{c.row.index + 1}</span>, meta: { class: "w-8" } },
+    { accessorKey: "category", header: "Category", cell: (c) => <Link to="/checkins" search={{ category: c.getValue() }} class="font-medium hover:text-primary">{c.getValue()}</Link> },
+    { accessorKey: "n", header: "Checkins", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
+    { accessorKey: "venues", header: "Places", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
+  ];
+  const chainCols: Col[] = [
+    { header: "#", cell: (c) => <span class="text-muted-foreground">{c.row.index + 1}</span>, meta: { class: "w-8" } },
+    { accessorKey: "name", header: "Chain", cell: (c) => <Link to="/checkins" search={{ chain: c.getValue() }} class="font-medium hover:text-primary">{c.getValue()}</Link> },
+    { accessorKey: "locations", header: "Locations", meta: { class: "text-right tabular-nums" } },
+    { accessorKey: "countries", header: "Countries", meta: { class: "text-right tabular-nums" } },
+    { accessorKey: "n", header: "Checkins", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
+  ];
+
+  return (
+    <Show when={s() && g()} fallback={<div class="grid gap-4 md:grid-cols-4"><For each={Array(8)}>{() => <Skeleton class="h-28" />}</For></div>}>
+      <Show when={t().checkins} fallback={<Card class="p-10 text-center"><p class="text-lg font-semibold">No checkins yet</p><p class="text-muted-foreground">Your first sync is running; follow it on your <Link to="/account" class="text-primary">Account</Link> page.</p></Card>}>
+        <Show when={q.data?.headline?.reach}><Headline h={q.data.headline} name={ses.data?.user?.name} /></Show>
+
+        <Card><CardHeader title="Every day, every year" subtitle="Daily checkins (local time). Pick a year; click a day to explore that year." />
+          <CardContent><CalendarHeatmap data={g().calendar} onDay={(d) => go({ year: d.slice(0, 4) })} /></CardContent></Card>
+
+        <div class="mt-6 grid gap-6 lg:grid-cols-3">
+          <Card class="lg:col-span-2"><CardHeader title="Your weekly rhythm" subtitle={`Weekday × hour, local time — busiest on ${s().peak_dow}s around ${String(s().peak_hour).padStart(2, "0")}:00`} />
+            <CardContent><Punchcard data={g().punchcard} /></CardContent></Card>
+          <Card><CardHeader title="Distance travelled" subtitle="Great-circle distance between consecutive checkins" />
+            <CardContent>
+              <div class="flex items-baseline gap-2"><span class="vibrant-text text-4xl font-bold tabular-nums">{compact(g().distance.total_km)}</span><span class="text-muted-foreground">km</span></div>
+              <div class="mt-1 text-sm text-muted-foreground"><Plane class="mr-1 inline h-3.5 w-3.5" />{g().distance.earth_laps}× around the Earth</div>
+              <ChartJS config={distCfg} height={150} class="mt-3" />
+              <Show when={g().distance.longest_hop}>{(h) => <p class="mt-3 text-xs text-muted-foreground">Longest hop: <b class="text-foreground">{n(h().km)} km</b>, {h().from} → {h().to} ({h().date})</p>}</Show>
+            </CardContent></Card>
+        </div>
+
+        <div class="mt-6 grid gap-6 lg:grid-cols-3">
+          <Card class="lg:col-span-2"><CardHeader title="Year by year" subtitle="Checkins (bars), countries visited and newly discovered (lines). Click a year to drill in." />
+            <CardContent><ChartJS config={yearsCfg} height={300} /></CardContent></Card>
+          <Card><CardHeader title="Always discovering" subtitle="Cumulative unique places, cities and countries" />
+            <CardContent><ChartJS config={cumCfg} height={300} /></CardContent></Card>
+        </div>
+
+        <Card class="mt-6 overflow-hidden"><CardHeader title="What's left to see" subtitle="Heatmap of your saved places — where the remaining (or simply the best) places cluster"
+          action={<div class="flex items-center gap-2"><div class="flex rounded-full bg-muted p-1 text-xs">
+            <button class={`rounded-full px-3 py-1 ${heatMode() === "togo" ? "vibrant text-white" : "text-muted-foreground"}`} onClick={() => setHeatMode("togo")}>Left to see</button>
+            <button class={`rounded-full px-3 py-1 ${heatMode() === "best" ? "vibrant text-white" : "text-muted-foreground"}`} onClick={() => setHeatMode("best")}>Best places</button></div>
+            <Link to="/explore" class="text-xs font-medium text-primary">Explore →</Link></div>} />
+          <CardContent><Show when={geo.data} fallback={<Skeleton class="h-[420px]" />}>
+            <MapView data={geo.data} mode="places" showPoints={false} height={420}
+              heat={{ data: heatData() as any, weight: ["interpolate", ["linear"], ["get", "w"], 0, 0, 2, 0.4, 10, 1, 30, 1.6],
+                colors: heatMode() === "togo" ? RAMPS.togo : RAMPS.best, radius: 16 }} />
+          </Show></CardContent></Card>
+
+        <Card class="mt-6"><CardHeader title="Where you've been" subtitle="Countries sized by checkins, colored by region — click one to explore it" action={<RegionLegend />} />
+          <CardContent><Treemap items={g().treemap} onPick={(cc) => go({ cc })} height={460} /></CardContent></Card>
+
+        <div class="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <Card><CardHeader title="By region" /><CardContent><ChartJS height={240} config={() => donutCfg(s().regions, (k) => REGION_COLORS[k] ?? "#999")} /></CardContent></Card>
+          <Card><CardHeader title="By place type" /><CardContent><ChartJS height={220} config={() => donutCfg(s().groups, (_, i) => PALETTE[i % PALETTE.length])} /></CardContent></Card>
+          <Card><CardHeader title="Records & edges" />
+            <CardContent class="space-y-2.5 text-sm">
+              <div class="flex gap-2"><Flame class="mt-0.5 h-4 w-4 text-primary" /><div><b>{n(s().streak.days)}-day streak</b><div class="text-xs text-muted-foreground">{s().streak.start} → {s().streak.end}</div></div></div>
+              <div class="flex gap-2"><CalendarDays class="mt-0.5 h-4 w-4 text-primary" /><div><b>Busiest year {s().busiest_year.y}</b><div class="text-xs text-muted-foreground">{n(s().busiest_year.n)} checkins · busiest month {s().busiest_month.m}</div></div></div>
+              <div class="flex gap-2"><Clock class="mt-0.5 h-4 w-4 text-primary" /><div><b>{n(s().repeat.once)} one-time places</b><div class="text-xs text-muted-foreground">{pct(s().repeat.once, t().venues)}% of all places, visited exactly once</div></div></div>
+              <Show when={g().home}>{(h) => <div class="flex gap-2"><MapPin class="mt-0.5 h-4 w-4 text-primary" /><div><b>Home base: {h().city}</b><div class="text-xs text-muted-foreground">furthest from home: {h().furthest?.name}, {h().furthest?.country} ({n(h().furthest?.km)} km)</div></div></div>}</Show>
+              <For each={Object.entries(s().extremes) as [string, any][]}>{([k, v]) => <div class="flex gap-2"><Compass class="mt-0.5 h-4 w-4 text-accent" /><div><b>{k}</b>: {v.name}<div class="text-xs text-muted-foreground">{v.city}, {v.cc} · {v.lat.toFixed(2)}°, {v.lng.toFixed(2)}°</div></div></div>}</For>
+            </CardContent></Card>
+        </div>
+
+        <Card class="mt-6"><CardHeader title="Top 50" subtitle="Click any row to drill into it" />
+          <CardContent>
+            <Tabs items={[
+              { value: "countries", label: "Countries", content: () => <DataTable data={s().top_countries} columns={countryCols} maxHeight={520} search={false} /> },
+              { value: "cities", label: "Cities", content: () => <DataTable data={s().top_cities} columns={cityCols} maxHeight={520} search={false} /> },
+              { value: "places", label: "Places", content: () => <DataTable data={s().top_venues} columns={venueCols} maxHeight={520} search={false} /> },
+              { value: "categories", label: "Categories", content: () => <DataTable data={s().top_categories} columns={catCols} maxHeight={520} search={false} /> },
+              { value: "chains", label: "Chains", content: () => <DataTable data={s().top_chains} columns={chainCols} maxHeight={520} search={false} /> },
+            ]} />
+          </CardContent></Card>
+
+        <div class="mt-6 grid gap-6 lg:grid-cols-3">
+          <Card class="lg:col-span-2"><CardHeader title="Best saved places you haven't been to" subtitle="Saved or liked · ★9.0+ · most-rated first" action={<Link to="/top" class="text-xs font-medium text-primary">All top saved →</Link>} />
+            <CardContent class="grid gap-3 sm:grid-cols-2">
+              <For each={s().best_unvisited.slice(0, 50)}>{(v: any, i) => (
+                <a href={`https://foursquare.com/v/${v.id}`} target="_blank" class="group flex items-center gap-3 rounded-xl border p-3 transition hover:border-primary/40 hover:bg-muted/50">
+                  <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-xs font-bold text-primary">{i() + 1}</span>
+                  <div class="min-w-0 flex-1"><div class="truncate font-medium group-hover:text-primary">{v.name}</div><div class="truncate text-xs text-muted-foreground">{v.category} · {v.city}, {v.country}</div></div>
+                  <div class="text-right"><div class="flex items-center gap-1 text-sm font-semibold"><Star class="h-3.5 w-3.5 fill-primary text-primary" />{v.rating}</div><div class="text-[10px] text-muted-foreground">{compact(v.rating_signals)} ratings</div></div>
+                </a>
+              )}</For>
+            </CardContent></Card>
+          <Card><CardHeader title="Saved-places progress" />
+            <CardContent>
+              <div class="relative mx-auto h-44 w-44">
+                <svg viewBox="0 0 100 100" class="-rotate-90"><circle cx="50" cy="50" r="42" stroke="var(--muted)" stroke-width="10" fill="none" />
+                  <circle cx="50" cy="50" r="42" stroke="url(#pg)" stroke-width="10" fill="none" stroke-linecap="round"
+                    stroke-dasharray={`${(pct(s().saved.visited, s().saved.saved) / 100) * 263.9} 263.9`} />
+                  <defs><linearGradient id="pg"><stop offset="0" stop-color="#12B76A" /><stop offset="1" stop-color="#06AED4" /></linearGradient></defs></svg>
+                <div class="absolute inset-0 grid place-items-center text-center"><div><div class="text-3xl font-bold">{pct(s().saved.visited, s().saved.saved)}%</div><div class="text-xs text-muted-foreground">visited</div></div></div>
+              </div>
+              <div class="mt-4 space-y-2 text-sm">
+                <div class="flex justify-between"><span class="text-muted-foreground">Saved</span><b class="tabular-nums">{n(s().saved.saved)}</b></div>
+                <div class="flex justify-between"><span class="text-muted-foreground">Visited</span><b class="tabular-nums text-ok">{n(s().saved.visited)}</b></div>
+                <div class="flex justify-between"><span class="text-muted-foreground">Still to go</span><b class="tabular-nums text-primary">{n(s().saved.saved - s().saved.visited)}</b></div>
+              </div>
+              <Link to="/places" class="mt-4 block text-center text-xs font-medium text-primary">Breakdown & map →</Link>
+            </CardContent></Card>
+        </div>
+      </Show>
+    </Show>
+  );
+}

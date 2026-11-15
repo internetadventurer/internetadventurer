@@ -1,0 +1,212 @@
+/**
+ * A fake Foursquare (v2 API + OAuth) and geoBoundaries, served over real HTTP so the unit tests and the browser
+ * tests drive the app exactly as production does. Accounts: "owner" (600 checkins, lists, saves, photos, friends),
+ * "eve" and "max" (new, empty histories). Point FOURSQUARE_API_BASE / _AUTH_URL / _TOKEN_URL / BOUNDARIES_META_URL at it.
+ */
+import { serve, type ServerType } from "@hono/node-server";
+import { Hono } from "hono";
+import type { AddressInfo } from "node:net";
+
+// deterministic pseudo-random numbers (mulberry32)
+function rng(seed: number) {
+  return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+function mkVenue(i: number, cc = "ES", rating?: number, signals = 50, cat = "Cocktail Bar", priv = false): any {
+  const v: any = { id: `v${i}`, name: `Venue ${i}`, location: { lat: 40 + (i % 100) / 50, lng: -3 + (i % 37) / 10 + (cc === "JP" ? 100 : 0),
+    cc, city: `City${i % 5}`, country: cc, address: `${i} Calle` },
+    categories: [{ id: cat === "Cocktail Bar" ? "c1" : "c2", name: cat, primary: true }],
+    stats: { checkinsCount: i, usersCount: i, tipCount: 1 } };
+  if (priv) { v.location.isFuzzed = true; v.categories = [{ id: "home", name: "Home (private)" }]; }
+  if (rating != null) { v.rating = rating; v.ratingSignals = signals; }
+  return v;
+}
+
+const rect = (x0: number, y0: number, x1: number, y1: number) => ({ type: "Polygon", coordinates: [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]] });
+
+/** Two 'regions' (west/east of -1.2°) over the mock venues' box, each split into two 'provinces' at 41°N. */
+function espBoundaries(level: number) {
+  const feats = level === 1 ? [["W", rect(-4, 39.5, -1.2, 42.5)], ["E", rect(-1.2, 39.5, 1, 42.5)]]
+    : [["Prov West-South", rect(-4, 39.5, -1.2, 41)], ["Prov West-North", rect(-4, 41, -1.2, 42.5)],
+       ["Prov East-South", rect(-1.2, 39.5, 1, 41)], ["Prov East-North", rect(-1.2, 41, 1, 42.5)]];
+  return { type: "FeatureCollection", features: feats.map(([n, g]) => ({ type: "Feature", properties: { shapeName: n, shapeID: n }, geometry: g })) };
+}
+
+export const PEOPLE: Record<string, any> = {
+  eve: { id: "2", firstName: "Eve", contact: { email: "eve@example.com" } },
+  max: { id: "3", firstName: "Max", contact: { email: "max@example.com" } },
+};
+
+export class FakeFoursquare {
+  venues: Record<string, any> = {};
+  checkins: any[] = [];
+  lists: Record<string, string[]>;
+  meta: Record<string, [string, string]> = { L1: ["followed", "Great bars"], L2: ["followed", "Best beaches"] };
+  calls = 0; failEvery = 0; rateLimit = 100000; nextList = 0;
+  writes: [string, string, string?][] = []; deleted: string[] = []; renames: [string, string][] = [];
+  saved402 = false; savedCalls = 0; geoCalls = 0;
+  /** place details: the member token is out of premium quota (402) → the app falls back to the Places API key */
+  venue402 = false; venueCalls = 0; placesCalls = 0; placesKey = "PLACES-KEY";
+  /** the owner's Foursquare profile */
+  owner: any = { id: "1", firstName: "D", lastName: "Owner", homeCity: "Madrid, Spain", contact: { email: "owner@example.com" } };
+  /** who the next authorization code signs in as */
+  nextWho = "owner";
+  /** redirect_uri sent to /authenticate, per code (the token exchange must repeat it) */
+  redirects = new Map<string, string>();
+  url = "";
+  private server?: ServerType;
+
+  constructor(nCheckins = 600) {
+    const r = rng(1), pick = <T>(xs: T[]) => xs[Math.floor(r() * xs.length)];
+    for (let i = 0; i < 1000; i++)
+      this.venues[`v${i}`] = mkVenue(i, pick(["ES", "US", "JP", "IT"]), Math.round((7 + r() * 2.8) * 10) / 10, pick([3, 50, 400]),
+        pick(["Cocktail Bar", "Pizza Place", "Art Museum", "Beach", "Hotel"]));
+    this.venues.vhome = { ...mkVenue(9999, "ES", undefined, 50, "Cocktail Bar", true), id: "vhome" };
+    for (let i = 0; i < nCheckins; i++)
+      this.checkins.push({ id: `k${i}`, createdAt: 1300000000 + i * 3600, venue: this.venues[i % 10 === 0 ? "vhome" : `v${i % 700}`] });
+    this.lists = { "self/todos": range(0, 300), "self/venuelikes": range(250, 330), L1: range(500, 560), L2: range(540, 600) };
+    for (let i = 0; i < 30; i++) {   // photos on checkins 1..30
+      const ck = this.checkins[i + 1];
+      ck.photos = { count: 1, items: [{ id: `ph${String(i).padStart(4, "0")}`, createdAt: ck.createdAt, prefix: "https://fastly.4sqi.net/img/general/",
+        suffix: `/abc${i}.jpg`, width: 1440, height: 1920 }] };
+    }
+    this.checkins[6].shout = "Café con leche ☕";
+    for (let i = 2; i < 30; i += 4)   // friends tagged on some checkins ("with")
+      this.checkins[i].with = [{ id: "u9", firstName: "Ana", lastName: "Bravo" }, ...(i % 8 === 2 ? [{ id: "u8", firstName: "Ben", lastName: "Cole" }] : [])];
+  }
+
+  app() {
+    const app = new Hono();
+    const h = () => ({ "X-RateLimit-Limit": String(this.rateLimit), "X-RateLimit-Remaining": String(Math.max(0, this.rateLimit - this.calls)) });
+    const ok = (c: any, response: object) => c.json({ meta: { code: 200 }, response }, 200, h());
+    const err = (c: any, status: number, errorType: string, errorDetail: string) => c.json({ meta: { code: status, errorType, errorDetail } }, status);
+    const who = (c: any) => String(c.req.query("oauth_token") ?? "").replace(/^tok-/, "");
+
+    // OAuth
+    app.get("/oauth2/authenticate", (c) => {
+      const u = new URL(c.req.query("redirect_uri")!);
+      this.redirects.set(`code-${this.nextWho}`, c.req.query("redirect_uri")!);
+      u.searchParams.set("code", `code-${this.nextWho}`);
+      u.searchParams.set("state", c.req.query("state") ?? "");
+      return c.redirect(u.toString());
+    });
+    app.on(["GET", "POST"], "/oauth2/access_token", async (c) => {
+      const code = c.req.query("code") ?? (await c.req.parseBody().catch(() => ({} as any))).code ?? "";
+      // like Foursquare: the redirect_uri must be exactly the one sent to /authenticate for this code
+      const sent = this.redirects.get(String(code));
+      if (!sent || c.req.query("redirect_uri") !== sent) return c.json({ error: "redirect_uri_mismatch" }, 400);
+      if (c.req.query("client_secret") !== process.env.FOURSQUARE_CLIENT_SECRET) return c.json({ error: "invalid_client" }, 400);
+      return c.json({ access_token: `tok-${String(code).replace(/^code-/, "")}` });
+    });
+    // geoBoundaries
+    app.get("/gb/:iso3/ALL/", (c) => c.req.param("iso3") !== "ESP" ? c.json({}, 404) : c.json([
+      { boundaryType: "ADM1", admUnitCount: "19", simplifiedGeometryGeoJSON: `${this.url}/gbfiles/ESP-ADM1.geojson`, boundarySource: "mock", boundaryLicense: "CC BY 4.0" },
+      { boundaryType: "ADM2", admUnitCount: "50", simplifiedGeometryGeoJSON: `${this.url}/gbfiles/ESP-ADM2.geojson` }]));
+    app.get("/gbfiles/:file", (c) => { this.geoCalls++; return c.json(espBoundaries(Number(c.req.param("file").at(-9)))); });
+
+    // API
+    app.get("/places/:id", (c) => {   // Places API (service key, new schema)
+      this.placesCalls++;
+      if (c.req.header("authorization") !== `Bearer ${this.placesKey}` || !c.req.header("x-places-api-version")) return c.json({ message: "unauthorized" }, 401);
+      const v = this.venues[c.req.param("id")];
+      if (!v) return c.json({ message: "not found" }, 404);
+      return c.json({ fsq_place_id: v.id, name: v.name, latitude: v.location.lat, longitude: v.location.lng,
+        location: { address: v.location.address, locality: v.location.city, country: v.location.cc },
+        categories: v.categories.map((x: any) => ({ fsq_category_id: x.id, name: x.name })),
+        rating: v.rating, stats: { total_ratings: v.ratingSignals, total_tips: 3 }, price: 2, website: "https://example.com" });
+    });
+    app.use("/v2/*", async (c, next) => {
+      this.calls++;
+      if (this.failEvery && this.calls % this.failEvery === 0) return c.json({ meta: { code: 500, errorType: "server_error" } }, 500);
+      const path = c.req.path.slice(c.req.path.indexOf("/v2/"));   // also when mounted under a prefix
+      if (PEOPLE[who(c)]) {   // a brand-new member: profile only, empty history
+        if (path === "/v2/users/self") return ok(c, { user: PEOPLE[who(c)] });
+        if (path === "/v2/users/self/checkins") return ok(c, { checkins: { count: 0, items: [] } });
+        if (path === "/v2/users/self/lists") return ok(c, { lists: { count: 0, items: [] } });
+        if (path === "/v2/venues/categories") return ok(c, { categories: [] });
+        if (/^\/v2\/lists\/self\//.test(path)) return ok(c, { list: { listItems: { count: 0, items: [] } } });
+        return err(c, 401, "invalid_auth", "not in the fake");
+      }
+      if (who(c) !== "owner") return err(c, 401, "invalid_auth", "OAuth token invalid or revoked.");
+      await next();
+    });
+    app.get("/v2/venues/:id{v[0-9]+}", (c) => {
+      this.venueCalls++;
+      if (this.venue402) return err(c, 402, "quota_exceeded", "Premium quota exceeded");
+      const v = this.venues[c.req.param("id")];
+      return v ? ok(c, { venue: v }) : err(c, 404, "not_found", "no venue");
+    });
+    app.get("/v2/users/self", (c) => ok(c, { user: { ...this.owner, checkins: { count: this.checkins.length } } }));
+    app.get("/v2/venues/categories", (c) => ok(c, { categories: [{ id: "food", name: "Food", categories: [{ id: "c2", name: "Pizza Place" }] },
+      { id: "night", name: "Nightlife Spot", categories: [{ id: "c1", name: "Cocktail Bar" }] }] }));
+    app.get("/v2/users/self/checkins", (c) => {
+      const after = Number(c.req.query("afterTimestamp") ?? 0), before = Number(c.req.query("beforeTimestamp") ?? 1e12);
+      const items = this.checkins.filter((k) => after < k.createdAt && k.createdAt < before).sort((a, b) => b.createdAt - a.createdAt)
+        .slice(0, Number(c.req.query("limit")));
+      return ok(c, { checkins: { count: this.checkins.length, items } });
+    });
+    app.get("/v2/users/self/lists", (c) => {
+      const items = Object.entries(this.meta).filter(([, [kind]]) => kind === c.req.query("group"))
+        .map(([id, [, name]]) => ({ id, name, user: { firstName: "X" }, listItems: { count: this.lists[id]?.length ?? 0 } }));
+      return ok(c, { lists: { count: items.length, items } });
+    });
+    app.post("/v2/lists/add", async (c) => {
+      const f = await c.req.parseBody() as any, id = `B${++this.nextList}`;
+      this.lists[id] = []; this.meta[id] = ["created", f.name];
+      return ok(c, { list: { id, name: f.name, canonicalUrl: `https://foursquare.com/u/1/list/${id}` } });
+    });
+    app.post("/v2/lists/:id{.+}/additem", async (c) => {
+      const lid = c.req.param("id"), vid = String((await c.req.parseBody()).venueId);
+      if (lid === "self/todos") { this.savedCalls++; if (this.saved402) return err(c, 402, "credits_exhausted", "Credits exhausted"); }
+      const lst = (this.lists[lid] ??= []);
+      if (lid !== "self/todos" && lst.length >= 200) return err(c, 400, "param_error", "List is full (maximum 200)");
+      if (lst.includes(vid) && lid !== "self/todos") return err(c, 400, "param_error", "Venue already on list");
+      if (!lst.includes(vid)) lst.push(vid);
+      this.writes.push([lid, vid]);
+      return ok(c, { item: { id: `it-${lid}-${vid}` } });
+    });
+    app.post("/v2/lists/:id{.+}/deleteitem", async (c) => {
+      const lid = c.req.param("id"), f = await c.req.parseBody() as any, item = String(f.itemId ?? "");
+      const vid = f.venueId ?? (item.startsWith("it-") ? item.split("-").at(-1) : item.slice(1));
+      this.lists[lid] = (this.lists[lid] ?? []).filter((x) => x !== vid);
+      this.writes.push(["delete", lid, vid]);
+      return ok(c, {});
+    });
+    app.post("/v2/lists/:id{.+}/update", async (c) => {
+      const lid = c.req.param("id"), name = String((await c.req.parseBody()).name);
+      this.meta[lid] = [this.meta[lid]?.[0] ?? "created", name]; this.renames.push([lid, name]);
+      return ok(c, { list: { id: lid, name } });
+    });
+    app.post("/v2/lists/:id{.+}/delete", (c) => {
+      const lid = c.req.param("id");
+      if (!this.lists[lid]) return err(c, 404, "not_found", "No list");
+      delete this.lists[lid]; delete this.meta[lid]; this.deleted.push(lid);
+      return ok(c, {});
+    });
+    app.get("/v2/lists/:id{.+}", (c) => {
+      const lid = c.req.param("id"), off = Number(c.req.query("offset") ?? 0), lim = Number(c.req.query("limit") ?? 30);
+      const ids = this.lists[lid] ?? [];
+      return ok(c, { list: { id: lid, listItems: { count: ids.length, items: ids.slice(off, off + lim).map((x) => ({ id: `i${x}`, venue: this.venues[x] })) } } });
+    });
+    app.all("/v2/*", (c) => err(c, 404, "not_found", c.req.path));
+    return app;
+  }
+
+  async start(): Promise<string> {
+    await new Promise<void>((resolve) => { this.server = serve({ fetch: this.app().fetch, port: 0 }, () => resolve()); });
+    this.url = `http://127.0.0.1:${(this.server!.address() as AddressInfo).port}`;
+    return this.url;
+  }
+
+  async stop() { await new Promise((r) => this.server?.close(r)); }
+
+  /** Environment that points the app at this fake. */
+  env(): Record<string, string> {
+    return { FOURSQUARE_API_BASE: `${this.url}/v2`, FOURSQUARE_AUTH_URL: `${this.url}/oauth2/authenticate`,
+      FOURSQUARE_TOKEN_URL: `${this.url}/oauth2/access_token`, BOUNDARIES_META_URL: `${this.url}/gb/{iso3}/ALL/`,
+      FOURSQUARE_CLIENT_ID: "CID", FOURSQUARE_CLIENT_SECRET: "CSEC" };
+  }
+}
+
+const range = (a: number, b: number) => Array.from({ length: b - a }, (_, i) => `v${a + i}`);

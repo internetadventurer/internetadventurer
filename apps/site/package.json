@@ -1,0 +1,47 @@
+{
+  "name": "internet-adventurer",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "26.x"
+  },
+  "scripts": {
+    "dev": "tsx watch server/dev.ts",
+    "build": "cd web && npm ci && npm run build",
+    "typecheck": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx server/db/migrate.ts",
+    "test": "vitest run",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.8",
+    "@turf/area": "^7.4.0",
+    "@turf/bbox": "^7.4.0",
+    "@turf/boolean-point-in-polygon": "^7.4.0",
+    "@turf/helpers": "^7.4.0",
+    "@turf/point-on-feature": "^7.4.0",
+    "@turf/point-to-polygon-distance": "^7.4.0",
+    "@turf/simplify": "^7.4.0",
+    "@turf/union": "^7.4.0",
+    "@vercel/functions": "^3.11.3",
+    "@vercel/queue": "^0.11.0",
+    "better-auth": "^1.7.25",
+    "drizzle-orm": "^0.45.4",
+    "flatbush": "^4.7.0",
+    "hono": "^4.13.18",
+    "pg": "^8.23.1",
+    "resend": "^6.38.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/geojson": "^7946.0.16",
+    "@types/node": "^26.6.6",
+    "@types/pg": "^8.23.1",
+    "drizzle-kit": "^0.31.11",
+    "fflate": "^0.8.3",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.0"
+  }
+}

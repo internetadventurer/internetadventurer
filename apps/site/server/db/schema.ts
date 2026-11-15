@@ -1,0 +1,207 @@
+/**
+ * Database schema (Neon Postgres, Drizzle).
+ *
+ * - Better Auth: user, session, account, verification (+ admin plugin columns: role, banned, impersonatedBy).
+ *   The member's Foursquare token lives (encrypted) in account.accessToken. Approval is the admin plugin's
+ *   role: admin (the first account) | member | pending; a declined applicant is banned with a reason.
+ * - Shared: public community stats and journal share links.
+ * - Member data: every table carries user_id and has forced row-level security. Member work runs through
+ *   withMember() (client.ts), which sets role ia_member and app.user_id for the transaction, so a query only
+ *   ever sees and writes that member's rows and inserts fill user_id on their own.
+ */
+import { sql } from "drizzle-orm";
+import {
+  bigint, boolean, doublePrecision, index, integer, jsonb, pgPolicy, pgRole, pgTable, primaryKey, text, timestamp, unique,
+} from "drizzle-orm/pg-core";
+
+export const memberRole = pgRole("ia_member").existing();
+const memberId = sql`current_setting('app.user_id', true)`;
+const epoch = () => bigint({ mode: "number" });
+
+// ------------------------------------------------------------------------------------------ Better Auth ---
+export const user = pgTable("user", {
+  id: text().primaryKey(),
+  name: text().notNull(),
+  email: text().notNull().unique(),          // from Foursquare at first sign-in (or a placeholder); changed with verification
+  emailVerified: boolean().notNull().default(false),
+  image: text(),
+  createdAt: timestamp().notNull().defaultNow(),
+  updatedAt: timestamp().notNull().defaultNow(),
+  // app fields
+  fsqId: text().unique(),
+  handle: text().unique(),
+  homeCity: text(),
+  isPublic: boolean().notNull().default(true),        // public by default; opt out on the Account page
+  allowWrites: boolean().notNull().default(false),    // opt in: auto-save + publish chosen "Best of" lists
+  // Better Auth admin plugin
+  role: text().notNull().default("pending"),           // admin | member | pending
+  banned: boolean().notNull().default(false),          // declined beta applicants
+  banReason: text(),
+  banExpires: timestamp(),
+  decidedAt: epoch(),
+  lastSeen: epoch(),
+  lastTick: epoch(),
+  lastDaily: epoch(),
+  syncState: text(),
+  syncMessage: text(),
+});
+
+export const session = pgTable("session", {
+  id: text().primaryKey(),
+  expiresAt: timestamp().notNull(),
+  token: text().notNull().unique(),
+  createdAt: timestamp().notNull().defaultNow(),
+  updatedAt: timestamp().notNull().defaultNow(),
+  ipAddress: text(),
+  userAgent: text(),
+  impersonatedBy: text(),
+  userId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
+}, (t) => [index().on(t.userId)]);
+
+export const account = pgTable("account", {
+  id: text().primaryKey(),
+  accountId: text().notNull(),
+  providerId: text().notNull(),
+  userId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
+  accessToken: text(),
+  refreshToken: text(),
+  idToken: text(),
+  accessTokenExpiresAt: timestamp(),
+  refreshTokenExpiresAt: timestamp(),
+  scope: text(),
+  password: text(),
+  createdAt: timestamp().notNull().defaultNow(),
+  updatedAt: timestamp().notNull().defaultNow(),
+}, (t) => [index().on(t.userId)]);
+
+export const verification = pgTable("verification", {
+  id: text().primaryKey(),
+  identifier: text().notNull(),
+  value: text().notNull(),
+  expiresAt: timestamp().notNull(),
+  createdAt: timestamp().notNull().defaultNow(),
+  updatedAt: timestamp().notNull().defaultNow(),
+}, (t) => [index().on(t.identifier)]);
+
+// ----------------------------------------------------------------------------------------------- shared ---
+export const userStats = pgTable("user_stats", {
+  userId: text().primaryKey().references(() => user.id, { onDelete: "cascade" }),
+  travelScore: integer(), cultureScore: integer(), interestScore: integer(),
+  countries: integer(), regions: integer(), provinces: integer(), continents: integer(), cities: integer(),
+  checkins: integer(), places: integer(), bestSeen: integer(), bestTotal: integer(), km: bigint({ mode: "number" }),
+  streak: integer(), years: integer(), first: epoch(), categories: text(), headline: text(), trips: integer(),
+  updatedAt: epoch(),
+});
+
+export const userCountries = pgTable("user_countries", {
+  userId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
+  cc: text().notNull(), checkins: integer(), places: integer(),
+}, (t) => [primaryKey({ columns: [t.userId, t.cc] })]);
+
+export const journalShares = pgTable("journal_shares", {   // one trip journal shared at an unlisted link
+  token: text().primaryKey(),
+  userId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
+  tripId: text().notNull(),
+  createdAt: epoch(),
+}, (t) => [unique().on(t.userId, t.tripId)]);
+
+/** Administrative boundaries (geoBoundaries gbOpen, CC BY 4.0), built once per country for everyone:
+ * status per country, simplified GeoJSON per level (macro / region / province), and one row per area. */
+export const atlasCountries = pgTable("atlas_countries", {
+  cc: text().primaryKey(), status: text().notNull(), at: epoch().notNull(), info: jsonb(),
+});
+
+export const boundaries = pgTable("boundaries", {
+  cc: text().notNull(), level: text().notNull(), geojson: jsonb().notNull(),
+}, (t) => [primaryKey({ columns: [t.cc, t.level] })]);
+
+export const areas = pgTable("areas", {
+  cc: text().notNull(), level: text().notNull(), key: text().notNull(), name: text(), region: text(), macro: text(),
+  lat: doublePrecision(), lng: doublePrecision(), km2: doublePrecision(),
+}, (t) => [primaryKey({ columns: [t.cc, t.level, t.key] })]);
+
+// ----------------------------------------------------------------------------------------------- member ---
+const owned = () => ({
+  userId: text().notNull().default(memberId).references(() => user.id, { onDelete: "cascade" }),
+  rid: bigint({ mode: "number" }).generatedAlwaysAsIdentity(),   // stable order for exports
+});
+const memberRows = pgPolicy("member_rows", { for: "all", to: memberRole, using: sql`user_id = ${memberId}`,
+  withCheck: sql`user_id = ${memberId}` });
+
+export const kv = pgTable("kv", { ...owned(), k: text().notNull(), v: text() },
+  (t) => [primaryKey({ columns: [t.userId, t.k] }), memberRows]).enableRLS();
+
+export const venues = pgTable("venues", {
+  ...owned(),
+  id: text().notNull(), name: text(), lat: doublePrecision(), lng: doublePrecision(), address: text(), city: text(),
+  state: text(),                       // normalized admin-1 name
+  stateRaw: text(),                    // Foursquare's free-text state, as received
+  stateNormAt: epoch(),
+  postalCode: text(), cc: text(), country: text(), categoryId: text(), category: text(),
+  rating: doublePrecision(), ratingSignals: integer(), priceTier: integer(),
+  checkinsCount: bigint({ mode: "number" }), usersCount: bigint({ mode: "number" }), tipCount: bigint({ mode: "number" }),
+  url: text(), isPrivate: integer().default(0), closed: integer().default(0),
+  raw: text(), updatedAt: epoch(), score: doublePrecision(),
+}, (t) => [primaryKey({ columns: [t.userId, t.id] }), index().on(t.userId, t.cc), index().on(t.userId, t.rating),
+  memberRows]).enableRLS();
+
+export const categories = pgTable("categories", {
+  ...owned(), id: text().notNull(), name: text(), parentId: text(), topName: text(),
+}, (t) => [primaryKey({ columns: [t.userId, t.id] }), memberRows]).enableRLS();
+
+export const checkins = pgTable("checkins", {
+  ...owned(), id: text().notNull(), createdAt: epoch(), tzOffset: integer(), venueId: text(), shout: text(), raw: text(),
+}, (t) => [primaryKey({ columns: [t.userId, t.id] }), index().on(t.userId, t.venueId), index().on(t.userId, t.createdAt),
+  memberRows]).enableRLS();
+
+export const lists = pgTable("lists", {
+  ...owned(), id: text().notNull(), name: text(), description: text(), owner: text(), kind: text(),
+  itemCount: integer(), url: text(), syncedRun: integer(), syncedAt: epoch(), raw: text(),
+}, (t) => [primaryKey({ columns: [t.userId, t.id] }), memberRows]).enableRLS();
+
+export const listItems = pgTable("list_items", {
+  ...owned(), listId: text().notNull(), venueId: text().notNull(), itemId: text(), note: text(), seenRun: integer(),
+}, (t) => [primaryKey({ columns: [t.userId, t.listId, t.venueId] }), index().on(t.userId, t.venueId), memberRows]).enableRLS();
+
+/** Lists this app owns on Foursquare: best-of per country / region / province, of the world, of my saved. */
+export const managedLists = pgTable("managed_lists", {
+  ...owned(), key: text().notNull(), listId: text(), title: text(), description: text(), kind: text(),
+  cc: text(), region: text(), province: text(), itemCount: integer().default(0), updatedAt: epoch(),
+}, (t) => [primaryKey({ columns: [t.userId, t.key] }), memberRows]).enableRLS();
+
+export const managedItems = pgTable("managed_items", {
+  ...owned(), key: text().notNull(), venueId: text().notNull(), rank: integer(),
+}, (t) => [primaryKey({ columns: [t.userId, t.key, t.venueId] }), memberRows]).enableRLS();
+
+/** Which area every member place falls in (areas themselves are shared: boundaries are public data). */
+export const venueAreas = pgTable("venue_areas", {
+  ...owned(), venueId: text().notNull(), cc: text(), macro: text(), region: text(), province: text(),
+}, (t) => [primaryKey({ columns: [t.userId, t.venueId] }), index().on(t.userId, t.cc, t.region, t.province),
+  memberRows]).enableRLS();
+
+export const writes = pgTable("writes", {
+  ...owned(), id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  ts: epoch(), action: text(), listId: text(), venueId: text(), status: text(), detail: text(),
+}, (t) => [index().on(t.userId, t.id), memberRows]).enableRLS();
+
+/** The sync's work list: idempotent tasks keyed (kind, key), run in priority order by the queue worker. */
+export const tasks = pgTable("tasks", {
+  ...owned(), id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  kind: text().notNull(), key: text().notNull(), grp: text().notNull(), priority: integer().notNull(),
+  payload: text(), status: text().notNull(), attempts: integer().notNull().default(0),
+  nextAt: doublePrecision().notNull().default(0), lastError: text(), runId: integer(), updatedAt: doublePrecision(),
+}, (t) => [unique().on(t.userId, t.kind, t.key), index().on(t.userId, t.status, t.priority, t.nextAt),
+  memberRows]).enableRLS();
+
+export const apiCalls = pgTable("api_calls", {
+  ...owned(), id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  ts: doublePrecision(), grp: text(), method: text(), path: text(), status: integer(), remaining: integer(), lim: integer(),
+}, (t) => [index().on(t.userId, t.grp, t.ts), memberRows]).enableRLS();
+
+export const rateState = pgTable("rate_state", {
+  ...owned(), grp: text().notNull(), pausedUntil: doublePrecision(), lim: integer(), remaining: integer(),
+  updated: doublePrecision(),
+}, (t) => [primaryKey({ columns: [t.userId, t.grp] }), memberRows]).enableRLS();
+
+export const MEMBER_TABLES = ["kv", "venues", "categories", "checkins", "lists", "list_items", "managed_lists",
+  "managed_items", "venue_areas", "writes", "tasks", "api_calls", "rate_state"] as const;

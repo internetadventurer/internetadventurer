@@ -1,0 +1,27 @@
+import { render } from "@solidjs/web";
+import { QueryClient, QueryClientProvider } from "@tanstack/solid-query";
+import { RouterProvider } from "@tanstack/solid-router";
+import { router } from "./router";
+import { injectSpeedInsights } from "@vercel/speed-insights";
+import "./index.css";
+
+// Synced data only changes when data_version moves (Layout invalidates then), so views can stay fresh for long.
+const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 10 * 60_000, gcTime: 30 * 60_000, refetchOnWindowFocus: false, retry: 1 } } });
+render(() => (
+  <QueryClientProvider client={qc}>
+    <RouterProvider router={router} />
+  </QueryClientProvider>
+), document.getElementById("root")!);
+
+// Vercel Speed Insights (Core Web Vitals, no cookies). Grouped by route pattern, never by full URL with query.
+let metricsOff = false;
+try { metricsOff = navigator.doNotTrack === "1" || (navigator as any).globalPrivacyControl === true; } catch {}  // honor browser privacy signals
+if (import.meta.env.PROD && !metricsOff) {
+  const si = injectSpeedInsights({
+    framework: "solid",
+    beforeSend: (e) => ({ ...e, url: e.url.split("?")[0].split("#")[0] }),
+  });
+  const setRoute = () => si?.setRoute(router.state.matches.at(-1)?.routeId ?? location.pathname);
+  router.subscribe("onResolved", setRoute);
+  setRoute();
+}

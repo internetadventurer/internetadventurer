@@ -1,0 +1,59 @@
+import { createEffect, onCleanup, onSettled } from "solid-js";
+import type * as maplibregl from "maplibre-gl";
+import { whenConnected } from "~/lib/dom";
+import { loadMapLibre, type MapLibre } from "~/lib/maplibre";
+
+type Pt = { id: string; lat: number; lng: number; venue?: string; at?: string; city?: string };
+
+/** One trip on a map: the route through its checkins in order, with the first and last stops marked. */
+export function TripMap(props: { checkins: Pt[]; height?: number }) {
+  let el!: HTMLDivElement;
+  let map: maplibregl.Map | undefined;
+  let ml: MapLibre | undefined;
+  let ready = false;
+  let disposed = false;
+  let cancel: (() => void) | undefined;
+
+  const draw = () => {
+    if (!map || !ready) return;
+    const pts = props.checkins.filter((c) => c.lat != null && c.lng != null);
+    const line = { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: pts.map((c) => [c.lng, c.lat]) } };
+    const stops = pts.map((c, i) => ({ type: "Feature", properties: { ...c, n: i + 1, edge: i === 0 ? 1 : i === pts.length - 1 ? 2 : 0 },
+      geometry: { type: "Point", coordinates: [c.lng, c.lat] } }));
+    (map.getSource("route") as maplibregl.GeoJSONSource).setData({ type: "FeatureCollection", features: [line] } as any);
+    (map.getSource("stops") as maplibregl.GeoJSONSource).setData({ type: "FeatureCollection", features: stops } as any);
+    if (pts.length) {
+      const b = new ml!.LngLatBounds();
+      pts.forEach((c) => b.extend([c.lng, c.lat]));
+      map.fitBounds(b, { padding: 48, maxZoom: 13, duration: 0 });
+    }
+  };
+
+  const init = () => {
+    map = new ml!.Map({ container: el, style: "https://tiles.openfreemap.org/styles/positron", center: [10, 30], zoom: 1.3,
+      attributionControl: { compact: true } });
+    map.addControl(new ml!.NavigationControl({ showCompass: false }), "top-right");
+    map.on("load", () => {
+      map!.addSource("route", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      map!.addLayer({ id: "route", type: "line", source: "route", layout: { "line-join": "round", "line-cap": "round" },
+        paint: { "line-color": "#0A5CFF", "line-width": 3, "line-opacity": 0.75, "line-dasharray": [2, 1.4] } });
+      map!.addSource("stops", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      map!.addLayer({ id: "stops", type: "circle", source: "stops",
+        paint: { "circle-color": ["match", ["get", "edge"], 1, "#12B76A", 2, "#0B1F4D", "#0A5CFF"],
+          "circle-radius": ["match", ["get", "edge"], 0, 5, 8], "circle-stroke-width": 2, "circle-stroke-color": "#fff" } });
+      map!.on("click", "stops", (e: any) => {
+        const p = e.features[0].properties;
+        new ml!.Popup({ closeButton: false, offset: 10 }).setLngLat(e.features[0].geometry.coordinates)
+          .setHTML(`<b>${p.n}. ${p.venue ?? ""}</b><br><span style="opacity:.7">${p.city ?? ""} · ${p.at ?? ""}</span>`).addTo(map!);
+      });
+      map!.on("mouseenter", "stops", () => (map!.getCanvas().style.cursor = "pointer"));
+      map!.on("mouseleave", "stops", () => (map!.getCanvas().style.cursor = ""));
+      ready = true;
+      draw();
+    });
+  };
+  onSettled(() => { cancel = whenConnected(el, () => { loadMapLibre().then((m) => { if (disposed) return; ml = m; init(); }); }); });
+  createEffect(() => props.checkins, () => draw());
+  onCleanup(() => { disposed = true; cancel?.(); map?.remove(); });
+  return <div ref={el} class="w-full overflow-hidden rounded-xl" style={{ height: `${props.height ?? 380}px` }} />;
+}

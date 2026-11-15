@@ -1,0 +1,29 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": [
+        "api/**/*.ts",
+        "e2e/*.ts",
+        "tests/**/*.test.ts"
+      ],
+      "project": [
+        "api/**/*.ts",
+        "server/**/*.ts",
+        "e2e/**/*.ts",
+        "tests/**/*.ts"
+      ]
+    },
+    "web": {
+      "entry": [],
+      "project": [
+        "src/**/*.{ts,tsx}"
+      ],
+      "ignoreDependencies": [
+        "@fontsource-variable/fraunces",
+        "@fontsource-variable/inter",
+        "tailwindcss"
+      ]
+    }
+  }
+}

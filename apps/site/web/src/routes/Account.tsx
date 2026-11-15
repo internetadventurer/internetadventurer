@@ -1,0 +1,244 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
+import { Link } from "@tanstack/solid-router";
+import { createSignal, For, Show } from "solid-js";
+import { Activity, Camera, Download, Globe2, ListPlus, Lock, Mail, Monitor, ShieldCheck, Trash2, UserRound } from "@lucide/solid";
+import { AuthError, authApi } from "~/lib/auth";
+import { downloadExport } from "~/lib/export";
+import { downloadPhotos } from "~/lib/photos";
+import { get } from "~/lib/api";
+import { FOURSQUARE, LOGIN, useSession } from "~/lib/session";
+import { ListPublisher, SELF, SyncProgress } from "~/components/SyncPanel";
+import { Card, CardContent, CardHeader } from "~/components/ui/card";
+import { Button } from "~/components/ui/button";
+import { Badge } from "~/components/ui/badge";
+import { Input } from "~/components/ui/input";
+import { PageHeader } from "~/components/Stat";
+
+function Toggle(props: { on: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
+  return (
+    <button role="switch" aria-checked={props.on ? "true" : "false"} aria-label={props.label} disabled={props.disabled}
+      onClick={() => props.onChange(!props.on)}
+      class={`relative h-6 w-11 shrink-0 rounded-full transition ${props.on ? "bg-primary" : "bg-muted-foreground/30"}`}>
+      <span class={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${props.on ? "left-[22px]" : "left-0.5"}`} />
+    </button>
+  );
+}
+
+/** Account page. Profile, email, sessions and deletion go through Better Auth (/api/authentication/*); the administrator can't be deleted. */
+export default function Account() {
+  const ses = useSession();
+  const qc = useQueryClient();
+  const u = () => ses.data?.user;
+  const settings = useMutation(() => ({ mutationFn: (b: Parameters<typeof authApi.updateProfile>[0]) => authApi.updateProfile(b),
+    onSettled: () => qc.invalidateQueries({ queryKey: ["session"] }) }));
+  const [confirmDelete, setConfirmDelete] = createSignal(false);
+  const del = useMutation(() => ({ mutationFn: () => authApi.deleteAccount(), onSuccess: () => { location.href = "/"; } }));
+  const delError = () => del.error instanceof AuthError && del.error.code === "SESSION_EXPIRED"
+    ? "For safety, deleting needs a recent sign-in. Sign in again, then delete." : del.error ? String(del.error.message).slice(0, 160) : "";
+  const [progress, setProgress] = createSignal<string | null>(null);
+  const exp = useMutation(() => ({ mutationFn: () => downloadExport((d, t) => setProgress(`${d.toLocaleString()} of ${t.toLocaleString()} rows`)),
+    onSettled: () => setProgress(null) }));
+  return (
+    <Show when={u()} fallback={<Card class="p-6">Sign in to manage your account. <a href={LOGIN} class="font-medium text-primary">Sign in with Foursquare →</a></Card>}>
+      <PageHeader title="Account" subtitle={<>Signed in as <b>{u().name}</b> · @{u().handle}</>} />
+      <div class="grid gap-6 lg:grid-cols-2">
+        <Card><CardHeader title="Foursquare connection" subtitle="Read access to your own checkins, lists and saves" />
+          <CardContent class="space-y-3 text-sm">
+            <div class="flex items-center gap-3">
+              <Show when={u().photo}><img src={u().photo} alt="" class="h-12 w-12 rounded-full" referrerpolicy="no-referrer" /></Show>
+              <div><div class="font-semibold">{u().name}</div><div class="text-muted-foreground">{u().home_city ?? ""}</div></div>
+              <Badge variant={u().status === "approved" ? "ok" : "warn"} class="ml-auto">{u().status === "approved" ? (u().is_owner ? "owner" : "approved") : "pending approval"}</Badge>
+            </div>
+            <Show when={u().status !== "approved"}><p class="text-muted-foreground">{u().status === "rejected"
+              ? `Beta access wasn't approved${u().status_reason ? `: ${u().status_reason}` : "."}`
+              : "Your beta access is waiting for approval. You can still export or delete your account below."}</p></Show>
+            <a href={FOURSQUARE} class="inline-flex items-center rounded-full px-4 py-2 text-sm font-medium ring-1 ring-border hover:bg-muted">Reconnect Foursquare</a>
+          </CardContent></Card>
+
+        <ProfileCard user={u()} />
+        <EmailCard user={u()} />
+        <SessionsCard />
+
+        <Card><CardHeader title="Privacy" subtitle="You choose what the community sees" />
+          <CardContent class="space-y-5 text-sm">
+            <div class="flex gap-4">
+              <Toggle on={!!u().public} label="Public profile" onChange={(v) => settings.mutate({ isPublic: v })} />
+              <div><div class="flex items-center gap-1.5 font-semibold">{u().public ? <Globe2 class="h-4 w-4" /> : <Lock class="h-4 w-4" />}Public profile & leaderboards</div>
+                <p class="mt-1 text-muted-foreground">Shows your name, photo, home city and summary stats (countries, cities, counts, scores). Never your
+                  individual checkins, times or location.</p></div>
+            </div>
+            <div class="flex gap-4">
+              <Toggle on={!!u().allow_writes} label="Foursquare writes" onChange={(v) => settings.mutate({ allowWrites: v })} />
+              <div><div class="font-semibold">Save & publish on my Foursquare account</div>
+                <p class="mt-1 text-muted-foreground">Off by default. When on, the sync may add best-of places to your Saved list, and publishes only the "Best of" lists you choose below. Turning it off stops all writes immediately.</p></div>
+            </div>
+            <p class="text-xs text-muted-foreground">See the <Link to="/privacy-policy" class="text-primary">Privacy Policy</Link> and{" "}
+              <Link to="/terms-of-use" class="text-primary">Terms of Use</Link>.</p>
+          </CardContent></Card>
+
+        <Show when={u().status === "approved"}>
+          <Card><CardHeader title={<><Activity class="mr-1.5 inline h-4 w-4" />Sync & progress</>} subtitle="Your Foursquare history, kept up to date while this site is open and daily" />
+            <CardContent><SyncProgress target={SELF} /></CardContent></Card>
+          <Card><CardHeader title={<><ListPlus class="mr-1.5 inline h-4 w-4" />Best-of lists on Foursquare</>} subtitle="Publish curated lists to your own account" />
+            <CardContent><ListPublisher target={SELF} writes={!!u().allow_writes} /></CardContent></Card>
+        </Show>
+
+        <Show when={u().status === "approved"}><PhotoHistory /></Show>
+
+        <Card><CardHeader title="Export your data" subtitle="Everything we hold for you, as a ZIP" />
+          <CardContent class="space-y-3 text-sm">
+            <p class="text-muted-foreground">Every synced table as JSON Lines (including the raw Foursquare responses), your summary stats,
+              and your checkins and saved places as GeoJSON and KML for maps.</p>
+            <div class="flex flex-wrap items-center gap-3">
+              <Button disabled={exp.isPending} onClick={() => exp.mutate()}><Download class="h-4 w-4" />{exp.isPending ? "Preparing…" : "Download my data"}</Button>
+              <Show when={progress()}><span class="text-muted-foreground" role="status">{progress()}</span></Show>
+              <Show when={exp.isError}><span class="text-bad">Export failed: {String(exp.error?.message ?? "").slice(0, 120)}</span></Show>
+            </div>
+          </CardContent></Card>
+
+        <Show when={u().is_owner}>
+          <Card><CardHeader title={<><ShieldCheck class="mr-1.5 inline h-4 w-4" />Administrator</>} subtitle="You were the first to sign in" />
+            <CardContent class="space-y-3 text-sm">
+              <p class="text-muted-foreground">You approve or deny beta access, and the administrator account can't be deleted.</p>
+              <Link to="/admin" class="inline-flex items-center rounded-full bg-primary px-4 py-2 font-medium text-primary-foreground">Open Admin →</Link>
+            </CardContent></Card>
+        </Show>
+
+        <Show when={!u().is_owner}><Card class="border-bad/30"><CardHeader title="Delete account" subtitle="Removes your account, synced data and public stats" />
+          <CardContent class="space-y-3 text-sm">
+            <p class="text-muted-foreground">This can't be undone. You can also revoke access in your Foursquare settings.</p>
+            <Show when={confirmDelete()} fallback={<Button variant="outline" onClick={() => setConfirmDelete(true)}><Trash2 class="h-4 w-4" />Delete my account</Button>}>
+              <div class="flex gap-2"><Button class="bg-bad text-white" disabled={del.isPending} onClick={() => del.mutate()}>Yes, delete everything</Button>
+                <Button variant="outline" onClick={() => setConfirmDelete(false)}>Cancel</Button></div>
+            </Show>
+            <Show when={delError()}><p role="alert" class="text-bad">{delError()} <Show when={del.error instanceof AuthError && del.error.code === "SESSION_EXPIRED"}>
+              <a href={FOURSQUARE} class="font-medium text-primary">Sign in again →</a></Show></p></Show>
+          </CardContent></Card></Show>
+      </div>
+    </Show>
+  );
+}
+
+function PhotoHistory() {
+  const q = useQuery(() => ({ queryKey: ["photo-years"], queryFn: () => get("/api/v1/photos") }));
+  const [busy, setBusy] = createSignal<number | null>(null);
+  const [progress, setProgress] = createSignal("");
+  const [note, setNote] = createSignal("");
+  const dl = async (year: number) => {
+    setBusy(year); setNote("");
+    try {
+      const got = await downloadPhotos({ year, name: `internet-adventurer-photos-${year}` }, (d, t) => setProgress(`${d} of ${t}`));
+      setNote(`${year}: ${got} photos downloaded`);
+    } catch (e: any) { setNote(`Download failed: ${String(e?.message ?? e).slice(0, 120)}`); }
+    finally { setBusy(null); setProgress(""); }
+  };
+  return (
+    <Card><CardHeader title={<><Camera class="mr-1.5 inline h-4 w-4" />Photo history</>} subtitle="The photos on your checkins, one ZIP per year" />
+      <CardContent class="space-y-3 text-sm">
+        <Show when={q.data} fallback={<p class="text-muted-foreground">Loading…</p>}>
+          <Show when={q.data.total} fallback={<p class="text-muted-foreground">No photos on your checkins yet.</p>}>
+            <p class="text-muted-foreground">{q.data.total.toLocaleString()} photos. Each ZIP has the original files named by date and place, plus an index.csv.
+              Single trips can be downloaded from their journal on the Trips page.</p>
+            <div class="flex flex-wrap gap-2">
+              <For each={q.data.years}>{(y: any) => (
+                <Button size="sm" variant="outline" disabled={busy() !== null} onClick={() => dl(y.year)}>
+                  <Download class="h-4 w-4" />{busy() === y.year ? progress() || "Preparing…" : `${y.year} (${y.photos})`}</Button>
+              )}</For>
+            </div>
+          </Show>
+        </Show>
+        <Show when={note()}><p role="status" class="text-muted-foreground">{note()}</p></Show>
+      </CardContent></Card>
+  );
+}
+
+/** Name and home city: filled from Foursquare at first sign-in, then yours to edit. */
+function ProfileCard(props: { user: any }) {
+  const qc = useQueryClient();
+  const [name, setName] = createSignal(props.user.name ?? "");
+  const [city, setCity] = createSignal(props.user.home_city ?? "");
+  const save = useMutation(() => ({ mutationFn: () => authApi.updateProfile({ name: name(), homeCity: city() || null }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["session"] }) }));
+  const dirty = () => name().trim() !== (props.user.name ?? "") || (city().trim() || null) !== (props.user.home_city ?? null);
+  return (
+    <Card><CardHeader title={<><UserRound class="mr-1.5 inline h-4 w-4" />Profile</>} subtitle="Shown on your public profile and leaderboards" />
+      <CardContent>
+        <form class="space-y-3 text-sm" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+          <label class="block"><span class="font-medium">Display name</span>
+            <Input class="mt-1" value={name()} maxlength={80} required onInput={(e) => setName(e.currentTarget.value)} /></label>
+          <label class="block"><span class="font-medium">Home city</span>
+            <Input class="mt-1" value={city()} maxlength={120} placeholder="e.g. Lisbon, Portugal" onInput={(e) => setCity(e.currentTarget.value)} /></label>
+          <div class="flex items-center gap-3">
+            <Button type="submit" disabled={!dirty() || save.isPending}>{save.isPending ? "Saving…" : "Save profile"}</Button>
+            <Show when={save.isSuccess && !dirty()}><span role="status" class="text-muted-foreground">Saved.</span></Show>
+            <Show when={save.isError}><span role="alert" class="text-bad">{String(save.error?.message ?? "")}</span></Show>
+          </div>
+        </form>
+      </CardContent></Card>
+  );
+}
+
+/** Email: Foursquare's address at first sign-in; a change takes effect once the link sent to the new address is opened. */
+function EmailCard(props: { user: any }) {
+  const [next, setNext] = createSignal("");
+  const change = useMutation(() => ({ mutationFn: () => authApi.changeEmail(next().trim()) }));
+  const verified = () => new URLSearchParams(location.search).get("email") === "verified";
+  return (
+    <Card><CardHeader title={<><Mail class="mr-1.5 inline h-4 w-4" />Email</>} subtitle="Used only for beta notices and account emails" />
+      <CardContent class="space-y-3 text-sm">
+        <div class="flex items-center gap-2">
+          <span class="font-medium">{props.user.email ?? "No email on file"}</span>
+          <Show when={props.user.email}><Badge variant={props.user.email_verified ? "ok" : "warn"}>{props.user.email_verified ? "verified" : "from Foursquare"}</Badge></Show>
+        </div>
+        <Show when={verified()}><p role="status" class="text-ok">Your new email address is confirmed.</p></Show>
+        <Show when={!change.isSuccess} fallback={<p role="status" class="text-muted-foreground">Check <b>{next()}</b> for a confirmation link (valid for an hour). Your email changes once you open it.</p>}>
+          <form class="flex gap-2" onSubmit={(e) => { e.preventDefault(); change.mutate(); }}>
+            <Input type="email" required placeholder="new@example.com" value={next()} onInput={(e) => setNext(e.currentTarget.value)} aria-label="New email address" />
+            <Button type="submit" variant="outline" disabled={change.isPending || !next().includes("@")}>{change.isPending ? "Sending…" : "Change"}</Button>
+          </form>
+        </Show>
+        <Show when={change.isError}><p role="alert" class="text-bad">{String(change.error?.message ?? "")}</p></Show>
+      </CardContent></Card>
+  );
+}
+
+const device = (ua?: string | null) => {
+  if (!ua) return "Unknown device";
+  const os = /iPhone|iPad/.test(ua) ? "iOS" : /Android/.test(ua) ? "Android" : /Mac OS X/.test(ua) ? "macOS" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : "";
+  const br = /Edg\//.test(ua) ? "Edge" : /Chrome\//.test(ua) ? "Chrome" : /Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "Browser";
+  return os ? `${br} on ${os}` : br;
+};
+
+/** Where you're signed in, with sign-out per device. */
+function SessionsCard() {
+  const qc = useQueryClient();
+  const list = useQuery(() => ({ queryKey: ["auth-sessions"], queryFn: async () => {
+    const [all, cur] = await Promise.all([authApi.listSessions(), authApi.currentSession()]);
+    return all.map((x) => ({ ...x, current: x.token === cur?.session.token }))
+      .sort((a, b) => Number(b.current) - Number(a.current) || +new Date(b.updatedAt) - +new Date(a.updatedAt));
+  } }));
+  const refresh = () => qc.invalidateQueries({ queryKey: ["auth-sessions"] });
+  const revoke = useMutation(() => ({ mutationFn: (token: string) => authApi.revokeSession(token), onSettled: refresh }));
+  const others = useMutation(() => ({ mutationFn: () => authApi.revokeOtherSessions(), onSettled: refresh }));
+  return (
+    <Card><CardHeader title={<><Monitor class="mr-1.5 inline h-4 w-4" />Signed-in devices</>} subtitle="Sign out anywhere you don't recognise" />
+      <CardContent class="space-y-3 text-sm">
+        <Show when={list.data} fallback={<p class="text-muted-foreground">Loading…</p>}>
+          <ul class="divide-y">
+            <For each={list.data}>{(x) => (
+              <li class="flex items-center gap-3 py-2">
+                <div class="min-w-0 flex-1">
+                  <div class="font-medium">{device(x.userAgent)} <Show when={x.current}><Badge variant="ok">this device</Badge></Show></div>
+                  <div class="text-xs text-muted-foreground">Signed in {new Date(x.createdAt).toLocaleDateString()} · last active {new Date(x.updatedAt).toLocaleDateString()}</div>
+                </div>
+                <Show when={!x.current}><Button size="sm" variant="outline" disabled={revoke.isPending} onClick={() => revoke.mutate(x.token)}>Sign out</Button></Show>
+              </li>
+            )}</For>
+          </ul>
+          <Show when={list.data!.length > 1}>
+            <Button size="sm" variant="outline" disabled={others.isPending} onClick={() => others.mutate()}>Sign out all other devices</Button>
+          </Show>
+        </Show>
+      </CardContent></Card>
+  );
+}

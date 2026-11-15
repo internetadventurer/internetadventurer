@@ -1,0 +1,291 @@
+/**
+ * The sync's work list: idempotent tasks keyed (kind, key), their handlers, and the planner that decides what work
+ * exists. Handlers run inside the worker's per-task transaction; the task is only marked done after the handler
+ * returns, so a crash replays at most one task.
+ */
+import { SAVED_LIST, LIKED_LIST } from "../fsq/lists.js";
+import { sql } from "drizzle-orm";
+import { queryOne, type Tx } from "../db/client.js";
+import { kvGet, kvSet, now, nowInt } from "../db/kv.js";
+import { BEST_MIN_RATING, BEST_MIN_SIGNALS, MIN_RATING_SIGNALS, TOP_MIN_RATING, fsq } from "../env.js";
+import type { FsqClient } from "../fsq/client.js";
+import { storeCheckin, upsertVenue } from "./venues.js";
+import * as atlas from "../features/atlas.js";
+import * as publish from "./publish.js";
+
+const PRIO: Record<string, number> = { profile: 100, categories: 90, atlas_country: 85, lists_index: 80,
+  list_page: 70, checkins_page: 70, ml_delete: 49, ml_ensure: 48, ml_remove: 47, save_venue: 40, ml_add: 30, venue_details: 20 };
+export const GROUP: Record<string, string> = { profile: "users", lists_index: "users", checkins_page: "users",
+  list_page: "lists", save_venue: "lists", categories: "venues", venue_details: "venues", atlas_country: "geo", ml_delete: "lists",
+  ml_ensure: "lists", ml_remove: "lists", ml_add: "lists" };
+const SAVED = SAVED_LIST, LIKED = LIKED_LIST;
+/** The only tasks that change a member's Foursquare account. */
+export const WRITE_KINDS = ["save_venue", "ml_delete", "ml_ensure", "ml_add", "ml_remove"];
+export const WRITES_OFF = "writes off";
+
+export type Ctx = { client: FsqClient; uid: string };
+type Handler = (ctx: Ctx, tx: Tx, p: any) => Promise<void>;
+
+export const currentRun = async (tx: Tx) => (await kvGet<number>(tx, "run_id", 0))!;
+
+export async function enqueue(tx: Tx, kind: string, key: string, payload: object = {},
+                              opts: { force?: boolean; priority?: number } = {}): Promise<void> {
+  const run = await currentRun(tx);
+  const prio = opts.priority ?? PRIO[kind];
+  const values = sql`(${kind}, ${key}, ${GROUP[kind]}, ${prio}, ${JSON.stringify(payload)}, 'pending', 0, 0, ${run}, ${now()})`;
+  if (opts.force) {
+    // re-open a finished task (refreshes on a new run), never one that is running
+    await tx.execute(sql`insert into tasks(kind, key, grp, priority, payload, status, attempts, next_at, run_id, updated_at)
+      values ${values} on conflict (user_id, kind, key) do update set status = 'pending', attempts = 0, next_at = 0,
+      payload = excluded.payload, run_id = excluded.run_id, last_error = null, updated_at = excluded.updated_at
+      where tasks.status <> 'running'`);
+  } else {
+    await tx.execute(sql`insert into tasks(kind, key, grp, priority, payload, status, attempts, next_at, run_id, updated_at)
+      values ${values} on conflict do nothing`);
+  }
+}
+
+/** (may write to the member's Foursquare account?, which best-of lists to publish). Writes only after the member
+ * turns them on (mirrored into their kv by syncWrites); lists only those they dispatched. */
+export async function writesPolicy(tx: Tx): Promise<[boolean, string[] | "all" | null]> {
+  return [Boolean(await kvGet(tx, "writes_allowed")), await kvGet(tx, "publish_selection")];
+}
+
+
+async function pendingOf(tx: Tx, ...kinds: string[]): Promise<number> {
+  const r = await queryOne(tx, sql`select count(*) n from tasks where kind = any(${sql.param(kinds)}) and status in ('pending', 'running')`);
+  return r.n;
+}
+
+/** Resume the unfinished run, or begin a new incremental run if the last one completed. A new run refreshes the
+ * profile, fetches only checkins newer than the latest stored one and re-reads every list. `full` starts a new
+ * run now and re-fetches the whole checkin history (rows are upserted, so nothing disappears meanwhile). */
+export async function startRun(tx: Tx, full = false): Promise<{ run: number; isNew: boolean }> {
+  await tx.execute(sql`update tasks set status = 'pending' where status = 'running'`);
+  await tx.execute(sql`update tasks set status = 'pending', attempts = 0, next_at = 0 where status = 'failed'`);
+  let run = await currentRun(tx);
+  if (run && (await kvGet(tx, "run_complete")) !== run && !full) {
+    await tx.execute(sql`update tasks set next_at = 0 where status = 'pending'`);
+    await ensureCheckinBackfill(tx);
+    return { run, isNew: false };
+  }
+  run += 1;
+  await kvSet(tx, "run_id", run);
+  await kvSet(tx, "run_started_at", now());
+  await enqueue(tx, "profile", "self", {}, { force: true });
+  if (!(await queryOne(tx, sql`select 1 x from categories limit 1`))) await enqueue(tx, "categories", "all");
+  const last = full ? 0 : (await queryOne(tx, sql`select max(created_at) m from checkins`)).m ?? 0;
+  const floor = Math.max(0, last - 1);
+  await kvSet(tx, "run_full", full);
+  await enqueue(tx, "checkins_page", `run${run}:head:floor:${floor}`, { before: null, floor }, { force: true });
+  await enqueue(tx, "lists_index", `run${run}`, {}, { force: true });
+  return { run, isNew: true };
+}
+
+export async function finishRun(tx: Tx): Promise<void> {
+  await kvSet(tx, "run_complete", await currentRun(tx));
+  await kvSet(tx, "run_finished_at", now());
+}
+
+export async function logWrite(tx: Tx, action: string, listId: string | null, venueId: string | null, status: string,
+                               detail = ""): Promise<void> {
+  await tx.execute(sql`insert into writes(ts, action, list_id, venue_id, status, detail)
+    values (${nowInt()}, ${action}, ${listId}, ${venueId}, ${status}, ${detail.slice(0, 300)})`);
+}
+
+// ---------------------------------------------------------------------------------------------- handlers ---
+const hProfile: Handler = async ({ client }, tx) => {
+  const user = (await client.request("GET", "users/self")).user ?? {};
+  await kvSet(tx, "profile", { id: user.id, firstName: user.firstName, lastName: user.lastName, homeCity: user.homeCity });
+  await kvSet(tx, "profile_raw", user);
+  await kvSet(tx, "profile_checkins", user.checkins?.count ?? null);
+  await kvSet(tx, "profile_lists", user.lists?.count ?? null);
+};
+
+const hCategories: Handler = async ({ client }, tx) => {
+  const cats: any[] = (await client.request("GET", "venues/categories")).categories ?? [];
+  const rows: { id: string; name: string | null; parent: string | null; top: string | null }[] = [];
+  const walk = (items: any[], parent: string | null, top: string | null) => {
+    for (const c of items) {
+      const t = top ?? c.name;
+      rows.push({ id: c.id, name: c.name ?? null, parent, top: t });
+      walk(c.categories ?? [], c.id, t);
+    }
+  };
+  walk(cats, null, null);
+  for (let i = 0; i < rows.length; i += 500) {
+    await tx.execute(sql`insert into categories(id, name, parent_id, top_name)
+      select id, name, parent, top from json_to_recordset(${JSON.stringify(rows.slice(i, i + 500))}::json)
+        as x(id text, name text, parent text, top text)
+      on conflict (user_id, id) do update set name = excluded.name, parent_id = excluded.parent_id, top_name = excluded.top_name`);
+  }
+};
+
+/** Page newest-first with a beforeTimestamp cursor; `floor` bounds incremental runs. */
+const hCheckinsPage: Handler = async ({ client }, tx, p) => {
+  const before: number | null = p.before ?? null;
+  const floor = Number(p.floor ?? 0);
+  const res = await client.request("GET", "users/self/checkins", { limit: 250, sort: "newestfirst",
+    beforeTimestamp: before, afterTimestamp: floor || null });
+  const items: any[] = (res.checkins?.items ?? []).filter((c: any) => (c.createdAt ?? 0) > floor);
+  for (const c of items) await storeCheckin(tx, c);
+  if (items.length < 250 && floor === 0) {
+    const oldestAll = (await queryOne(tx, sql`select min(created_at) m from checkins`)).m;
+    await kvSet(tx, `backfill_exhausted:${oldestAll}`, true);
+  }
+  if (items.length >= 250) {
+    const oldest = Math.min(...items.map((c) => c.createdAt ?? 0));
+    const nxt = before == null || oldest + 1 < before ? oldest + 1 : oldest; // +1 keeps same-second ties
+    if (before == null || nxt < before)
+      await enqueue(tx, "checkins_page", `run${await currentRun(tx)}:before:${nxt}:floor:${floor}`, { before: nxt, floor });
+  }
+};
+
+/** Full details (rating, price, stats) for visited places that came without them, a batch at a time. */
+const DETAILS_BATCH = 200;
+async function planVenueDetails(tx: Tx): Promise<void> {
+  if (!fsq.venueDetails()) return;
+  const r = await tx.execute(sql`select v.id from venues v where v.rating is null and v.is_private = 0
+    and v.id in (select venue_id from checkins)
+    and not exists (select 1 from tasks t where t.kind = 'venue_details' and t.key = v.id)
+    order by v.checkins_count desc nulls last limit ${DETAILS_BATCH}`);
+  for (const row of r.rows as any[]) await enqueue(tx, "venue_details", row.id, { venue_id: row.id });
+}
+
+const hVenueDetails: Handler = async ({ client }, tx, p) => {
+  const { venue } = await client.venue(p.venue_id);
+  if (venue) await upsertVenue(tx, venue);
+};
+
+/** If history is incomplete and no checkin task is queued, continue backwards from the oldest stored checkin. */
+async function ensureCheckinBackfill(tx: Tx): Promise<void> {
+  const want = (await kvGet<number>(tx, "profile_checkins")) ?? 0;
+  const have = (await queryOne(tx, sql`select count(*) n from checkins`)).n;
+  if (want && have < want && (await pendingOf(tx, "checkins_page")) === 0) {
+    const oldest = (await queryOne(tx, sql`select min(created_at) m from checkins`)).m;
+    if (oldest && !(await kvGet(tx, `backfill_exhausted:${oldest}`)))
+      await enqueue(tx, "checkins_page", `backfill:before:${oldest + 1}`, { before: oldest + 1, floor: 0 });
+  }
+}
+
+const hListsIndex: Handler = async ({ client }, tx) => {
+  const run = await currentRun(tx);
+  const found: [string, any][] = [];
+  for (const group of ["followed", "created"]) {
+    let offset = 0;
+    for (;;) {
+      const lists = (await client.request("GET", "users/self/lists", { group, limit: 200, offset })).lists ?? {};
+      let items: any[] | undefined = lists.items;
+      if (items == null) items = (lists.groups ?? []).flatMap((g: any) => g.items ?? []); // grouped response shape
+      found.push(...items!.map((l) => [group, l] as [string, any]));
+      offset += items!.length;
+      if (!items!.length || offset >= (lists.count ?? 0)) break;
+    }
+  }
+  const managed = new Map<string, string>((await tx.execute(sql`select list_id, kind from managed_lists
+    where list_id is not null`)).rows.map((r: any) => [r.list_id, r.kind]));
+  const topId = await kvGet<string>(tx, "top_list_id");
+  if (topId && !managed.has(topId)) managed.set(topId, "top");
+  for (const [group, l] of found) {
+    const kind = managed.get(l.id) ?? (group === "followed" || group === "created" ? group : "other");
+    await tx.execute(sql`insert into lists(id, name, description, owner, kind, item_count, url, raw)
+      values (${l.id}, ${l.name ?? null}, ${l.description ?? null}, ${l.user?.firstName ?? null}, ${kind},
+              ${l.listItems?.count ?? null}, ${l.canonicalUrl ?? null}, ${JSON.stringify(l)})
+      on conflict (user_id, id) do update set name = excluded.name, description = excluded.description,
+        owner = excluded.owner, kind = excluded.kind, item_count = excluded.item_count, url = excluded.url, raw = excluded.raw`);
+  }
+  for (const [lid, name, kind] of [[SAVED, "My Saved Places", "saved"], [LIKED, "My Liked Places", "liked"]])
+    await tx.execute(sql`insert into lists(id, name, kind) values (${lid}, ${name}, ${kind}) on conflict do nothing`);
+  // page every list we care about (not best-of lists: we own their contents locally)
+  for (const r of (await tx.execute(sql`select id from lists where kind in ('followed','created','saved','liked','top')`)).rows as any[])
+    await enqueue(tx, "list_page", `run${run}:${r.id}:0`, { list_id: r.id, offset: 0 }, { force: true });
+  await kvSet(tx, "lists_index_run", run);
+};
+
+const hListPage: Handler = async ({ client }, tx, p) => {
+  const lid: string = p.list_id, offset = Number(p.offset), run = await currentRun(tx);
+  const lst = (await client.request("GET", `lists/${lid}`, { limit: 200, offset })).list ?? {};
+  const items: any[] = lst.listItems?.items ?? [];
+  const total: number = lst.listItems?.count ?? 0;
+  for (const it of items) {
+    const vid = await upsertVenue(tx, it.venue ?? it.tip?.venue ?? {});
+    if (vid) await tx.execute(sql`insert into list_items(list_id, venue_id, item_id, note, seen_run)
+      values (${lid}, ${vid}, ${it.id ?? null}, ${it.note?.text ?? null}, ${run})
+      on conflict (user_id, list_id, venue_id) do update set item_id = excluded.item_id, note = excluded.note,
+        seen_run = excluded.seen_run`);
+  }
+  await tx.execute(sql`update lists set item_count = ${total} where id = ${lid}`);
+  if (offset + 200 < total && items.length) {
+    await enqueue(tx, "list_page", `run${run}:${lid}:${offset + 200}`, { list_id: lid, offset: offset + 200 });
+  } else { // last page: drop items that disappeared upstream, mark synced
+    await tx.execute(sql`delete from list_items where list_id = ${lid} and coalesce(seen_run, 0) < ${run}`);
+    await tx.execute(sql`update lists set synced_run = ${run}, synced_at = ${nowInt()} where id = ${lid}`);
+  }
+};
+
+const hSaveVenue: Handler = async ({ client }, tx, p) => {
+  const vid: string = p.venue_id;
+  if (await queryOne(tx, sql`select 1 x from list_items where list_id = ${SAVED} and venue_id = ${vid}`)) return;
+  let status = "ok", itemId: string | null = null;
+  try {
+    itemId = (await client.request("POST", `lists/${SAVED_LIST}/additem`, { venueId: vid })).item?.id ?? null;
+  } catch (e: any) {
+    if (e.retryable !== false || !String(e).toLowerCase().includes("already")) {
+      if (e.retryable === false) await logWrite(tx, "save", SAVED, vid, "error", String(e));
+      throw e;
+    }
+    status = "exists";
+  }
+  await tx.execute(sql`insert into list_items(list_id, venue_id, item_id, seen_run)
+    values (${SAVED}, ${vid}, ${itemId}, ${await currentRun(tx)}) on conflict do nothing`);
+  await logWrite(tx, "save", SAVED, vid, status);
+};
+
+const hAtlasCountry: Handler = async ({ client }, tx, p) => atlas.build(client, tx, p.cc);
+
+export const HANDLERS: Record<string, Handler> = {
+  profile: hProfile, categories: hCategories, checkins_page: hCheckinsPage, lists_index: hListsIndex,
+  list_page: hListPage, save_venue: hSaveVenue, venue_details: hVenueDetails, atlas_country: hAtlasCountry,
+  ml_delete: publish.hDelete, ml_ensure: publish.hEnsure, ml_add: publish.hAdd, ml_remove: publish.hRemove,
+};
+
+// ----------------------------------------------------------------------------------------------- planner ---
+export async function listsSynced(tx: Tx): Promise<boolean> {
+  return (await kvGet(tx, "lists_index_run")) === (await currentRun(tx)) && (await pendingOf(tx, "lists_index", "list_page")) === 0;
+}
+
+export const BEST_SQL = `v.is_private = 0 and coalesce(v.closed, 0) = 0 and v.cc is not null
+  and v.rating >= ${BEST_MIN_RATING} and v.rating_signals >= ${BEST_MIN_SIGNALS}`;
+
+export const TOP_SQL = `select v.* from venues v where v.is_private = 0 and coalesce(v.closed, 0) = 0
+  and v.rating >= ${TOP_MIN_RATING} and v.rating_signals > ${MIN_RATING_SIGNALS}
+  and v.id in (select venue_id from list_items where list_id in ('${SAVED}', '${LIKED}'))
+  order by v.rating_signals desc, v.rating desc, v.users_count desc nulls last`;
+
+/** Boundaries for every country in the archive (refreshed yearly); new places get assigned locally. */
+async function planAtlas(tx: Tx): Promise<void> {
+  const stale = nowInt() - 365 * 86400;
+  for (const cc of await atlas.countriesNeeded(tx)) {
+    const st = await atlas.status(tx, cc);
+    if (!st || (st.at ?? 0) < stale) await enqueue(tx, "atlas_country", `${cc}:${st?.at ?? 0}`, { cc });
+    else if (st.status === "ok") await atlas.assign(tx, cc);
+  }
+}
+
+/** Idempotent: add any tasks implied by the current data. Safe to call often. */
+export async function plan(tx: Tx): Promise<void> {
+  await ensureCheckinBackfill(tx);
+  await planAtlas(tx);
+  await planVenueDetails(tx);
+  if (!(await listsSynced(tx))) return;
+  const [writes, selection] = await writesPolicy(tx);
+  if (writes && selection) await publish.plan(tx, selection);
+  if (!writes) return;
+  // Save: liked + followed-list places + qualifying best-of places not yet in Saved
+  const r = await tx.execute(sql.raw(`select distinct v.id from venues v where v.is_private = 0
+    and v.id not in (select venue_id from list_items where list_id = '${SAVED}')
+    and (v.id in (select li.venue_id from list_items li join lists l on l.id = li.list_id
+                  where l.kind in ('liked', 'followed')) or (${BEST_SQL}))`));
+  for (const row of r.rows as any[]) await enqueue(tx, "save_venue", row.id, { venue_id: row.id });
+}
+

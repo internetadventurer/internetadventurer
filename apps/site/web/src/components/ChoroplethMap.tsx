@@ -1,0 +1,115 @@
+import { createEffect, onCleanup, onSettled } from "solid-js";
+import type * as maplibregl from "maplibre-gl";
+import { whenConnected } from "~/lib/dom";
+import { loadMapLibre, type MapLibre } from "~/lib/maplibre";
+import { C } from "~/lib/utils";
+
+type FC = { type: "FeatureCollection"; features: any[] };
+export type ChoroMode = "been" | "best";
+
+/**
+ * Shaded boundaries: green = been there (deeper green = more of its best places seen),
+ * blues = not yet (ice → navy by how many best places are waiting). Click an area to drill in.
+ * Optional `points` draw numbered pins for the best places (top 10 by `rank`).
+ */
+export function ChoroplethMap(props: {
+  shapes?: FC; mode?: ChoroMode; height?: number; onSelect?: (key: string, props: any) => void; points?: FC; selected?: string;
+}) {
+  let el!: HTMLDivElement;
+  let map: maplibregl.Map | undefined;
+  let ready = false;
+  let cancel: (() => void) | undefined;
+  let hovered: number | string | undefined;
+  let ml: MapLibre | undefined;
+  let popup: maplibregl.Popup | undefined;
+
+  const maxBest = () => Math.max(1, ...(props.shapes?.features ?? []).map((f) => f.properties.best_total || 0));
+  const fill = (): any => {
+    const m = maxBest();
+    const blue = ["interpolate", ["linear"], ["sqrt", ["coalesce", ["get", "best_total"], 0]],
+      0, C.ice, Math.sqrt(m) * 0.25, C.sky, Math.sqrt(m) * 0.6, C.blue, Math.sqrt(m), C.navy];
+    const green = props.mode === "best"
+      ? ["interpolate", ["linear"], ["coalesce", ["get", "best_pct"], 0], 0, "#D1FADF", 50, "#32D583", 100, "#05603A"]
+      : ["interpolate", ["linear"], ["coalesce", ["get", "best_pct"], 0], 0, "#6CE9A6", 100, "#039855"];
+    return ["case", ["==", ["get", "been"], 1], green, blue];
+  };
+  const fit = () => {
+    if (!map || !props.shapes?.features.length) return;
+    const b = new ml!.LngLatBounds();
+    const walk = (c: any) => (typeof c[0] === "number" ? b.extend(c as [number, number]) : c.forEach(walk));
+    props.shapes.features.forEach((f) => walk(f.geometry.coordinates));
+    map.fitBounds(b, { padding: 30, maxZoom: 9, duration: 600 });
+  };
+  const setShapes = () => {
+    if (!map || !ready || !props.shapes) return;
+    (map.getSource("areas") as maplibregl.GeoJSONSource).setData(props.shapes as any);
+    map.setPaintProperty("area-fill", "fill-color", fill());
+    fit();
+  };
+  const setPoints = () => {
+    if (!map || !ready) return;
+    const top = (props.points?.features ?? []).filter((f) => f.properties.rank <= 10)
+      .map((f) => ({ ...f, properties: { ...f.properties, vr: f.properties.rank } })).reverse();
+    (map.getSource("pins") as maplibregl.GeoJSONSource).setData({ type: "FeatureCollection", features: top } as any);
+  };
+  const init = () => {
+    map = new ml!.Map({ container: el, style: "https://tiles.openfreemap.org/styles/positron", center: [10, 30],
+      zoom: 1.3, attributionControl: { compact: true } });
+    map.addControl(new ml!.NavigationControl({ showCompass: false }), "top-right");
+    map.on("load", () => {
+      const firstLabel = map!.getStyle().layers.find((l) => l.type === "symbol")?.id;
+      map!.addSource("areas", { type: "geojson", data: { type: "FeatureCollection", features: [] }, generateId: true });
+      map!.addLayer({ id: "area-fill", type: "fill", source: "areas",
+        paint: { "fill-color": fill(), "fill-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 0.92, 0.72] } }, firstLabel);
+      map!.addLayer({ id: "area-line", type: "line", source: "areas",
+        paint: { "line-color": ["case", ["boolean", ["feature-state", "hover"], false], C.navy, "#ffffff"],
+          "line-width": ["case", ["boolean", ["feature-state", "hover"], false], 2.5, 0.8] } }, firstLabel);
+      map!.addSource("pins", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      map!.addLayer({ id: "pin", type: "circle", source: "pins",
+        paint: { "circle-color": ["case", ["==", ["get", "visited"], 1], C.green, C.blue], "circle-radius": 11,
+          "circle-stroke-width": 2.5, "circle-stroke-color": "#fff" } });
+      map!.addLayer({ id: "pin-num", type: "symbol", source: "pins",
+        layout: { "text-field": ["to-string", ["get", "vr"]], "text-size": 11, "text-font": ["Noto Sans Bold"], "text-allow-overlap": true },
+        paint: { "text-color": "#fff" } });
+      map!.on("mousemove", "area-fill", (e: any) => {
+        const f = e.features[0];
+        if (hovered !== undefined) map!.setFeatureState({ source: "areas", id: hovered }, { hover: false });
+        hovered = f.id;
+        map!.setFeatureState({ source: "areas", id: hovered! }, { hover: true });
+        map!.getCanvas().style.cursor = "pointer";
+        const p = f.properties;
+        popup!.setLngLat(e.lngLat).setHTML(
+          `<b>${p.name}</b><br>` +
+          (p.been ? `<span style="color:${C.green};font-weight:600">✓ been there</span> · ${p.checkins} checkins` : `<span style="color:${C.blue};font-weight:600">not yet</span>`) +
+          `<br>${p.best_total ? `${p.best_seen}/${p.best_total} best places seen` : "no best places listed"}` +
+          (p.saved_left ? ` · ${p.saved_left} saved to go` : "") + (p.top && p.top !== "null" ? `<br><span style="opacity:.7">#1 ${p.top}</span>` : "")).addTo(map!);
+      });
+      map!.on("mouseleave", "area-fill", () => {
+        if (hovered !== undefined) map!.setFeatureState({ source: "areas", id: hovered }, { hover: false });
+        hovered = undefined; map!.getCanvas().style.cursor = ""; popup?.remove();
+      });
+      map!.on("click", "area-fill", (e: any) => { popup?.remove(); props.onSelect?.(e.features[0].properties.key, e.features[0].properties); });
+      ready = true;
+      setShapes();
+      setPoints();
+    });
+  };
+  let disposed = false;
+  // load MapLibre only when a map is actually on screen
+  onSettled(() => { cancel = whenConnected(el, () => { loadMapLibre().then((m) => { if (disposed) return; ml = m; popup = new m.Popup({ closeButton: false, closeOnClick: false, offset: 8, className: "choro-pop" }); init(); }); }); });
+  createEffect(() => [props.shapes, props.mode], () => setShapes());
+  createEffect(() => props.points, () => setPoints());
+  onCleanup(() => { disposed = true; cancel?.(); popup?.remove(); map?.remove(); });
+  return <div ref={el} class="w-full overflow-hidden rounded-xl" style={{ height: `${props.height ?? 480}px` }} />;
+}
+
+/** legend chips for the choropleth */
+export function ChoroLegend(props: { mode?: ChoroMode }) {
+  return (
+    <div class="flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
+      <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-5 rounded-sm" style={{ background: "linear-gradient(90deg,#6CE9A6,#039855)" }} />been there{props.mode === "best" ? " (by % of best places seen)" : ""}</span>
+      <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-5 rounded-sm" style={{ background: `linear-gradient(90deg,${C.ice},${C.sky},${C.blue},${C.navy})` }} />not yet · darker = more best places waiting</span>
+      <span class="inline-flex items-center gap-1.5"><span class="grid h-4 w-4 place-items-center rounded-full bg-primary text-[9px] font-bold text-white">1</span>top 10 places</span>
+    </div>
+  );
+}

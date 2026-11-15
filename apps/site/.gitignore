@@ -1,0 +1,12 @@
+*.log
+
+# web
+web/node_modules/
+web/dist/
+test-results/
+
+.DS_Store
+/.env
+/node_modules/
+/scratch/
+/playwright-report/

@@ -1,0 +1,17 @@
+import { defineConfig } from "vite";
+import solid from "@solidjs/vite-plugin";
+import tailwindcss from "@tailwindcss/vite";
+
+export default defineConfig({
+  plugins: [solid(), tailwindcss()],
+  resolve: { alias: { "~": "/src" } },
+  server: {
+    // `npm run dev` at the repo root starts this on :8000 and the API on :8001.
+    port: 8000,
+    strictPort: true,
+    proxy: Object.fromEntries(["/api", "/checkins/export", "/top/export", "/best/export", "/atlas/export", "/trips/export"]
+      .map((p) => [p, `http://localhost:${process.env.API_PORT ?? 8001}`])),
+  },
+  build: { outDir: "dist", chunkSizeWarningLimit: 2000 },
+  worker: { format: "es" },
+});

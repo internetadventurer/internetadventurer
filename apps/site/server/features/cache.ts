@@ -1,0 +1,34 @@
+/**
+ * Vercel Runtime Cache for shared, read-mostly results (community pages, public profiles), tagged so a member's
+ * stats refresh clears them. Outside Vercel a small in-process map stands in.
+ */
+import { getCache } from "@vercel/functions";
+import { env } from "../env.js";
+
+const COMMUNITY_TAG = "community";
+const local = new Map<string, { until: number; value: unknown; tags: string[] }>();
+const onVercel = () => Boolean(env("VERCEL"));
+
+async function cached<T>(key: string, ttl: number, tags: string[], fn: () => Promise<T>): Promise<T> {
+  if (onVercel()) {
+    const cache = getCache();
+    const hit = (await cache.get(key)) as T | undefined;
+    if (hit !== undefined && hit !== null) return hit;
+    const value = await fn();
+    await cache.set(key, value as any, { ttl, tags });
+    return value;
+  }
+  const hit = local.get(key);
+  if (hit && hit.until > Date.now()) return hit.value as T;
+  const value = await fn();
+  local.set(key, { until: Date.now() + ttl * 1000, value, tags });
+  return value;
+}
+
+async function expire(tags: string[]): Promise<void> {
+  if (onVercel()) { await getCache().expireTag(tags); return; }
+  for (const [k, v] of local) if (v.tags.some((t) => tags.includes(t))) local.delete(k);
+}
+
+export const communityCached = <T>(key: string, fn: () => Promise<T>, ttl = 300) => cached(`community:${key}`, ttl, [COMMUNITY_TAG], fn);
+export const invalidateCommunity = () => expire([COMMUNITY_TAG]);

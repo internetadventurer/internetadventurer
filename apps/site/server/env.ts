@@ -1,0 +1,64 @@
+/** Settings, all from the environment. Secrets are read on use, never kept in module state. */
+
+export const env = (name: string, fallback?: string): string | undefined => process.env[name] ?? fallback;
+
+/** The site origin (BETTER_AUTH_URL), without a trailing slash or a Better Auth path pasted onto it. */
+export const siteUrl = () => (env("BETTER_AUTH_URL")?.replace(/\/+$/, "").replace(/\/api\/auth(entication)?$/, "") || (env("VERCEL_ENV") === "production" ? "https://internetadventurer.com"
+  : env("VERCEL_URL") ? `https://${env("VERCEL_URL")}` : "http://localhost:8000"));
+
+// Sign-in: /authentication/login (page) → Better Auth → foursquare.com → /api/v1/integrations/swarm/callback
+export const LOGIN_PATH = "/authentication/login";
+export const SWARM_PATH = "/api/v1/integrations/swarm";
+export const OAUTH_CALLBACK_PATH = `${SWARM_PATH}/callback`;   // registered with Foursquare as the redirect URI
+export const WEBHOOK_PATH = `${SWARM_PATH}/webhook`;          // registered with Foursquare as the push URL
+
+export const fsq = {
+  apiBase: () => env("FOURSQUARE_API_BASE") ?? "https://api.foursquare.com/v2",   // overridable for the test suites
+  authUrl: () => env("FOURSQUARE_AUTH_URL") ?? "https://foursquare.com/oauth2/authenticate",
+  tokenUrl: () => env("FOURSQUARE_TOKEN_URL") ?? "https://foursquare.com/oauth2/access_token",
+  clientId: () => env("FOURSQUARE_CLIENT_ID") ?? "",
+  clientSecret: () => env("FOURSQUARE_CLIENT_SECRET") ?? "",
+  redirectUri: () => `${siteUrl()}${OAUTH_CALLBACK_PATH}`,   // must match the callback registered with Foursquare
+  // Places API service key: the fallback for place details when the member's own token is rate-limited or out of
+  // premium quota (the member's token is always tried first)
+  placesKey: () => env("FOURSQUARE_API_KEY_SECRET") ?? "",
+  placesBase: () => env("FOURSQUARE_PLACES_API_BASE") ?? "https://places-api.foursquare.com",
+  placesVersion: "2025-06-17",
+  venueDetails: () => env("FOURSQUARE_VENUE_DETAILS") === "1",   // paid lookups: off unless switched on
+  version: "20250101",
+};
+
+/** Published per-token hourly limits by top-level endpoint group (X-RateLimit-Limit overrides when present). */
+export const GROUP_LIMITS: Record<string, number> = { users: 500, lists: 1000, venues: 500, geo: 1200, places: 500 };
+export const DEFAULT_LIMIT = 500;
+export const RATE_BUFFER = 0.1; // keep 10% of every hourly budget unused
+
+// Selection rules
+export const BEST_MIN_RATING = 8.8;   // "Best of …" lists + auto-save
+export const MIN_RATING_SIGNALS = 10; // Top places: strictly more than this many ratings
+export const BEST_MIN_SIGNALS = 8;    // "Best of …": at least this many ratings (inclusive)
+export const LIST_CAP = 200;          // Foursquare list size cap
+export const MAP_MIN_RATING = 9.1;    // saved places that count as "top" on the places map
+export const TOP_MIN_RATING = 9.0;
+export const TOP_LIST_SIZE = 200;
+export const TOP_LIST_NAME = "Best of My Saved Places";
+export const WORLD_LIST_NAME = "Best of the World";
+export const WORLD_LIST_SIZE = 200;
+
+// Free endpoints that sometimes answer 402 credits_exhausted (saving to "Saved"): one probe per window,
+// backing off 1 h → 2 h → … → 24 h; reset on the first success.
+export const CREDIT_RETRY_KINDS = new Set(["save_venue", "venue_details"]);
+export const CREDIT_BACKOFF_MIN = 3600;
+export const CREDIT_BACKOFF_MAX = 86400;
+
+export const BOUNDARIES_META = () =>
+  env("BOUNDARIES_META_URL") ?? "https://www.geoboundaries.org/api/v1/current/gbOpen/{iso3}/ALL/";
+
+/** App secret (Better Auth, share links, encrypted email). Required on Vercel. */
+export function secret(): string {
+  const s = env("BETTER_AUTH_SECRET");
+  if (s) return s;
+  if (env("VERCEL")) throw new Error("BETTER_AUTH_SECRET is not set");
+  return "development-secret-not-for-production-use-0000";
+}
+

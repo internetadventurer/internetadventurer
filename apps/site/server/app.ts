@@ -1,0 +1,396 @@
+/**
+ * The HTTP app (Hono). Access model:
+ *  - anonymous: public home + community, shared journals, legal pages, sign-in
+ *  - signed in but pending: their own account (status, export, delete); the administrator approves
+ *  - approved: their own dashboard; every query runs as that member (withMember + row-level security)
+ *  - administrator (first account): also /api/v1/admin/*
+ */
+import { and, asc, count, desc, eq, gt, sql, sum } from "drizzle-orm";
+import { Hono, type Context } from "hono";
+import { HTTPException } from "hono/http-exception";
+import { APPROVED, auth, contactEmail, isAdmin, isApproved, PROVIDER, safeEqual, setProfileChangeHandler, statusOf, type Member } from "./auth.js";
+import { db, withMember, type Tx } from "./db/client.js";
+import { kvGet, kvSet, nowInt } from "./db/kv.js";
+import { MEMBER_TABLES, user, userCountries, userStats } from "./db/schema.js";
+import { env, fsq, LOGIN_PATH, SWARM_PATH } from "./env.js";
+import { swarmRoutes } from "./routes/swarm.js";
+import * as ops from "./features/ops.js";
+import { communityCached } from "./features/cache.js";
+import * as mailer from "./features/mailer.js";
+import { cachedStatus, publishStats } from "./features/snapshots.js";
+import * as trips from "./features/trips.js";
+import { countries, countryName } from "./geo/taxonomy.js";
+import { dataRoutes } from "./routes/data.js";
+import { proxyPhoto, sharedTrip } from "./routes/shared.js";
+import type { Env } from "./routes/types.js";
+import { STAGE_LABELS } from "./sync/engine.js";
+import * as publish from "./sync/publish.js";
+import { listsSynced } from "./sync/tasks.js";
+import { wake } from "./sync/queue.js";
+import { recordSyncError, restartSync, schedule, syncWrites } from "./sync/worker.js";
+
+const PUBLIC_API = ["/api/v1/session", "/api/v1/public/", "/api/v1/community", "/api/v1/vercel/cron/", "/api/v1/health", "/api/authentication/", SWARM_PATH + "/"];
+const PROTECTED = ["/api/", "/checkins/export", "/top/export", "/best/export", "/atlas/export", "/trips/export"];
+const SELF_SERVICE = ["/api/v1/account"];   // your own account (export), even while pending
+const EXPORT_TABLES = ["checkins", "venues", "categories", "lists", "list_items", "venue_areas", "managed_lists", "managed_items", "writes"];
+const BOARD_METRICS = ["countries", "continents", "regions", "cities", "checkins", "places", "km"] as const;
+const STUCK_AFTER = 3600;
+const epoch = (d: Date | null | undefined) => (d ? Math.floor(d.getTime() / 1000) : null);
+const starts = (p: string, xs: string[]) => xs.some((x) => p.startsWith(x));
+
+/** The account fields the SPA reads. */
+const publicUser = (u: Member) => ({ id: u.id, handle: u.handle, name: u.name, photo: u.image, home_city: u.homeCity,
+  public: u.isPublic, allow_writes: u.allowWrites, is_owner: isAdmin(u), role: u.role, status: statusOf(u), status_reason: u.banReason,
+  sync_state: u.syncState, sync_message: u.syncMessage, last_tick: u.lastTick, created_at: epoch(u.createdAt),
+  last_seen: u.lastSeen, decided_at: u.decidedAt });
+
+const getUser = async (uid: string) => (await db().select().from(user).where(eq(user.id, uid)).limit(1))[0] ?? null;
+
+export function createApp() {
+  const app = new Hono<Env>();
+
+  app.onError((err, c) => {
+    if (err instanceof HTTPException) return c.json({ detail: err.message }, err.status);
+    console.error(err);
+    return c.json({ detail: "Something went wrong on our side." }, 500);
+  });
+
+  // ------------------------------------------------------------------------------------------- auth + access
+  // Foursquare OAuth callback + push webhook (both registered with the Foursquare app).
+  app.route("/", swarmRoutes());
+
+  // Start sign-in with a plain link (the SPA's "Sign in with Foursquare" button).
+  app.get("/api/authentication/foursquare", async (c) => {
+    if (!fsq.clientId() || !fsq.clientSecret()) return c.redirect(`${LOGIN_PATH}?error=not_configured`, 303);
+    const res = await auth.api.signInSocial({ body: { provider: PROVIDER, callbackURL: "/api/authentication/done",
+      errorCallbackURL: LOGIN_PATH }, headers: c.req.raw.headers, asResponse: true });
+    const { url } = (await res.clone().json()) as { url: string };
+    const out = new Response(null, { status: 303, headers: { Location: url } });
+    for (const cookie of res.headers.getSetCookie()) out.headers.append("Set-Cookie", cookie);
+    return out;
+  });
+  app.get("/api/authentication/done", async (c) => {
+    const s = await auth.api.getSession({ headers: c.req.raw.headers });
+    return c.redirect(s && isApproved(s.user as Member) ? "/" : "/?beta=pending", 303);
+  });
+  // Everything else under /api/authentication is Better Auth (registered after the two routes above).
+  app.on(["GET", "POST"], "/api/authentication/*", (c) => auth.handler(c.req.raw));
+
+  app.use("*", async (c, next) => {
+    const path = c.req.path;
+    // anonymous requests (no Better Auth session cookie) skip the session lookup entirely
+    const s = (c.req.header("cookie") ?? "").includes("session_token=")
+      ? await auth.api.getSession({ headers: c.req.raw.headers }).catch(() => null) : null;
+    const u = (s?.user as Member | undefined) ?? null;
+    c.set("maybeUser", u);
+    if (starts(path, PROTECTED) && !starts(path, PUBLIC_API)) {
+      if (!u) return c.json({ detail: "Sign in with Foursquare first." }, 401);
+      if (!isApproved(u) && !starts(path, SELF_SERVICE))
+        return c.json({ detail: "Your beta access is pending approval.", status: statusOf(u) }, 403);
+      if (path.startsWith("/api/v1/admin/") && !isAdmin(u)) return c.json({ detail: "Administrator only." }, 403);
+      c.set("user", u);
+    }
+    await next();
+  });
+
+  app.get("/api/v1/health", async (c) => c.json({ ok: true, db: (await db().execute(sql`select 1 ok`)).rows.length ? "postgres" : "down" }));
+
+  app.get("/api/v1/session", (c) => {
+    const u = c.get("maybeUser");
+    return c.json({ user: u ? { ...publicUser(u), email: contactEmail(u), email_verified: u.emailVerified } : null,
+      configured: Boolean(fsq.clientId() && fsq.clientSecret()) });
+  });
+
+  // ---------------------------------------------------------------------------------------------- account
+  // Profile edits, email change, sessions and account deletion are Better Auth endpoints (/api/authentication/*);
+  // a profile change re-publishes community stats and parks or resumes queued writes.
+  setProfileChangeHandler(async (uid, changed) => {
+    const u = await getUser(uid);
+    if (!u || !isApproved(u)) return;   // nothing is processed for an account until it's approved
+    if (changed.allowWrites) await withMember(uid, (tx) => syncWrites(tx, u.allowWrites));
+    if (changed.isPublic) await publishStats(uid).catch(() => {});
+  });
+
+  app.get("/api/v1/account/export", async (c) => {
+    const u = c.get("user");
+    const out = await withMember(u.id, async (tx) => {
+      const tables = [];
+      for (const t of EXPORT_TABLES) tables.push({ name: t, rows: ((await tx.execute(sql.raw(`select count(*) n from ${t}`))).rows[0] as any).n });
+      return { tables, summary: ((await kvGet<any>(tx, "snap_overview")) ?? {}).data ?? null };
+    });
+    const pu = publicUser(u);
+    return c.json({ format: "internet-adventurer-export/2", generated_at: nowInt(),
+      account: { handle: pu.handle, name: pu.name, home_city: pu.home_city, public: pu.public, allow_writes: pu.allow_writes,
+        status: pu.status, created_at: pu.created_at }, email: contactEmail(u), ...out });
+  });
+
+  app.get("/api/v1/account/export/:table", async (c) => {
+    const table = c.req.param("table");
+    if (!EXPORT_TABLES.includes(table) || !(MEMBER_TABLES as readonly string[]).includes(table)) throw new HTTPException(404, { message: "Unknown table." });
+    const after = Number(c.req.query("after") ?? 0), limit = Math.max(1, Math.min(Number(c.req.query("limit") ?? 500), 1000));
+    const rows = await withMember(c.get("user").id, async (tx) => (await tx.execute(
+      sql`select * from ${sql.identifier(table)} where rid > ${after} order by rid limit ${limit}`)).rows as any[]);
+    const out = rows.map(({ user_id, rid, ...r }) => ({ _rowid: rid, ...r }));
+    return c.json({ table, rows: out, next: out.length === limit ? out.at(-1)!._rowid : null });
+  });
+
+  // ------------------------------------------------------------------------------------------------- sync
+  app.post("/api/v1/sync/restart", async (c) => {
+    const uid = c.get("user").id, body = await c.req.json().catch(() => ({}));
+    try { return c.json(await restartSync(uid, Boolean(body.full))); }
+    catch (e) { throw new HTTPException(500, { message: `Couldn't start the sync: ${await recordSyncError(uid, "start", e)}` }); }
+  });
+  app.get("/api/v1/sync/progress", async (c) => c.json(await progress(c.get("user").id)));
+  app.get("/api/v1/sync/health", async (c) => c.json(await ops.health(c.get("user"))));
+
+  // ------------------------------------------------------------------------ best-of lists on your account
+  app.get("/api/v1/lists/publish", async (c) => c.json(await listCandidates(c.get("user").id)));
+  app.post("/api/v1/lists/publish", async (c) => c.json(await dispatchLists(c.get("user").id, await c.req.json())));
+  app.post("/api/v1/lists/recreate", async (c) => c.json(await recreateLists(c.get("user").id)));
+
+  // --------------------------------------------------------------------------------------- admin (owner)
+  app.get("/api/v1/admin/users", async (c) => {
+    const us = await db().select().from(user).orderBy(asc(sql`coalesce(${user.lastTick}, 0)`));
+    return c.json({ mail: { configured: mailer.configured(), from: mailer.sender() },
+      users: us.map((u) => ({ ...publicUser(u), email: contactEmail(u), email_verified: u.emailVerified })) });
+  });
+  // Approve / decline / reset with the Better Auth admin API (it checks the caller is an admin), then notify.
+  app.post("/api/v1/admin/users/:uid/status", async (c) => {
+    const target = await getUser(c.req.param("uid"));
+    const body = await c.req.json(), status = String(body.status ?? ""), reason = String(body.reason ?? "").trim().slice(0, 1000);
+    if (!target) throw new HTTPException(404, { message: "No such account." });
+    if (isAdmin(target)) throw new HTTPException(400, { message: "The administrator account is always approved." });
+    if (!["approved", "pending", "rejected"].includes(status)) throw new HTTPException(400, { message: "bad status" });
+    if (status === "rejected" && !reason) throw new HTTPException(400, { message: "Give a reason when denying access; it's included in the email." });
+    const headers = c.req.raw.headers, userId = target.id;
+    if (status === "rejected") await auth.api.banUser({ body: { userId, banReason: reason }, headers });   // also ends their sessions
+    else {
+      if (target.banned) await auth.api.unbanUser({ body: { userId }, headers });
+      await auth.api.setRole({ body: { userId, role: (status === "approved" ? "member" : "pending") as any }, headers });
+    }
+    await db().update(user).set({ decidedAt: nowInt() }).where(eq(user.id, userId));
+    const updated = (await getUser(userId))!;
+    const email = ["approved", "rejected"].includes(status) && (body.notify ?? true)
+      ? await mailer.decision(updated.name, contactEmail(updated), status, reason || null) : { sent: false, skipped: "not requested" };
+    if (status === "approved") await wake(userId);   // first sync starts right away
+    return c.json({ user: publicUser(updated), email });
+  });
+  app.get("/api/v1/admin/ops", async (c) => c.json({ members: await ops.fleet(), at: nowInt() }));
+  // Per-member tools only ever touch approved members: a pending or declined account has no data to work on, and
+  // nothing may be created for it (so deleting or declining it leaves nothing behind).
+  app.use("/api/v1/admin/users/:uid/*", async (c, next) => {
+    if (c.req.path.endsWith("/status")) return next();   // approving is how an account becomes approved
+    const u = await getUser(c.req.param("uid")!);
+    if (!u) throw new HTTPException(404, { message: "No such account." });
+    if (!isApproved(u)) throw new HTTPException(409, { message: "Not approved yet: nothing is synced or stored for this account." });
+    await next();
+  });
+  app.get("/api/v1/admin/users/:uid/ops", async (c) => {
+    const d = await ops.drill(c.req.param("uid"));
+    if (!d) throw new HTTPException(404, { message: "No such account." });
+    return c.json(d);
+  });
+  app.get("/api/v1/admin/users/:uid/progress", async (c) => {
+    return c.json(await progress(c.req.param("uid")));
+  });
+  app.post("/api/v1/admin/users/:uid/sync", async (c) => {
+    const u = await getUser(c.req.param("uid")), body = await c.req.json().catch(() => ({}));
+    try { return c.json(await restartSync(u!.id, Boolean(body.full))); }
+    catch (e) { throw new HTTPException(500, { message: `Couldn't start the sync: ${await recordSyncError(u!.id, "start", e)}` }); }
+  });
+  app.get("/api/v1/admin/users/:uid/lists", async (c) => c.json(await listCandidates(c.req.param("uid"))));
+  app.post("/api/v1/admin/users/:uid/lists", async (c) => c.json(await dispatchLists(c.req.param("uid"), await c.req.json())));
+  app.post("/api/v1/admin/users/:uid/lists/recreate", async (c) => c.json(await recreateLists(c.req.param("uid"))));
+
+  // ------------------------------------------------------------------------- shared trip journals (unlisted)
+  const shared = async (token: string) => {
+    const hit = await sharedTrip(token);
+    const gone = () => new HTTPException(404, { message: "This journal isn't shared (any more)." });
+    if (!hit) throw gone();
+    return withMember(hit.uid, async (tx) => {
+      const t = (await trips.cached(tx)).trips.find((x) => x.id === hit.tripId);
+      if (!t) throw gone();
+      return { uid: hit.uid, tx, t };
+    });
+  };
+  app.get("/api/v1/public/journals/:token", async (c) => {
+    const hit = await sharedTrip(c.req.param("token"));
+    if (!hit) throw new HTTPException(404, { message: "This journal isn't shared (any more)." });
+    const u = await getUser(hit.uid);
+    const journal = await withMember(hit.uid, async (tx) => {
+      const t = (await trips.cached(tx)).trips.find((x) => x.id === hit.tripId);
+      if (!t) throw new HTTPException(404, { message: "This journal isn't shared (any more)." });
+      return trips.journal(tx, t, true);
+    });
+    return c.json({ author: { name: (u?.name ?? "").split(" ")[0], photo: u?.image ?? null, handle: u?.isPublic ? u.handle : null }, journal });
+  });
+  app.get("/api/v1/public/journals/:token/photos/:photo", async (c) => {
+    const hit = await sharedTrip(c.req.param("token"));
+    if (!hit) throw new HTTPException(404);
+    const p = await withMember(hit.uid, async (tx) => {
+      const t = (await trips.cached(tx)).trips.find((x) => x.id === hit.tripId);
+      if (!t) return null;
+      const ids = new Set((await trips.checkinsOf(tx, t)).map((k) => k.id));
+      return (await trips.photoIndex(tx)).find((x) => x.id === c.req.param("photo") && ids.has(x.checkin_id)) ?? null;
+    });
+    if (!p) throw new HTTPException(404);
+    return proxyPhoto(c.req.query("thumb") ? p.thumb : p.src);
+  });
+  void shared;
+
+  // ------------------------------------------------------------------------------------- scheduler (cron)
+  app.get("/api/v1/vercel/cron/schedule", async (c) => {
+    const secret = env("CRON_SECRET");
+    if (!secret || !safeEqual(c.req.header("authorization") ?? "", `Bearer ${secret}`)) throw new HTTPException(401, { message: "bad cron secret" });
+    return c.json(await schedule());
+  });
+
+  // -------------------------------------------------------------------------------- public home + community
+  const PUBLIC_MEMBER = and(eq(user.isPublic, true), APPROVED);
+  const cdn = (c: Context, seconds = 60) => c.header("Cache-Control", `public, s-maxage=${seconds}, stale-while-revalidate=600`);
+
+  app.get("/api/v1/community", async (c) => {
+    cdn(c);
+    return c.json(await communityCached("summary", async () => {
+      const leaders = await db().select({ handle: user.handle, name: user.name, photo: user.image, home_city: user.homeCity,
+        countries: userStats.countries, cities: userStats.cities, checkins: userStats.checkins, travel_score: userStats.travelScore,
+        culture_score: userStats.cultureScore, interest_score: userStats.interestScore })
+        .from(user).innerJoin(userStats, eq(userStats.userId, user.id)).where(PUBLIC_MEMBER)
+        .orderBy(desc(sql`coalesce(${userStats.countries}, 0)`), desc(sql`coalesce(${userStats.checkins}, 0)`)).limit(8);
+      const [tot] = await db().select({ members: count(), checkins: sql<number>`coalesce(sum(${userStats.checkins}), 0)` })
+        .from(user).innerJoin(userStats, eq(userStats.userId, user.id)).where(PUBLIC_MEMBER);
+      const [cc] = await db().select({ n: sql<number>`count(distinct ${userCountries.cc})` }).from(userCountries)
+        .innerJoin(user, eq(user.id, userCountries.userId)).where(PUBLIC_MEMBER);
+      return { beta: true, totals: { members: tot.members, checkins: Number(tot.checkins), countries: Number(cc.n) }, leaders };
+    }));
+  });
+
+  app.get("/api/v1/public/home", async (c) => {
+    cdn(c);
+    const [r] = await db().select({ handle: user.handle, name: user.name, photo: user.image, home_city: user.homeCity, headline: userStats.headline })
+      .from(user).innerJoin(userStats, eq(userStats.userId, user.id)).where(and(eq(user.role, "admin"), eq(user.isPublic, true))).limit(1);
+    if (!r?.headline) return c.json({ featured: null });
+    const data = JSON.parse(r.headline);
+    return c.json({ featured: { handle: r.handle, name: r.name, photo: r.photo, home_city: r.home_city }, headline: data.headline, globe: data.globe });
+  });
+
+  const statCols = { countries: userStats.countries, continents: userStats.continents, regions: userStats.regions, cities: userStats.cities,
+    checkins: userStats.checkins, places: userStats.places, km: userStats.km, years: userStats.years, updated_at: userStats.updatedAt };
+
+  app.get("/api/v1/community/leaderboard", async (c) => {
+    const by = c.req.query("by") ?? "countries", limit = Math.max(1, Math.min(Number(c.req.query("limit") ?? 50), 200));
+    if (!(BOARD_METRICS as readonly string[]).includes(by)) throw new HTTPException(400, { message: `by must be one of ${BOARD_METRICS.join(", ")}` });
+    cdn(c);
+    const rows = await communityCached(`board:${by}:${limit}`, async () => (await db().select({ handle: user.handle, name: user.name,
+      photo: user.image, home_city: user.homeCity, ...statCols }).from(user).innerJoin(userStats, eq(userStats.userId, user.id)).where(PUBLIC_MEMBER)
+      .orderBy(desc(sql`coalesce(${(statCols as any)[by]}, 0)`), desc(sql`coalesce(${userStats.checkins}, 0)`), asc(user.handle)).limit(limit))
+      .map((r, i) => ({ ...r, rank: i + 1 })));
+    return c.json({ by, metrics: BOARD_METRICS, rows });
+  });
+
+  app.get("/api/v1/community/globe", async (c) => {
+    cdn(c);
+    const meta = countries();
+    const rows = await communityCached("globe", () => db().select({ cc: userCountries.cc, explorers: count(),
+      checkins: sum(userCountries.checkins).mapWith(Number), places: sum(userCountries.places).mapWith(Number) })
+      .from(userCountries).innerJoin(user, eq(user.id, userCountries.userId)).where(PUBLIC_MEMBER).groupBy(userCountries.cc)
+      .orderBy(desc(count()), desc(sum(userCountries.checkins))));
+    return c.json({ countries: rows.map((r) => { const m = meta[r.cc] ?? {} as any; return { cc: r.cc, name: m.name ?? r.cc, continent: m.continentcode ?? null,
+      iso_n3: m.isonumeric ? String(m.isonumeric).padStart(3, "0") : null, explorers: r.explorers, checkins: r.checkins ?? 0, places: r.places ?? 0,
+      best_total: 0, best_seen: 0, saved_left: 0, first: null }; }) });
+  });
+
+  app.get("/api/v1/community/explorers/:handle", async (c) => {
+    const [r] = await db().select({ handle: user.handle, name: user.name, photo: user.image, home_city: user.homeCity, created: user.createdAt,
+      ...statCols, headline: userStats.headline }).from(user).innerJoin(userStats, eq(userStats.userId, user.id))
+      .where(and(eq(user.handle, c.req.param("handle")), PUBLIC_MEMBER)).limit(1);
+    if (!r) throw new HTTPException(404, { message: "No public explorer with that name." });
+    const ranks: Record<string, number> = {};
+    for (const m of ["countries", "cities", "checkins"] as const) {
+      const [x] = await db().select({ n: count() }).from(user).innerJoin(userStats, eq(userStats.userId, user.id))
+        .where(and(PUBLIC_MEMBER, gt(sql`coalesce(${statCols[m]}, 0)`, (r as any)[m] ?? 0)));
+      ranks[m] = 1 + x.n;
+    }
+    const data = JSON.parse(r.headline ?? "{}");
+    const { headline: _h, created, ...profile } = r;
+    cdn(c);
+    return c.json({ explorer: { ...profile, created_at: epoch(created) }, ranks, headline: data.headline ?? null, globe: data.globe ?? [], trips: data.trips ?? null });
+  });
+
+  app.route("/", dataRoutes());
+  app.notFound((c) => c.json({ detail: "Not Found" }, 404));
+  return app;
+}
+
+// ---------------------------------------------------------------------------------------------- helpers ---
+async function listsReady(tx: Tx) { return Boolean(await kvGet(tx, "run_complete")) || listsSynced(tx); }
+
+async function listCandidates(uid: string) {
+  return withMember(uid, async (tx) => {
+    const ready = await listsReady(tx), sel = await kvGet<publish.Selection>(tx, "publish_selection");
+    return { ready, selection: sel, lists: ready ? await publish.candidates(tx, sel) : [] };
+  });
+}
+
+/** Dispatch: remember which best-of lists to publish and plan them now; the sync does the writing. */
+async function dispatchLists(uid: string, body: any) {
+  const scopes = body?.scopes;
+  if (scopes !== "all" && !Array.isArray(scopes)) throw new HTTPException(400, { message: 'scopes must be "all" or a list such as ["world", "top", "country:JP"]' });
+  const u = await getUser(uid);
+  if (!u?.allowWrites) throw new HTTPException(403, { message: "Turn on 'Save & publish on my Foursquare account' first." });
+  const out = await withMember(uid, async (tx) => {
+    await syncWrites(tx, true);
+    if (!(await listsReady(tx))) throw new HTTPException(409, { message: "Your first sync hasn't finished reading your lists yet. Try again once it has." });
+    const sel: publish.Selection = scopes === "all" ? "all" : [...new Set(scopes.map(String))].sort() as string[];
+    const selection = sel === "all" || sel.length ? sel : null;
+    await kvSet(tx, "publish_selection", selection);
+    if (selection) await publish.plan(tx, selection);
+    await kvSet(tx, "last_plan_at", Date.now() / 1000);
+    const [{ n }] = (await tx.execute(sql`select count(*) n from tasks where kind in ('ml_ensure','ml_add','ml_remove') and status = 'pending'`)).rows as any[];
+    return { selection, queued: n as number };
+  });
+  await db().update(user).set({ syncState: "running", syncMessage: `${out.queued.toLocaleString("en-US")} list updates queued` }).where(eq(user.id, uid));
+  await wake(uid);
+  return out;
+}
+
+/** Delete the app's best-of lists on the member's account and rebuild their selection from scratch. */
+async function recreateLists(uid: string) {
+  const u = await getUser(uid);
+  if (!u?.allowWrites) throw new HTTPException(403, { message: "Turn on 'Save & publish on my Foursquare account' first." });
+  const out = await withMember(uid, async (tx) => {
+    await syncWrites(tx, true);
+    return { deleting: await publish.recreate(tx), selection: await kvGet(tx, "publish_selection") };
+  });
+  await db().update(user).set({ syncState: "running", syncMessage: `Deleting ${out.deleting} lists, then rebuilding` }).where(eq(user.id, uid));
+  await wake(uid);
+  return out;
+}
+
+function failedTasks(snap: any) {
+  const labels = Object.fromEntries(STAGE_LABELS);
+  return (snap?.sync?.failed ?? []).slice(0, 8).map((f: any) => ({ kind: f.kind, label: labels[f.kind] ?? f.kind, key: f.key,
+    attempts: f.attempts, error: String(f.last_error ?? "").slice(0, 300) }));
+}
+
+function stuck(u: Member, snap: any) {
+  const sync = snap?.sync ?? {};
+  const queued = (sync.stages ?? []).reduce((n: number, st: any) => n + (st.pending ?? 0) + (st.running ?? 0), 0);
+  if (!queued || (sync.pause && sync.pause.until > Date.now() / 1000)) return null;
+  const last = u.lastTick ?? 0;
+  if (Date.now() / 1000 - last < STUCK_AFTER) return null;
+  return { since: last || null, queued };
+}
+
+/** Per-member progress from the snapshot the sync keeps (no queue scans per poll). */
+async function progress(uid: string) {
+  const u = (await getUser(uid))!;
+  return withMember(uid, async (tx) => {
+    const snap = await cachedStatus(tx), sync = snap.sync ?? {};
+    return { state: u.syncState, message: u.syncMessage, last_tick: u.lastTick, pause: sync.pause ?? null, rate: sync.groups ?? null,
+      error: await kvGet(tx, "sync_error"), failed: failedTasks(snap), stuck: stuck(u, snap), calls_last_hour: sync.calls_last_hour ?? null,
+      run: await kvGet(tx, "run_id", 0), full: Boolean(await kvGet(tx, "run_full")), started_at: await kvGet(tx, "run_started_at"),
+      finished_at: await kvGet(tx, "run_finished_at"), complete: (await kvGet(tx, "run_complete")) === (await kvGet(tx, "run_id")),
+      totals: snap.totals ?? {}, sync: snap.sync, at: snap.at ?? null, writes: u.allowWrites, selection: await kvGet(tx, "publish_selection") };
+  });
+}

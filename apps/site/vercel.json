@@ -1,0 +1,79 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "regions": [
+    "iad1"
+  ],
+  "installCommand": "npm ci && cd web && npm ci",
+  "buildCommand": "npm run db:migrate && cd web && npm run build",
+  "outputDirectory": "web/dist",
+  "functions": {
+    "api/index.ts": {
+      "maxDuration": 60,
+      "includeFiles": "{server/data/**,drizzle/**}"
+    },
+    "api/v1/vercel/queue.ts": {
+      "maxDuration": 300,
+      "includeFiles": "{server/data/**,drizzle/**}",
+      "experimentalTriggers": [
+        {
+          "type": "queue/v2beta",
+          "topic": "sync-member",
+          "retryAfterSeconds": 120
+        }
+      ]
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/((?!v1/vercel/queue$).*)",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/:section(checkins|top|best|atlas|trips)/export.:fmt",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/((?!assets/|favicon|apple-touch-icon|og\\.png|topo\\.svg|robots\\.txt).*)",
+      "destination": "/index.html"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/v1/vercel/cron/schedule",
+      "schedule": "*/15 * * * *"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "geolocation=(), camera=(), microphone=()"
+        }
+      ]
+    }
+  ]
+}

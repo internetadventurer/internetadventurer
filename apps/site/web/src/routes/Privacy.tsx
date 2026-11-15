@@ -1,0 +1,114 @@
+import { Link } from "@tanstack/solid-router";
+import { CONTACT, LegalPage } from "~/components/Legal";
+
+export default function Privacy() {
+  return (
+    <LegalPage
+      title="Privacy Policy"
+      intro={<>
+        <b>The short version:</b> we read your own Foursquare &amp; Swarm data, with your permission, <b>only</b> to show you personal
+        travel insights. <b>Foursquare owns that data.</b> We never sell it, never advertise, never use it commercially and never share it
+        except as described here. Your profile and travel stats are <b>public by default</b>; you can make them private at any time.
+        Disconnect and we delete your data.
+      </>}
+      sections={[
+        { id: "who", h: "Who we are", body: <>
+          <p>Internet Adventurer (internetadventurer.com) is a free, strictly non-commercial personal project run by Dustin Whittle. It is
+            independent of and not affiliated with Foursquare Labs, Inc. Contact: <a class="text-primary" href={`mailto:${CONTACT}`}>{CONTACT}</a>.</p>
+        </> },
+        { id: "collect", h: "What we collect", body: <>
+          <p><b>From Foursquare, only after you authorize us:</b> your Foursquare user ID, name, handle, profile photo reference, home
+            city and the email address on your Foursquare account; your checkins (venue, time, shout, and any photo references attached to them); and your lists and saved places. Photos
+            stay hosted by Foursquare; we store references to them, not copies.</p>
+          <p><b>Access token:</b> the OAuth token Foursquare issues so we can read your data. It is encrypted at rest and never shown in
+            the browser. We never receive your Foursquare password.</p>
+          <p><b>Your profile and sign-ins:</b> the display name, home city and email address you keep on your Account page (name and
+            home city start as your Foursquare ones; a new email address takes effect only after you confirm it from that inbox), and
+            for each signed-in device the browser it reported, its IP address and when it was last used, so you can see and sign out
+            your devices.</p>
+          <p><b>Derived data:</b> statistics we compute from the above (countries, regions, cities, distances, streaks and scores), and
+            your inferred trips: where home was over time and the stretches you spent away, with any names or edits you add. Trips and
+            homes are private to you.</p>
+          <p><b>Settings:</b> your public/private choice, whether write features are on, and which best-of lists you chose to
+            publish.</p>
+          <p><b>Technical:</b> a session cookie to keep you signed in, a short-lived security cookie during login, and basic server logs
+            (with secrets redacted) kept for operating and securing the Service. We use no advertising or third-party tracking cookies.</p>
+          <p><b>Performance metrics:</b> Vercel Speed Insights measures page-load performance (Core Web Vitals such as load and
+            response times) with your page path, browser and device type. It uses no cookies and is not used to identify you. It is off
+            when your browser sends Do Not Track or Global Privacy Control.</p>
+        </> },
+        { id: "use", h: "How we use it", body: <>
+          <ul class="list-disc space-y-1 pl-5">
+            <li>To show you your own travel insights: maps, charts, trips and trip journals, lists, exports and scores. Photos on your
+              checkins are passed through to you from Foursquare when you view or download them; we don't keep copies.</li>
+            <li>If your profile is public: to show your name, photo, home city and summary stats on your public profile
+              (internetadventurer.com/u/&lt;handle&gt;), the community leaderboards and the community globe (never your individual
+              checkins, times or current location).</li>
+            <li>To email you about your account: whether your beta access was approved or declined (with the reason), and
+              essential service notices. No newsletters or marketing.</li>
+            <li>If you turn on write features: to save places or publish lists to your own Foursquare account, as you direct.</li>
+            <li>To operate, secure and debug the Service.</li>
+          </ul>
+          <p>We do not sell, rent, license or monetize data, and we do not use it for advertising, profiling or marketing.</p>
+        </> },
+        { id: "public", h: "Public profiles (please read before connecting)", body: <>
+          <p>To power the community leaderboard, new profiles are <b>public by default</b>: your display name, profile photo, home city
+            and aggregate travel statistics (such as country, city and checkin counts and scores) are visible to anyone. Individual
+            checkins, timestamps, shouts and your current or recent location are never made public.</p>
+          <p>A public profile also shows how many trips you took and how many days you were away, per year; never where, when or with whom.</p>
+          <p>You can switch to private on your Account page at any time, and your profile then disappears from public pages and leaderboards.</p>
+          <p><b>Shared journals:</b> if you share a trip journal, anyone with its link can read it: the places, dates, your shouts,
+            your photos from that trip and the <b>first names</b> of people you tagged. Your home is never shown. Stop sharing at any time
+            and the link stops working immediately.</p>
+        </> },
+        { id: "share", h: "Who we share it with", body: <>
+          <p>We share data only with service providers that run the Service on our behalf, under their own security and privacy
+            commitments:</p>
+          <ul class="list-disc space-y-1 pl-5">
+            <li><b>Foursquare</b>: the data source; we call its APIs on your behalf.</li>
+            <li><b>Vercel</b>: website hosting, compute, background job queues and caching, and anonymous performance metrics (Speed Insights).</li>
+            <li><b>Neon</b>: the Postgres database where your data and stats are stored (United States).</li>
+            <li><b>Resend</b>: sends account emails (your name and email address, and the message).</li>
+          </ul>
+          <p>We may disclose information if required by law or to protect the Service and its users. If the Service is discontinued, data
+            is deleted, not transferred.</p>
+        </> },
+        { id: "foursquare-data", h: "Foursquare data & retention", body: <>
+          <p>Foursquare owns its data and its terms come first. We keep your Foursquare-sourced data only while your account is connected,
+            use it only to provide the Service, and refresh it from Foursquare rather than treating our copy as a permanent record.</p>
+          <p>When you disconnect or ask us to delete your account, we revoke and delete your token immediately and delete your data and
+            derived statistics within 30 days (backups roll off within a further 30 days). Inactive accounts may be deleted after 12 months.
+            Data you exported is under your control.</p>
+        </> },
+        { id: "rights", h: "Your choices & rights", body: <>
+          <ul class="list-disc space-y-1 pl-5">
+            <li><b>Private profile:</b> opt out of public pages and leaderboards on your Account page.</li>
+            <li><b>Correct:</b> edit your display name, home city and email address on your Account page.</li>
+            <li><b>Access &amp; export:</b> download everything we hold for you (all synced tables including the raw Foursquare
+              responses, your stats, and maps of your checkins and saved places) from your Account page.</li>
+            <li><b>Delete:</b> delete your account on your Account page, or email us, and we delete everything as described above. The
+              site administrator's account is the one exception; it can't be deleted from the site.</li>
+            <li><b>Revoke:</b> remove Internet Adventurer from your connected apps in your Foursquare account settings at any time.</li>
+            <li><b>Correct:</b> update your data in Foursquare or Swarm; we pick up the change on the next sync.</li>
+          </ul>
+          <p>Depending on where you live (for example under the GDPR or CCPA/CPRA), you may have further rights to access, correct, delete
+            or object to processing. Email <a class="text-primary" href={`mailto:${CONTACT}`}>{CONTACT}</a> and we will respond within 30 days.
+            We do not sell or "share" personal information for cross-context behavioral advertising.</p>
+        </> },
+        { id: "security", h: "Security", body: <>
+          <p>Traffic is encrypted with HTTPS; tokens and keys are encrypted at rest; secrets are redacted from logs; and access to
+            production systems is limited to the operator. No system is perfectly secure, and we cannot guarantee absolute security.
+            We will notify affected users of a breach as required by law.</p>
+        </> },
+        { id: "children", h: "Children", body: <>
+          <p>The Service is not directed to, and may not be used by, anyone under 18. We do not knowingly collect data from children; if
+            you believe a child has connected an account, contact us and we will delete it.</p>
+        </> },
+        { id: "changes", h: "Changes & contact", body: <>
+          <p>We may update this policy; the date above shows the current version, and material changes will be noted on the site. See also
+            our <Link to="/terms-of-use" class="text-primary">Terms of Use</Link>. Contact: <a class="text-primary" href={`mailto:${CONTACT}`}>{CONTACT}</a>.</p>
+        </> },
+      ]}
+    />
+  );
+}
