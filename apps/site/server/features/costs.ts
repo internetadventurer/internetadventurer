@@ -91,7 +91,8 @@ export async function spend() {
 
 /** Vercel's billed charges this month (FOCUS records), when VERCEL_API_TOKEN and VERCEL_TEAM_ID are set. */
 async function vercelBilled(): Promise<number | null> {
-  const token = env("VERCEL_API_TOKEN"), team = env("VERCEL_TEAM_ID");
+  const token = env("VERCEL_API_TOKEN");
+  const team = token ? await (await import("./vercel.js")).teamId().catch(() => null) : null;   // VERCEL_TEAM_ID or found from the token
   if (!token || !team) return null;
   const cached = await stateGet<{ at: number; usd: number } | null>("vercel_billed", null);
   if (cached && Date.now() - cached.at < 6 * 3600_000) return cached.usd;

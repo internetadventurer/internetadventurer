@@ -158,7 +158,7 @@ Set in Vercel (Production). Secrets live only there; never in code, commits or l
 | `PMTILES_URL` (optional `PMTILES_GLYPHS`) | Protomaps tiles |
 | `MAPBOX_TOKEN` | Mapbox tiles (a public `pk.` token restricted to our domain) |
 | `FIRECRAWL_API_KEY`, `GOOGLE_MAPS_API_KEY` (cap: `GOOGLE_PLACES_DAILY_CAP`) | Paid extras |
-| `VERCEL_API_TOKEN`, `VERCEL_TEAM_ID` (read-only token) | Admin › Operations: builds, domains, environment variable names; billed spend in the cost meter (optional) |
+| `VERCEL_API_TOKEN` (read-only; `VERCEL_TEAM_ID` optional, found from the token) | Admin › Operations: builds, domains, environment variable names; billed spend in the cost meter (optional) |
 | `GITHUB_TOKEN` | Source tarball in backups (optional) |
 
 GitHub Actions secrets: `CRON_SECRET`, `HF_TOKEN`, `NOMINATIM_EMAIL` (enrichment); `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,

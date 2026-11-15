@@ -740,7 +740,7 @@ function VercelPanel() {
         <Show when={q.data?.configured}> · <button type="button" class="underline" onClick={refresh}>refresh</button></Show></>} />
       <CardContent><Show when={q.data}>{(d) => (
         <Show when={d().configured} fallback={
-          <p class="rounded-xl bg-muted p-3 text-sm">Add a read-only <code>VERCEL_API_TOKEN</code> and <code>VERCEL_TEAM_ID</code> in Vercel to see builds, domains and environments here
+          <p class="rounded-xl bg-muted p-3 text-sm">Add a read-only <code>VERCEL_API_TOKEN</code> in Vercel to see builds, domains and environments here (the team is found from the token)
             (missing: {d().missing.join(", ")}). Variable values are never read, only their names.</p>}>
           <div class="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
             <div><div class="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Recent builds</div>

@@ -22,9 +22,24 @@ const REQUIRED: { name: string; any?: string[]; why: string }[] = [
 ];
 
 let memo: { at: number; value: any } | undefined;
+let teamMemo: string | null | undefined;
+
+/** The team that owns this project: VERCEL_TEAM_ID, or found from the token (the team whose projects include ours). */
+export async function teamId(project = env("VERCEL_PROJECT_ID") ?? "internetadventurer-com"): Promise<string | null> {
+  if (env("VERCEL_TEAM_ID")) return env("VERCEL_TEAM_ID")!;
+  if (teamMemo !== undefined) return teamMemo;
+  const get = async (path: string) => {
+    const r = await fetch(`${API}${path}`, { headers: { Authorization: `Bearer ${env("VERCEL_API_TOKEN")}` }, signal: AbortSignal.timeout(8000) });
+    return r.ok ? r.json() : null;
+  };
+  teamMemo = null;
+  for (const t of ((await get("/v2/teams?limit=20").catch(() => null))?.teams ?? []) as any[])
+    if (await get(`/v9/projects/${encodeURIComponent(project)}?teamId=${t.id}`).catch(() => null)) { teamMemo = t.id; break; }
+  return teamMemo ?? null;
+}
 
 async function call(path: string) {
-  const team = env("VERCEL_TEAM_ID");
+  const team = await teamId();
   const url = `${API}${path}${path.includes("?") ? "&" : "?"}${team ? `teamId=${encodeURIComponent(team)}` : ""}`;
   const r = await fetch(url, { headers: { Authorization: `Bearer ${env("VERCEL_API_TOKEN")}` }, signal: AbortSignal.timeout(8000) });
   if (!r.ok) throw new Error(`${r.status} ${(await r.text().catch(() => "")).slice(0, 120)}`);
@@ -35,7 +50,7 @@ const safe = async <T>(f: () => Promise<T>): Promise<T | { error: string }> => {
 export async function overview(force = false) {
   const project = env("VERCEL_PROJECT_ID") ?? "internetadventurer-com";   // the API accepts the project id or its name
   if (!env("VERCEL_API_TOKEN"))
-    return { configured: false, missing: ["VERCEL_API_TOKEN", "VERCEL_TEAM_ID"].filter((k) => !env(k)),
+    return { configured: false, missing: ["VERCEL_API_TOKEN"],
       environment: env("VERCEL_ENV") ?? "development", commit: env("VERCEL_GIT_COMMIT_SHA")?.slice(0, 7) ?? null };
   if (!force && memo && Date.now() - memo.at < 60_000) return memo.value;
   const [deps, domains, envs] = await Promise.all([
