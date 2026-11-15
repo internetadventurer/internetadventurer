@@ -3,6 +3,7 @@ import { authApi } from "~/lib/auth";
 import { cancelJob, dismissJob, job } from "~/lib/jobs";
 import { useQuery, useQueryClient } from "@tanstack/solid-query";
 import { createEffect, createSignal, For, Show } from "solid-js";
+import { Wrench } from "@lucide/solid";
 import { Award, BarChart3, HeartHandshake, Repeat, Compass, FileText, Globe2, List, LogIn, LogOut, Map as MapIcon, Moon, Plane, Settings, Shield,
   ShieldCheck, Sun, Users, BookOpen, Mountain, Navigation } from "@lucide/solid";
 import { approved, LOGIN, useSession } from "~/lib/session";
@@ -39,13 +40,14 @@ function useStatus() {
     refetchInterval: (q: any) => (q.state.data?.engine?.state === "running" ? 10_000 : 60_000) }));
 }
 
-const PUBLIC_PATHS = new Set(["/", "/community", "/privacy-policy", "/terms-of-use", "/authentication/login"]);  // plus /u/<handle>; the rest needs an approved account
+const PUBLIC_PATHS = new Set(["/", "/community", "/privacy-policy", "/terms-of-use", "/built-with", "/authentication/login"]);  // plus /u/<handle>; the rest needs an approved account
 const isPublic = (path: string) => PUBLIC_PATHS.has(path) || path.startsWith("/u/") || path.startsWith("/j/");
 const VISITOR_NAV = [
   { to: "/", label: "Home", icon: BarChart3 },
   { to: "/community", label: "Community", icon: Users },
   { to: "/privacy-policy", label: "Privacy Policy", icon: Shield },
   { to: "/terms-of-use", label: "Terms of Use", icon: FileText },
+  { to: "/built-with", label: "Built with", icon: Wrench },
 ];
 
 function SignInCard(props: { pending: boolean }) {
@@ -69,6 +71,19 @@ let watching = false;
  * and dashboards fresh. A kick (Account / list publishing queued new work) refreshes right away. */
 /** Queries that poll on their own (or describe the session); everything else is synced data. */
 const LIVE_KEYS = new Set(["session", "status", "progress", "sync-health", "auth-sessions", "admin-users", "admin-ops", "admin-drill"]);
+
+/** Search engines: the page ships noindex; it is lifted only where the administrator allows indexing. */
+const PEOPLE = ["/u/", "/community", "/story/compare/"], NEVER = ["/j/", "/account", "/admin", "/authentication/"];
+function useRobotsMeta() {
+  const loc = useLocation();
+  const ix = useQuery(() => ({ queryKey: ["indexing"], queryFn: () => get("/api/v1/public/indexing"), staleTime: 600_000 }));
+  createEffect(() => [loc().pathname, ix.data] as const, ([path, x]) => {
+    const ok = !!x?.site && !NEVER.some((p) => path.startsWith(p)) && (x.people || !PEOPLE.some((p) => path.startsWith(p)));
+    let m = document.querySelector('meta[name="robots"]') as HTMLMetaElement | null;
+    if (!m) { m = document.createElement("meta"); m.name = "robots"; document.head.append(m); }
+    m.content = ok ? "index, follow" : "noindex, nofollow";
+  });
+}
 
 function useSyncRefresh() {
   const ses = useSession();
@@ -103,6 +118,7 @@ export function Layout() {
   const status = useStatus();
   const ses = useSession();
   useSyncRefresh();
+  useRobotsMeta();
   const nav = () => !approved(ses.data) ? (ses.data?.user ? [...VISITOR_NAV, ACCOUNT] : VISITOR_NAV)
     : [...NAV, ...(ses.data?.user?.is_owner ? [ADMIN] : [])];
   const logout = async () => { await authApi.signOut().catch(() => {}); location.href = "/"; };
@@ -188,6 +204,7 @@ export function Layout() {
           </span>
           <Link to="/privacy-policy" class="hover:text-foreground">Privacy Policy</Link>
           <Link to="/terms-of-use" class="hover:text-foreground">Terms of Use</Link>
+          <Link to="/built-with" class="hover:text-foreground">Built with</Link>
           <span>Non-commercial</span>
           <button onClick={toggle} class="inline-flex items-center gap-1 hover:text-foreground" title="Switch light / dark theme">
             <Show when={dark()} fallback={<Moon class="h-3.5 w-3.5" />}><Sun class="h-3.5 w-3.5" /></Show>{dark() ? "Light" : "Dark"} mode

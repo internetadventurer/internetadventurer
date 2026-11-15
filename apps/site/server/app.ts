@@ -5,6 +5,8 @@
  *  - approved: their own dashboard; every query runs as that member (withMember + row-level security)
  *  - administrator (first account): also /api/v1/admin/*
  */
+import * as researchF from "./features/research.js";
+import * as settings from "./features/settings.js";
 import * as stickers from "./features/stickers.js";
 import * as collections from "./features/collections.js";
 import * as journeys from "./features/journeys.js";
@@ -235,6 +237,20 @@ export function createApp() {
     return c.json({ user: publicUser(updated), email });
   });
   app.get("/api/v1/admin/ops", async (c) => c.json({ members: await ops.fleet(), at: nowInt() }));
+  app.get("/api/v1/admin/settings", async (c) => c.json({ indexing: await settings.indexing() }));
+  app.put("/api/v1/admin/settings/indexing", async (c) => {
+    const b = await c.req.json<{ site?: boolean; people?: boolean }>();
+    const cur = await settings.indexing();
+    const next = { site: typeof b.site === "boolean" ? b.site : cur.site, people: typeof b.people === "boolean" ? b.people : cur.people };
+    await settings.stateSet("indexing", next);
+    return c.json({ indexing: next });
+  });
+  app.get("/api/v1/admin/research", async (c) => c.json(await researchF.status()));
+  // start a fresh run now (this week's budget still applies) and work on it for a while
+  app.post("/api/v1/admin/research/run", async (c) => {
+    const r = await researchF.tick(40_000, true);
+    return c.json({ ...r, ...(await researchF.status()) });
+  });
   // Per-member tools only ever touch approved members: a pending or declined account has no data to work on, and
   // nothing may be created for it (so deleting or declining it leaves nothing behind).
   app.use("/api/v1/admin/users/:uid/*", async (c, next) => {
@@ -301,8 +317,18 @@ export function createApp() {
   app.get("/api/v1/vercel/cron/schedule", async (c) => {
     const secret = env("CRON_SECRET");
     if (!secret || !safeEqual(c.req.header("authorization") ?? "", `Bearer ${secret}`)) throw new HTTPException(401, { message: "bad cron secret" });
-    return c.json(await schedule());
+    const woke = await schedule();
+    // weekly Firecrawl research (one job per tick, within budget); never fails the scheduler
+    const research = await researchF.tick(35_000).catch((e) => ({ ran: [], error: String(e?.message ?? e).slice(0, 200) }));
+    return c.json({ ...woke, research });
   });
+
+  // ------------------------------------------------------------------------- search engines (robots, indexing)
+  app.get("/robots.txt", async (c) => {
+    c.header("Cache-Control", "public, s-maxage=300, stale-while-revalidate=3600");
+    return c.text(settings.robotsTxt(await settings.indexing()));
+  });
+  app.get("/api/v1/public/indexing", async (c) => { cdn(c, 300); return c.json(await settings.indexing()); });
 
   // -------------------------------------------------------------------------------- public home + community
   const PUBLIC_MEMBER = and(eq(user.isPublic, true), APPROVED);

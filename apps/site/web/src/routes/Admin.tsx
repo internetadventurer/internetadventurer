@@ -3,13 +3,15 @@ import { createSignal, For, Show } from "solid-js";
 import { Check, ChevronDown, Mail, MailWarning, Search, ShieldCheck, X } from "@lucide/solid";
 import { ListPublisher, member, SyncProgress } from "~/components/SyncPanel";
 import { Drill, Fleet } from "~/components/Ops";
-import { get, post } from "~/lib/api";
+import { get, post, put } from "~/lib/api";
 import { useSession } from "~/lib/session";
 import { Card, CardContent, CardHeader } from "~/components/ui/card";
 import { Button } from "~/components/ui/button";
 import { Badge } from "~/components/ui/badge";
 import { PageHeader } from "~/components/Stat";
 import { date } from "~/lib/utils";
+import { Toggle } from "./Account";
+
 
 type Filter = "pending" | "approved" | "rejected" | "all";
 
@@ -56,6 +58,10 @@ function AdminPanel() {
       </Show>
       <Card class="mb-6"><CardHeader title="Operations" subtitle="Every member's sync: queue, Foursquare rate limits, calls and real-time pushes. Click a member to drill down." />
         <CardContent><Fleet /></CardContent></Card>
+      <div class="mb-6 grid gap-6 lg:grid-cols-[1fr_1.4fr]">
+        <SearchEngines />
+        <Research />
+      </div>
       <Show when={note()}>{(n) => (
         <div role="status" class={`mb-4 rounded-xl px-4 py-2.5 text-sm ${n().ok ? "bg-ok/10 text-ok" : "bg-warn/10 text-warn"}`}>{n().text}</div>
       )}</Show>
@@ -124,5 +130,76 @@ function AdminPanel() {
         </CardContent>
       </Card>
     </>
+  );
+}
+
+/** Search engines: robots.txt and the robots meta tag. Off by default; people pages have their own switch. */
+function SearchEngines() {
+  const qc = useQueryClient();
+  const q = useQuery(() => ({ queryKey: ["admin-settings"], queryFn: () => get("/api/v1/admin/settings") }));
+  const save = useMutation(() => ({
+    mutationFn: (b: { site?: boolean; people?: boolean }) => put("/api/v1/admin/settings/indexing", b),
+    onSettled: () => { qc.invalidateQueries({ queryKey: ["admin-settings"] }); qc.invalidateQueries({ queryKey: ["indexing"] }); },
+  }));
+  const ix = () => q.data?.indexing ?? { site: false, people: false };
+  return (
+    <Card data-testid="admin-search"><CardHeader title="Search engines" subtitle="What robots.txt and each page's robots tag allow. Private share links, account and admin pages are never indexed." />
+      <CardContent class="space-y-4 text-sm">
+        <div class="flex items-start justify-between gap-4">
+          <div><div class="font-medium">Allow search engines</div>
+            <div class="text-xs text-muted-foreground">Off: robots.txt disallows everything and every page is noindex.</div></div>
+          <Toggle label="Allow search engines" on={ix().site} disabled={save.isPending} onChange={(v) => save.mutate({ site: v })} />
+        </div>
+        <div class="flex items-start justify-between gap-4">
+          <div><div class="font-medium">Index people pages</div>
+            <div class="text-xs text-muted-foreground">Public profiles, community boards and comparisons, for everyone. Needs search engines on.</div></div>
+          <Toggle label="Index people pages" on={ix().people} disabled={save.isPending || !ix().site} onChange={(v) => save.mutate({ people: v })} />
+        </div>
+        <a href="/robots.txt" target="_blank" rel="noopener" class="inline-block text-xs text-primary hover:underline">View robots.txt</a>
+      </CardContent>
+    </Card>
+  );
+}
+
+/** The weekly Firecrawl research run: budget, each job's last result, suggestions for the curated lists. */
+function Research() {
+  const qc = useQueryClient();
+  const q = useQuery(() => ({ queryKey: ["admin-research"], queryFn: () => get("/api/v1/admin/research"), refetchInterval: 60_000 }));
+  const run = useMutation(() => ({ mutationFn: () => post("/api/v1/admin/research/run"),
+    onSettled: () => qc.invalidateQueries({ queryKey: ["admin-research"] }) }));
+  const results = () => Object.entries(q.data?.results ?? {}) as [string, any][];
+  return (
+    <Card data-testid="admin-research"><CardHeader title="Weekly research"
+      subtitle={<Show when={q.data}>{(d) => <>Firecrawl · {d().used} of {d().budget} credits this week ({d().week}){d().enabled ? "" : " · FIRECRAWL_API_KEY not set: health check only"}</>}</Show>} />
+      <CardContent class="space-y-3 text-sm">
+        <div class="flex flex-wrap items-center gap-3">
+          <Button size="sm" disabled={run.isPending} onClick={() => run.mutate()}>{run.isPending ? "Researching…" : "Run now"}</Button>
+          <Show when={q.data?.run}>{(r) => <span class="text-xs text-muted-foreground">
+            Last run started {date(r().started, 16).replace("T", " ")} · {r().finished ? "finished" : `${r().queue.length} jobs left`}</span>}</Show>
+        </div>
+        <div class="divide-y">
+          <For each={results()} fallback={<p class="py-3 text-muted-foreground">No research yet. It runs once a week from the scheduler.</p>}>{([k, r]) => (
+            <details class="py-2">
+              <summary class="flex cursor-pointer items-center gap-2">
+                <Badge variant={r.ok ? "ok" : "warn"}>{r.ok ? "ok" : "check"}</Badge>
+                <span class="flex-1 font-medium">{r.title}</span>
+                <span class="text-xs text-muted-foreground">{r.detail ?? (k === "stickers" ? `${r.found} found · ${r.added} new`
+                  : k.startsWith("list:") ? `${r.matched} of ${r.checked} on our list` : k.startsWith("fill:") ? `${r.parks} parks`
+                  : k === "health" ? `${r.sources?.filter((s: any) => s.ok).length}/${r.sources?.length} sources up` : "")}</span>
+              </summary>
+              <div class="mt-2 space-y-1 pl-2 text-xs text-muted-foreground">
+                <Show when={r.sources}><For each={r.sources}>{(s: any) => (
+                  <div>{s.ok ? "✓" : "✗"} {s.name} · {s.status} · {s.ms} ms{s.error ? ` · ${s.error}` : ""}
+                    <For each={s.hints ?? []}>{(h: any) => <a href={h.url} target="_blank" rel="noopener" class="ml-2 text-primary">{h.title}</a>}</For></div>
+                )}</For></Show>
+                <Show when={r.source}><div>Checked against <a href={r.source.url} target="_blank" rel="noopener" class="text-primary">{r.source.title}</a></div></Show>
+                <Show when={(r.missing ?? []).length}><div>Not on our list yet: {r.missing.map((p: any) => [p.name, p.country].filter(Boolean).join(", ")).join(" · ")}</div></Show>
+                <Show when={r.from}><div>From {Array.isArray(r.from) ? r.from.join(", ") : r.from}</div></Show>
+              </div>
+            </details>
+          )}</For>
+        </div>
+      </CardContent>
+    </Card>
   );
 }

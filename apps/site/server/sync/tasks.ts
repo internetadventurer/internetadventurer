@@ -9,7 +9,7 @@ import { queryOne, type Tx } from "../db/client.js";
 import { kvGet, kvSet, now, nowInt } from "../db/kv.js";
 import { MIN_RATING_SIGNALS, TOP_MIN_RATING, TOP_MIN_SCORE, fsq } from "../env.js";
 import { ApiError, type FsqClient } from "../fsq/client.js";
-import { indexPeople, indexStickers, storeCheckin, upsertVenue } from "./venues.js";
+import { indexPeople, indexStickers, learnStickers, storeCheckin, upsertVenue } from "./venues.js";
 import * as atlas from "../features/atlas.js";
 import * as collections from "../features/collections.js";
 import * as publish from "./publish.js";
@@ -158,6 +158,7 @@ const COLLECTIONS: Record<string, { path: string; key: string; limit: number; re
   mayorship: { path: "users/self/mayorships", key: "mayorships", limit: 500, replace: true },
   photo: { path: "users/self/photos", key: "photos", limit: 200 },
   trip: { path: "users/self/trips", key: "trips", limit: 100 },
+  sticker: { path: "users/self/stickers", key: "stickers", limit: 500, replace: true },   // unlocked stickers, when offered
 };
 const COLLECTION_KINDS = Object.keys(COLLECTIONS);
 
@@ -187,7 +188,7 @@ const hCollection: Handler = async ({ client }, tx, p) => {
     throw e;
   }
   const box = res[c.key] ?? {};
-  const items: any[] = box.items ?? [];
+  const items: any[] = Array.isArray(box) ? box : box.items ?? [];
   if (c.replace && p.offset === 0) await tx.execute(sql`delete from fsq_items where kind = ${p.kind}`);
   for (const it of items) {
     const v = itemVenue(it);
@@ -199,6 +200,7 @@ const hCollection: Handler = async ({ client }, tx, p) => {
       on conflict (user_id, kind, id) do update set created_at = excluded.created_at, venue_id = excluded.venue_id, raw = excluded.raw`);
   }
   await kvSet(tx, `collection_count:${p.kind}`, box.count ?? items.length);
+  if (p.kind === "sticker") await learnStickers(tx, sql`select raw::jsonb s from fsq_items where kind = 'sticker'`);
   if (items.length >= c.limit)
     await enqueue(tx, "collection", `run${await currentRun(tx)}:${p.kind}:${p.offset + c.limit}`, { kind: p.kind, offset: p.offset + c.limit });
 };

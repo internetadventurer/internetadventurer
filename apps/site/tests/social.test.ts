@@ -19,7 +19,7 @@ describe("collections and social views", () => {
     const { withMember, queryRows } = await import("../server/db/client.js");
     const { sql } = await import("drizzle-orm");
     const kinds = await withMember(uid, (tx) => queryRows(tx, sql`select kind, count(*)::int n from fsq_items group by kind order by kind`));
-    expect(Object.fromEntries(kinds.map((r) => [r.kind, r.n]))).toEqual({ friend: 3, mayorship: 2, photo: 1, tip: 4 });
+    expect(Object.fromEntries(kinds.map((r) => [r.kind, r.n]))).toEqual({ friend: 3, mayorship: 2, photo: 1, sticker: 4, tip: 4 });
     const p = await h.client.json("/api/v1/sync/progress");
     expect(p.state).toBe("finished");
     expect(p.failed ?? []).toEqual([]);   // the missing trips endpoint is not a failure
@@ -86,18 +86,22 @@ describe("collections and social views", () => {
     await synced();
     const c = h.client;
     const me = await c.json("/api/v1/stickers");
-    expect(me.total).toBe(3);
+    expect(me.total).toBe(4);   // 3 used on checkins + 1 unlocked but never used (the locked one doesn't count)
+    expect(me).toMatchObject({ used: 3, unlocked_from: "foursquare" });
+    expect(me.stickers.find((s: any) => s.id === "st_shelf")).toMatchObject({ uses: 0, name: "Shelf Life" });
+    expect(me.missing.map((s: any) => s.id)).toContain("st_locked");   // learned from the list, still to unlock
     expect(me.stickers[0]).toMatchObject({ id: "st_sunny", name: "Sunny", uses: 30 });
     expect(me.stickers[0].image).toBe("https://fastly.4sqi.net/img/sticker/94/st_sunny.png");
     expect(me.rarest.map((s: any) => s.id)).toContain("st_rare");
     const board = await c.json("/api/v1/community/leaderboard?by=stickers");
-    expect(board.rows[0]).toMatchObject({ handle: "d-owner", stickers: 3 });
+    expect(board.rows[0]).toMatchObject({ handle: "d-owner", stickers: 4 });
     const com = await c.json("/api/v1/community/stickers");
     expect(com.collectors).toBe(1);
     expect(com.rarest[0]).toMatchObject({ holders: 1, pct: 100 });
     expect(com.popular.map((s: any) => s.id)).toEqual(expect.arrayContaining(["st_sunny", "st_outdoors", "st_rare"]));
     const prof = await c.json("/api/v1/community/explorers/d-owner");
-    expect(prof.stickers).toMatchObject({ total: 3 });
+    expect(prof.stickers).toMatchObject({ total: 4, used: 3 });
+    expect(prof.stickers.unlocked.map((s: any) => s.name)).toContain("Shelf Life");
     expect(prof.stickers.favourites[0]).toMatchObject({ id: "st_sunny", uses: 30 });
   });
 

@@ -6,7 +6,7 @@ test("health @smoke", async ({ request }) => {
 });
 
 for (const [path, heading] of [["/", "Map everywhere"], ["/community", "Explorers"], ["/privacy-policy", "Privacy Policy"],
-  ["/terms-of-use", "Terms of Use"]] as const) {
+  ["/terms-of-use", "Terms of Use"], ["/built-with", "How Internet Adventurer is made"]] as const) {
   test(`public page ${path} renders @smoke`, async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(String(e)));
@@ -16,6 +16,14 @@ for (const [path, heading] of [["/", "Map everywhere"], ["/community", "Explorer
     expect(errors).toEqual([]);
   });
 }
+
+test("search engines are kept out unless the administrator allows them @smoke", async ({ request, page }) => {
+  const ix = await (await request.get("/api/v1/public/indexing")).json();
+  const robots = await (await request.get("/robots.txt")).text();
+  if (!ix.site) expect(robots).toMatch(/Disallow: \/\n/);
+  await page.goto("/u/someone");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", ix.site && ix.people ? "index, follow" : "noindex, nofollow");
+});
 
 test("member pages ask to sign in @smoke", async ({ page }) => {
   await page.goto("/checkins");

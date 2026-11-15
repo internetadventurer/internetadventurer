@@ -15,6 +15,7 @@ const Journeys = page(() => import("./routes/Journeys"));
 const ListDetail = page(() => import("./routes/Lists"), "ListDetail");
 const Privacy = page(() => import("./routes/Privacy"));
 const Terms = page(() => import("./routes/Terms"));
+const BuiltWith = page(() => import("./routes/BuiltWith"));
 const Community = page(() => import("./routes/Community"));
 const Explorer = page(() => import("./routes/Explorer"));
 const Account = page(() => import("./routes/Account"));
@@ -47,6 +48,7 @@ const routes = {
   account: r("/account", Account),
   privacy: r("/privacy-policy", Privacy),
   terms: r("/terms-of-use", Terms),
+  builtWith: r("/built-with", BuiltWith),
   community: r("/community", Community),
   explorer: r("/u/$handle", Explorer),
   admin: r("/admin", Admin),
@@ -62,7 +64,7 @@ const routes = {
 };
 
 const routeTree = root.addChildren([routes.overview, routes.explore, routes.checkins, routes.places, routes.atlas, routes.best, routes.top, routes.lists,
-  routes.list, routes.account, routes.privacy, routes.terms, routes.community, routes.explorer, routes.admin, routes.login, routes.trips, routes.journal, routes.friends, routes.habits, routes.story, routes.storyCompare, routes.wonders, routes.journeys]);
+  routes.list, routes.account, routes.privacy, routes.terms, routes.builtWith, routes.community, routes.explorer, routes.admin, routes.login, routes.trips, routes.journal, routes.friends, routes.habits, routes.story, routes.storyCompare, routes.wonders, routes.journeys]);
 function ErrorView(props: { error: Error; reset: () => void }) {
   return (
     <div class="mx-auto mt-24 max-w-md rounded-xl border bg-card p-8 text-center glow">

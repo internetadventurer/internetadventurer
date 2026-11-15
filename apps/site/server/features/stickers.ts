@@ -4,12 +4,28 @@
  */
 import { sql } from "drizzle-orm";
 import { db, queryRows, type Tx } from "../db/client.js";
+import { kvGet } from "../db/kv.js";
 
 const APPROVED = sql`u.role in ('admin', 'member') and coalesce(u.banned, false) = false`;
 
-/** What a member publishes: uses, first and last time per sticker. */
-export const usage = (tx: Tx) => queryRows(tx, sql`select sticker_id, count(*)::int uses, min(created_at) first_at, max(created_at) last_at
-  from checkin_stickers group by sticker_id`);
+/** Stickers Foursquare lists as unlocked for the member (null when the account's API doesn't offer the list).
+ * An item counts as unlocked unless it is flagged locked. */
+export async function unlockedIds(tx: Tx): Promise<Set<string> | null> {
+  if (!(await kvGet(tx, "collection_count:sticker")) && (await kvGet(tx, "collection_unsupported:sticker"))) return null;
+  const rows = await queryRows(tx, sql`select id, raw from fsq_items where kind = 'sticker'`);
+  if (!rows.length) return null;
+  return new Set(rows.filter((r) => { const x = typeof r.raw === "string" ? JSON.parse(r.raw) : r.raw;
+    return !(x?.locked === true || x?.unlocked === false || x?.isLocked === true); }).map((r) => r.id));
+}
+
+/** What a member publishes: every sticker they have (used on checkins, or unlocked per Foursquare), with use counts. */
+export async function usage(tx: Tx) {
+  const used = await queryRows(tx, sql`select sticker_id, count(*)::int uses, min(created_at) first_at, max(created_at) last_at
+    from checkin_stickers group by sticker_id`);
+  const have = new Set(used.map((u) => u.sticker_id));
+  for (const id of (await unlockedIds(tx)) ?? []) if (!have.has(id)) used.push({ sticker_id: id, uses: 0, first_at: null, last_at: null });
+  return used;
+}
 
 /** How many approved explorers have each sticker, and how many approved explorers have any. */
 async function rarity() {
@@ -25,7 +41,7 @@ const catalog = async () => new Map(((await db().execute(sql`select id, name, im
 
 /** Your stickers: used ones with counts and rarity, plus every known sticker you haven't used yet. */
 export async function mine(tx: Tx) {
-  const [used, cat, rar] = await Promise.all([usage(tx), catalog(), rarity()]);
+  const [used, cat, rar, unlocked] = await Promise.all([usage(tx), catalog(), rarity(), unlockedIds(tx)]);
   const have = new Set(used.map((u) => u.sticker_id));
   const row = (id: string, u?: any) => { const c = cat.get(id) ?? {}, r = rar.by.get(id);
     return { id, name: c.name ?? id, image: c.image ?? null, type: c.type ?? null, group: c.grp ?? null, unlock: c.unlock ?? null,
@@ -33,6 +49,7 @@ export async function mine(tx: Tx) {
       holders: r?.holders ?? 0, rarity: rar.collectors ? Math.round((1000 * (r?.holders ?? 0)) / rar.collectors) / 10 : null }; };
   const stickers = used.map((u) => row(u.sticker_id, u)).sort((a, b) => b.uses - a.uses);
   return { total: stickers.length, uses: stickers.reduce((a, s) => a + s.uses, 0), collectors: rar.collectors,
+    used: stickers.filter((x) => x.uses > 0).length, unlocked_from: unlocked ? "foursquare" : "checkins",
     stickers, rarest: [...stickers].sort((a, b) => a.holders - b.holders || a.uses - b.uses).slice(0, 8),
     missing: [...cat.keys()].filter((id) => !have.has(id)).map((id) => row(id)).sort((a, b) => b.holders - a.holders) };
 }
@@ -60,6 +77,8 @@ export async function profile(uid: string) {
   const rows = (await db().execute(sql`select sticker_id, uses, first_at from user_stickers where user_id = ${uid}`)).rows as any[];
   const one = (r: any) => ({ id: r.sticker_id, name: cat.get(r.sticker_id)?.name ?? r.sticker_id, image: cat.get(r.sticker_id)?.image ?? null,
     uses: r.uses, holders: rar.by.get(r.sticker_id)?.holders ?? 1 });
-  return { total: rows.length, favourites: [...rows].sort((a, b) => b.uses - a.uses).slice(0, 24).map(one),
+  return { total: rows.length, used: rows.filter((r) => r.uses > 0).length,
+    unlocked: [...rows].map(one).sort((a, b) => a.name.localeCompare(b.name)),
+    favourites: rows.filter((r) => r.uses > 0).sort((a, b) => b.uses - a.uses).slice(0, 24).map(one),
     rarest: [...rows].map(one).sort((a, b) => a.holders - b.holders || a.uses - b.uses).slice(0, 8) };
 }

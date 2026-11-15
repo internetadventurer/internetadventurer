@@ -57,6 +57,7 @@ app.get("/_vercel/*", (c) => c.body("", 200, { "Content-Type": "text/javascript"
 const api = createApp();
 const toApi = (c: any) => api.fetch(c.req.raw);
 app.all("/api/*", toApi);
+app.get("/robots.txt", toApi);   // mirrors the Vercel rewrite
 app.get("/:section{(checkins|top|best|atlas|trips)}/:file{export\\..+}", toApi);
 app.use("/*", serveStatic({ root: "./web/dist" }));
 const index = readFileSync("web/dist/index.html", "utf8");

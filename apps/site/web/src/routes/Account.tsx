@@ -14,7 +14,7 @@ import { Badge } from "~/components/ui/badge";
 import { Input } from "~/components/ui/input";
 import { PageHeader } from "~/components/Stat";
 
-function Toggle(props: { on: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
+export function Toggle(props: { on: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
   return (
     <button role="switch" aria-checked={props.on ? "true" : "false"} aria-label={props.label} disabled={props.disabled}
       onClick={() => props.onChange(!props.on)}

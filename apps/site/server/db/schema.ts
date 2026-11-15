@@ -134,6 +134,9 @@ export const siteSources = pgTable("site_sources", {
   source: text().primaryKey(), status: text().notNull(), at: epoch().notNull(), count: integer(), detail: text(),
 });
 
+/** App-wide settings and job state (search indexing, weekly research). Owner-written only. */
+export const appState = pgTable("app_state", { k: text().primaryKey(), v: jsonb(), at: epoch() });
+
 /** Swarm sticker catalog, learned from members' checkins (shared). */
 export const stickers = pgTable("stickers", {
   id: text().primaryKey(), name: text(), image: text(), type: text(), grp: text(), unlock: text(), tease: text(), bonus: text(),

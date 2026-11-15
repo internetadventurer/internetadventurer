@@ -152,6 +152,21 @@ test("the administrator denies with a reason, then approves", async ({ page }) =
   await expect(page.getByTestId(`lists-${eve.id}`)).toContainText("hasn't turned on Foursquare writes");
 });
 
+test("admin: search-engine switches and the weekly research panel", async ({ page }) => {
+  await signIn(page, "owner");
+  await page.goto("/admin");
+  const box = page.getByTestId("admin-search");
+  const site = box.getByRole("switch", { name: "Allow search engines" });
+  await expect(site).toHaveAttribute("aria-checked", "false");
+  await expect(box.getByRole("switch", { name: "Index people pages" })).toBeDisabled();
+  await site.click();
+  await expect(site).toHaveAttribute("aria-checked", "true");
+  expect(await (await page.request.get("/robots.txt")).text()).toContain("Disallow: /u/");
+  await site.click();
+  await expect(site).toHaveAttribute("aria-checked", "false");
+  await expect(page.getByTestId("admin-research")).toContainText("credits this week");
+});
+
 test("a profile can go private", async ({ page, browser }) => {
   await signIn(page, "owner");
   const handle = (await session(page)).handle;
@@ -160,7 +175,7 @@ test("a profile can go private", async ({ page, browser }) => {
   const anon = await browser.newPage();
   await anon.goto(`${new URL(page.url()).origin}/u/${handle}`);
   await expect(anon.getByRole("heading", { name: "Dana Owner" })).toBeVisible();
-  await expect(anon.getByTestId("explorer-stickers")).toContainText("3 Swarm stickers collected");
+  await expect(anon.getByTestId("explorer-stickers")).toContainText("4 Swarm stickers unlocked");
   await anon.goto(`${new URL(page.url()).origin}/community`);
   await expect(anon.getByTestId("community-stickers")).toContainText("Couch Surfer");
   await page.goto("/account");
@@ -294,7 +309,7 @@ test("your story: proposed lists, eras, and comparing with an explorer", async (
   await expect(page.getByText("My Top 100 Places")).toBeVisible();
   await expect(page.getByText("Eras of your story").first()).toBeVisible();
   const st = page.getByTestId("my-stickers");
-  await expect(st).toContainText("3 stickers");
+  await expect(st).toContainText("4 stickers unlocked");
   await st.getByRole("tab", { name: "Rarest" }).click();
   await expect(st).toContainText("Couch Surfer");
   const [csv] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "CSV" }).click()]);

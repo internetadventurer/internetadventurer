@@ -41,6 +41,7 @@ export const PEOPLE: Record<string, any> = {
 export class FakeFoursquare {
   venues: Record<string, any> = {};
   checkins: any[] = [];
+  firecrawlCalls: string[] = [];
   lists: Record<string, string[]>;
   meta: Record<string, [string, string]> = { L1: ["followed", "Great bars"], L2: ["followed", "Best beaches"] };
   calls = 0; failEvery = 0; rateLimit = 100000; nextList = 0;
@@ -177,6 +178,7 @@ export class FakeFoursquare {
         if (path === "/v2/users/self/mayorships") return ok(c, { mayorships: { count: 0, items: [] } });
         if (path === "/v2/users/self/photos") return ok(c, { photos: { count: 0, items: [] } });
         if (path === "/v2/users/self/trips") return err(c, 404, "endpoint_error", "not found");
+        if (path === "/v2/users/self/stickers") return err(c, 404, "endpoint_error", "not found");
         if (/^\/v2\/lists\/self\//.test(path)) return ok(c, { list: { listItems: { count: 0, items: [] } } });
         return err(c, 401, "invalid_auth", "not in the fake");
       }
@@ -196,6 +198,29 @@ export class FakeFoursquare {
     app.get("/v2/users/self/mayorships", (c) => ok(c, { mayorships: { count: 2, items: [{ venue: this.venues.v1 }, { venue: this.venues.v7 }] } }));
     app.get("/v2/users/self/photos", (c) => ok(c, { photos: { count: this.libraryPhotos.length, items: page(c, this.libraryPhotos) } }));
     app.get("/v2/users/self/trips", (c) => err(c, 404, "endpoint_error", "not found"));
+    // unlocked stickers (the owner's account offers the list): two used, one unlocked but never used, one still locked
+    const st = (id: string, name: string, extra: any = {}) => ({ id, name, stickerType: "unlockable", group: { name: "collectible", index: 1 },
+      image: { prefix: "https://fastly.4sqi.net/img/sticker/", sizes: [60, 94], name: `/${id}.png` }, teaseText: `Unlock ${name}`, ...extra });
+    app.get("/v2/users/self/stickers", (c) => ok(c, { stickers: { count: 4, items: [st("st_sunny", "Sunny"), st("st_outdoors", "The Great Outdoors"),
+      st("st_shelf", "Shelf Life"), st("st_locked", "Mile High", { locked: true })] } }));
+    // Firecrawl (weekly research)
+    app.post("/firecrawl/v2/search", async (c) => {
+      const q = String((await c.req.json()).query);
+      this.firecrawlCalls.push(`search:${q}`);
+      const url = /sticker/i.test(q) ? `${this.url}/pages/stickers` : /state parks of/i.test(q) ? "https://en.wikipedia.org/wiki/List_of_state_parks"
+        : `${this.url}/pages/list`;
+      return c.json({ success: true, creditsUsed: 2, data: { web: [{ url, title: "A list", description: "" }] } });
+    });
+    app.post("/firecrawl/v2/scrape", async (c) => {
+      const b = await c.req.json();
+      this.firecrawlCalls.push(`scrape:${b.url}`);
+      const json = /stickers/.test(b.url) ? { stickers: [{ name: "Sunny", unlock: "Check in when it's sunny" }, { name: "Mile High", unlock: "Fly" },
+        { name: "Night Owl", unlock: "Check in after 3am", image: "https://fastly.4sqi.net/img/sticker/owl.png" }] }
+        : /wikipedia/.test(b.url) ? { parks: [{ name: "Big Basin Redwoods State Park", latitude: 37.17, longitude: -122.22 }, { name: "Nowhere Park" }] }
+        : { places: [{ name: "Kew Gardens", country: "UK", rank: 1 }, { name: "Keukenhof", rank: 2 }, { name: "Butchart Gardens", rank: 3 },
+          { name: "Gardens by the Bay", rank: 4 }, { name: "Imaginary Garden of Tests", rank: 5 }] };
+      return c.json({ success: true, data: { json, metadata: { creditsUsed: 5 } } });
+    });
     app.get("/v2/users/self", (c) => ok(c, { user: { ...this.owner, checkins: { count: this.checkins.length } } }));
     app.get("/v2/venues/categories", (c) => ok(c, { categories: [{ id: "food", name: "Food", categories: [{ id: "c2", name: "Pizza Place" }] },
       { id: "night", name: "Nightlife Spot", categories: [{ id: "c1", name: "Cocktail Bar" }] }] }));
@@ -264,7 +289,7 @@ export class FakeFoursquare {
   env(): Record<string, string> {
     return { FOURSQUARE_API_BASE: `${this.url}/v2`, FOURSQUARE_AUTH_URL: `${this.url}/oauth2/authenticate`,
       FOURSQUARE_TOKEN_URL: `${this.url}/oauth2/access_token`, BOUNDARIES_META_URL: `${this.url}/gb/{iso3}/ALL/`, OSM_SEARCH_URL: `${this.url}/osm/search`, WIKIDATA_SPARQL_URL: `${this.url}/wikidata/sparql`,
-      OVERPASS_URL: `${this.url}/overpass`,
+      OVERPASS_URL: `${this.url}/overpass`, FIRECRAWL_URL: `${this.url}/firecrawl`,
       FOURSQUARE_CLIENT_ID: "CID", FOURSQUARE_CLIENT_SECRET: "CSEC" };
   }
 }

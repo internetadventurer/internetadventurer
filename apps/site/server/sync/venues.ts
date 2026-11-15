@@ -19,12 +19,20 @@ export async function indexStickers(tx: Tx, where: SQL): Promise<void> {
   await tx.execute(sql`insert into checkin_stickers(checkin_id, sticker_id, created_at)
     select k.id, k.raw::jsonb #>> '{sticker,id}', k.created_at from checkins k
     where ${where} and k.raw::jsonb #>> '{sticker,id}' is not null on conflict do nothing`);
+  await learnStickers(tx, sql`select k.raw::jsonb->'sticker' s from checkins k where ${where} and k.raw::jsonb #>> '{sticker,id}' is not null`);
+}
+
+/** Add stickers (rows of a jsonb column `s`) to the shared catalog; a real sticker replaces a researched one by name. */
+export async function learnStickers(tx: Tx, rows: SQL): Promise<void> {
   await tx.execute(sql`insert into stickers(id, name, image, type, grp, unlock, tease, bonus, seen_at)
     select distinct on (s->>'id') s->>'id', s->>'name', (s#>>'{image,prefix}') || '94' || (s#>>'{image,name}'), s->>'stickerType',
       s#>>'{group,name}', s->>'unlockText', s->>'teaseText', s->>'bonusText', ${nowInt()}
-    from (select k.raw::jsonb->'sticker' s from checkins k where ${where} and k.raw::jsonb #>> '{sticker,id}' is not null) x
-    on conflict (id) do update set name = excluded.name, image = excluded.image, type = excluded.type, grp = excluded.grp,
-      unlock = excluded.unlock, tease = excluded.tease, bonus = excluded.bonus`);
+    from (${rows}) x where s->>'id' is not null
+    on conflict (id) do update set name = excluded.name, image = coalesce(excluded.image, stickers.image), type = excluded.type,
+      grp = excluded.grp, unlock = coalesce(excluded.unlock, stickers.unlock), tease = coalesce(excluded.tease, stickers.tease),
+      bonus = coalesce(excluded.bonus, stickers.bonus)`);
+  await tx.execute(sql`delete from stickers r where r.id like 'fc:%'
+    and exists (select 1 from stickers s where s.id not like 'fc:%' and lower(s.name) = lower(r.name))`);
 }
 
 /** (Re)build checkin_people for the checkins matching `where` (k = checkins) straight from their raw JSON. */

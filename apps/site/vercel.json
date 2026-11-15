@@ -26,6 +26,10 @@
   },
   "rewrites": [
     {
+      "source": "/robots.txt",
+      "destination": "/api/index"
+    },
+    {
       "source": "/api/((?!v1/vercel/queue$).*)",
       "destination": "/api/index"
     },
@@ -34,7 +38,7 @@
       "destination": "/api/index"
     },
     {
-      "source": "/((?!assets/|favicon|apple-touch-icon|og\\.png|topo\\.svg|robots\\.txt).*)",
+      "source": "/((?!assets/|favicon|apple-touch-icon|og\\.png|topo\\.svg).*)",
       "destination": "/index.html"
     }
   ],

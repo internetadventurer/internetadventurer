@@ -34,10 +34,11 @@ export function MyStickers() {
           <section class="rounded-[24px] border bg-card p-5 md:p-6" data-testid="my-stickers">
             <div class="flex flex-wrap items-end justify-between gap-3">
               <div><div class="eyebrow text-glow">Swarm stickers</div>
-                <h2 class="font-display mt-1 text-3xl font-semibold">{n(d.total)} stickers, used {n(d.uses)} times</h2>
-                <p class="text-sm text-muted-foreground">Rarity is how many of {n(d.collectors)} explorers have used each one.</p></div>
+                <h2 class="font-display mt-1 text-3xl font-semibold">{n(d.total)} stickers unlocked · used {n(d.uses)} times</h2>
+                <p class="text-sm text-muted-foreground">Rarity is how many of {n(d.collectors)} explorers have each one.
+                  {d.unlocked_from === "checkins" ? " Counted from your checkins: Foursquare doesn't share the unlocked list for your account." : ""}</p></div>
               <div class="flex gap-1.5" role="tablist">
-                <For each={[["used", "Most used"], ["rarest", "Rarest"], ["missing", `Still to unlock (${d.missing.length})`]] as const}>{([k, l]) => (
+                <For each={[["used", "Unlocked"], ["rarest", "Rarest"], ["missing", `Still to unlock (${d.missing.length})`]] as const}>{([k, l]) => (
                   <button role="tab" aria-selected={view() === k ? "true" : "false"} onClick={() => setView(k)}
                     class={`rounded-full px-3 py-1.5 text-xs font-medium ${view() === k ? "aurora" : "ring-1 ring-border text-muted-foreground hover:bg-muted"}`}>{l}</button>
                 )}</For>
@@ -50,7 +51,7 @@ export function MyStickers() {
                   <StickerImg image={s.image} name={s.name} size={56} />
                   <div class="mt-2 line-clamp-1 text-xs font-semibold">{s.name}</div>
                   <Show when={view() !== "missing"} fallback={<div class="line-clamp-2 text-[10px] text-muted-foreground">{s.tease ?? `${s.holders} explorers`}</div>}>
-                    <div class="text-[10px] text-muted-foreground">{n(s.uses)}× · since {s.first_at ? date(s.first_at) : "—"}</div>
+                    <div class="text-[10px] text-muted-foreground">{s.uses ? `${n(s.uses)}× · since ${date(s.first_at)}` : "unlocked · never used"}</div>
                     <span class="mt-1 rounded-full bg-ok-soft px-2 py-0.5 text-[10px] font-semibold text-ok-fg">{rarityLabel(s.holders, d.collectors)}</span>
                   </Show>
                 </div>
@@ -104,12 +105,13 @@ export function CommunityStickers() {
 }
 
 /** A public profile's sticker shelf: favourites and their rarest. */
-export function ProfileStickers(props: { s: { total: number; favourites: any[]; rarest: any[] } | null | undefined }) {
+export function ProfileStickers(props: { s: { total: number; used?: number; unlocked?: any[]; favourites: any[]; rarest: any[] } | null | undefined }) {
   return (
     <Show when={props.s?.total}>
       <section class="rounded-[24px] border bg-card p-5 md:p-6" data-testid="explorer-stickers">
         <div class="eyebrow text-glow">Stickers</div>
-        <p class="font-display mt-2 text-2xl"><b>{n(props.s!.total)}</b> Swarm stickers collected</p>
+        <p class="font-display mt-2 text-2xl"><b>{n(props.s!.total)}</b> Swarm stickers unlocked
+          <Show when={props.s!.used != null}><span class="text-base text-muted-foreground"> · {n(props.s!.used!)} used on checkins</span></Show></p>
         <div class="mt-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Rarest</div>
         <div class="mt-2 flex flex-wrap gap-3">
           <For each={props.s!.rarest}>{(x: any) => (
@@ -119,6 +121,12 @@ export function ProfileStickers(props: { s: { total: number; favourites: any[]; 
             </div>
           )}</For>
         </div>
+        <Show when={(props.s!.unlocked ?? []).length}>
+          <div class="mt-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Unlocked</div>
+          <div class="mt-2 flex flex-wrap gap-2" data-testid="explorer-unlocked">
+            <For each={props.s!.unlocked}>{(x: any) => <StickerImg image={x.image} name={x.name} size={36} />}</For>
+          </div>
+        </Show>
         <div class="mt-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Favourites</div>
         <div class="mt-2 flex flex-wrap gap-2">
           <For each={props.s!.favourites}>{(x: any) => (
