@@ -17,11 +17,15 @@ export function communityRoutes() {
   const app = new Hono<Env>();
 
   // search engines: robots.txt and the per-page rule the app applies (both off until the administrator allows them)
+  // never cached at the CDN: a switch in Admin must take effect right away
   app.get("/robots.txt", async (c) => {
-    c.header("Cache-Control", "public, s-maxage=300, stale-while-revalidate=3600");
+    c.header("Cache-Control", "no-cache, max-age=0");
     return c.text(settings.robotsTxt(await settings.indexing()));
   });
-  app.get("/api/v1/public/indexing", async (c) => { cdn(c, 300); return c.json({ ...(await settings.indexing()), ...settings.PATHS }); });
+  app.get("/api/v1/public/indexing", async (c) => {
+    c.header("Cache-Control", "no-cache, max-age=0");
+    return c.json({ ...(await settings.indexing()), ...settings.PATHS });
+  });
 
   // the site in numbers (aggregates of public explorers only, plus reference data): for Built with
   app.get("/api/v1/public/numbers", async (c) => {
@@ -148,7 +152,7 @@ export function communityRoutes() {
     const ranks = { countries: 1 + x.countries, cities: 1 + x.cities, checkins: 1 + x.checkins };
     const data = JSON.parse(r.headline ?? "{}");
     const { headline: _h, created, id: _id, ...profile } = r;
-    cdn(c);
+    cdn(c, 15, false);
     return c.json({ explorer: { ...profile, created_at: epoch(created) }, ranks, headline: data.headline ?? null, globe: data.globe ?? [],
       trips: data.trips ?? null, stickers: shelf });
   });

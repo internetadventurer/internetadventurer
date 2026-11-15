@@ -179,6 +179,7 @@ test("admin: search-engine switches and the weekly research panel", async ({ pag
   await site.click();
   await expect(site).toHaveAttribute("aria-checked", "true");
   expect(await (await page.request.get("/robots.txt")).text()).toContain("Disallow: /u/");
+  await expect(box.getByTestId("robots-preview")).toContainText("Allow: /");   // the preview reflects the switch at once
   await site.click();
   await expect(site).toHaveAttribute("aria-checked", "false");
   await expect(page.getByTestId("admin-research")).toContainText("credits this week");

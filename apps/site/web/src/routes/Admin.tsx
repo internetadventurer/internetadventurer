@@ -137,13 +137,17 @@ function AdminPanel() {
 function SearchEngines() {
   const qc = useQueryClient();
   const q = useQuery(() => ({ queryKey: ["admin-settings"], queryFn: () => get("/api/v1/admin/settings") }));
+  // the live robots.txt, fetched fresh so the effect of each switch shows right away
+  const robots = useQuery(() => ({ queryKey: ["robots-txt"], queryFn: () => fetch(`/robots.txt?t=${Date.now()}`, { cache: "no-store" }).then((r) => r.text()) }));
   const save = useMutation(() => ({
     mutationFn: (b: { site?: boolean; people?: boolean }) => put("/api/v1/admin/settings/indexing", b),
-    onSettled: () => { qc.invalidateQueries({ queryKey: ["admin-settings"] }); qc.invalidateQueries({ queryKey: ["indexing"] }); },
+    onMutate: (b) => qc.setQueryData(["admin-settings"], (d: any) => ({ ...d, indexing: { ...(d?.indexing ?? {}), ...b } })),   // flip at once
+    onSuccess: (r: any) => qc.setQueryData(["admin-settings"], (d: any) => ({ ...d, indexing: r.indexing })),
+    onSettled: () => { qc.invalidateQueries({ queryKey: ["indexing"] }); qc.invalidateQueries({ queryKey: ["robots-txt"] }); },
   }));
   const ix = () => q.data?.indexing ?? { site: false, people: false };
   return (
-    <Card data-testid="admin-search"><CardHeader title="Search engines" subtitle="What robots.txt and each page's robots tag allow. Private share links, account and admin pages are never indexed." />
+    <Card data-testid="admin-search"><CardHeader title="Search engines" subtitle="What robots.txt and each page's robots tag allow. Private share links, account and admin pages are never indexed. Changes apply immediately." />
       <CardContent class="space-y-4 text-sm">
         <div class="flex items-start justify-between gap-4">
           <div><div class="font-medium">Allow search engines</div>
@@ -155,7 +159,11 @@ function SearchEngines() {
             <div class="text-xs text-muted-foreground">Public profiles, community boards and comparisons, for everyone. Needs search engines on.</div></div>
           <Toggle label="Index people pages" on={ix().people} disabled={save.isPending || !ix().site} onChange={(v) => save.mutate({ people: v })} />
         </div>
-        <a href="/robots.txt" target="_blank" rel="noopener" class="inline-block text-xs text-primary hover:underline">View robots.txt</a>
+        <div>
+          <div class="mb-1 flex items-center justify-between text-xs text-muted-foreground"><span>Live robots.txt</span>
+            <a href="/robots.txt" target="_blank" rel="noopener" class="text-primary hover:underline">Open</a></div>
+          <pre data-testid="robots-preview" class="max-h-40 overflow-auto rounded-lg bg-muted p-2 text-[11px] leading-snug">{robots.data ?? "…"}</pre>
+        </div>
       </CardContent>
     </Card>
   );

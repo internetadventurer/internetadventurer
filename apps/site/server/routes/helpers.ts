@@ -23,7 +23,10 @@ export const publicUser = (u: Member) => ({ id: u.id, handle: u.handle, name: u.
 export const withEmail = (u: Member) => ({ ...publicUser(u), email: contactEmail(u), email_verified: u.emailVerified });
 
 /** Shared-cache headers for public, aggregate-only responses. */
-export const cdn = (c: Context, seconds = 60) => c.header("Cache-Control", `public, s-maxage=${seconds}, stale-while-revalidate=600`);
+// browsers always re-check (max-age=0); the CDN keeps it briefly. `swr` false where staleness matters (a profile that
+// just went private must disappear quickly).
+export const cdn = (c: Context, seconds = 60, swr = true) =>
+  c.header("Cache-Control", `public, max-age=0, s-maxage=${seconds}${swr ? ", stale-while-revalidate=600" : ""}`);
 export const PUBLIC_MEMBER = and(eq(user.isPublic, true), APPROVED);
 
 export const BOARD_METRICS = ["countries", "continents", "regions", "provinces", "cities", "checkins", "places", "km", "streak", "years",

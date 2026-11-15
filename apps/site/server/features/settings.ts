@@ -8,13 +8,20 @@ export async function stateGet<T = any>(k: string, fallback: T): Promise<T> {
   return (r?.v ?? fallback) as T;
 }
 export async function stateSet(k: string, v: unknown): Promise<void> {
+  if (k === "indexing") memo = null;
   await db().execute(sql`insert into app_state(k, v, at) values (${k}, ${JSON.stringify(v)}::jsonb, ${nowInt()})
     on conflict (k) do update set v = excluded.v, at = excluded.at`);
 }
 
 /** Search engines: off for everything until the administrator turns it on; people pages have their own switch. */
 export type Indexing = { site: boolean; people: boolean };
-export const indexing = () => stateGet<Indexing>("indexing", { site: false, people: false });
+// read on every page view (robots tag): kept in memory for a few seconds per instance (one row; the administrator's
+// change clears it on the instance that saved it, and every other instance picks it up within 5 s)
+let memo: { at: number; v: Promise<Indexing> } | null = null;
+export const indexing = (): Promise<Indexing> => {
+  if (!memo || Date.now() - memo.at > 5_000) memo = { at: Date.now(), v: stateGet<Indexing>("indexing", { site: false, people: false }).catch((e) => { memo = null; throw e; }) };
+  return memo.v;
+};
 
 /** Pages about members: public profiles, community boards, comparisons, shared journals. */
 const PEOPLE_PATHS = ["/u/", "/community", "/story/compare/"];
