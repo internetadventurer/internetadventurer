@@ -157,4 +157,64 @@ describe("scenarios", () => {
     expect(r.status).toBe(503);
     expect(r.headers.get("retry-after")).toBe("30");
   });
+  it("M map tiles: only configured providers are offered; the choice reaches the public config; unset falls back", async () => {
+    await owner();
+    let m = await h.client.json("/api/v1/admin/map");
+    expect(m).toMatchObject({ provider: "openfreemap", available: ["openfreemap"] });
+    expect((await h.client.post("/api/v1/admin/map", { provider: "protomaps" })).status).toBe(400);
+    process.env.PMTILES_URL = "https://tiles.example.com/planet.pmtiles";
+    process.env.MAPBOX_TOKEN = "pk.test";
+    try {
+      m = await h.client.json("/api/v1/admin/map", { method: "POST", json: { provider: "protomaps" } });
+      expect(m).toMatchObject({ provider: "protomaps", available: ["openfreemap", "protomaps", "mapbox"] });
+      const cfg = await h.newClient().json("/api/v1/public/config");
+      expect(cfg.map).toEqual({ provider: "protomaps", pmtiles_url: "https://tiles.example.com/planet.pmtiles", glyphs: null });
+      expect(JSON.stringify(cfg)).not.toContain("pk.test");                 // only the chosen provider's settings go out
+      await h.client.post("/api/v1/admin/map", { provider: "mapbox" });
+      expect((await h.newClient().json("/api/v1/public/config")).map).toEqual({ provider: "mapbox", mapbox_token: "pk.test" });
+      expect((await h.newClient().post("/api/v1/admin/map", { provider: "openfreemap" })).status).toBe(401);
+    } finally { delete process.env.PMTILES_URL; delete process.env.MAPBOX_TOKEN; }
+    expect((await h.newClient().json("/api/v1/public/config")).map).toEqual({ provider: "openfreemap" });  // token removed → safe default
+    await h.client.post("/api/v1/admin/map", { provider: "openfreemap" });
+  });
+
+  it("E open places data: venue list out, facts back in (merged, never blanked); labels photos; feeds search", async () => {
+    await owner();
+    const sys = h.newClient();
+    const auth = { authorization: `Bearer ${process.env.CRON_SECRET}` };
+    expect((await sys.get("/api/v1/system/places/pending")).status).toBe(401);
+    const p = await sys.json("/api/v1/system/places/pending?source=nominatim&limit=10", { headers: auth });
+    expect(p.total).toBeGreaterThan(0);
+    const v = p.venues[0];
+    expect(v).toMatchObject({ id: expect.any(String), lat: expect.any(Number), lng: expect.any(Number) });
+    const save = (facts: any[]) => sys.json("/api/v1/system/places/facts", { method: "POST", headers: auth, json: { facts } });
+    expect((await save([{ venue_id: v.id, source: "nominatim", neighborhood: "Zanzibarquarter", locality: "Testville" },
+      { venue_id: "bad id!", source: "nominatim" }, { venue_id: v.id, source: "nonsense" }])).saved).toBe(1);
+    expect((await save([{ venue_id: v.id, source: "overture", landmark: "Historic site", aliases: ["Old Gate", "Porta Vecchia"], neighborhood: null }])).saved).toBe(1);
+    const { db: d, sql } = await db();
+    const [f] = (await d().execute(sql`select * from place_facts where venue_id = ${v.id}`)).rows as any[];
+    expect(f).toMatchObject({ neighborhood: "Zanzibarquarter", landmark: "Historic site", locality: "Testville" });   // overture didn't blank the neighborhood
+    expect([...f.sources].sort()).toEqual(["nominatim", "overture"]);
+    expect(f.search_text).toContain("Porta Vecchia");
+    // done venues drop out of the pending list
+    const again = await sys.json("/api/v1/system/places/pending?source=nominatim&limit=20000", { headers: auth });
+    expect(again.venues.some((x: any) => x.id === v.id)).toBe(false);
+    // photos at that venue carry the labels
+    const { photos } = await h.client.json("/api/v1/photos?all=1");
+    const vName = ((await d().execute(sql`select name from venues where id = ${v.id} limit 1`)).rows[0] as any).name;
+    for (const ph of photos.filter((x: any) => x.venue === vName && x.c)) expect(ph).toMatchObject({ neighborhood: "Zanzibarquarter", landmark: "Historic site" });
+    // search: by neighborhood, by alias, and a typo'd explorer name; visitors never see members' places
+    const s1 = await h.client.json(`/api/v1/search?q=${encodeURIComponent("zanzibarquarter")}`);
+    expect(s1.hits.place.map((x: any) => x.id)).toContain(v.id);
+    expect(s1.hits.place.find((x: any) => x.id === v.id).subtitle).toContain("Zanzibarquarter");
+    expect((await h.client.json(`/api/v1/search?q=porta+vecchia`)).hits.place.map((x: any) => x.id)).toContain(v.id);
+    const me = (await h.client.json("/api/v1/session")).user;
+    await d().execute(sql`update "user" set is_public = true, handle = coalesce(handle, 'owner') where id = ${me.id}`);
+    const typo = (me.name as string).slice(0, 3) + (me.name as string).slice(4);
+    expect((await h.newClient().json(`/api/v1/search?q=${encodeURIComponent(typo)}`)).hits.explorer.length).toBeGreaterThan(0);
+    const anon = await h.newClient().json(`/api/v1/search?q=zanzibarquarter`);
+    expect(anon.hits.place).toEqual([]);
+    expect((await h.newClient().json(`/api/v1/search?q=a`)).hits.explorer).toEqual([]);   // too short
+  });
+
 });

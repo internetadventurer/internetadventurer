@@ -11,6 +11,7 @@ import * as ops from "../features/ops.js";
 import * as research from "../features/research.js";
 import * as security from "../features/security.js";
 import * as costs from "../features/costs.js";
+import * as basemap from "../features/basemap.js";
 import * as settings from "../features/settings.js";
 import { wake } from "../sync/queue.js";
 import { progress, startSync } from "./account.js";
@@ -60,6 +61,12 @@ export function adminRoutes() {
   // costs: the mode in force, why, the budget, this month's meter and estimate
   const costView = async () => ({ settings: await costs.settings(), ...(await costs.mode()), effects: costs.EFFECTS, spend: await costs.spend() });
   app.get("/api/v1/admin/costs", async (c) => { await costs.flush(); return c.json(await costView()); });
+  const mapView = async () => ({ provider: await basemap.chosen(), available: basemap.available(), providers: basemap.PROVIDERS });
+  app.get("/api/v1/admin/map", async (c) => c.json(await mapView()));
+  app.post("/api/v1/admin/map", async (c) => {
+    try { await basemap.save((await c.req.json().catch(() => ({}))).provider); } catch (e: any) { return c.json({ detail: e.message }, 400); }
+    return c.json(await mapView());
+  });
   app.post("/api/v1/admin/costs", async (c) => { await costs.saveSettings(await c.req.json().catch(() => ({}))); return c.json(await costView()); });
 
   // security: events, blocks, block / unblock an address or an account

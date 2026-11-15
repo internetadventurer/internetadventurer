@@ -13,14 +13,30 @@ import { schedule } from "../sync/worker.js";
 import { getUser } from "./helpers.js";
 import { proxyPhoto, sharedTrip } from "./shared.js";
 import type { Env } from "./types.js";
+import * as places from "../features/places.js";
 
 const GONE = "This journal isn't shared (any more).";
 
 export function systemRoutes() {
   const app = new Hono<Env>();
-  app.get("/api/v1/vercel/cron/schedule", async (c) => {
+  const cronOnly = (c: { req: { header: (k: string) => string | undefined } }) => {
     const secret = env("CRON_SECRET");
     if (!secret || !safeEqual(c.req.header("authorization") ?? "", `Bearer ${secret}`)) throw new HTTPException(401, { message: "bad cron secret" });
+  };
+  // open places enrichment (scripts/places/enrich.py): the venue list out, facts back in; cron secret only
+  app.get("/api/v1/system/places/pending", async (c) => {
+    cronOnly(c);
+    const source = c.req.query("source") === "nominatim" ? "nominatim" : "open";
+    return c.json(await places.pending(source, Number(c.req.query("limit")) || 5000, Number(c.req.query("max_age_days")) || 180));
+  });
+  app.post("/api/v1/system/places/facts", async (c) => {
+    cronOnly(c);
+    const body = await c.req.json().catch(() => null);
+    if (!Array.isArray(body?.facts)) return c.json({ detail: "Send {facts: [...]}" }, 400);
+    return c.json({ saved: await places.save(body.facts) });
+  });
+  app.get("/api/v1/vercel/cron/schedule", async (c) => {
+    cronOnly(c);
     const woke = await schedule();
     // weekly Firecrawl research (one job per tick, within budget); never fails the scheduler
     const r = await research.tick(20_000).catch((e) => ({ ran: [], error: String(e?.message ?? e).slice(0, 200) }));

@@ -24,6 +24,7 @@ export const RULES: Rule[] = [
   { name: "game-answers", limit: 90, window: 60, by: "actor", match: (m, p) => write(m) && p.startsWith("/api/v1/public/games/") },
   { name: "game-new", limit: 30, window: 600, by: "actor", match: (m, p) => write(m) && /^\/api\/v1\/public\/games\/(practice|rooms|challenges|hl\/start)$/.test(p) },
   { name: "public-reads", limit: 240, window: 60, by: "ip", match: (m, p) => !write(m) && (p.startsWith("/api/v1/public/") || p.startsWith("/api/v1/community")) },
+  { name: "search", limit: 90, window: 60, by: "actor", match: (_m, p) => p === "/api/v1/search" },
   { name: "exports", limit: 40, window: 300, by: "actor", match: (_m, p) => /\/export\.[a-z]+$/.test(p) || p.startsWith("/api/v1/account/export") },
   { name: "writes", limit: 120, window: 60, by: "actor", match: (m, p) => write(m) && p.startsWith("/api/") && !p.startsWith("/api/v1/vercel/") && !p.startsWith("/api/authentication/") },
 ];

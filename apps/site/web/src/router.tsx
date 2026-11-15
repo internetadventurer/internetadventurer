@@ -3,6 +3,11 @@ import { Layout } from "./components/Layout";
 // every page is its own chunk, fetched on first visit (or on hover, see defaultPreload)
 const page = (load: () => Promise<any>, name = "default") => lazyRouteComponent(load, name);
 const Overview = page(() => import("./routes/Overview"));
+const PlacesHub = page(() => import("./routes/Hub"), "PlacesHub");
+const YouHub = page(() => import("./routes/Hub"), "YouHub");
+const PlayHub = page(() => import("./routes/Hub"), "PlayHub");
+const Features = page(() => import("./routes/Marketing"), "Features");
+const UseCases = page(() => import("./routes/Marketing"), "UseCases");
 const Explore = page(() => import("./routes/Explore"));
 const Checkins = page(() => import("./routes/Checkins"));
 const Best = page(() => import("./routes/Best"));
@@ -48,8 +53,12 @@ const routes = {
   overview: r("/", Overview),
   explore: r("/explore", Explore),
   checkins: r("/checkins", Checkins, true),
-  // merged pages: old links keep working
-  places: createRoute({ getParentRoute: () => root, path: "/places", beforeLoad: () => { throw redirect({ to: "/explore" }); } }),
+  // hubs: one shelf of pages each (see lib/hubs.ts)
+  places: r("/places", PlacesHub),
+  you: r("/you", YouHub),
+  play: r("/play", PlayHub),
+  features: r("/features", Features),
+  useCases: r("/use-cases", UseCases),
   atlas: r("/atlas", Atlas, true),
   best: r("/best", Best, true),
   top: createRoute({ getParentRoute: () => root, path: "/top", validateSearch: strings,
@@ -85,7 +94,7 @@ const routes = {
   labs: r("/labs", Labs),
 };
 
-const routeTree = root.addChildren([routes.overview, routes.explore, routes.checkins, routes.places, routes.atlas, routes.best, routes.top, routes.lists,
+const routeTree = root.addChildren([routes.overview, routes.you, routes.play, routes.features, routes.useCases, routes.explore, routes.checkins, routes.places, routes.atlas, routes.best, routes.top, routes.lists,
   routes.list, routes.account, routes.privacy, routes.terms, routes.builtWith, routes.community, routes.explorer, routes.admin, routes.login, routes.trips, routes.journal, routes.friends, routes.habits, routes.story, routes.storyCompare, routes.wonders, routes.tastes, routes.journeys,
   routes.games, routes.guess, routes.room, routes.challenge, routes.higherLower,
   routes.passport, routes.year, routes.timeMachine, routes.bingo, routes.labs]);

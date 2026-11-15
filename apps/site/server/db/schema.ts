@@ -143,6 +143,18 @@ export const gmapsPlaces = pgTable("gmaps_places", { venueId: text().primaryKey(
 // challenges are kept. Answers never leave the server before a guess.
 
 /** Wikimedia Commons photo (Wikidata P18) of a Wikidata place; url "" means it has none. */
+/**
+ * Open-data facts about Foursquare venues, shared by everyone (venue facts aren't personal): neighborhood and
+ * locality from OSM Nominatim, landmark / aliases / categories from Overture Maps, and Foursquare Open Source
+ * Places matched exactly on the venue id. Written by scripts/places/enrich.py through /api/v1/system/places.
+ */
+export const placeFacts = pgTable("place_facts", {
+  venueId: text().primaryKey(), neighborhood: text(), locality: text(), region: text(), country: text(),
+  landmark: text(),                 // what makes it a landmark ("Historic site", "Museum", …), null if it isn't one
+  aliases: text().array(), categories: text().array(), website: text(), closed: text(),
+  sources: text().array().notNull(), nominatimAt: epoch(), openAt: epoch(), at: epoch().notNull(),
+  searchText: text(),               // neighborhood, locality, landmark, aliases and categories in one string, for full-text search
+});
 export const siteImages = pgTable("site_images", { qid: text().primaryKey(), url: text().notNull(), at: epoch().notNull() });
 
 /** Today's rounds of each daily game, fixed the first time anyone asks (the same for everyone). */

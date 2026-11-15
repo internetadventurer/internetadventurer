@@ -13,6 +13,7 @@
  * 4. Member edits (kv, keyed by stable checkin ids so they survive recomputes): rename, hide, merge a trip with the
  *    next one, split a trip at a checkin.
  */
+import * as places from "./places.js";
 import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
 import type { Tx } from "../db/client.js";
@@ -365,8 +366,9 @@ export async function journal(tx: Tx, t: Trip, isPublic = false) {
   const people = new Map<string, number>();
   let photos = 0;
   const rows = (await tx.execute(sql`select k.id, k.created_at ts, coalesce(k.tz_offset, 0) tz, k.shout, k.raw, v.name venue,
-      v.category, v.city, v.state, v.cc, v.lat, v.lng from checkins k join venues v on v.id = k.venue_id
+      v.category, v.city, v.state, v.cc, v.lat, v.lng, v.id vid from checkins k join venues v on v.id = k.venue_id
     where k.created_at between ${t.start_ts} and ${t.end_ts} order by k.created_at, k.id`)).rows as any[];
+  const facts = await places.factsFor(rows.map((r) => r.vid)).catch(() => new Map());   // open-data labels
   for (const r of rows) {
     const raw = JSON.parse(r.raw || "{}"), d = local(r), date = ymd(d);
     const day = days.get(date) ?? { date, weekday: WEEKDAYS[d.getUTCDay()], entries: [], cities: [] };
@@ -377,7 +379,9 @@ export async function journal(tx: Tx, t: Trip, isPublic = false) {
     photos += ph.length;
     const city = r.city || r.state;
     if (city && !day.cities.includes(city)) day.cities.push(city);
+    const f = facts.get(r.vid);
     day.entries.push({ id: r.id, time: hm(d), venue: r.venue, category: r.category, city, shout: r.shout || null, with: withs,
+      landmark: f?.landmark ?? null, neighborhood: f?.neighborhood ?? null,
       photos: ph.map((p) => ({ id: p.id, width: p.width, height: p.height })) });
   }
   const outDays = [...days.values()].sort((a, b) => (a.date < b.date ? -1 : 1)).map((day, i) => {
@@ -406,17 +410,17 @@ export async function journal(tx: Tx, t: Trip, isPublic = false) {
 /** Every photo on the member's checkins, newest first (cached per data version). */
 export async function photoIndex(tx: Tx) {
   const ver = await kvGet(tx, "data_version", 0);
-  const snap = await kvGet<any>(tx, "snap_photos");
+  const snap = await kvGet<any>(tx, "snap_photos2");
   if (snap?.v === ver) return snap.data as any[];
   const out: any[] = [];
-  for (const r of (await tx.execute(sql`select k.id, k.created_at ts, coalesce(k.tz_offset, 0) tz, k.raw, v.name venue, v.city,
+  for (const r of (await tx.execute(sql`select k.id, k.created_at ts, coalesce(k.tz_offset, 0) tz, k.raw, k.venue_id vid, v.name venue, v.city,
       v.state, v.cc from checkins k left join venues v on v.id = k.venue_id
     where (k.raw::jsonb #>> '{photos,count}')::int > 0 order by k.created_at desc`)).rows as any[]) {
     const d = local(r);
     for (const p of photoRefs(JSON.parse(r.raw || "{}"), r.id, r.ts))
-      out.push({ ...p, date: ymd(d), year: d.getUTCFullYear(), venue: r.venue, city: r.city || r.state, cc: r.cc });
+      out.push({ ...p, date: ymd(d), year: d.getUTCFullYear(), vid: r.vid, venue: r.venue, city: r.city || r.state, cc: r.cc });
   }
-  await kvSet(tx, "snap_photos", { v: ver, data: out });
+  await kvSet(tx, "snap_photos2", { v: ver, data: out });
   return out;
 }
 
@@ -429,8 +433,13 @@ export async function photosFor(tx: Tx, opts: { year?: number; trip?: Trip } = {
   let ps = await photoIndex(tx);
   if (opts.trip) { const ids = new Set((await checkinsOf(tx, opts.trip)).map((c) => c.id)); ps = ps.filter((p) => ids.has(p.checkin_id)); }
   else if (opts.year) ps = ps.filter((p) => p.year === opts.year);
-  return ps.map((p) => ({ id: p.id, c: p.checkin_id, date: p.date, venue: p.venue, city: p.city, cc: p.cc, width: p.width,
-    height: p.height, filename: photoFilename(p) }));
+  // open-data labels (landmark, neighborhood) for the photo's place; never fails the gallery
+  const facts = await places.factsFor(ps.map((p) => p.vid)).catch(() => new Map());
+  return ps.map((p) => {
+    const f = facts.get(p.vid);
+    return { id: p.id, c: p.checkin_id, date: p.date, venue: p.venue, city: p.city, cc: p.cc, width: p.width,
+      height: p.height, filename: photoFilename(p), ...(f ? { neighborhood: f.neighborhood ?? null, landmark: f.landmark ?? null } : {}) };
+  });
 }
 
 /** Every photo for a full backup: checkin photos plus photo-library photos not attached to a checkin. */

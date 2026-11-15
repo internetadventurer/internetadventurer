@@ -63,6 +63,7 @@ function AdminPanel() {
         <Research />
       </div>
       <CostsPanel />
+      <MapPanel />
       <SecurityPanel />
       <ArchivePanel />
       <Show when={note()}>{(n) => (
@@ -369,6 +370,39 @@ function ArchivePanel() {
 const n2 = (x: number) => new Intl.NumberFormat().format(x ?? 0);
 
 /** Cost modes and the budget guard: normal, light (80% of budget), minimal (100%); manual override. */
+function MapPanel() {
+  const qc = useQueryClient();
+  const q = useQuery(() => ({ queryKey: ["admin-map"], queryFn: () => get("/api/v1/admin/map") }));
+  const [err, setErr] = createSignal("");
+  const pick = async (provider: string) => {
+    setErr("");
+    try { qc.setQueryData(["admin-map"], await post("/api/v1/admin/map", { provider })); qc.invalidateQueries({ queryKey: ["public-config"] }); }
+    catch (e: any) { setErr(e?.message ?? "Couldn't switch."); }
+  };
+  const INFO: Record<string, [string, string, string]> = {
+    openfreemap: ["OpenFreeMap", "Free hosted vector tiles. No key, no bill, but a third party we depend on.", "always available"],
+    protomaps: ["Protomaps on R2", "Our own planet file (~120 GB) on Cloudflare R2, served by its CDN. About $1.80 a month, no per-view cost, keeps working if others go away.", "needs PMTILES_URL"],
+    mapbox: ["Mapbox", "Polished raster tiles. Free for the first 200,000 tile requests a month, then billed per 1,000.", "needs MAPBOX_TOKEN"],
+  };
+  return (
+    <Card class="mb-6" data-testid="admin-map"><CardHeader title="Map tiles" subtitle="What every map draws on. If the chosen tiles fail to load, maps fall back to OpenFreeMap automatically." />
+      <CardContent><Show when={q.data}>{(d) => (
+        <div class="grid gap-3 sm:grid-cols-3" role="radiogroup" aria-label="Map provider">
+          <For each={d().providers as string[]}>{(p) => {
+            const on = () => d().provider === p, ok = () => (d().available as string[]).includes(p);
+            return (
+              <button type="button" role="radio" aria-checked={on() ? "true" : "false"} disabled={!ok()} onClick={() => pick(p)}
+                class={`rounded-2xl border p-4 text-left text-sm transition ${on() ? "border-primary ring-2 ring-primary/30" : "hover:border-primary/50"} disabled:cursor-not-allowed disabled:opacity-50`}>
+                <div class="font-semibold">{INFO[p]?.[0] ?? p}</div>
+                <p class="mt-1 text-xs text-muted-foreground">{INFO[p]?.[1]}</p>
+                <div class="mt-2 text-[11px] uppercase tracking-wide text-muted-foreground">{on() ? "in use" : ok() ? "available" : INFO[p]?.[2]}</div>
+              </button>);
+          }}</For>
+        </div>)}</Show>
+        <Show when={err()}><p class="mt-2 text-xs text-bad" role="alert">{err()}</p></Show>
+      </CardContent></Card>);
+}
+
 function CostsPanel() {
   const qc = useQueryClient();
   const q = useQuery(() => ({ queryKey: ["admin-costs"], queryFn: () => get("/api/v1/admin/costs"), refetchInterval: 60_000 }));

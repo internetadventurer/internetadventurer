@@ -3,12 +3,15 @@ import { authApi } from "~/lib/auth";
 import { cancelJob, dismissJob, job } from "~/lib/jobs";
 import { useQuery, useQueryClient } from "@tanstack/solid-query";
 import { createEffect, createSignal, For, Show } from "solid-js";
-import { CalendarHeart, Dices, FlaskConical, Grid3x3, History, Stamp, Wine, Wrench } from "@lucide/solid";
+import {  } from "@lucide/solid";
 import { Award, BarChart3, HeartHandshake, Repeat, Compass, FileText, Globe2, List, LogIn, LogOut, Map as MapIcon, Moon, Plane, Settings, Shield,
   ShieldCheck, Sun, Users, BookOpen, Mountain, Navigation } from "@lucide/solid";
 import { approved, LOGIN, useSession } from "~/lib/session";
 import { sectionOf } from "~/lib/sections";
 import { get, setPreferSnapshot } from "~/lib/api";
+import { setBasemap } from "~/lib/basemap";
+import { SearchButton, SearchOverlay } from "./SearchOverlay";
+import { HUBS, hubOf } from "~/lib/hubs";
 import { useConfig } from "~/lib/config";
 import { AUTHOR, Logo, Wordmark } from "~/components/Logo";
 import { PoweredByFoursquare } from "~/components/Legal";
@@ -16,29 +19,6 @@ import { cn } from "~/lib/utils";
 import { activePause, resumes } from "~/components/SyncPanel";
 
 /** Member navigation, grouped: your story, places to go, and your data. Section is the label shown above a group. */
-const NAV = [
-  { to: "/", label: "Home", icon: BarChart3, section: "You" },
-  { to: "/story", label: "Your story", icon: BookOpen },
-  { to: "/trips", label: "Trips", icon: Plane },
-  { to: "/passport", label: "Passport", icon: Stamp },
-  { to: "/year", label: "Year in review", icon: CalendarHeart },
-  { to: "/time-machine", label: "Time machine", icon: History },
-  { to: "/checkins", label: "Checkins", icon: Globe2 },
-  { to: "/friends", label: "Friends", icon: HeartHandshake },
-  { to: "/habits", label: "Habits", icon: Repeat },
-  { to: "/explore", label: "Explore", icon: Compass, section: "Places" },
-  { to: "/best", label: "Best of", icon: Award },
-  { to: "/atlas", label: "Atlas", icon: MapIcon },
-  { to: "/wonders", label: "Wonders", icon: Mountain },
-  { to: "/tastes", label: "Tastes", icon: Wine },
-  { to: "/journeys", label: "Next journeys", icon: Navigation },
-  { to: "/lists", label: "Lists", icon: List },
-  { to: "/games", label: "Games", icon: Dices, section: "Play" },
-  { to: "/bingo", label: "Bingo & quests", icon: Grid3x3 },
-  { to: "/labs", label: "Labs", icon: FlaskConical },
-  { to: "/community", label: "Community", icon: Users, section: "Together" },
-  { to: "/account", label: "Account", icon: Settings },
-] as { to: string; label: string; icon: any; section?: string }[];
 const ACCOUNT = { to: "/account", label: "Account", icon: Settings };
 const ADMIN = { to: "/admin", label: "Admin", icon: ShieldCheck };
 
@@ -49,16 +29,8 @@ function useStatus() {
     refetchInterval: (q: any) => (q.state.data?.engine?.state === "running" ? 10_000 : 60_000) }));
 }
 
-const PUBLIC_PATHS = new Set(["/", "/community", "/games", "/games/guess", "/games/higher-lower", "/privacy-policy", "/terms-of-use", "/built-with", "/authentication/login"]);  // plus /u/<handle>; the rest needs an approved account
+const PUBLIC_PATHS = new Set(["/", "/places", "/you", "/play", "/features", "/use-cases", "/community", "/games", "/games/guess", "/games/higher-lower", "/privacy-policy", "/terms-of-use", "/built-with", "/authentication/login"]);  // plus /u/<handle>; the rest needs an approved account
 const isPublic = (path: string) => PUBLIC_PATHS.has(path) || path.startsWith("/u/") || path.startsWith("/j/") || path.startsWith("/games/");
-const VISITOR_NAV = [
-  { to: "/", label: "Home", icon: BarChart3 },
-  { to: "/community", label: "Community", icon: Users },
-  { to: "/games", label: "Games", icon: Dices },
-  { to: "/privacy-policy", label: "Privacy Policy", icon: Shield },
-  { to: "/terms-of-use", label: "Terms of Use", icon: FileText },
-  { to: "/built-with", label: "Built with", icon: Wrench },
-];
 
 function SignInCard(props: { pending: boolean }) {
   return (
@@ -131,8 +103,8 @@ export function Layout() {
   const ses = useSession();
   useSyncRefresh();
   useRobotsMeta();
-  const nav = () => !approved(ses.data) ? (ses.data?.user ? [...VISITOR_NAV, ACCOUNT] : VISITOR_NAV)
-    : [...NAV, ...(ses.data?.user?.is_owner ? [ADMIN] : [])];
+  const extras = () => [...(ses.data?.user ? [ACCOUNT] : []), ...(ses.data?.user?.is_owner ? [ADMIN] : [])];
+  const hub = () => hubOf(loc().pathname);
   const logout = async () => { await authApi.signOut().catch(() => {}); await clearOffline(); location.href = "/"; };
   // your saved offline copy belongs to you: a different account on this device starts clean
   createEffect(() => ses.data?.user?.id, (id) => {
@@ -142,6 +114,7 @@ export function Layout() {
   // minimal cost mode: public pages read the deploy-time snapshot first
   const cfg = useConfig();
   createEffect(() => cfg.data?.snapshots, (on) => setPreferSnapshot(Boolean(on)));
+  createEffect(() => cfg.data?.map, (m) => { if (m || cfg.isError) setBasemap(m); });
   const [online, setOnline] = createSignal(typeof navigator === "undefined" ? true : navigator.onLine);
   addEventListener("online", () => setOnline(true)); addEventListener("offline", () => setOnline(false));
   const loc = useLocation();
@@ -155,15 +128,29 @@ export function Layout() {
     <div class="flex min-h-screen">
       <aside class="topo sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r bg-card/60 px-3 py-5 backdrop-blur md:flex">
         <Link to="/" class="mb-6 px-2"><Wordmark /></Link>
-        <nav class="flex flex-col gap-0.5">
-          <For each={nav()}>{(item) => (<>
-            <Show when={(item as any).section}><div class="mt-3 px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70 first:mt-0">{(item as any).section}</div></Show>
+        <SearchButton label class="mb-3" />
+        <nav class="flex flex-col gap-0.5" aria-label="Main">
+          <For each={HUBS}>{(h) => {
+            const on = () => hub().id === h.id;
+            return (<>
+              <Link to={h.to as any} data-active={on() ? "true" : undefined} class={cn("flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm transition",
+                on() ? "bg-primary/10 font-semibold text-primary shadow-[inset_3px_0_0_var(--emerald)]" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+                <h.icon class="h-4 w-4" />{h.label}</Link>
+              <Show when={on() && h.pages.length}>
+                <div class="mb-1 ml-5 flex flex-col border-l pl-2" data-testid={`subnav-${h.id}`}>
+                  <For each={h.pages}>{(p) => (
+                    <Link to={p.to as any} class={cn("rounded-lg px-2.5 py-1.5 text-[13px] transition", active(p.to) ? "font-semibold text-foreground" : "text-muted-foreground hover:text-foreground")}>{p.label}</Link>)}</For>
+                </div>
+              </Show>
+            </>);
+          }}</For>
+          <div class="my-2 border-t" />
+          <For each={extras()}>{(item) => (
             <Link to={item.to} class={cn("flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition",
-              active(item.to) ? "bg-primary/10 font-semibold text-primary shadow-[inset_3px_0_0_var(--emerald)]" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+              active(item.to) ? "bg-primary/10 font-semibold text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
               <item.icon class="h-4 w-4" />{item.label}
               <Show when={item.to === "/account" && approved(ses.data) && ["auth_error", "error"].includes(status.data?.engine?.state)}><span class="ml-auto h-2 w-2 rounded-full bg-bad" /></Show>
-            </Link>
-          </>)}</For>
+            </Link>)}</For>
         </nav>
         <div class="mt-auto space-y-3 px-1">
           <Show when={approved(ses.data) && status.data}>
@@ -205,13 +192,22 @@ export function Layout() {
           </Show>
         </div>
       </aside>
+      <SearchOverlay />
       <main class="flex min-h-screen min-w-0 flex-1 flex-col" data-section={sectionOf(loc().pathname)}>
         <Show when={!online()}><div role="status" class="sticky top-0 z-30 bg-warn px-4 py-1.5 text-center text-xs font-semibold text-white">You're offline: showing the copy saved on this device.</div></Show>
-        <div class="sticky top-0 z-20 flex items-center gap-1 overflow-x-auto border-b bg-card/80 px-3 py-2 backdrop-blur md:hidden">
-          <Logo class="mr-1 h-7 w-7 shrink-0 rounded-lg" />
-          <Show when={ses.data && !ses.data.user}><a href={LOGIN} class="aurora ml-auto order-last whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold">Sign in</a></Show>
-          <For each={nav()}>{(item) => <Link to={item.to} class={cn("whitespace-nowrap rounded-full px-3 py-1 text-xs", active(item.to) ? "vibrant text-white" : "text-muted-foreground")}>{item.label}</Link>}</For>
+        <div class="sticky top-0 z-20 flex items-center gap-2 border-b bg-card/85 px-3 py-2 backdrop-blur md:hidden">
+          <Link to="/" aria-label="Home"><Logo class="h-8 w-8 shrink-0 rounded-lg" /></Link>
+          <span class="min-w-0 flex-1 truncate font-display text-base font-semibold">{hub().label}</span>
+          <SearchButton class="h-10 w-10 shrink-0" />
+          <Show when={ses.data && !ses.data.user} fallback={
+            <Show when={ses.data?.user}><Link to="/account" aria-label="Account" class="grid h-10 w-10 place-items-center rounded-full text-muted-foreground hover:bg-muted"><Settings class="h-[18px] w-[18px]" /></Link></Show>}>
+            <a href={LOGIN} class="aurora whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-semibold">Sign in</a></Show>
         </div>
+        <Show when={hub().pages.length > 1}>
+          <div class="sticky top-[57px] z-10 flex gap-1.5 overflow-x-auto border-b bg-background/85 px-3 py-2 backdrop-blur md:hidden" aria-label={`${hub().label} pages`}>
+            <For each={hub().pages}>{(p) => <Link to={p.to as any} class={cn("whitespace-nowrap rounded-full px-3.5 py-2 text-xs", active(p.to) ? "vibrant text-white" : "bg-muted text-muted-foreground")}>{p.label}</Link>}</For>
+          </div>
+        </Show>
         <div class="mx-auto w-full max-w-7xl flex-1 px-5 py-8 md:px-8">
           <Show when={approved(ses.data) || isPublic(loc().pathname) || (!!ses.data?.user && loc().pathname === "/account")}
             fallback={<SignInCard pending={!!ses.data?.user} />}>
@@ -219,7 +215,13 @@ export function Layout() {
             <JobPanel />
           </Show>
         </div>
-        <footer class="mx-auto mt-auto flex w-full max-w-7xl flex-wrap items-center gap-x-4 gap-y-1 border-t px-5 py-6 text-xs text-muted-foreground md:px-8">
+        <nav aria-label="Hubs" data-testid="tabbar" class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-card/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
+          <For each={HUBS}>{(h) => (
+            <Link to={h.to as any} data-active={hub().id === h.id ? "true" : undefined}
+              class={cn("flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] transition", hub().id === h.id ? "font-semibold text-primary" : "text-muted-foreground")}>
+              <h.icon class={cn("h-5 w-5 transition", hub().id === h.id && "scale-110")} />{h.short}</Link>)}</For>
+        </nav>
+        <footer class="mx-auto mt-auto mb-16 md:mb-0 flex w-full max-w-7xl flex-wrap items-center gap-x-4 gap-y-1 border-t px-5 py-6 text-xs text-muted-foreground md:px-8">
           <Logo class="h-5 w-5 rounded-md" /><span class="font-display font-semibold text-foreground">Internet Adventurer</span>
           <span class="inline-flex items-center gap-1.5">
             <PoweredByFoursquare class="font-medium text-foreground hover:text-primary" />

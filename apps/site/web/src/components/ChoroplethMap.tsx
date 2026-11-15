@@ -1,6 +1,7 @@
 import { createEffect, onCleanup, onSettled } from "solid-js";
 import type * as maplibregl from "maplibre-gl";
 import { whenConnected } from "~/lib/dom";
+import { basemapFallback, basemapStyle, labelFont } from "~/lib/basemap";
 import { loadMapLibre, type MapLibre } from "~/lib/maplibre";
 import { C } from "~/lib/utils";
 
@@ -53,8 +54,9 @@ export function ChoroplethMap(props: {
     (map.getSource("pins") as maplibregl.GeoJSONSource).setData({ type: "FeatureCollection", features: top } as any);
   };
   const init = () => {
-    map = new ml!.Map({ container: el, style: "https://tiles.openfreemap.org/styles/positron", center: [10, 30],
+    map = new ml!.Map({ container: el, style: basemapStyle(), center: [10, 30],
       zoom: 1.3, attributionControl: { compact: true } });
+    basemapFallback(map);
     map.addControl(new ml!.NavigationControl({ showCompass: false }), "top-right");
     map.on("load", () => {
       const firstLabel = map!.getStyle().layers.find((l) => l.type === "symbol")?.id;
@@ -69,7 +71,7 @@ export function ChoroplethMap(props: {
         paint: { "circle-color": ["case", ["==", ["get", "visited"], 1], C.green, C.blue], "circle-radius": 11,
           "circle-stroke-width": 2.5, "circle-stroke-color": "#fff" } });
       map!.addLayer({ id: "pin-num", type: "symbol", source: "pins",
-        layout: { "text-field": ["to-string", ["get", "vr"]], "text-size": 11, "text-font": ["Noto Sans Bold"], "text-allow-overlap": true },
+        layout: { "text-field": ["to-string", ["get", "vr"]], "text-size": 11, "text-font": labelFont(), "text-allow-overlap": true },
         paint: { "text-color": "#fff" } });
       map!.on("mousemove", "area-fill", (e: any) => {
         const f = e.features[0];

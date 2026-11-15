@@ -1,0 +1,19 @@
+name: Protomaps planet to R2
+# Monthly refresh of our self-hosted map tiles (Admin › Map tiles › Protomaps). Free on public repos; on private
+# repos it uses about 60–90 Actions minutes a month, inside the free 2,000.
+on:
+  schedule: [{ cron: "17 4 3 * *" }]   # 04:17 UTC on the 3rd
+  workflow_dispatch: {}
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/protomaps-to-r2.sh
+        env:
+          S3_ENDPOINT: ${{ secrets.S3_ENDPOINT }}
+          S3_BUCKET: ${{ secrets.TILES_BUCKET }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto

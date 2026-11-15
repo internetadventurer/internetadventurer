@@ -545,7 +545,7 @@ test("scenarios: V2 featured home, V14 a visitor opens a challenge, V15 races ne
   const v = await ctx.newPage();
   // V2: once the administrator has synced, visitors see their atlas on Home
   await v.goto("/");
-  await expect(v.getByText(/countries/i).first()).toBeVisible();
+  await expect(v.locator("main").getByText(/countries/i).first()).toBeVisible();
   // V15
   await v.goto("/games");
   await expect(v.getByTestId("race")).toContainText("Sign in");
@@ -593,5 +593,56 @@ test("scenarios: O2 browse offline, O3 remove the copy, J16 sign out clears it, 
   await expect(panel.getByTestId("cost-mode")).toHaveText(/light/i);
   expect((await (await page.request.get("/api/v1/public/config")).json()).mode).toBe("light");
   await panel.getByLabel("Cost mode").selectOption("auto");
+  await expect(page.getByTestId("admin-map").getByRole("radio", { name: /OpenFreeMap/ })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByTestId("admin-map").getByRole("radio", { name: /Protomaps/ })).toBeDisabled();
   await expect(panel.getByTestId("cost-mode")).toHaveText(/normal/i);
+});
+
+test("rewire: hubs, mission-control search, mobile tab bar, features and use cases", async ({ page, browser }) => {
+  // visitors: hub pages explain sign-in instead of walls; marketing pages say it's free
+  const ctx = await browser.newContext();
+  const v = await ctx.newPage();
+  await v.goto("/places");
+  await expect(v.getByTestId("hub-places")).toContainText("Sign in with Foursquare");
+  await expect(v.getByTestId("subnav-places").getByRole("link", { name: "Explore map" })).toBeVisible();
+  await v.goto("/features");
+  await expect(v.getByRole("heading", { name: /it's all free/ })).toBeVisible();
+  await expect(v.getByTestId("free-cta")).toContainText("free");
+  await v.goto("/use-cases");
+  await expect(v.getByRole("heading", { name: "Never lose a decade of travel" })).toBeVisible();
+  await ctx.close();
+
+  // members: ⌘K opens search, results group, Enter goes there, Esc closes
+  await signIn(page, "owner");
+  await settled(page);
+  await page.goto("/");
+  await expect(page.getByTestId("jump-back-in")).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+k");
+  const dlg = page.getByTestId("search");
+  await expect(dlg).toBeVisible();
+  await dlg.getByRole("combobox").fill("passp");
+  await expect(dlg.getByRole("option", { name: /Passport/ })).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/passport$/);
+  await expect(dlg).toBeHidden();
+  await page.getByTestId("search-open").first().click();
+  await dlg.getByRole("combobox").fill("venue");
+  await expect(dlg.getByRole("listbox").getByLabel("Your places")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dlg).toBeHidden();
+
+  // the hub shows its pages in the sidebar only while you're in it
+  await page.goto("/trips");
+  await expect(page.getByTestId("subnav-you")).toBeVisible();
+  await expect(page.getByTestId("subnav-places")).toHaveCount(0);
+
+  // phones: a bottom tab bar with the five hubs, and the hub's pages as chips
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/atlas");
+  const bar = page.getByTestId("tabbar");
+  await expect(bar).toBeVisible();
+  await expect(bar.getByRole("link")).toHaveCount(5);
+  await expect(bar.getByRole("link", { name: "Places" })).toHaveAttribute("data-active", "true");
+  await bar.getByRole("link", { name: "Play" }).click();
+  await expect(page.getByTestId("hub-play")).toBeVisible();
 });

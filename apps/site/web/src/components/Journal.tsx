@@ -20,14 +20,14 @@ export function Journal(props: { journal: any; photoUrl: (id: string, thumb?: bo
               <li class="flex gap-3 text-sm">
                 <span class="w-12 shrink-0 tabular-nums text-muted-foreground">{e.time}</span>
                 <div class="min-w-0 flex-1">
-                  <div><b>{e.venue}</b><Show when={e.category || e.city}><span class="text-muted-foreground"> · {[e.category, e.city].filter(Boolean).join(" · ")}</span></Show></div>
+                  <div><b>{e.venue}</b><Show when={e.landmark}><span class="ml-1.5 rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">{e.landmark}</span></Show><Show when={e.category || e.city || e.neighborhood}><span class="text-muted-foreground"> · {[e.category, e.neighborhood, e.city].filter(Boolean).join(" · ")}</span></Show></div>
                   <Show when={e.shout}><p class="mt-0.5 italic">“{e.shout}”</p></Show>
                   <Show when={e.with?.length}><p class="mt-0.5 text-xs text-muted-foreground">with {e.with.join(", ")}</p></Show>
                   <Show when={e.photos?.length}>
                     <div class="mt-2 flex flex-wrap gap-2">
                       <For each={e.photos}>{(p: any) => (
                         <a href={props.photoUrl(p.id)} target="_blank" rel="noopener">
-                          <img src={props.photoUrl(p.id, true)} alt={`Photo at ${e.venue ?? "a stop"}`} loading="lazy"
+                          <img src={props.photoUrl(p.id, true)} alt={`Photo at ${e.venue ?? "a stop"}${e.neighborhood ? `, ${e.neighborhood}` : ""}`} loading="lazy"
                             class="h-28 w-28 rounded-lg object-cover ring-1 ring-border" />
                         </a>
                       )}</For>

@@ -120,6 +120,27 @@
       "when": 1794768271894,
       "tag": "0016_usage_meter",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1794769608228,
+      "tag": "0017_place_facts",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1794769609238,
+      "tag": "0018_search_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1794769909328,
+      "tag": "0019_place_facts_grant",
+      "breakpoints": true
     }
   ]
 }

@@ -2,6 +2,7 @@ import { createEffect, onCleanup, onSettled } from "solid-js";
 import { venueUrl } from "~/lib/fsq";
 import type * as maplibregl from "maplibre-gl";
 import { whenConnected } from "~/lib/dom";
+import { basemapFallback, basemapStyle, labelFont } from "~/lib/basemap";
 import { loadMapLibre, type MapLibre } from "~/lib/maplibre";
 type GeoJSONSource = maplibregl.GeoJSONSource;
 
@@ -81,9 +82,10 @@ export function MapView(props: {
   };
   const init = () => {
     map = new ml!.Map({
-      container: el, style: "https://tiles.openfreemap.org/styles/positron", center: [10, 30], zoom: 1.3,
+      container: el, style: basemapStyle(), center: [10, 30], zoom: 1.3,
       attributionControl: { compact: true },
     });
+    basemapFallback(map);
     map.addControl(new ml!.NavigationControl({ showCompass: false }), "top-right");
     map.on("load", () => {
       map!.addSource("heat", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
@@ -99,7 +101,7 @@ export function MapView(props: {
           "circle-radius": ["step", ["get", "point_count"], 14, 25, 18, 200, 24, 2000, 32], "circle-opacity": 0.85,
           "circle-stroke-width": 3, "circle-stroke-color": "rgba(255,255,255,0.6)" } });
       map!.addLayer({ id: "cluster-count", type: "symbol", source: "pts", filter: ["has", "point_count"],
-        layout: { "text-field": ["get", "point_count_abbreviated"], "text-size": 11, "text-font": ["Noto Sans Bold"] },
+        layout: { "text-field": ["get", "point_count_abbreviated"], "text-size": 11, "text-font": labelFont() },
         paint: { "text-color": "#fff" } });
       map!.addLayer({ id: "pt", type: "circle", source: "pts", filter: ["!", ["has", "point_count"]],
         paint: props.mode === "checkins"
@@ -113,7 +115,7 @@ export function MapView(props: {
         paint: { "circle-color": ["case", ["==", ["get", "visited"], 1], "#12B76A", "#0A5CFF"], "circle-radius": 11,
           "circle-stroke-width": 2.5, "circle-stroke-color": "#fff" } });
       map!.addLayer({ id: "ranked-num", type: "symbol", source: "ranked",
-        layout: { "text-field": ["to-string", ["get", "vr"]], "text-size": 11, "text-font": ["Noto Sans Bold"],
+        layout: { "text-field": ["to-string", ["get", "vr"]], "text-size": 11, "text-font": labelFont(),
           "text-allow-overlap": true, "icon-allow-overlap": true },
         paint: { "text-color": "#fff" } });
       map!.on("click", "clusters", async (e: any) => {

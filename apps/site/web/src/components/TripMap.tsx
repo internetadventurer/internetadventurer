@@ -1,6 +1,7 @@
 import { createEffect, onCleanup, onSettled } from "solid-js";
 import type * as maplibregl from "maplibre-gl";
 import { whenConnected } from "~/lib/dom";
+import { basemapFallback, basemapStyle } from "~/lib/basemap";
 import { loadMapLibre, type MapLibre } from "~/lib/maplibre";
 
 type Pt = { id: string; lat: number; lng: number; venue?: string; at?: string; city?: string };
@@ -30,8 +31,9 @@ export function TripMap(props: { checkins: Pt[]; height?: number }) {
   };
 
   const init = () => {
-    map = new ml!.Map({ container: el, style: "https://tiles.openfreemap.org/styles/positron", center: [10, 30], zoom: 1.3,
+    map = new ml!.Map({ container: el, style: basemapStyle(), center: [10, 30], zoom: 1.3,
       attributionControl: { compact: true } });
+    basemapFallback(map);
     map.addControl(new ml!.NavigationControl({ showCompass: false }), "top-right");
     map.on("load", () => {
       map!.addSource("route", { type: "geojson", data: { type: "FeatureCollection", features: [] } });

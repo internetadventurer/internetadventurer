@@ -189,3 +189,54 @@ details[open]::details-content { block-size: auto; }
 .prerender h2 { font-family: Fraunces, Georgia, serif; font-size: 1.4rem; margin: 1.5rem 0 .5rem; }
 .prerender a { color: #1748B5; }
 .prerender-nav { font-size: .85rem; color: #5B6B8C; }
+
+/* ---- mission-control search (SearchOverlay.tsx); entry via @starting-style, exit via allow-discrete or data-closing ---- */
+dialog.mc-search {
+  inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 4vh 1rem;
+  border: 0; background: transparent; color: inherit; overflow-y: auto;
+  opacity: 0;
+  transition-property: opacity, display, overlay; transition-duration: .28s; transition-timing-function: cubic-bezier(.2,.8,.2,1);
+  transition-behavior: allow-discrete;
+}
+dialog.mc-search::backdrop {
+  background-color: rgb(8 12 30 / 0); backdrop-filter: blur(0px) saturate(1);
+  transition-property: background-color, backdrop-filter, display, overlay; transition-duration: .32s; transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+}
+.mc-panel {
+  margin: 0 auto; max-width: 72rem; border-radius: 1.5rem; border: 1px solid color-mix(in oklab, var(--color-border) 70%, transparent);
+  background: color-mix(in oklab, var(--color-card) 88%, transparent); box-shadow: 0 30px 90px -30px rgb(10 20 60 / .55);
+  transition: transform .34s cubic-bezier(.2,.9,.2,1), filter .34s ease-out;
+}
+.mc-grid { display: grid; gap: 1.25rem; padding: 1.25rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); min-height: 12rem; }
+.mc-col { opacity: 1; transition: opacity .3s ease-out .04s, transform .36s cubic-bezier(.2,.9,.2,1); transition-delay: calc(var(--g, 0) * 45ms); }
+.mc-card {
+  display: block; margin-bottom: .4rem; border-radius: .9rem; border: 1px solid transparent; padding: .6rem .8rem;
+  background: color-mix(in oklab, var(--color-muted) 55%, transparent);
+  transition: background-color .15s, border-color .15s, transform .15s;
+}
+.mc-card[aria-selected="true"], .mc-card:hover { border-color: color-mix(in oklab, var(--color-primary) 45%, transparent); background: color-mix(in oklab, var(--color-primary) 10%, var(--color-card)); }
+.mc-spin { height: 1rem; width: 1rem; border-radius: 9999px; border: 2px solid var(--color-muted); border-top-color: var(--color-primary); animation: mc-spin .7s linear infinite; }
+@keyframes mc-spin { to { rotate: 1turn; } }
+.mc-search kbd { border: 1px solid var(--color-border); border-bottom-width: 2px; border-radius: .3rem; padding: 0 .3rem; font-family: inherit; }
+
+dialog.mc-search[open]:where(:not([data-closing])) {
+  opacity: 1;
+  @starting-style { opacity: 0; }
+  &::backdrop {
+    background-color: rgb(8 12 30 / .42); backdrop-filter: blur(14px) saturate(1.4);
+    @starting-style { background-color: rgb(8 12 30 / 0); backdrop-filter: blur(0px) saturate(1); }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* the app behind "zooms out" like Mission Control; the panel drops in and the result columns fan out */
+  dialog.mc-search .mc-panel { transform: translateY(-14px) scale(.965); filter: blur(4px); }
+  dialog.mc-search .mc-col { opacity: 0; transform: translateY(10px) scale(.98); }
+  dialog.mc-search[open]:where(:not([data-closing])) {
+    .mc-panel { transform: none; filter: none; @starting-style { transform: translateY(-14px) scale(.965); filter: blur(4px); } }
+    .mc-col { opacity: 1; transform: none; @starting-style { opacity: 0; transform: translateY(10px) scale(.98); } }
+  }
+  body:has(dialog.mc-search[open]:not([data-closing])) #root { transform: scale(.985); filter: saturate(.8); }
+  #root { transition: transform .35s cubic-bezier(.2,.9,.2,1), filter .35s; transform-origin: 50% 20vh; }
+}
+@media (prefers-reduced-motion: reduce) { dialog.mc-search, dialog.mc-search::backdrop { transition-duration: .1s; } }

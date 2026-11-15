@@ -188,6 +188,7 @@ function Dashboard() {
 
   return (
     <Show when={s() && g()} fallback={<div class="grid gap-4 md:grid-cols-4"><For each={Array(8)}>{() => <Skeleton class="h-28" />}</For></div>}>
+      <JumpBackIn />
       <Show when={t().checkins} fallback={<Card class="p-10 text-center"><p class="text-lg font-semibold">No checkins yet</p><p class="text-muted-foreground">Your first sync is running; follow it on your <Link to="/account" class="text-primary">Account</Link> page.</p></Card>}>
         <Show when={q.data?.headline?.reach}><Headline h={q.data.headline} name={ses.data?.user?.name} /></Show>
         <MyHomes class="mt-6" />
@@ -289,4 +290,26 @@ function Dashboard() {
       </Show>
     </Show>
   );
+}
+
+/** First thing on Home: where to go next, in one row (latest trip, this day years ago, plans, search). */
+function JumpBackIn() {
+  const trips = useQuery(() => ({ queryKey: ["trips"], queryFn: () => get("/api/v1/trips"), staleTime: 300_000 }));
+  const latest = () => [...(trips.data?.trips ?? [])].filter((t: any) => !t.hidden).sort((a: any, b: any) => b.start_ts - a.start_ts)[0];
+  const today = new Date().toLocaleDateString(undefined, { month: "long", day: "numeric" });
+  const Tile = (p: { to: string; eyebrow: string; title: string; sub?: string; onClick?: () => void; testid?: string }) => (
+    <Link to={p.to as any} onClick={p.onClick} data-testid={p.testid} class="group rounded-2xl border bg-card p-4 transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md">
+      <div class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{p.eyebrow}</div>
+      <div class="mt-1 truncate font-semibold group-hover:text-primary">{p.title}</div>
+      <Show when={p.sub}><div class="truncate text-xs text-muted-foreground">{p.sub}</div></Show>
+    </Link>);
+  return (
+    <div class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="jump-back-in">
+      <Show when={latest()} fallback={<Tile to="/trips" eyebrow="Trips" title="Your trips" sub="Found automatically in your history" />}>
+        {(t) => <Tile to="/trips" eyebrow="Latest trip" title={t().name} sub={`${t().start} · ${t().days} day${t().days === 1 ? "" : "s"}`} />}
+      </Show>
+      <Tile to="/time-machine" eyebrow="On this day" title={today} sub="Where you were, years ago" />
+      <Tile to="/journeys" eyebrow="Next journeys" title="Plan from your saves" sub="Saved places, clustered into trips" />
+      <Tile to="/explore" eyebrow="Explore" title="Your whole map" sub="Press ⌘K to search anything" />
+    </div>);
 }
