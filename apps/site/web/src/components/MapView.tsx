@@ -1,4 +1,5 @@
 import { createEffect, onCleanup, onSettled } from "solid-js";
+import { venueUrl } from "~/lib/fsq";
 import type * as maplibregl from "maplibre-gl";
 import { whenConnected } from "~/lib/dom";
 import { loadMapLibre, type MapLibre } from "~/lib/maplibre";
@@ -128,7 +129,7 @@ export function MapView(props: {
           : `${head}<b>${p.name}</b><br><span style="opacity:.7">${p.category} · ${p.city}</span><br>★ ${p.rating} · ${p.ratings} ratings · ${p.visited ? '<span style="color:#12B76A">✓ visited</span>' : "to go"}`;
         new ml!.Popup({ closeButton: false, offset: 12 }).setLngLat(f.geometry.coordinates)
           // only venues link to Foursquare (country, region and trip pins carry other ids)
-          .setHTML(html + (/^[0-9a-f]{24}$/i.test(String(p.id)) ? `<br><a href="https://foursquare.com/v/${p.id}" target="_blank" rel="noopener" style="color:#0A5CFF">Foursquare ↗</a>` : "")).addTo(map!);
+          .setHTML(html + (/^[0-9a-f]{24}$/i.test(String(p.id)) ? `<br><a href="${venueUrl(String(p.id))}" target="_blank" rel="noopener" style="color:#0A5CFF">Open on Foursquare ↗</a>` : "")).addTo(map!);
         props.onPick?.(p.id);
       };
       map!.on("click", "pt", (e: any) => popup(e.features![0]));

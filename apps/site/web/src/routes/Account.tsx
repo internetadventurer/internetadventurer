@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
+import { historyUrl, userUrl } from "~/lib/fsq";
 import { Link } from "@tanstack/solid-router";
 import { createSignal, For, Show } from "solid-js";
 import { Activity, Camera, Download, Globe2, ListPlus, Lock, Mail, Monitor, ShieldCheck, Trash2, UserRound } from "@lucide/solid";
@@ -38,7 +39,9 @@ export default function Account() {
   const exp = useMutation(() => ({ mutationFn: (photos: boolean) => startJob(photos ? "Full backup with photos" : "Data backup", { kind: "backup", photos }) }));
   return (
     <Show when={u()} fallback={<Card class="p-6">Sign in to manage your account. <a href={LOGIN} class="font-medium text-primary">Sign in with Foursquare →</a></Card>}>
-      <PageHeader title="Account" subtitle={<>Signed in as <b>{u().name}</b> · @{u().handle}</>} />
+      <PageHeader title="Account" subtitle={<>Signed in as <b>{u().name}</b> · @{u().handle}</>}
+        actions={<Show when={u().fsq_id}><a href={userUrl(u().fsq_id)} target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium ring-1 ring-border hover:bg-muted">Your Foursquare profile ↗</a>
+          <a href={historyUrl(u().fsq_id)} target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium ring-1 ring-border hover:bg-muted">Your checkin history ↗</a></Show>} />
       <div class="grid gap-6 lg:grid-cols-2">
         <Card><CardHeader title="Foursquare connection" subtitle="Read access to your own checkins, lists and saves" />
           <CardContent class="space-y-3 text-sm">

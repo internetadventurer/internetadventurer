@@ -1,4 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/solid-query";
+import { nearOf } from "~/lib/fsq";
+import { ExploreLink } from "~/components/FsqLink";
 import { Link, useNavigate, useSearch } from "@tanstack/solid-router";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { ChevronRight, Download, ExternalLink, Globe2, Star, Trophy } from "@lucide/solid";
@@ -147,7 +149,8 @@ function BestOf() {
       <PageHeader crumbs={<><BestTabs view="best" /><Crumbs /></>}
         title={<>Best of <span class="vibrant-text">{title()}</span></>}
         subtitle={<>Places rated ★{s().rule.min_rating}+ ({s().rule.min_ratings}+ ratings) or with a favorites score of 5+ — endorsed by the curated lists you follow, your likes and repeat visits — as published on your public “Best of &lt;Country&gt;” lists ({s().rule.list_cap} per list)</>}
-        actions={<For each={FMT}>{(f) => <ButtonLink variant="outline" size="sm" href={exportHref(f)}><Download class="h-3.5 w-3.5" />{f.toUpperCase()}</ButtonLink>}</For>} />
+        actions={<><ExploreLink near={level() === "world" ? null : nearOf(search().city, search().province, search().state, country()?.country ?? search().region)} q={search().group || null} />
+          <For each={FMT}>{(f) => <ButtonLink variant="outline" size="sm" href={exportHref(f)}><Download class="h-3.5 w-3.5" />{f.toUpperCase()}</ButtonLink>}</For></>} />
 
       <Show when={scopeAgg()}>{(a) => (
         <div class="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">

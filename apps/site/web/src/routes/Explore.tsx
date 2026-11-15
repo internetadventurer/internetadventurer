@@ -1,4 +1,7 @@
 import { useQuery } from "@tanstack/solid-query";
+import { nearOf } from "~/lib/fsq";
+import { ExploreLink } from "~/components/FsqLink";
+import { venueUrl } from "~/lib/fsq";
 import { Link } from "@tanstack/solid-router";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { Crosshair, Flame, Layers, MapPinned, Sparkles, Star } from "@lucide/solid";
@@ -71,7 +74,7 @@ export default function Explore() {
   });
 
   const cols: Col[] = [
-    { accessorKey: "name", header: "Place", cell: (c) => <div><a href={`https://foursquare.com/v/${c.row.original.id}`} target="_blank" rel="noopener" class="font-medium hover:text-primary" onClick={(e) => e.stopPropagation()}>{c.getValue()}</a>
+    { accessorKey: "name", header: "Place", cell: (c) => <div><a href={venueUrl(c.row.original.id)} target="_blank" rel="noopener" class="font-medium hover:text-primary" onClick={(e) => e.stopPropagation()}>{c.getValue()}</a>
       <div class="text-xs text-muted-foreground">{c.row.original.category} · {c.row.original.group}</div></div> },
     { accessorKey: "city", header: "Where", cell: (c) => <div>{c.getValue()}<div class="text-xs text-muted-foreground">{c.row.original.country}</div></div> },
     { accessorKey: "rating", header: "Rating", cell: (c) => c.getValue() ? <span class="inline-flex items-center gap-1 font-semibold"><Star class="h-3.5 w-3.5 fill-primary text-primary" />{c.getValue()}</span> : "—" },
@@ -106,6 +109,8 @@ export default function Explore() {
               <Layers class="h-3.5 w-3.5" />{points() ? "Pins on" : "Pins off"}</button>
             <button class="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"
               onClick={() => setFly({ lng: 10, lat: 30, zoom: 1.3, key: Math.random() })}><Crosshair class="h-3.5 w-3.5" />World</button>
+            <Show when={bounds() && bounds()!.e - bounds()!.w < 20}>
+              <ExploreLink ll={[(bounds()!.s + bounds()!.n) / 2, (bounds()!.w + bounds()!.e) / 2]} label="Explore this area on Foursquare" /></Show>
           </div>
         </div>
         <Show when={saved.data} fallback={<Skeleton class="h-[600px] rounded-none" />}>
@@ -138,6 +143,7 @@ export default function Explore() {
                 <div class="min-w-0 flex-1"><div class="truncate text-sm font-medium group-hover:text-primary">{h.city}</div>
                   <div class="truncate text-[11px] text-muted-foreground">{h.country} · {h.to_go} to go · {h.top_to_go} top · {h.done_pct}% done</div></div>
                 <div class="text-right"><div class="text-sm font-semibold tabular-nums">{Math.round(h.score)}</div><div class="text-[10px] text-muted-foreground">score</div></div>
+                <ExploreLink compact near={nearOf(h.city, h.country)} label="" />
               </button>)}</For>
           </CardContent></Card>
         <Card class="lg:col-span-2"><CardHeader title="What's in view, by type" subtitle="Saved vs left to see for the visible area" />
@@ -193,8 +199,8 @@ function Discover(props: { onFly: (lng: number, lat: number) => void }) {
                   class={`rounded-full px-3 py-1 text-xs ring-1 ring-border ${cur()?.id === c.id ? "vibrant text-white ring-0" : "hover:bg-muted"}`}>
                   {c.name} <span class="opacity-60">{c.places.length - c.visited}</span></button>)}</For>
             </div>
-            <Show when={cur()}>{(c) => <p class="mb-3 text-xs text-muted-foreground">{c().name}, {c().country} · picked from your {WHY[c().why] ?? c().why} ·
-              {" "}{c().visited} of {c().places.length} visited · {c().saved} saved</p>}</Show>
+            <Show when={cur()}>{(c) => <p class="mb-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">{c().name}, {c().country} · picked from your {WHY[c().why] ?? c().why} ·
+              {" "}{c().visited} of {c().places.length} visited · {c().saved} saved <ExploreLink compact near={`${c().name}, ${c().country}`} /></p>}</Show>
             <ol class="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
               <For each={places()} fallback={<li class="text-sm text-muted-foreground">You've been to all of them here.</li>}>{(p: any) => (
                 <li class="flex items-center gap-3 rounded-xl border p-2.5">
@@ -203,7 +209,7 @@ function Discover(props: { onFly: (lng: number, lat: number) => void }) {
                     <div class="truncate text-sm font-medium hover:text-primary">{p.name}</div>
                     <div class="truncate text-[11px] text-muted-foreground">{p.category ?? "Place"}</div></button>
                   {p.visited ? <Badge variant="ok">been</Badge> : p.saved ? <Badge>saved</Badge> : null}
-                  <a href={`https://foursquare.com/v/${p.id}`} target="_blank" rel="noopener" class="text-xs text-muted-foreground hover:text-primary" aria-label={`${p.name} on Foursquare`}>↗</a>
+                  <a href={venueUrl(p.id)} target="_blank" rel="noopener" class="text-xs text-muted-foreground hover:text-primary" aria-label={`${p.name} on Foursquare`}>↗</a>
                 </li>)}</For>
             </ol>
           </Show>

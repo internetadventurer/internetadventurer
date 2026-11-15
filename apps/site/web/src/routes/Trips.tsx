@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
+import { exploreUrl } from "~/lib/fsq";
 import { StoryTeaser } from "~/components/StoryTeaser";
 import { Link, useNavigate, useSearch } from "@tanstack/solid-router";
 import { createMemo, createSignal, For, Show } from "solid-js";
@@ -216,7 +217,7 @@ function TripDetail(props: { id: string; onGone: () => void }) {
             <Show when={d().trip.stops?.length > 1}>
               <ol class="flex flex-wrap items-center gap-1 text-xs text-muted-foreground" aria-label="Route">
                 <Show when={d().trip.home}><li class="rounded-full bg-muted px-2 py-0.5"><Home class="inline h-3 w-3" /> {d().trip.home}</li><li>→</li></Show>
-                <For each={d().trip.stops}>{(s: any, i) => <><li class="rounded-full bg-primary/10 px-2 py-0.5 text-primary">{flag(s.cc)} {s.name}
+                <For each={d().trip.stops}>{(s: any, i) => <><li class="rounded-full bg-primary/10 px-2 py-0.5 text-primary"><a href={exploreUrl({ ll: [s.lat, s.lng] })} target="_blank" rel="noopener" class="hover:underline">{flag(s.cc)} {s.name}</a>
                   <span class="opacity-60"> {s.first === s.last ? s.first.slice(5) : `${s.first.slice(5)}–${s.last.slice(5)}`}</span></li>
                   <Show when={i() < d().trip.stops.length - 1}><li>→</li></Show></>}</For>
               </ol>

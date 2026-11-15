@@ -51,7 +51,7 @@ const placeRow = (v: any) => ({
   Rating: v.rating ?? "", Ratings: v.rating_signals ?? "", Price: "$".repeat(v.price_tier ?? 0),
   Status: v.visited ? "Visited" : "To go", "My checkins": v.my_checkins, Saved: v.saved ? "Yes" : "No",
   Address: v.address ?? "", City: v.city ?? "", Country: countryName(v.cc), Region: regionOf(v.cc), Website: v.url ?? "",
-  Foursquare: `https://foursquare.com/v/${v.id}`, "On lists": v.on_lists ?? "", fsq_id: v.id });
+  Foursquare: `https://app.foursquare.com/v/${v.id}`, "On lists": v.on_lists ?? "", fsq_id: v.id });
 
 export async function topSavedRows(tx: Tx, f: { region?: string; country?: string; group?: string; limit?: number } = {}) {
   const lid = await kvGet<string>(tx, "top_list_id");
@@ -110,7 +110,7 @@ async function computeBestRows(tx: Tx): Promise<any[]> {
       Ratings: v.rating_signals, Price: "$".repeat(v.price_tier ?? 0), Status: v.my_checkins ? "Visited" : "To go",
       "My checkins": v.my_checkins, Saved: v.saved ? "Yes" : "No", "On best-of list": v.best_list ? "Yes" : "Pending",
       List: lst?.name ?? "", "List URL": lst?.url ?? "", Address: v.address ?? "", Website: v.url ?? "",
-      Foursquare: `https://foursquare.com/v/${v.id}`, Latitude: v.lat, Longitude: v.lng, fsq_id: v.id };
+      Foursquare: `https://app.foursquare.com/v/${v.id}`, Latitude: v.lat, Longitude: v.lng, fsq_id: v.id };
   });
 }
 
@@ -247,7 +247,7 @@ export async function checkinRows(tx: Tx, f: Filters, limit?: number) {
       local_time: `${loc.toISOString().slice(0, 10)} ${loc.toISOString().slice(11, 16)}`, year: utc.getUTCFullYear(),
       venue_id: r.vid, venue: r.name, category: r.category, type_group: categoryGroup(r.category, r.top_name), address: r.address,
       city: r.city, state: r.state, country: countryName(r.cc), cc: r.cc, region: regionOf(r.cc), lat: r.lat, lng: r.lng,
-      rating: r.rating, private: Boolean(r.is_private), shout: r.shout, foursquare_url: `https://foursquare.com/v/${r.vid}` };
+      rating: r.rating, private: Boolean(r.is_private), shout: r.shout, foursquare_url: `https://app.foursquare.com/v/${r.vid}` };
   });
 }
 

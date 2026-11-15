@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/solid-query";
+import { venueUrl } from "~/lib/fsq";
 import { StoryTeaser } from "~/components/StoryTeaser";
 import { For, Show } from "solid-js";
 import { Crown } from "@lucide/solid";
@@ -16,7 +17,7 @@ export default function Habits() {
   const q = useQuery(() => ({ queryKey: ["breakdown"], queryFn: () => get("/api/v1/places/breakdown") }));
   const d = () => q.data;
   const venueCols = (extra: Col[]): Col[] => [
-    { accessorKey: "name", header: "Place", cell: (c) => <span class="font-medium">{c.getValue()}</span> },
+    { accessorKey: "name", header: "Place", cell: (c) => <a href={venueUrl(c.row.original.id)} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a> },
     { accessorKey: "city", header: "City", cell: (c) => <span>{c.getValue() ?? ""}{c.row.original.cc ? ` · ${c.row.original.cc}` : ""}</span> },
     { accessorKey: "category", header: "Category" },
     { accessorKey: "visits", header: "Visits", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },

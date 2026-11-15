@@ -155,6 +155,8 @@ test("the administrator denies with a reason, then approves", async ({ page }) =
 test("a profile can go private", async ({ page, browser }) => {
   await signIn(page, "owner");
   const handle = (await session(page)).handle;
+  // the public profile appears once the first sync has published stats
+  await expect.poll(async () => (await page.request.get(`/api/v1/community/explorers/${handle}`)).status(), { timeout: 60_000 }).toBe(200);
   const anon = await browser.newPage();
   await anon.goto(`${new URL(page.url()).origin}/u/${handle}`);
   await expect(anon.getByRole("heading", { name: "Dana Owner" })).toBeVisible();

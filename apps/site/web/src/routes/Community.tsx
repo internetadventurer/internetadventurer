@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/solid-query";
+import { venueUrl } from "~/lib/fsq";
 import { Link } from "@tanstack/solid-router";
 import { createSignal, For, Show } from "solid-js";
 import { ArrowRight, Check, Compass, Globe2, Lock, LogIn, Map as MapIcon, Trophy, Users } from "@lucide/solid";
@@ -236,7 +237,7 @@ function CommunityBest() {
       <Show when={q.data} fallback={<div class="mt-5 h-48 animate-pulse rounded-2xl bg-muted" />}>
         <ol class="mt-5 grid gap-2 md:grid-cols-2">
           <For each={q.data!.rows} fallback={<li class="py-8 text-center text-sm text-muted-foreground md:col-span-2">No favorites published here yet.</li>}>{(r: any) => (
-            <li><a href={`https://foursquare.com/v/${r.id}`} target="_blank" rel="noopener" class="flex items-center gap-3 rounded-2xl border px-3 py-2.5 transition hover:border-primary/40 hover:bg-muted/50">
+            <li><a href={venueUrl(r.id)} target="_blank" rel="noopener" class="flex items-center gap-3 rounded-2xl border px-3 py-2.5 transition hover:border-primary/40 hover:bg-muted/50">
               <span class={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-bold ${r.rank <= 3 ? "bg-mint text-night" : "bg-muted text-muted-foreground"}`}>{r.rank}</span>
               <div class="min-w-0 flex-1"><div class="truncate text-sm font-semibold">{r.name}</div>
                 <div class="truncate text-xs text-muted-foreground">{[r.category, r.city, r.state, scope().cc ? null : r.country].filter(Boolean).join(" · ")}</div></div>

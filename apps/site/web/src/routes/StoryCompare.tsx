@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/solid-query";
+import { venueUrl } from "~/lib/fsq";
 import { Link, useParams } from "@tanstack/solid-router";
 import { For, Show } from "solid-js";
 import { ArrowLeft } from "@lucide/solid";
@@ -59,7 +60,7 @@ export default function StoryCompare() {
               <CardContent>
                 <Show when={d().favourites.length} fallback={<p class="text-sm text-muted-foreground">None in common yet.</p>}>
                   <ol class="space-y-1.5 text-sm"><For each={d().favourites}>{(f: any) => (
-                    <li><a href={`https://foursquare.com/v/${f.id}`} target="_blank" rel="noopener" class="font-medium hover:text-primary">{f.name}</a>
+                    <li><a href={venueUrl(f.id)} target="_blank" rel="noopener" class="font-medium hover:text-primary">{f.name}</a>
                       <span class="text-xs text-muted-foreground"> · {f.city ?? ""}{f.country ? `, ${f.country}` : ""}</span></li>)}</For></ol>
                 </Show>
               </CardContent></Card>

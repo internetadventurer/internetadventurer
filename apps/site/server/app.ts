@@ -44,7 +44,7 @@ const starts = (p: string, xs: string[]) => xs.some((x) => p.startsWith(x));
 
 /** The account fields the SPA reads. */
 const publicUser = (u: Member) => ({ id: u.id, handle: u.handle, name: u.name, photo: u.image, home_city: u.homeCity,
-  public: u.isPublic, allow_writes: u.allowWrites, is_owner: isAdmin(u), role: u.role, status: statusOf(u), status_reason: u.banReason,
+  fsq_id: u.fsqId ?? null, public: u.isPublic, allow_writes: u.allowWrites, is_owner: isAdmin(u), role: u.role, status: statusOf(u), status_reason: u.banReason,
   sync_state: u.syncState, sync_message: u.syncMessage, last_tick: u.lastTick, created_at: epoch(u.createdAt),
   last_seen: u.lastSeen, decided_at: u.decidedAt });
 

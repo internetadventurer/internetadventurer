@@ -1,4 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
+import { exploreUrl } from "~/lib/fsq";
+import { ExploreLink } from "~/components/FsqLink";
+import { venueUrl } from "~/lib/fsq";
 import { Link, useNavigate, useSearch } from "@tanstack/solid-router";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { BedDouble, Compass, ExternalLink, Plane, Utensils } from "@lucide/solid";
@@ -78,7 +81,8 @@ function Plan(props: { r: any }) {
     <Card><CardContent class="space-y-4 pt-5">
       <div class="flex flex-wrap items-start gap-3">
         <div class="min-w-0 flex-1">
-          <div class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">#{props.r.rank} · {props.r.where}</div>
+          <div class="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">#{props.r.rank} · {props.r.where}
+            <ExploreLink compact ll={[props.r.lat, props.r.lng]} label="Explore on Foursquare" /></div>
           <h2 class="font-display text-2xl font-semibold">{props.r.name.split(": ")[1] ?? props.r.name}</h2>
           <p class="text-sm text-muted-foreground">{props.r.days} days · {props.r.left} places to see · {n(props.r.route_km)} km route
             {props.r.distance_km != null ? ` · ${n(props.r.distance_km)} km from home` : ""} · you've seen {props.r.seen} wonders here ({props.r.seen_pct}%)</p>
@@ -96,32 +100,36 @@ function Plan(props: { r: any }) {
           <For each={props.r.stops}>{(s: any) => (
             <li class="flex items-center gap-3 rounded-xl border p-2.5 text-sm">
               <span class="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-muted text-xs font-bold tabular-nums">{s.order}</span>
-              <div class="min-w-0 flex-1"><div class="truncate font-medium">{s.name}</div>
+              <div class="min-w-0 flex-1"><a href={exploreUrl({ ll: [s.lat, s.lng], q: s.name })} target="_blank" rel="noopener" class="block truncate font-medium hover:text-primary">{s.name}</a>
                 <div class="flex flex-wrap gap-1 text-[11px] text-muted-foreground">
                   <For each={[...new Set(s.collections.map((c: any) => LABEL[c.collection] ?? c.collection))]}>{(l) => <span class="rounded-full bg-muted px-1.5">{String(l)}</span>}</For>
                   <span>{s.state ? `${s.state}, ` : ""}{s.country}</span></div></div>
+              <ExploreLink compact ll={[s.lat, s.lng]} label="Nearby" />
               <span class="shrink-0 text-xs text-muted-foreground">{s.days} day{s.days === 1 ? "" : "s"}</span>
             </li>)}</For>
         </ol>
       </div>
       <div class="grid gap-4 md:grid-cols-2">
-        <Spots title="Where to eat" icon={<Utensils class="h-3.5 w-3.5" />} rows={props.r.eat} empty="Save restaurants here on Foursquare and they'll show up." />
-        <Spots title="Where to stay" icon={<BedDouble class="h-3.5 w-3.5" />} rows={props.r.stay} empty="No saved hotels near these stops yet." />
+        <Spots title="Where to eat" icon={<Utensils class="h-3.5 w-3.5" />} rows={props.r.eat} empty="Save restaurants here on Foursquare and they'll show up."
+          more={exploreUrl({ ll: [props.r.stops[0].lat, props.r.stops[0].lng], cat: "food" })} />
+        <Spots title="Where to stay" icon={<BedDouble class="h-3.5 w-3.5" />} rows={props.r.stay} empty="No saved hotels near these stops yet."
+          more={exploreUrl({ ll: [props.r.stops[0].lat, props.r.stops[0].lng], q: "Hotel" })} />
       </div>
       <p class="flex items-center gap-1.5 text-xs text-muted-foreground"><Plane class="h-3.5 w-3.5" />Ranked by the wonders left here (greatest wonders count most), {n(props.r.saved)} places you saved, {n(props.r.community)} community favourites, and distance from home.</p>
     </CardContent></Card>
   );
 }
 
-function Spots(props: { title: string; icon: any; rows: any[]; empty: string }) {
+function Spots(props: { title: string; icon: any; rows: any[]; empty: string; more?: string }) {
   return (
     <div class="rounded-xl bg-muted/50 p-3">
       <div class="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{props.icon}{props.title}</div>
       <Show when={props.rows.length} fallback={<div class="text-xs text-muted-foreground">{props.empty}</div>}>
         <ul class="space-y-1 text-sm"><For each={props.rows}>{(x: any) => (
-          <li class="flex items-baseline justify-between gap-2"><a href={`https://foursquare.com/v/${x.id}`} target="_blank" rel="noopener" class="truncate font-medium hover:text-primary">{x.name}</a>
+          <li class="flex items-baseline justify-between gap-2"><a href={venueUrl(x.id)} target="_blank" rel="noopener" class="truncate font-medium hover:text-primary">{x.name}</a>
             <span class="shrink-0 text-[11px] text-muted-foreground">{x.why === "saved" ? "you saved" : "explorers love"}</span></li>)}</For></ul>
       </Show>
+      <Show when={props.more}><a href={props.more} target="_blank" rel="noopener" class="mt-2 inline-block text-xs text-primary hover:underline">Find more on Foursquare ↗</a></Show>
     </div>
   );
 }

@@ -1,4 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
+import { exploreUrl, nearOf } from "~/lib/fsq";
+import { venueUrl } from "~/lib/fsq";
 import { CollectionsTeaser } from "~/components/CollectionsTeaser";
 import { Link, useNavigate } from "@tanstack/solid-router";
 import { createMemo, createSignal, For, Show } from "solid-js";
@@ -21,7 +23,7 @@ const span = (from: string, to: string) => `${from.replace("-", "/")} – ${to.r
 
 const csv = (rows: any[]) => [["Rank", "Name", "City", "Country", "Checkins", "Years", "Trips", "Liked", "Foursquare"].join(","),
   ...rows.map((p, i) => [i + 1, p.name, p.city ?? "", p.country ?? "", p.checkins, p.years, p.trips, p.liked ? "yes" : "",
-    `https://foursquare.com/v/${p.id}`].map((x) => `"${String(x).replace(/"/g, '""')}"`).join(","))].join("\n");
+    venueUrl(p.id)].map((x) => `"${String(x).replace(/"/g, '""')}"`).join(","))].join("\n");
 const download = (name: string, text: string) => {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
@@ -91,7 +93,7 @@ function ProposedLists(props: { lists: any[]; writes: boolean }) {
       visited: true, rank: i + 1 } })) });
   const cols: Col[] = [
     { id: "rank", header: "#", cell: (c) => <span class="tabular-nums text-muted-foreground">{c.row.index + 1}</span> },
-    { accessorKey: "name", header: "Place", cell: (c) => <div><a href={`https://foursquare.com/v/${c.row.original.id}`} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a>
+    { accessorKey: "name", header: "Place", cell: (c) => <div><a href={venueUrl(c.row.original.id)} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a>
       <div class="text-xs text-muted-foreground">{c.row.original.category}</div></div> },
     { accessorKey: "city", header: "Where", cell: (c) => <div>{c.getValue() ?? "—"}<div class="text-xs text-muted-foreground">{c.row.original.country}</div></div> },
     { accessorKey: "checkins", header: "Checkins", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
@@ -147,7 +149,7 @@ function Eras(props: { eras: any[]; years: any[] }) {
               <li class="relative">
                 <span class="absolute -left-[31px] top-1 grid h-4 w-4 place-items-center rounded-full vibrant ring-4 ring-card" />
                 <div class="flex flex-wrap items-baseline gap-x-3">
-                  <h3 class="font-display text-xl font-semibold">{e.home}<span class="text-muted-foreground">{e.country ? `, ${e.country}` : ""}</span></h3>
+                  <h3 class="font-display text-xl font-semibold"><a href={exploreUrl({ near: nearOf(e.home, e.country) })} target="_blank" rel="noopener" class="hover:text-primary">{e.home}</a><span class="text-muted-foreground">{e.country ? `, ${e.country}` : ""}</span></h3>
                   <span class="text-xs text-muted-foreground">{span(e.from, e.to)} · {e.months} months · {n(e.checkins)} checkins · {e.trips} trips · {e.countries} countries</span>
                 </div>
                 <div class="mt-2 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
@@ -198,7 +200,7 @@ function Recurring(props: { cities: any[]; regions: any[]; community?: any }) {
   const [by, setBy] = createSignal<"cities" | "regions">("cities");
   const comm = () => new Map((props.community?.cities ?? []).map((c: any) => [c.key, c]));
   const cols: Col[] = [
-    { accessorKey: "name", header: () => (by() === "cities" ? "City" : "Region"), cell: (c) => <div><span class="font-medium">{c.getValue()}</span>
+    { accessorKey: "name", header: () => (by() === "cities" ? "City" : "Region"), cell: (c) => <div><a href={exploreUrl({ near: nearOf(c.getValue(), c.row.original.country) })} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a>
       <div class="text-xs text-muted-foreground">{c.row.original.country}{c.row.original.home ? " · home" : ""}</div></div> },
     { accessorKey: "trips", header: "Trips", meta: { class: "text-right tabular-nums" } },
     { accessorKey: "years", header: "Years", meta: { class: "text-right tabular-nums" } },
@@ -287,7 +289,7 @@ function Lived(props: { lived: any[] }) {
 
 function LovedCities(props: { rows: any[] }) {
   const cols: Col[] = [
-    { accessorKey: "name", header: "City", cell: (c) => <div><span class="font-medium">{c.getValue()}</span>
+    { accessorKey: "name", header: "City", cell: (c) => <div><a href={exploreUrl({ near: nearOf(c.getValue(), c.row.original.country) })} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a>
       <div class="text-xs text-muted-foreground">{c.row.original.country}{c.row.original.home ? " · lived here" : ""}</div></div> },
     { accessorKey: "days", header: "Days", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
     { accessorKey: "trips", header: "Trips", meta: { class: "text-right tabular-nums" } },
@@ -303,7 +305,7 @@ function LovedCities(props: { rows: any[] }) {
 
 function Unloved(props: { rows: any[]; synced: boolean }) {
   const cols: Col[] = [
-    { accessorKey: "name", header: "Place", cell: (c) => <div><a href={`https://foursquare.com/v/${c.row.original.id}`} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a>
+    { accessorKey: "name", header: "Place", cell: (c) => <div><a href={venueUrl(c.row.original.id)} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a>
       <div class="text-xs text-muted-foreground">{c.row.original.category}{c.row.original.city ? ` · ${c.row.original.city}` : ""}</div></div> },
     { accessorKey: "checkins", header: "Checkins", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
     { accessorKey: "years", header: "Years", meta: { class: "text-right tabular-nums" } },

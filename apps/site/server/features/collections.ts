@@ -173,7 +173,7 @@ export async function build(client: FsqClient, tx: Tx, source: string): Promise<
 }
 
 // ------------------------------------------------------------------------------------------------ matching ---
-type Visit = { checkins: number; first: number; last: number; venue: string };
+type Visit = { checkins: number; first: number; last: number; venue: string; venue_id: string };
 const rad = (d: number) => (d * Math.PI) / 180;
 function km(a: number, b: number, c: number, d: number) {
   const x = Math.sin(rad(c - a) / 2) ** 2 + Math.cos(rad(a)) * Math.cos(rad(c)) * Math.sin(rad(d - b) / 2) ** 2;
@@ -203,7 +203,8 @@ export async function visits(tx: Tx) {
             if (Math.abs(v.lat - la) > dLat || Math.abs(v.lng - lo) > dLng || km(la, lo, v.lat, v.lng) > s.r) continue;
             matched.add(v.id);
             best = best ? { checkins: best.checkins + v.n, first: Math.min(best.first, v.first), last: Math.max(best.last, v.last),
-              venue: best.checkins >= v.n ? best.venue : v.name } : { checkins: v.n, first: v.first, last: v.last, venue: v.name };
+              venue: best.checkins >= v.n ? best.venue : v.name, venue_id: best.checkins >= v.n ? best.venue_id : v.id }
+              : { checkins: v.n, first: v.first, last: v.last, venue: v.name, venue_id: v.id };
           }
     }
     if (best) (out.get(s.collection) ?? out.set(s.collection, new Map()).get(s.collection)!).set(s.id, best);
@@ -247,7 +248,7 @@ export function detail(v: Awaited<ReturnType<typeof visits>>, key: string, scope
     const x = seen.get(s.id);
     return { id: s.id, name: s.name, cc: s.cc, country: s.cc ? countryName(s.cc) : null, state: s.state, lat: s.lat, lng: s.lng, r: s.r,
       group: s.meta?.group ?? null, rank: s.meta?.rank ?? null, visited: Boolean(x), checkins: x?.checkins ?? 0, first: x?.first ?? null, last: x?.last ?? null,
-      venue: x?.venue ?? null };
+      venue: x?.venue ?? null, venue_id: x?.venue_id ?? null };
   }).sort((a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9) || Number(b.visited) - Number(a.visited) || b.checkins - a.checkins || a.name.localeCompare(b.name));
   // one level down: countries (world), states (a US collection or the US), else nothing
   const level = scope.state ? null : (c.drill === "state" || scope.cc === "US") ? "state" : scope.cc ? null : "country";

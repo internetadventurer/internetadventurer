@@ -1,4 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/solid-query";
+import { ExploreLink } from "~/components/FsqLink";
+import { exploreUrl, nearOf, venueUrl } from "~/lib/fsq";
 import { useNavigate, useSearch } from "@tanstack/solid-router";
 import { createSignal, For, Show } from "solid-js";
 import { Check, ChevronRight, Compass, Landmark, Mountain, Palette, Trees } from "@lucide/solid";
@@ -12,6 +14,12 @@ import { Skeleton } from "~/components/ui/skeleton";
 import { PageHeader } from "~/components/Stat";
 import { MapView } from "~/components/MapView";
 import { DataTable, type Col } from "~/components/DataTable";
+
+/** What to search for on Foursquare Explore for each collection. */
+const EXPLORE_Q: Record<string, string> = { us_national_parks: "National Park", us_state_parks: "State Park", world_national_parks: "National Park",
+  nature_regions: "Scenic Lookout", unesco: "Historic Site", wonders: "Landmark", top50: "Landmark", monuments: "Monument",
+  art_museums: "Art Museum", gardens: "Garden", wd_museums: "Art Museum", wd_gardens: "Botanical Garden", wd_monuments: "Landmark" };
+const countryName = (cc: string) => { try { return new Intl.DisplayNames(["en"], { type: "region" }).of(cc) ?? cc; } catch { return cc; } };
 
 type S = { key?: string; cc?: string; state?: string; top?: string };
 const GROUP_ICON: Record<string, any> = { Parks: Trees, Heritage: Landmark, Wonders: Mountain, Culture: Palette };
@@ -63,12 +71,14 @@ function Detail(props: { c: any; scope: S; go: (s: S) => void }) {
     properties: { id: p.id, name: p.name, category: p.group ?? props.c.title, city: p.state ?? p.country ?? "", visited: p.visited, rating: "", ratings: 0 } })) });
   const drill = (g: any) => props.go(d().level === "state" ? { key: props.scope.key, cc: props.scope.cc, state: g.key } : { key: props.scope.key, cc: g.key });
   const cols: Col[] = [
-    { accessorKey: "name", header: "Place", cell: (c) => <div><span class="font-medium">{c.row.original.rank ? <span class="mr-1.5 text-xs tabular-nums text-muted-foreground">#{c.row.original.rank}</span> : null}{c.getValue()}</span>
+    { accessorKey: "name", header: "Place", cell: (c) => <div><span class="font-medium">{c.row.original.rank ? <span class="mr-1.5 text-xs tabular-nums text-muted-foreground">#{c.row.original.rank}</span> : null}
+      <a href={exploreUrl({ ll: [c.row.original.lat, c.row.original.lng], q: c.getValue() })} target="_blank" rel="noopener" class="hover:text-primary" onClick={(e) => e.stopPropagation()}>{c.getValue()}</a></span>
       <div class="text-xs text-muted-foreground">{[c.row.original.group, c.row.original.state, c.row.original.country].filter(Boolean).join(" · ")}</div></div> },
     { accessorKey: "visited", header: "Status", cell: (c) => c.getValue() ? <Badge variant="ok"><Check class="mr-1 inline h-3 w-3" />been</Badge> : <Badge variant="outline">to see</Badge> },
     { accessorKey: "checkins", header: "Checkins", cell: (c) => c.getValue() ? n(c.getValue()) : "", meta: { class: "text-right tabular-nums" } },
     { accessorKey: "last", header: "Last visit", cell: (c) => <span class="text-xs text-muted-foreground">{c.getValue() ? date(c.getValue(), 10) : ""}</span> },
-    { accessorKey: "venue", header: "Where you checked in", cell: (c) => <span class="text-xs">{c.getValue() ?? ""}</span> },
+    { accessorKey: "venue", header: "Where you checked in", cell: (c) => c.row.original.venue_id
+      ? <a href={venueUrl(c.row.original.venue_id)} target="_blank" rel="noopener" class="text-xs hover:text-primary">{c.getValue()}</a> : <span class="text-xs">{c.getValue() ?? ""}</span> },
     { accessorKey: "explorers", header: "Explorers", cell: (c) => c.getValue() ? n(c.getValue()) : "", meta: { class: "text-right tabular-nums" } },
   ];
   return (
@@ -78,7 +88,9 @@ function Detail(props: { c: any; scope: S; go: (s: S) => void }) {
             <button class="hover:text-primary" onClick={() => props.go({ key: props.scope.key })}>{props.c.title}</button>
             <Show when={props.scope.cc}><ChevronRight class="h-4 w-4 text-muted-foreground" /><button class="hover:text-primary" onClick={() => props.go({ key: props.scope.key, cc: props.scope.cc })}>{props.scope.cc}</button></Show>
             <Show when={props.scope.state}><ChevronRight class="h-4 w-4 text-muted-foreground" /><span>{props.scope.state}</span></Show></nav>}
-          subtitle={`${n(d().visited)} of ${n(d().total)} been · ${d().source}`}
+          subtitle={<span class="flex flex-wrap items-center gap-2">{`${n(d().visited)} of ${n(d().total)} been · ${d().source}`}
+            <ExploreLink compact near={props.scope.state ? nearOf(props.scope.state, "United States") : props.scope.cc ? countryName(props.scope.cc) : null}
+              q={EXPLORE_Q[props.scope.key ?? ""]} label="Explore on Foursquare" /></span>}
           action={<div class="flex flex-wrap items-center gap-2"><Show when={props.c.top20}>
             <div class="flex rounded-full bg-muted p-1 text-xs">
               <For each={[["20", "Top 20"], ["", `Top ${props.c.total}`]] as const}>{([k, l]) =>
