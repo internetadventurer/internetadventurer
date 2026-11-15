@@ -94,4 +94,47 @@ describe("wonders & parks", () => {
     expect(resolved.n).toBe(r.stops.length);
     expect((await h.client.json(`/api/v1/journeys/${r.id}/publish`, { method: "DELETE" })).ok).toBe(true);
   });
+
+  it("keeps every continent in the top 50, plans loosely in big regions, and plans, saves and publishes trips", async () => {
+    await h.signIn("owner");
+    await h.client.post("/api/v1/sync/restart");
+    await h.drain();
+    const j = await h.client.json("/api/v1/journeys");
+    expect(j.regions.length).toBeLessThanOrEqual(50);
+    expect(j.regions.map((r: any) => r.rank)).toEqual(j.regions.map((_: any, i: number) => i + 1));
+    for (const c of ["NA", "SA", "EU", "AS", "AF"]) expect(j.continents[c]).toBeGreaterThan(0);
+    const big = j.regions.find((r: any) => r.fuzzy);
+    expect(big).toBeTruthy();
+    expect(big.days_range[0]).toBeLessThan(big.days_range[1]);
+    expect(big.areas.length).toBeGreaterThan(0);
+    // out of range
+    expect((await h.client.post("/api/v1/journeys/plan", { days: 3 })).status).toBe(400);
+    expect((await h.client.post("/api/v1/journeys/plan", { days: 400 })).status).toBe(400);
+    // a week: one region, explained
+    const week = (await (await h.client.post("/api/v1/journeys/plan", { days: 7 })).json()).plan;
+    expect(week.days).toBe(7);
+    expect(week.used_days).toBeLessThanOrEqual(7);
+    expect(week.legs[0].why.length).toBeGreaterThan(0);
+    for (const s of week.legs.flatMap((l: any) => l.stops)) expect(s.why[0]).toBeTruthy();
+    expect(week.summary.join(" ")).toMatch(/must-see/);
+    // three months from a chosen start: several regions, travel between them, within the budget
+    const start = j.regions[2].id;
+    const long = (await (await h.client.post("/api/v1/journeys/plan", { days: 90, start })).json()).plan;
+    expect(long.start.id).toBe(start);
+    expect(long.legs.length).toBeGreaterThan(1);
+    expect(long.legs[1].arrive).toMatchObject({ by: expect.any(String), km: expect.any(Number) });
+    expect(long.used_days).toBeLessThanOrEqual(90);
+    expect(long.summary[1]).toMatch(/you chose it/);
+    // save, list, publish as a Foursquare list, delete
+    const saved = await (await h.client.post("/api/v1/journeys/plans", { days: 14 })).json();
+    expect(saved.plan.legs.length).toBeGreaterThan(0);
+    expect((await h.client.json("/api/v1/journeys/plans")).plans.map((p: any) => p.id)).toEqual([saved.id]);
+    expect((await h.client.post(`/api/v1/journeys/plans/${saved.id}/publish`)).status).toBe(403);
+    await h.client.post("/api/authentication/update-user", { allowWrites: true });
+    const pub = await (await h.client.post(`/api/v1/journeys/plans/${saved.id}/publish`)).json();
+    expect(pub.selection).toContain(`journey:trip-${saved.id}`);
+    expect((await h.client.json("/api/v1/journeys/plans")).plans[0].list).toBeTruthy();
+    expect((await h.client.json(`/api/v1/journeys/plans/${saved.id}`, { method: "DELETE" })).ok).toBe(true);
+    expect((await h.client.json("/api/v1/journeys/plans")).plans).toEqual([]);
+  });
 });

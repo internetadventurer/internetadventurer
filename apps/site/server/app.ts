@@ -183,6 +183,30 @@ export function createApp() {
     if (!o || !isApproved(o as any) || (!o.isPublic && o.id !== uid)) throw new HTTPException(404, { message: "No public explorer by that name" });
     return c.json(await communityCached(`compare:${uid}:${o.id}`, () => story.compare(uid, { id: o.id, handle: o.handle!, name: o.name, image: o.image }), 900));
   });
+  // a saved trip plan as a Foursquare list: every must-see on the route, then places to eat and stay
+  app.post("/api/v1/journeys/plans/:id/publish", async (c) => {
+    const uid = c.get("user").id, id = c.req.param("id");
+    const u = await getUser(uid);
+    if (!u?.allowWrites) throw new HTTPException(403, { message: "Turn on 'Save & publish on my Foursquare account' first." });
+    await withMember(uid, async (tx) => {
+      const p = ((await kvGet<Record<string, any>>(tx, "trip_plans")) ?? {})[id];
+      if (!p) throw new HTTPException(404, { message: "No saved plan with that id" });
+      const stops = p.plan.legs.flatMap((l: any) => l.stops);
+      const plans = (await kvGet<Record<string, any>>(tx, "journey_plans")) ?? {};
+      plans[`trip-${id}`] = { title: `Trip plan: ${p.plan.title}`.slice(0, 80),
+        description: `${p.plan.days} days · ${p.plan.legs.map((l: any) => l.where).join(" → ")}.`.slice(0, 300),
+        sites: stops.map((s: any) => s.collections[0]), venues: p.plan.legs.flatMap((l: any) => [...l.eat, ...l.stay]).map((x: any) => x.id) };
+      await kvSet(tx, "journey_plans", plans);
+      const known = new Set((await tx.execute(sql`select collection || '|' || site_id k from site_venues`)).rows.map((x: any) => x.k));
+      for (const s of stops) { const c0 = s.collections[0];
+        if (!known.has(`${c0.collection}|${c0.id}`)) await enqueue(tx, "site_resolve", `${c0.collection}|${c0.id}`,
+          { collection: c0.collection, id: c0.id, name: s.name, lat: s.lat, lng: s.lng, r: 2 }); }
+    });
+    const cur = await withMember(uid, (tx) => kvGet<publish.Selection>(tx, "publish_selection"));
+    const key = `journey:trip-${id}`;
+    const scopes = cur === "all" ? ["all", key] : [...new Set([...(cur ?? []), key])];
+    return c.json(await dispatchLists(uid, { scopes }));
+  });
   app.post("/api/v1/journeys/:id/publish", async (c) => {
     const u = await getUser(c.get("user").id);
     if (!u?.allowWrites) throw new HTTPException(403, { message: "Turn on 'Save & publish on my Foursquare account' first." });

@@ -1,3 +1,4 @@
+import { GoogleMapsShare } from "~/components/GoogleMapsShare";
 import { Flag } from "~/components/Flag";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
 import { exploreUrl } from "~/lib/fsq";
@@ -230,6 +231,8 @@ function TripDetail(props: { id: string; onGone: () => void }) {
               <Button size="sm" variant="outline" onClick={() => edit.mutate({ action: "share", body: { shared: !d().share } })}>
                 <Link2 class="h-4 w-4" />{d().share ? "Stop sharing" : "Share journal"}</Button>
               <a href={`/trips/export.kml?id=${encodeURIComponent(props.id)}`} class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium ring-1 ring-border hover:bg-muted"><Download class="h-4 w-4" />KML</a>
+              <GoogleMapsShare name={d().trip.name} kmlUrl={`/trips/export.kml?id=${encodeURIComponent(props.id)}`}
+                groups={[{ name: d().trip.name, points: (d().trip.stops ?? []).filter((x: any) => x.lat != null).map((x: any) => ({ name: x.name, lat: x.lat, lng: x.lng })) }]} />
               <Button size="sm" variant="outline" disabled={photos.isPending || !d().journal.photos} onClick={() => photos.mutate()}>
                 <Camera class="h-4 w-4" />{photos.isPending ? "Preparing in background…" : `Photos (${d().journal.photos})`}</Button>
             </div>

@@ -8,12 +8,20 @@
 import { sql } from "drizzle-orm";
 import { db, queryRows, type Tx } from "../db/client.js";
 import { SAVED_OR_LIKED } from "../fsq/lists.js";
-import { countryName } from "../geo/taxonomy.js";
+import { countries, countryName } from "../geo/taxonomy.js";
 import type { visits as visitsFn } from "./collections.js";
 import * as trips from "./trips.js";
 
 type Visits = Awaited<ReturnType<typeof visitsFn>>;
-const CLUSTER_KM = 300, STOP_KM = 15;
+const CLUSTER_KM = 300, BIG_CLUSTER_KM = 650, STOP_KM = 15, AREA_KM = 150;
+/** Big countries: regions there are road-trip sized, so they're grouped wider and planned more loosely. */
+const BIG = new Set(["US", "CA", "RU", "CN", "BR", "AU", "IN", "AR", "KZ", "DZ", "CD", "SA", "MX", "ID", "SD", "LY", "IR", "MN", "PE", "TD", "NE",
+  "AO", "ML", "ZA", "CO", "ET", "BO", "MR", "EG", "TZ", "NG", "VE", "NA", "PK", "MZ", "TR", "CL", "ZM", "MM", "AF"]);
+export const CONTINENTS: Record<string, string> = { NA: "North America", SA: "South America", EU: "Europe", AS: "Asia", AF: "Africa",
+  OC: "Oceania", AN: "Antarctica" };
+/** Every ranked list keeps at least one journey on each of these. */
+const MUST = ["NA", "SA", "EU", "AS", "AF"];
+export const continentOf = (cc?: string | null) => (cc ? (countries()[cc.toUpperCase()]?.continentcode as string | undefined) ?? null : null);
 const EAT = /restaurant|café|cafe|\bbar\b|food|bakery|pizza|steak|sushi|bistro|brasserie|tapas|coffee|diner|grill|kitchen|pub|wine|trattoria|taqueria|ramen|noodle|seafood/i;
 const STAY = /hotel|hostel|resort|\binn\b|b&b|bed and breakfast|lodge|guest ?house|motel|ryokan/i;
 
@@ -91,7 +99,9 @@ export async function recommend(tx: Tx, uid: string, v: Visits) {
   const used = new Set<string>(), regions: any[] = [];
   for (const seed of unseen) {
     if (used.has(seed.key)) continue;
-    const members = unseen.filter((s) => !used.has(s.key) && km(seed.lat, seed.lng, s.lat, s.lng) <= CLUSTER_KM);
+    const radius = BIG.has(seed.cc ?? "") ? BIG_CLUSTER_KM : CLUSTER_KM;
+    const members = unseen.filter((s) => !used.has(s.key) && s.cc != null === (seed.cc != null)
+      && km(seed.lat, seed.lng, s.lat, s.lng) <= radius && (radius === CLUSTER_KM || s.cc === seed.cc));
     members.forEach((m) => used.add(m.key));
     const lat = members.reduce((a, m) => a + m.lat, 0) / members.length, lng = members.reduce((a, m) => a + m.lng, 0) / members.length;
     const wonders = members.reduce((a, m) => a + m.w, 0);
@@ -101,14 +111,18 @@ export async function recommend(tx: Tx, uid: string, v: Visits) {
     const distance = home ? Math.round(km(home.lat, home.lng, lat, lng)) : null;
     const score = (wonders + 0.15 * Math.min(savedHere.length, 200) + 0.3 * Math.min(communityHere.length, 60))
       * (1 - 0.4 * seenShare) * (distance == null ? 1 : 1 - 0.25 * Math.min(1, distance / 15000));
-    regions.push({ seed, members, lat, lng, wonders, seenHere, seenShare, savedHere, communityHere, distance, score });
+    regions.push({ seed, members, lat, lng, wonders, seenHere, seenShare, savedHere, communityHere, distance, score, radius });
   }
   regions.sort((a, b) => b.score - a.score);
 
-  return regions.slice(0, 25).map((g, i) => {
+  return regions.slice(0, 150).map((g, i) => {
     const route = order(g.members);
     const routeKm = route.slice(1).reduce((a, s, j) => a + km(route[j].lat, route[j].lng, s.lat, s.lng), 0);
     const days = Math.max(2, Math.ceil(route.reduce((a: number, s: Site) => a + s.days, 0) + routeKm / 350));
+    const span = Math.max(0, ...route.map((a) => Math.max(...route.map((b) => km(a.lat, a.lng, b.lat, b.lng)))));
+    // a large region is planned loosely: areas to base yourself in, and a range of days rather than an exact count
+    const fuzzy = route.length > 10 || span > 700;
+    const areas = fuzzy ? areasOf(route) : null;
     const ccs = ranked(route.map((s) => s.cc)), cc = ccs[0] ?? null;
     const state = cc === "US" && ccs.length === 1 ? mode(route.map((s) => s.state)) : null;
     const pick = (re: RegExp, k: number) => {
@@ -119,10 +133,13 @@ export async function recommend(tx: Tx, uid: string, v: Visits) {
       return [...ded.values()].sort((a, b) => (b.members ?? 0) - (a.members ?? 0) || (b.score ?? 0) - (a.score ?? 0)).slice(0, k)
         .map((x) => ({ id: x.id, name: x.name, category: x.category, city: x.city ?? null, why: x.why, lat: x.lat, lng: x.lng }));
     };
-    const where = state ? `${state}, United States` : ccs.length ? ccs.slice(0, 3).map((c) => countryName(c) ?? c).join(" & ")
+    const states = cc === "US" && ccs.length === 1 ? ranked(route.map((s) => s.state)) : [];
+    const where = fuzzy && states.length > 1 ? `${states.slice(0, 3).join(", ")}${states.length > 3 ? ` +${states.length - 3}` : ""}, United States`
+      : state ? `${state}, United States` : ccs.length ? ccs.slice(0, 3).map((c) => countryName(c) ?? c).join(" & ")
       + (ccs.length > 3 ? ` +${ccs.length - 3}` : "") : "Somewhere";
     return {
-      id: slugId(g.seed), rank: i + 1, name: `${where}: ${route.slice(0, 2).map((s) => s.name).join(" & ")}`, where, cc, state,
+      id: slugId(g.seed), rank: i + 1, continent: continentOf(cc), fuzzy, span_km: Math.round(span),
+      days_range: fuzzy ? [Math.max(2, Math.round(days * 0.75)), Math.round(days * 1.35)] : null, areas, name: `${where}: ${route.slice(0, 2).map((s) => s.name).join(" & ")}`, where, cc, state,
       lat: g.lat, lng: g.lng, score: Math.round(g.score * 10) / 10, distance_km: g.distance, long_haul: g.distance != null && g.distance > 5000,
       days, route_km: Math.round(routeKm), left: route.length, seen: g.seenHere.length, seen_pct: Math.round(100 * g.seenShare),
       saved: g.savedHere.length, community: g.communityHere.length,
@@ -131,6 +148,40 @@ export async function recommend(tx: Tx, uid: string, v: Visits) {
       eat: pick(EAT, 6), stay: pick(STAY, 3),
     };
   });
+}
+
+/** Group a long route into areas of nearby stops (in route order), each named for its main state or best place. */
+function areasOf(route: Site[]) {
+  const out: { name: string; lat: number; lng: number; days: number; stops: number[] }[] = [];
+  route.forEach((s, i) => {
+    const a = out.at(-1);
+    if (a && km(a.lat, a.lng, s.lat, s.lng) <= AREA_KM) {
+      a.stops.push(i); a.days += s.days;
+      a.lat = (a.lat * (a.stops.length - 1) + s.lat) / a.stops.length; a.lng = (a.lng * (a.stops.length - 1) + s.lng) / a.stops.length;
+    } else out.push({ name: "", lat: s.lat, lng: s.lng, days: s.days, stops: [i] });
+  });
+  for (const a of out) {
+    const xs = a.stops.map((i) => route[i]);
+    const best = [...xs].sort((x, y) => y.w - x.w)[0];
+    const st = mode(xs.map((x) => x.state));
+    a.name = st && xs.length > 2 ? `${best.name} & around ${st}` : xs.length > 1 ? `Around ${best.name}` : best.name;
+    a.days = Math.max(1, Math.round(a.days));
+  }
+  return out;
+}
+
+/** The top 50, with at least one journey on every inhabited continent that has one (its best replaces the lowest). */
+export function top50(regions: any[], n = 50) {
+  const top = regions.slice(0, n);
+  for (const c of MUST) {
+    if (top.some((r) => r.continent === c)) continue;
+    const best = regions.slice(n).find((r) => r.continent === c);
+    if (!best) continue;
+    const drop = [...top].reverse().find((r) => !r.continent_pick && top.filter((x) => x.continent === r.continent).length > 1);
+    if (!drop) continue;
+    top.splice(top.indexOf(drop), 1, { ...best, continent_pick: true });
+  }
+  return top.sort((a, b) => b.score - a.score).map((r, i) => ({ ...r, rank: i + 1 }));
 }
 
 /** A route through the stops: start at an end (farthest from the centre), then always the nearest next stop. */

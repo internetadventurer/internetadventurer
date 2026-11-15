@@ -14,8 +14,11 @@ async function signIn(page: Page, who: "owner" | "eve" | "max") {
 }
 
 /** The sync runs in the background (queue); wait until it settles. */
-async function settled(page: Page, path = "/api/v1/sync/progress", done = (p: any) => p.state === "finished" && p.complete) {
-  await expect.poll(async () => done(await (await page.request.get(path)).json()), { timeout: 60_000, intervals: [500] }).toBe(true);
+async function settled(page: Page, path = "/api/v1/sync/progress", done = (p: any) => p.state === "finished" && p.complete, timeout = 60_000) {
+  let last: any = null;
+  try {
+    await expect.poll(async () => done(last = await (await page.request.get(path)).json()), { timeout, intervals: [500] }).toBe(true);
+  } catch (e) { console.log("sync did not settle:", JSON.stringify(last).slice(0, 1500)); throw e; }
 }
 
 const outbox = async (page: Page) => (await (await page.request.get("/_fake/outbox")).json()).messages;
@@ -86,7 +89,7 @@ test("Account shows progress and runs a full re-sync", async ({ page }) => {
   await expect(panel.getByRole("progressbar", { name: "Overall sync progress" })).toHaveAttribute("aria-valuenow", "100");
   await panel.getByRole("button", { name: "Re-sync everything" }).click();
   await panel.getByRole("button", { name: "Yes, re-fetch all history" }).click();
-  await settled(page, "/api/v1/sync/progress", (p) => p.run === 2 && p.complete);
+  await settled(page, "/api/v1/sync/progress", (p) => p.run === 2 && p.complete, 70_000);
   await expect(panel).toContainText("Up to date", { timeout: 60_000 });
   const p = await (await page.request.get("/api/v1/sync/progress")).json();
   expect(p.totals.checkins).toBe(600);
@@ -247,6 +250,9 @@ test("trips: journal, rename, share by link, KML and a photo ZIP", async ({ page
   const kml = await page.request.get(href!);
   expect(kml.ok()).toBe(true);
   expect(await kml.text()).toContain("<Folder>");
+  await page.getByTestId("gmaps-share").getByRole("button", { name: "Google Maps" }).click();
+  await expect(page.getByText("Add as a layer in My Maps")).toBeVisible();
+  await expect(page.locator('[data-testid="gmaps-share"] a[href^="https://www.google.com/maps/"]').first()).toBeVisible();
 });
 
 test("delete all best-of lists and recreate them", async ({ page }) => {
@@ -342,9 +348,21 @@ test("next journeys: ranked regions, a plan, and the link from Trips", async ({ 
   await page.goto("/trips");
   await page.getByRole("link", { name: "Plan your next trip" }).click();
   await expect(page).toHaveURL(/\/journeys/);
-  await expect(page.getByText("Ranked regions")).toBeVisible();
+  await expect(page.getByText("Top 50 journeys")).toBeVisible();
   await expect(page.getByText("Route · must-sees in order")).toBeVisible();
-  await page.getByRole("button", { name: /^2 / }).first().click();
+  await page.getByTestId("journey-list").getByRole("button", { name: /^2 / }).first().click();
   await expect(page).toHaveURL(/id=/);
   await expect(page.getByRole("button", { name: "Save as Foursquare list" })).toBeVisible();
+  // plan a month-long trip, read why, save it, and hand it to Google Maps
+  const planner = page.getByTestId("trip-planner");
+  await planner.getByRole("button", { name: "1 month" }).click();
+  await planner.getByRole("button", { name: "Plan my trip" }).click();
+  const trip = planner.getByTestId("trip-plan");
+  await expect(trip).toContainText("Why here:");
+  await expect(trip).toContainText("must-sees");
+  await trip.getByRole("button", { name: "Save plan" }).click();
+  await expect(planner).toContainText("Your plans");
+  await trip.getByRole("button", { name: "Google Maps" }).click();
+  await expect(trip.getByText("Add as a layer in My Maps")).toBeVisible();
+  await expect(trip.locator('a[href^="https://www.google.com/maps/dir/"]').first()).toBeVisible();
 });

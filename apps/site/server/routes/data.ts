@@ -2,6 +2,7 @@
  * handler runs in withMember, so it can only ever read the signed-in member's rows. */
 import * as collections from "../features/collections.js";
 import * as journeys from "../features/journeys.js";
+import * as tripplan from "../features/tripplan.js";
 import { memberCached } from "../features/cache.js";
 import * as social from "../features/social.js";
 import { SAVED_OR_LIKED } from "../fsq/lists.js";
@@ -10,7 +11,7 @@ import { sql } from "drizzle-orm";
 import { Hono, type Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { db, queryOne, queryRows, withMember, type Tx } from "../db/client.js";
-import { kvGet, nowInt } from "../db/kv.js";
+import { kvGet, kvSet, nowInt } from "../db/kv.js";
 import { rateSnapshot } from "../fsq/client.js";
 import { MIN_RATING_SIGNALS, MAP_MIN_RATING, TOP_MIN_RATING, TOP_MIN_SCORE, fsq } from "../env.js";
 import * as atlas from "../features/atlas.js";
@@ -403,21 +404,66 @@ export function dataRoutes() {
 
   // Next journeys: unseen wonders grouped into regions, ranked, with a route and places to eat and stay
   const journeyMemo = new Map<string, Promise<any>>();
-  app.get("/api/v1/journeys", (c) => member(c, async (tx) => {
+  const allRegions = async (c: Context<Env>, tx: Tx) => {
     const v = await collectionVisits(c, tx), uid = c.get("user").id;
-    const k = await queryOne(tx, sql`select (select v from kv where k = 'data_version') dv, (select coalesce(max(at), 0) from site_sources) sat,
-      (select v from kv where k = 'journey_plans') jp`);
+    const k = await queryOne(tx, sql`select (select v from kv where k = 'data_version') dv, (select coalesce(max(at), 0) from site_sources) sat`);
     const key = `${uid}:${k.dv}:${k.sat}`;
     if (!journeyMemo.has(key)) { if (journeyMemo.size > 50) journeyMemo.clear(); journeyMemo.set(key, journeys.recommend(tx, uid, v)); }
-    let regions: any[];
-    try { regions = await journeyMemo.get(key)!; } catch (e) { journeyMemo.delete(key); throw e; }
+    try { return await journeyMemo.get(key)!; } catch (e) { journeyMemo.delete(key); throw e; }
+  };
+  const homeOf = async (tx: Tx) => { const h = ((await trips.cached(tx)).homes ?? []).at(-1) as any;
+    return h ? { name: h.name, lat: h.lat, lng: h.lng } : null; };
+  app.get("/api/v1/journeys", (c) => member(c, async (tx) => {
+    const all = await allRegions(c, tx);
+    const regions = journeys.top50(all);
+    const k = await queryOne(tx, sql`select (select v from kv where k = 'journey_plans') jp`);
     const plans = k.jp ? JSON.parse(k.jp) : {};
     const sel = await kvGet<any>(tx, "publish_selection");
     const lists = new Map((await queryRows(tx, sql`select m.key, m.list_id, m.item_count, l.url from managed_lists m left join lists l on l.id = m.list_id
       where m.key like 'journey:%'`)).map((r) => [r.key, r]));
-    return c.json({ regions: regions.map((r) => { const l: any = lists.get(`journey:${r.id}`);
+    const continents = Object.fromEntries(Object.keys(journeys.CONTINENTS).map((x) => [x, regions.filter((r) => r.continent === x).length]));
+    return c.json({ continents, total: all.length, regions: regions.map((r) => { const l: any = lists.get(`journey:${r.id}`);
       return { ...r, plan: plans[r.id] ? { selected: Array.isArray(sel) && sel.includes(`journey:${r.id}`), url: l?.url ?? null,
         published: l?.item_count ?? 0 } : null }; }) });
+  }));
+
+  // Trip planner: a route of a given length through the ranked regions, explained; plans can be saved
+  const planInput = async (c: Context<Env>) => {
+    const b = await c.req.json<{ days?: number; start?: string | null }>().catch(() => ({} as any));
+    const days = Number(b.days);
+    if (!Number.isFinite(days) || days < tripplan.MIN_DAYS || days > tripplan.MAX_DAYS)
+      throw new HTTPException(400, { message: `Pick between ${tripplan.MIN_DAYS} days and 6 months` });
+    return { days, start: typeof b.start === "string" && b.start ? b.start : null };
+  };
+  app.post("/api/v1/journeys/plan", (c) => member(c, async (tx) => {
+    const input = await planInput(c);
+    try { return c.json({ input, plan: tripplan.plan(await allRegions(c, tx), input, await homeOf(tx)) }); }
+    catch (e: any) { throw new HTTPException(409, { message: String(e?.message ?? e) }); }
+  }));
+  app.get("/api/v1/journeys/plans", (c) => member(c, async (tx) => {
+    const plans = (await kvGet<Record<string, any>>(tx, "trip_plans")) ?? {};
+    const pub = (await kvGet<Record<string, any>>(tx, "journey_plans")) ?? {};
+    const lists = new Map((await queryRows(tx, sql`select m.key, m.item_count, l.url from managed_lists m left join lists l on l.id = m.list_id
+      where m.key like 'journey:trip-%'`)).map((r) => [r.key, r]));
+    return c.json({ plans: Object.values(plans).sort((a: any, b: any) => b.created - a.created).map((p: any) => {
+      const l: any = lists.get(`journey:trip-${p.id}`);
+      return { ...p, list: pub[`trip-${p.id}`] ? { url: l?.url ?? null, published: l?.item_count ?? 0 } : null }; }) });
+  }));
+  app.post("/api/v1/journeys/plans", (c) => member(c, async (tx) => {
+    const input = await planInput(c);
+    const plan = tripplan.plan(await allRegions(c, tx), input, await homeOf(tx));
+    const plans = (await kvGet<Record<string, any>>(tx, "trip_plans")) ?? {};
+    if (Object.keys(plans).length >= 30) throw new HTTPException(400, { message: "You have 30 saved plans; delete one first" });
+    const id = createHash("sha1").update(`${nowInt()}:${Math.random()}`).digest("hex").slice(0, 10);
+    plans[id] = { id, created: nowInt(), input, plan };
+    await kvSet(tx, "trip_plans", plans);
+    return c.json(plans[id]);
+  }));
+  app.delete("/api/v1/journeys/plans/:id", (c) => member(c, async (tx) => {
+    const plans = (await kvGet<Record<string, any>>(tx, "trip_plans")) ?? {};
+    delete plans[c.req.param("id")];
+    await kvSet(tx, "trip_plans", plans);
+    return c.json({ ok: true });
   }));
 
   // Discovery: the best-rated places around your cities (Places search, rating order), with what you've done there.
