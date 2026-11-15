@@ -47,6 +47,7 @@ export default function Story() {
       <ProposedLists lists={d().lists} writes={d().writes} />
       <Lived lived={d().lived} />
       <Eras eras={d().eras} years={d().years} />
+      <Trends rows={d().trends ?? []} eras={d().eras} />
       <div class="mb-6 grid gap-6 lg:grid-cols-2">
         <LovedCities rows={d().loved_cities} />
         <Unloved rows={d().unloved} synced={d().likes_synced} />
@@ -147,11 +148,18 @@ function Eras(props: { eras: any[]; years: any[] }) {
                   <h3 class="font-display text-xl font-semibold">{e.home}<span class="text-muted-foreground">{e.country ? `, ${e.country}` : ""}</span></h3>
                   <span class="text-xs text-muted-foreground">{span(e.from, e.to)} · {e.months} months · {n(e.checkins)} checkins · {e.trips} trips · {e.countries} countries</span>
                 </div>
-                <div class="mt-2 grid gap-3 md:grid-cols-3">
+                <div class="mt-2 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+                  <Mini title="Favourites of this era" rows={(e.favourites ?? []).map((s: any) => [`${s.name}${s.where === "away" ? " ✈" : ""}`, s.era_checkins])} />
+                  <Mini title="Go-to spots at home" rows={e.spots.map((s: any) => [s.name, s.era_checkins])} />
                   <Mini title="Cities you spent time in" rows={e.cities.map((c: any) => [c.city, c.checkins])} />
                   <Mini title="Where you travelled" rows={e.travel.map((c: any) => [`${c.city}, ${c.country}`, c.checkins])} />
-                  <Mini title="Go-to spots" rows={e.spots.map((s: any) => [s.name, s.era_checkins])} />
                 </div>
+                <Show when={(e.categories ?? []).length}>
+                  <div class="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <span>Most: </span><For each={e.categories}>{(c: any) => <span class="rounded-full bg-muted px-2 py-0.5">{c.name}</span>}</For>
+                    <span class="ml-1">· {e.new_share}% of checkins at new places</span>
+                  </div>
+                </Show>
               </li>)}</For>
           </ol>
         </Show>
@@ -303,5 +311,57 @@ function Unloved(props: { rows: any[]; synced: boolean }) {
         subtitle="5+ visits, never liked or saved, on no list you follow — the necessities and the habits" />
       <CardContent><Show when={props.synced} fallback={<p class="py-6 text-center text-sm text-muted-foreground">Waiting for your likes and saves to sync — until then every regular would look unloved.</p>}>
         <DataTable data={props.rows} columns={cols} maxHeight={420} search={false} /></Show></CardContent></Card>
+  );
+}
+
+const TREND_METRICS: [string, string, (v: number) => string][] = [
+  ["checkins", "Checkins", (v) => n(v)], ["new_share", "New places %", (v) => `${v}%`], ["away_share", "Away from home %", (v) => `${v}%`],
+  ["countries", "Countries", (v) => n(v)], ["days_away", "Days on trips", (v) => n(v)], ["active_days", "Days with checkins", (v) => n(v)],
+];
+
+/** How your travel changed year by year, with home eras shaded behind the bars. */
+function Trends(props: { rows: any[]; eras: any[] }) {
+  const [metric, setMetric] = createSignal("checkins");
+  const m = () => TREND_METRICS.find((x) => x[0] === metric())!;
+  const max = () => Math.max(1, ...props.rows.map((r) => r[metric()] ?? 0));
+  const homeIn = (y: number) => [...props.eras].reverse().find((e: any) => Number(e.from.slice(0, 4)) <= y)?.home ?? "";
+  const peak = (k: string) => props.rows.reduce((b, r) => (r[k] > (b?.[k] ?? -1) ? r : b), null as any);
+  const cols: Col[] = [
+    { accessorKey: "year", header: "Year", cell: (c) => <span class="font-semibold tabular-nums">{c.getValue()}</span> },
+    { id: "home", header: "Home", cell: (c) => <span class="text-xs">{homeIn(c.row.original.year)}</span> },
+    { accessorKey: "checkins", header: "Checkins", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
+    { accessorKey: "new_share", header: "New", cell: (c) => `${c.getValue()}%`, meta: { class: "text-right tabular-nums" } },
+    { accessorKey: "away_share", header: "Away", cell: (c) => `${c.getValue()}%`, meta: { class: "text-right tabular-nums" } },
+    { accessorKey: "countries", header: "Countries", meta: { class: "text-right tabular-nums" } },
+    { accessorKey: "trips", header: "Trips", meta: { class: "text-right tabular-nums" } },
+    { accessorKey: "top_category", header: "Most", cell: (c) => <span class="text-xs">{c.getValue() ?? "—"}</span> },
+    { id: "fav", header: "Favourite of the year", cell: (c) => c.row.original.favourite
+      ? <span class="text-xs"><b>{c.row.original.favourite.name}</b>{c.row.original.favourite.city ? ` · ${c.row.original.favourite.city}` : ""} · {c.row.original.favourite.checkins}×</span> : "—" },
+  ];
+  return (
+    <Show when={props.rows.length > 1}>
+      <Card class="mb-6"><CardHeader title={<span class="flex items-center gap-2"><Sparkles class="h-4 w-4 text-primary" />Trends</span>}
+          subtitle={<>Busiest year {peak("checkins")?.year} · most countries {peak("countries")?.year} ({peak("countries")?.countries}) · most adventurous {peak("new_share")?.year} ({peak("new_share")?.new_share}% new places) · most time away {peak("days_away")?.year} ({n(peak("days_away")?.days_away ?? 0)} days)</>} />
+        <CardContent>
+          <div class="mb-3 flex flex-wrap gap-1.5">
+            <For each={TREND_METRICS}>{([k, l]) => <button onClick={() => setMetric(k)}
+              class={`rounded-full px-3 py-1 text-xs ring-1 ring-border ${metric() === k ? "vibrant text-white ring-0" : "hover:bg-muted"}`}>{l}</button>}</For>
+          </div>
+          <div class="flex h-44 items-end gap-1 overflow-x-auto rounded-xl border bg-card px-2 pb-1 pt-3">
+            <For each={props.rows}>{(r: any, i) => {
+              const changed = () => i() > 0 && homeIn(r.year) !== homeIn(props.rows[i() - 1].year);
+              return (
+                <div class={`group flex h-full min-w-7 flex-1 flex-col items-center justify-end gap-1 ${changed() ? "border-l border-dashed border-primary/40" : ""}`}
+                  title={`${r.year} · ${homeIn(r.year)} · ${m()[1]}: ${m()[2](r[metric()] ?? 0)}`}>
+                  <span class="text-[9px] tabular-nums text-muted-foreground opacity-0 group-hover:opacity-100">{m()[2](r[metric()] ?? 0)}</span>
+                  <span class="w-full rounded-t bg-primary/60 group-hover:bg-primary" style={{ height: `${Math.max(2, (75 * (r[metric()] ?? 0)) / max())}%` }} />
+                  <span class="text-[9px] tabular-nums text-muted-foreground">{String(r.year).slice(2)}</span>
+                </div>);
+            }}</For>
+          </div>
+          <p class="mb-4 mt-1 text-[11px] text-muted-foreground">Dashed lines mark a move to a new home.</p>
+          <DataTable data={[...props.rows].reverse()} columns={cols} maxHeight={420} search={false} />
+        </CardContent></Card>
+    </Show>
   );
 }

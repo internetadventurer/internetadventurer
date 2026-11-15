@@ -34,6 +34,10 @@ describe("your story", () => {
     expect(s.eras[0]).toHaveProperty("home");
     expect(s.eras.reduce((n: number, e: any) => n + e.checkins, 0)).toBeLessThanOrEqual(601);
     expect(s.years.length).toBeGreaterThan(0);
+    expect(s.trends.length).toBe(s.years.length);
+    expect(s.trends.reduce((n: number, y: any) => n + y.checkins, 0)).toBeGreaterThan(590);   // every checkin with coordinates
+    for (const y of s.trends) { expect(y.new_share).toBeLessThanOrEqual(100); expect(y.away_share).toBeLessThanOrEqual(100); }
+    expect(s.eras[0].favourites.length).toBeGreaterThan(0);
     for (const c of s.cities) expect(c.trips).toBeGreaterThanOrEqual(2);
     expect(s.lists.every((l: any) => !l.selected && !l.list_id)).toBe(true);
     expect(s.writes).toBe(false);

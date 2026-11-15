@@ -52,7 +52,11 @@ export async function compute(tx: Tx) {
 
   const venues = new Map<string, Venue>(), cities = new Map<string, Place>(), regions = new Map<string, Place>();
   const perYear = new Map<number, Map<string, number>>(), perEra = homes.map(() => ({ n: 0, cities: new Map<string, number>(),
-    away: new Map<string, number>(), countries: new Set<string>(), venues: new Map<string, number>() }));
+    away: new Map<string, number>(), countries: new Set<string>(), venues: new Map<string, number>(), all: new Map<string, number>(),
+    cats: new Map<string, number>(), fresh: 0 }));
+  // per-year trends
+  const trend = new Map<number, { n: number; away: number; places: Set<string>; fresh: number; countries: Set<string>; cities: Set<string>;
+    days: Set<string>; cats: Map<string, number>; venues: Map<string, number> }>();
   let w = 0;
   const bump = (m: Map<string, Place>, key: string, name: string, cc: string | null, r: any, trip: string | null, home: boolean, vid: string) => {
     const p = m.get(key) ?? { key, name, cc, n: 0, places: new Set(), trips: new Set(), years: new Set(), days: new Set(), home: false,
@@ -68,7 +72,17 @@ export async function compute(tx: Tx) {
     const v = venues.get(r.venue_id) ?? { id: r.venue_id, name: r.name, cc: r.cc, city: r.city, region: r.region, category: r.category,
       lat: r.lat, lng: r.lng, n: 0, home: 0, away: 0, years: new Set(), trips: new Set(), first: r.created_at, last: 0,
       liked: liked.has(r.venue_id), private: Boolean(r.is_private), listable: !r.is_private && !r.closed && !TRANSIT.test(r.category ?? "") };
+    const isNew = v.n === 0;
     v.n++; v.years.add(year(r.created_at)); v.last = r.created_at;
+    const ty = year(r.created_at);
+    const tr = trend.get(ty) ?? { n: 0, away: 0, places: new Set(), fresh: 0, countries: new Set(), cities: new Set(), days: new Set(),
+      cats: new Map(), venues: new Map() };
+    tr.n++; if (!atHome) tr.away++; tr.places.add(r.venue_id); if (isNew) tr.fresh++;
+    if (r.cc) tr.countries.add(r.cc); if (r.city) tr.cities.add(`${r.cc}|${r.city}`);
+    tr.days.add(new Date(r.created_at * 1000).toISOString().slice(0, 10));
+    if (r.category) tr.cats.set(r.category, (tr.cats.get(r.category) ?? 0) + 1);
+    if (!TRANSIT.test(r.category ?? "") && !r.is_private) tr.venues.set(r.venue_id, (tr.venues.get(r.venue_id) ?? 0) + 1);
+    trend.set(ty, tr);
     if (atHome) v.home++; else v.away++;
     if (trip) v.trips.add(trip);
     venues.set(r.venue_id, v);
@@ -82,6 +96,9 @@ export async function compute(tx: Tx) {
       e.n++; if (r.cc) e.countries.add(r.cc);
       if (r.city) { e.cities.set(ck, (e.cities.get(ck) ?? 0) + 1); if (!atHome) e.away.set(ck, (e.away.get(ck) ?? 0) + 1); }
       if (atHome && v.listable) e.venues.set(r.venue_id, (e.venues.get(r.venue_id) ?? 0) + 1);
+      if (v.listable) e.all.set(r.venue_id, (e.all.get(r.venue_id) ?? 0) + 1);
+      if (r.category) e.cats.set(r.category, (e.cats.get(r.category) ?? 0) + 1);
+      if (isNew) e.fresh++;
     }
   }
 
@@ -120,7 +137,20 @@ export async function compute(tx: Tx) {
     months: monthsBetween(h.from, h.to), checkins: perEra[i].n, countries: perEra[i].countries.size,
     cities: top(perEra[i].cities), travel: top(perEra[i].away),
     spots: [...perEra[i].venues].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, n]) => ({ ...place(venues.get(id)!), era_checkins: n })),
-    trips: t.trips.filter((x: any) => !x.hidden && x.start >= `${h.from}-01` && x.start <= `${h.to}-31`).length }));
+    trips: t.trips.filter((x: any) => !x.hidden && x.start >= `${h.from}-01` && x.start <= `${h.to}-31`).length,
+    // favourites of the era, at home and away, and what you did most
+    favourites: [...perEra[i].all].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([id, n]) => ({ ...place(venues.get(id)!), era_checkins: n })),
+    categories: [...perEra[i].cats].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, n]) => ({ name, checkins: n })),
+    new_share: perEra[i].n ? Math.round((100 * perEra[i].fresh) / perEra[i].n) : 0 }));
+  const tripYears = new Map((t.years as any[]).map((y) => [y.year, y]));
+  const trends = [...trend].sort((a, b) => a[0] - b[0]).map(([y, x]) => {
+    const fav = [...x.venues].sort((a, b) => b[1] - a[1])[0];
+    return { year: y, checkins: x.n, places: x.places.size, new_places: x.fresh, new_share: Math.round((100 * x.fresh) / x.n),
+      away_share: Math.round((100 * x.away) / x.n), countries: x.countries.size, cities: x.cities.size, active_days: x.days.size,
+      trips: tripYears.get(y)?.trips ?? 0, days_away: tripYears.get(y)?.days ?? 0, km: tripYears.get(y)?.km ?? 0,
+      top_category: [...x.cats].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null,
+      favourite: fav ? { id: fav[0], name: venues.get(fav[0])!.name, city: venues.get(fav[0])!.city, checkins: fav[1] } : null };
+  });
   const years = [...perYear].sort((a, b) => a[0] - b[0]).map(([y, m]) => ({ year: y, cities: top(m, 3) }));
 
   // places you lived: every home, with all the stretches you spent there and your go-to spots
@@ -138,7 +168,7 @@ export async function compute(tx: Tx) {
     .map((c) => ({ ...placeRow(c), days: c.days.size, love: c.days.size + 5 * c.trips.size + 2 * c.years.size }))
     .sort((a, b) => b.love - a.love).slice(0, 30);
 
-  return { lists, eras, years, cities: recurring(cities), regions: recurring(regions),
+  return { lists, eras, years, trends, cities: recurring(cities), regions: recurring(regions),
     lived: [...lived.values()].sort((a, b) => b.months - a.months), loved_cities: lovedCities, unloved, likes_synced: likesSynced,
     all_cities: [...cities.values()].sort((a, b) => b.n - a.n).slice(0, 200).map(placeRow),
     totals: { places: venues.size, home_places: listable.filter((v) => v.home > v.away).length,
@@ -189,9 +219,9 @@ export type Story = Awaited<ReturnType<typeof compute>>;
 export async function cached(tx: Tx): Promise<Story> {
   const ver = await kvGet(tx, "data_version", 0);
   const snap = await kvGet<any>(tx, "snap_story");
-  if (snap?.ver === ver && snap.v === 5) return snap.data;
+  if (snap?.ver === ver && snap.v === 6) return snap.data;
   const data = await compute(tx);
-  await tx.execute(sql`insert into kv(k, v) values ('snap_story', ${JSON.stringify({ ver, v: 5, data })})
+  await tx.execute(sql`insert into kv(k, v) values ('snap_story', ${JSON.stringify({ ver, v: 6, data })})
     on conflict (user_id, k) do update set v = excluded.v`);
   return data;
 }
