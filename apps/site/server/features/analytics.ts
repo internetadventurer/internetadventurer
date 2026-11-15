@@ -21,7 +21,7 @@ function route(path: unknown): string | null {
   const rules: [RegExp, string][] = [
     [/^\/u\/[^/]+$/, "/u/:handle"], [/^\/story\/compare\/[^/]+$/, "/story/compare/:handle"], [/^\/lists\/[^/]+$/, "/lists/:id"],
     [/^\/j\/[^/]+$/, "/j/:token"], [/^\/games\/room\/[^/]+$/, "/games/room/:code"], [/^\/games\/challenge\/[^/]+$/, "/games/challenge/:id"],
-    [/^\/admin\/[a-z-]+$/, p], [/^\/api\/v1\/.*$/, apiRoute(p)],
+    [/^\/(admin|administration)\/[a-z-]+$/, p], [/^\/api\/v1\/.*$/, apiRoute(p)],
   ];
   for (const [re, out] of rules) if (re.test(p)) return out;
   return /^\/[a-z0-9-]*(\/[a-z0-9-]+)?$/.test(p) ? p : null;

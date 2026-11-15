@@ -20,7 +20,7 @@ import { activePause, resumes } from "~/components/SyncPanel";
 
 /** Member navigation, grouped: your story, places to go, and your data. Section is the label shown above a group. */
 const ACCOUNT = { to: "/account", label: "Account", icon: Settings };
-const ADMIN = { to: "/admin", label: "Admin", icon: ShieldCheck };
+const ADMIN = { to: "/administration", label: "Admin", icon: ShieldCheck };
 
 /** The member's sync status. Only read .data behind approved(): a disabled query suspends whatever reads it. */
 function useStatus() {
@@ -126,7 +126,10 @@ export function Layout() {
   // anonymous page-view counts for the administrator (route + previous route, nothing else); off under Do Not Track / GPC
   let lastPath = "";
   createEffect(() => loc().pathname, (path) => {
-    const from = lastPath; lastPath = path;
+    // the first view of a page load: the step is from the same-site page that linked here, if any
+    let from = lastPath;
+    if (!from) try { const r = new URL(document.referrer); if (r.origin === location.origin) from = r.pathname; } catch { /* no referrer */ }
+    lastPath = path;
     const nav: any = navigator;
     if (nav.doNotTrack === "1" || nav.globalPrivacyControl || typeof nav.sendBeacon !== "function") return;
     try { nav.sendBeacon("/api/v1/public/beacon", JSON.stringify({ path, from })); } catch { /* never in the way */ }

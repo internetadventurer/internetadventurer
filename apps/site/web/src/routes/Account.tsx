@@ -111,7 +111,7 @@ export default function Account() {
           <Card><CardHeader title={<><ShieldCheck class="mr-1.5 inline h-4 w-4" />Administrator</>} subtitle="You were the first to sign in" />
             <CardContent class="space-y-3 text-sm">
               <p class="text-muted-foreground">You approve or deny beta access, and the administrator account can't be deleted.</p>
-              <Link to="/admin" class="inline-flex items-center rounded-full bg-primary px-4 py-2 font-medium text-primary-foreground">Open Admin →</Link>
+              <Link to="/administration" class="inline-flex items-center rounded-full bg-primary px-4 py-2 font-medium text-primary-foreground">Open Admin →</Link>
             </CardContent></Card>
         </Show>
 

@@ -26,7 +26,7 @@ export const indexing = (): Promise<Indexing> => {
 /** Pages about members: public profiles, community boards, comparisons, shared journals. */
 const PEOPLE_PATHS = ["/u/", "/community", "/story/compare/"];
 /** Never indexed: private share links and signed-in pages. */
-const PRIVATE_PATHS = ["/api/", "/integrations/", "/j/", "/account", "/admin", "/authentication/"];
+const PRIVATE_PATHS = ["/api/", "/integrations/", "/j/", "/account", "/admin", "/administration", "/authentication/"];
 
 export function robotsTxt(ix: Indexing): string {
   if (!ix.site) return "# Search indexing is turned off for this site.\nUser-agent: *\nDisallow: /\n";

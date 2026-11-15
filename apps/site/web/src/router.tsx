@@ -71,8 +71,12 @@ const routes = {
   builtWith: r("/built-with", BuiltWith),
   community: r("/community", Community),
   explorer: r("/u/$handle", Explorer),
-  admin: r("/admin", Admin),
-  adminTab: r("/admin/$tab", Admin),
+  admin: r("/administration", Admin),
+  adminTab: r("/administration/$tab", Admin),
+  // the old address keeps working
+  adminOld: createRoute({ getParentRoute: () => root, path: "/admin", beforeLoad: () => { throw redirect({ to: "/administration" }); } }),
+  adminOldTab: createRoute({ getParentRoute: () => root, path: "/admin/$tab",
+    beforeLoad: ({ params }: any) => { throw redirect({ to: "/administration/$tab", params: { tab: params.tab } } as any); } }),
   login: r("/authentication/login", Login, true),
   trips: r("/trips", Trips, true),
   journal: r("/j/$token", SharedJournal),
@@ -96,7 +100,7 @@ const routes = {
 };
 
 const routeTree = root.addChildren([routes.overview, routes.you, routes.play, routes.features, routes.useCases, routes.explore, routes.checkins, routes.places, routes.atlas, routes.best, routes.top, routes.lists,
-  routes.list, routes.account, routes.privacy, routes.terms, routes.builtWith, routes.community, routes.explorer, routes.admin, routes.adminTab, routes.login, routes.trips, routes.journal, routes.friends, routes.habits, routes.story, routes.storyCompare, routes.wonders, routes.tastes, routes.journeys,
+  routes.list, routes.account, routes.privacy, routes.terms, routes.builtWith, routes.community, routes.explorer, routes.admin, routes.adminTab, routes.adminOld, routes.adminOldTab, routes.login, routes.trips, routes.journal, routes.friends, routes.habits, routes.story, routes.storyCompare, routes.wonders, routes.tastes, routes.journeys,
   routes.games, routes.guess, routes.room, routes.challenge, routes.higherLower,
   routes.passport, routes.year, routes.timeMachine, routes.bingo, routes.labs]);
 function ErrorView(props: { error: Error; reset: () => void }) {

@@ -56,7 +56,7 @@ function AdminPanel(props: { tab: string }) {
       <PageHeader title="Admin" subtitle="Your jump-off point: who's waiting, how the site is doing, what it costs, and everything that keeps it running." />
       <nav class="-mt-2 mb-6 flex gap-1.5 overflow-x-auto" aria-label="Admin sections" data-testid="admin-tabs">
         <For each={ADMIN_TABS}>{([id, label]) => (
-          <Link to={(id === "overview" ? "/admin" : `/admin/${id}`) as any} data-active={props.tab === id ? "true" : undefined}
+          <Link to={(id === "overview" ? "/administration" : `/administration/${id}`) as any} data-active={props.tab === id ? "true" : undefined}
             class={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm ring-1 ring-border transition ${props.tab === id ? "bg-primary text-primary-foreground ring-primary" : "hover:bg-muted"}`}>
             {label}{id === "members" && count("pending") ? <span class="ml-1.5 rounded-full bg-warn px-1.5 text-[11px] text-white">{count("pending")}</span> : null}</Link>)}</For>
       </nav>
@@ -562,17 +562,17 @@ function Overview(props: { users: any[]; decide: (id: string, status: "approved"
   const usd = (x: number) => `$${(x ?? 0).toFixed(2)}`;
   const alerts = () => {
     const out: { text: string; to: string }[] = [];
-    if (props.mail && !props.mail.configured) out.push({ text: "Email isn't configured: approvals aren't emailed", to: "/admin/members" });
+    if (props.mail && !props.mail.configured) out.push({ text: "Email isn't configured: approvals aren't emailed", to: "/administration/members" });
     const failing = props.users.filter((u: any) => ["error", "auth_error"].includes(u.sync_state)).length;
-    if (failing) out.push({ text: `${failing} member sync${failing === 1 ? "" : "s"} failing`, to: "/admin/operations" });
-    if (arch.data && !arch.data.configured) out.push({ text: "Object storage isn't connected: no backups", to: "/admin/backups" });
-    if (arch.data?.job?.error && !String(arch.data.job.error).startsWith("Stopped")) out.push({ text: `Last backup failed: ${arch.data.job.error}`.slice(0, 120), to: "/admin/backups" });
+    if (failing) out.push({ text: `${failing} member sync${failing === 1 ? "" : "s"} failing`, to: "/administration/operations" });
+    if (arch.data && !arch.data.configured) out.push({ text: "Object storage isn't connected: no backups", to: "/administration/backups" });
+    if (arch.data?.job?.error && !String(arch.data.job.error).startsWith("Stopped")) out.push({ text: `Last backup failed: ${arch.data.job.error}`.slice(0, 120), to: "/administration/backups" });
     const dep = Array.isArray(vc.data?.deployments) ? vc.data.deployments.find((d: any) => d.target === "production") : null;
-    if (dep && dep.state === "ERROR") out.push({ text: `Latest production build failed (${dep.sha})`, to: "/admin/operations" });
+    if (dep && dep.state === "ERROR") out.push({ text: `Latest production build failed (${dep.sha})`, to: "/administration/operations" });
     const missing = vc.data?.env?.missing ?? [];
-    if (missing.length) out.push({ text: `Missing in Vercel: ${missing.map((m: any) => m.name).join(", ")}`, to: "/admin/operations" });
-    if ((an.data?.errors?.last_24h ?? []).length) out.push({ text: `${an.data.errors.last_24h.reduce((a: number, e: any) => a + e.n, 0)} server errors in the last 24 hours`, to: "/admin/analytics" });
-    if (costs.data && costs.data.mode !== "normal") out.push({ text: `Site is in ${costs.data.mode} mode: ${costs.data.why}`, to: "/admin/costs" });
+    if (missing.length) out.push({ text: `Missing in Vercel: ${missing.map((m: any) => m.name).join(", ")}`, to: "/administration/operations" });
+    if ((an.data?.errors?.last_24h ?? []).length) out.push({ text: `${an.data.errors.last_24h.reduce((a: number, e: any) => a + e.n, 0)} server errors in the last 24 hours`, to: "/administration/analytics" });
+    if (costs.data && costs.data.mode !== "normal") out.push({ text: `Site is in ${costs.data.mode} mode: ${costs.data.why}`, to: "/administration/costs" });
     return out;
   };
   const Tile = (p: { label: string; value: any; sub?: string; to: string }) => (
@@ -584,11 +584,11 @@ function Overview(props: { users: any[]; decide: (id: string, status: "approved"
   return (
     <div class="space-y-6" data-testid="admin-overview">
       <div class="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <Tile label="Waiting" value={pending().length} sub="sign-up requests" to="/admin/members" />
-        <Tile label="Members" value={an.data?.members.approved} sub={an.data ? `${an.data.members.new_7d} new this week` : undefined} to="/admin/members" />
-        <Tile label="Active, 7 days" value={an.data?.members.active_7d} sub={an.data ? `${an.data.members.active_30d} in 30 days` : undefined} to="/admin/analytics" />
-        <Tile label="Page views, 7 days" value={an.data ? n2(an.data.totals.views) : undefined} sub="anonymous counts" to="/admin/analytics" />
-        <Tile label="Spend this month" value={costs.data ? usd(costs.data.spend.total) : undefined} sub={costs.data ? `of ${usd(costs.data.settings.budget)} · ${costs.data.mode} mode` : undefined} to="/admin/costs" />
+        <Tile label="Waiting" value={pending().length} sub="sign-up requests" to="/administration/members" />
+        <Tile label="Members" value={an.data?.members.approved} sub={an.data ? `${an.data.members.new_7d} new this week` : undefined} to="/administration/members" />
+        <Tile label="Active, 7 days" value={an.data?.members.active_7d} sub={an.data ? `${an.data.members.active_30d} in 30 days` : undefined} to="/administration/analytics" />
+        <Tile label="Page views, 7 days" value={an.data ? n2(an.data.totals.views) : undefined} sub="anonymous counts" to="/administration/analytics" />
+        <Tile label="Spend this month" value={costs.data ? usd(costs.data.spend.total) : undefined} sub={costs.data ? `of ${usd(costs.data.settings.budget)} · ${costs.data.mode} mode` : undefined} to="/administration/costs" />
       </div>
       <div class="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <Card data-testid="quick-approve"><CardHeader title={<><Users class="mr-1.5 inline h-4 w-4" />Sign-up requests</>}
@@ -611,7 +611,7 @@ function Overview(props: { users: any[]; decide: (id: string, status: "approved"
                     <Button size="sm" onClick={approveAll}>Yes, approve and email all {pending().length}</Button>
                     <Button size="sm" variant="ghost" onClick={() => setAllArmed(false)}>Cancel</Button></Show>
                 </Show>
-                <Link to={"/admin/members" as any} class="ml-auto text-xs text-primary underline">All members →</Link>
+                <Link to={"/administration/members" as any} class="ml-auto text-xs text-primary underline">All members →</Link>
               </div>
             </Show>
           </CardContent></Card>
@@ -640,7 +640,7 @@ function Overview(props: { users: any[]; decide: (id: string, status: "approved"
       </div>
       <div class="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <For each={ADMIN_TABS.slice(1)}>{([id, label]) => (
-          <Link to={`/admin/${id}` as any} class="flex items-center justify-between rounded-xl border bg-card px-3 py-2.5 text-sm hover:border-primary/40">{label}<ArrowRight class="h-3.5 w-3.5 text-muted-foreground" /></Link>)}</For>
+          <Link to={`/administration/${id}` as any} class="flex items-center justify-between rounded-xl border bg-card px-3 py-2.5 text-sm hover:border-primary/40">{label}<ArrowRight class="h-3.5 w-3.5 text-muted-foreground" /></Link>)}</For>
       </div>
     </div>);
 }

@@ -176,7 +176,7 @@ GitHub Actions secrets: `CRON_SECRET`, `HF_TOKEN`, `NOMINATIM_EMAIL` (enrichment
 
 ## 9. The admin dashboard
 
-`/admin` is the jump-off point: sign-up requests with one-tap approve (and approve all), members, activity, page views,
+`/administration` is the jump-off point (old `/admin` links redirect): sign-up requests with one-tap approve (and approve all), members, activity, page views,
 spend vs budget with the cost mode switch, and a "needs attention" list (failing syncs, missing storage or email,
 failed backups or builds, missing Vercel variables, server errors, a non-normal cost mode). Tabs:
 **Members**, **Analytics** (members, sign-ups a week, page views a day, most viewed pages, most common page → page

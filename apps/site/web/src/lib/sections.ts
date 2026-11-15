@@ -3,7 +3,7 @@ export type Section = "you" | "places" | "play" | "together" | "info";
 const PLACES = ["/explore", "/best", "/atlas", "/wonders", "/tastes", "/journeys", "/lists", "/checkins"];
 const PLAY = ["/games", "/bingo", "/labs"];
 const TOGETHER = ["/community", "/u/", "/story/compare", "/friends", "/j/"];
-const INFO = ["/privacy-policy", "/terms-of-use", "/built-with", "/account", "/admin", "/authentication"];
+const INFO = ["/privacy-policy", "/terms-of-use", "/built-with", "/account", "/administration", "/authentication"];
 export function sectionOf(path: string): Section {
   const on = (xs: string[]) => xs.some((p) => path.startsWith(p));
   return on(INFO) ? "info" : on(TOGETHER) ? "together" : on(PLAY) ? "play" : on(PLACES) ? "places" : "you";
