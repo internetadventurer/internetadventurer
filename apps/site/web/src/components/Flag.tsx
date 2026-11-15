@@ -1,12 +1,15 @@
 /** A country flag (SVG, from flag-icons) for an ISO 3166-1 alpha-2 code. Renders nothing for unknown codes. */
-import "flag-icons/css/flag-icons.min.css";
 import { Show } from "solid-js";
+
+// each flag is its own small SVG file (from flag-icons), fetched only when one is on screen
+const FLAGS = import.meta.glob("/node_modules/flag-icons/flags/4x3/*.svg", { query: "?url", import: "default", eager: true }) as Record<string, string>;
+const urlOf = (cc: string) => FLAGS[`/node_modules/flag-icons/flags/4x3/${cc.toLowerCase()}.svg`];
 
 const VALID = /^[A-Z]{2}$/;
 let byName: Map<string, string> | undefined;
 const key = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/^the /, "").replace(/[^a-z]/g, "");
 /** Country name → ISO code, from the browser's own region names (plus a few common spellings). */
-export function ccOf(name?: string | null): string | null {
+function ccOf(name?: string | null): string | null {
   if (!name) return null;
   if (!byName) {
     byName = new Map();
@@ -24,17 +27,13 @@ export function ccOf(name?: string | null): string | null {
   return byName.get(key(name)) ?? null;
 }
 
-export function Flag(props: { cc?: string | null; country?: string | null; class?: string; title?: string; square?: boolean }) {
+export function Flag(props: { cc?: string | null; country?: string | null; class?: string; title?: string }) {
   const cc = () => (props.cc || ccOf(props.country) || "").toUpperCase();
   return (
-    <Show when={VALID.test(cc()) && cc() !== "XX"}>
-      <span role="img" aria-label={props.title ?? cc()} title={props.title ?? cc()}
-        class={`fi fi-${cc().toLowerCase()} ${props.square ? "fis" : ""} shrink-0 overflow-hidden rounded-[3px] shadow-[0_0_0_1px_rgba(0,0,0,0.08)] ${props.class ?? ""}`} />
+    <Show when={VALID.test(cc()) && urlOf(cc())}>
+      <img src={urlOf(cc())} alt={props.title ?? cc()} title={props.title ?? cc()} loading="lazy" decoding="async"
+        class={`inline-block h-[1em] w-[1.333em] shrink-0 rounded-[3px] object-cover align-[-0.125em] shadow-[0_0_0_1px_rgba(0,0,0,0.08)] ${props.class ?? ""}`} />
     </Show>
   );
 }
 
-/** A label with its flag in front. */
-export function WithFlag(props: { cc?: string | null; country?: string | null; children: any; class?: string }) {
-  return <span class={`inline-flex items-center gap-1.5 ${props.class ?? ""}`}><Flag cc={props.cc} country={props.country} />{props.children}</span>;
-}

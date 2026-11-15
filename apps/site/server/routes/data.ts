@@ -1,8 +1,6 @@
 /** A member's own data API (checkins, places, best-of, atlas, lists, trips, photos) and its downloads. Every
  * handler runs in withMember, so it can only ever read the signed-in member's rows. */
 import * as collections from "../features/collections.js";
-import * as journeys from "../features/journeys.js";
-import * as tripplan from "../features/tripplan.js";
 import { memberCached } from "../features/cache.js";
 import * as social from "../features/social.js";
 import { SAVED_OR_LIKED } from "../fsq/lists.js";
@@ -22,14 +20,10 @@ import { categoryGroup, countryName, regionOf } from "../geo/taxonomy.js";
 import { BEST_SQL, TOP_SQL } from "../sync/tasks.js";
 import { proxyPhoto, shareToken, setShare, shares } from "./shared.js";
 import type { Env } from "./types.js";
+import { member, visitsFor } from "./helpers.js";
+import { download, exportRoute, fmtOf } from "./downloads.js";
 
 const tally = <T>(xs: T[]) => { const m = new Map<T, number>(); for (const x of xs) m.set(x, (m.get(x) ?? 0) + 1); return [...m].sort((a, b) => b[1] - a[1]); };
-const download = (c: Context, body: string, type: string, name: string) =>
-  c.body(body, 200, { "Content-Type": `${type}; charset=utf-8`, "Content-Disposition": `attachment; filename="${name}"` });
-
-/** Download routes keep their file-like URLs: /checkins/export.csv, /best/export.kml … */
-const exportRoute = (section: string, fmts: string) => `/${section}/:file{export\\.(?:${fmts})}`;
-const fmtOf = (c: Context) => c.req.param("file")!.split(".")[1];
 
 /** Top place: a strong rating, or a strong favorites score (ratings need paid venue details). */
 const isTop = (r: any) => ((r.rating ?? 0) >= TOP_MIN_RATING && (r.rating_signals ?? 0) > MIN_RATING_SIGNALS)
@@ -40,7 +34,6 @@ const placeWeight = (r: any) => r.rating != null ? Math.max(0, r.rating - 7) ** 
 
 export function dataRoutes() {
   const app = new Hono<Env>();
-  const member = <T>(c: Context<Env>, fn: (tx: Tx, uid: string) => Promise<T>) => withMember(c.get("user").id, (tx) => fn(tx, c.get("user").id));
 
   // Conditional GETs for read-only data views: the version is the member's data_version (bumped when synced data
   // changes, including real-time pushes) plus their last sync pass, so an unchanged dashboard costs one kv read
@@ -375,14 +368,7 @@ export function dataRoutes() {
 
   // ---------------------------------------------------------------------------------------------- lists
   // Collections: parks, UNESCO sites and wonders you've been to (memoized per data and reference-data version)
-  const visitMemo = new Map<string, Promise<Awaited<ReturnType<typeof collections.visits>>>>();
-  const collectionVisits = async (c: any, tx: Tx) => {
-    const v = await queryOne(tx, sql`select (select coalesce(max(at), 0) from site_sources) sat,
-      (select v from kv where k = 'data_version') dv`);
-    const key = `${c.get("user").id}:${v.dv}:${v.sat}`;
-    if (!visitMemo.has(key)) { if (visitMemo.size > 50) visitMemo.clear(); visitMemo.set(key, collections.visits(tx)); }
-    try { return await visitMemo.get(key)!; } catch (e) { visitMemo.delete(key); throw e; }
-  };
+  const collectionVisits = (c: Context<Env>, tx: Tx) => visitsFor(c.get("user").id, tx);
   app.get("/api/v1/collections", (c) => member(c, async (tx) => {
     const v = await collectionVisits(c, tx);
     return c.json({ collections: await collections.summary(tx, v) });
@@ -400,70 +386,6 @@ export function dataRoutes() {
           and u.role in ('admin', 'member') and coalesce(u.banned, false) = false group by us.site_id`)).rows as any[])
       .map((r) => [r.site_id, r.n])) : new Map();
     return c.json({ ...d, places: d.places.map((p) => ({ ...p, explorers: counts.get(p.id) ?? 0 })) });
-  }));
-
-  // Next journeys: unseen wonders grouped into regions, ranked, with a route and places to eat and stay
-  const journeyMemo = new Map<string, Promise<any>>();
-  const allRegions = async (c: Context<Env>, tx: Tx) => {
-    const v = await collectionVisits(c, tx), uid = c.get("user").id;
-    const k = await queryOne(tx, sql`select (select v from kv where k = 'data_version') dv, (select coalesce(max(at), 0) from site_sources) sat`);
-    const key = `${uid}:${k.dv}:${k.sat}`;
-    if (!journeyMemo.has(key)) { if (journeyMemo.size > 50) journeyMemo.clear(); journeyMemo.set(key, journeys.recommend(tx, uid, v)); }
-    try { return await journeyMemo.get(key)!; } catch (e) { journeyMemo.delete(key); throw e; }
-  };
-  const homeOf = async (tx: Tx) => { const h = ((await trips.cached(tx)).homes ?? []).at(-1) as any;
-    return h ? { name: h.name, lat: h.lat, lng: h.lng } : null; };
-  app.get("/api/v1/journeys", (c) => member(c, async (tx) => {
-    const all = await allRegions(c, tx);
-    const regions = journeys.top50(all);
-    const k = await queryOne(tx, sql`select (select v from kv where k = 'journey_plans') jp`);
-    const plans = k.jp ? JSON.parse(k.jp) : {};
-    const sel = await kvGet<any>(tx, "publish_selection");
-    const lists = new Map((await queryRows(tx, sql`select m.key, m.list_id, m.item_count, l.url from managed_lists m left join lists l on l.id = m.list_id
-      where m.key like 'journey:%'`)).map((r) => [r.key, r]));
-    const continents = Object.fromEntries(Object.keys(journeys.CONTINENTS).map((x) => [x, regions.filter((r) => r.continent === x).length]));
-    return c.json({ continents, total: all.length, regions: regions.map((r) => { const l: any = lists.get(`journey:${r.id}`);
-      return { ...r, plan: plans[r.id] ? { selected: Array.isArray(sel) && sel.includes(`journey:${r.id}`), url: l?.url ?? null,
-        published: l?.item_count ?? 0 } : null }; }) });
-  }));
-
-  // Trip planner: a route of a given length through the ranked regions, explained; plans can be saved
-  const planInput = async (c: Context<Env>) => {
-    const b = await c.req.json<{ days?: number; start?: string | null }>().catch(() => ({} as any));
-    const days = Number(b.days);
-    if (!Number.isFinite(days) || days < tripplan.MIN_DAYS || days > tripplan.MAX_DAYS)
-      throw new HTTPException(400, { message: `Pick between ${tripplan.MIN_DAYS} days and 6 months` });
-    return { days, start: typeof b.start === "string" && b.start ? b.start : null };
-  };
-  app.post("/api/v1/journeys/plan", (c) => member(c, async (tx) => {
-    const input = await planInput(c);
-    try { return c.json({ input, plan: tripplan.plan(await allRegions(c, tx), input, await homeOf(tx)) }); }
-    catch (e: any) { throw new HTTPException(409, { message: String(e?.message ?? e) }); }
-  }));
-  app.get("/api/v1/journeys/plans", (c) => member(c, async (tx) => {
-    const plans = (await kvGet<Record<string, any>>(tx, "trip_plans")) ?? {};
-    const pub = (await kvGet<Record<string, any>>(tx, "journey_plans")) ?? {};
-    const lists = new Map((await queryRows(tx, sql`select m.key, m.item_count, l.url from managed_lists m left join lists l on l.id = m.list_id
-      where m.key like 'journey:trip-%'`)).map((r) => [r.key, r]));
-    return c.json({ plans: Object.values(plans).sort((a: any, b: any) => b.created - a.created).map((p: any) => {
-      const l: any = lists.get(`journey:trip-${p.id}`);
-      return { ...p, list: pub[`trip-${p.id}`] ? { url: l?.url ?? null, published: l?.item_count ?? 0 } : null }; }) });
-  }));
-  app.post("/api/v1/journeys/plans", (c) => member(c, async (tx) => {
-    const input = await planInput(c);
-    const plan = tripplan.plan(await allRegions(c, tx), input, await homeOf(tx));
-    const plans = (await kvGet<Record<string, any>>(tx, "trip_plans")) ?? {};
-    if (Object.keys(plans).length >= 30) throw new HTTPException(400, { message: "You have 30 saved plans; delete one first" });
-    const id = createHash("sha1").update(`${nowInt()}:${Math.random()}`).digest("hex").slice(0, 10);
-    plans[id] = { id, created: nowInt(), input, plan };
-    await kvSet(tx, "trip_plans", plans);
-    return c.json(plans[id]);
-  }));
-  app.delete("/api/v1/journeys/plans/:id", (c) => member(c, async (tx) => {
-    const plans = (await kvGet<Record<string, any>>(tx, "trip_plans")) ?? {};
-    delete plans[c.req.param("id")];
-    await kvSet(tx, "trip_plans", plans);
-    return c.json({ ok: true });
   }));
 
   // Discovery: the best-rated places around your cities (Places search, rating order), with what you've done there.
@@ -527,69 +449,6 @@ export function dataRoutes() {
       .map((r) => ({ ...r, country: countryName(r.cc) }));
     return c.json({ list: lst, items });
   }));
-
-  // ------------------------------------------------------------------------------- trips, journals, photos
-  const tripOr404 = async (tx: Tx, id: string) => {
-    const t = (await trips.cached(tx)).trips.find((x) => x.id === id);
-    if (!t) throw new HTTPException(404, { message: "No such trip (it may have changed after an edit or a settings change)." });
-    return t;
-  };
-  app.get("/api/v1/trips", (c) => member(c, async (tx, uid) => {
-    const data = await trips.cached(tx), shared = await shares(uid);
-    return c.json({ ...data, trips: data.trips.map((t) => ({ ...t, shared: t.id in shared })) });
-  }));
-  app.post("/api/v1/trips/settings", async (c) => {
-    const body = await c.req.json().catch(() => ({}));
-    const out = await member(c, async (tx) => {
-      await trips.saveSettings(tx, "settings" in body ? body.settings : body);
-      return trips.cached(tx);
-    });
-    await publishStats(c.get("user").id).catch(() => {});
-    return c.json(out);
-  });
-  app.get("/api/v1/trips/:id", (c) => member(c, async (tx, uid) => {
-    const t = await tripOr404(tx, c.req.param("id"));
-    const tok = await shareToken(uid, t.id);
-    return c.json({ trip: t, checkins: await trips.checkinsOf(tx, t), journal: await trips.journal(tx, t), share: tok ? `/j/${tok}` : null });
-  }));
-  app.post("/api/v1/trips/:id/:action", async (c) => {
-    const id = c.req.param("id"), action = c.req.param("action"), uid = c.get("user").id;
-    const body = await c.req.json().catch(() => ({}));
-    if (action === "share") {
-      await member(c, (tx) => tripOr404(tx, id));
-      const tok = await setShare(uid, id, body.shared ?? true);
-      return c.json({ share: tok ? `/j/${tok}` : null });
-    }
-    const out = await member(c, async (tx) => {
-      try { await trips.applyEdit(tx, id, action, body, await trips.cached(tx)); }
-      catch (e) { if (e instanceof trips.EditError) throw new HTTPException(e.message === "No such trip." ? 404 : 400, { message: e.message }); throw e; }
-      return trips.cached(tx);
-    });
-    await publishStats(uid).catch(() => {});
-    return c.json(out);
-  });
-  app.get(exportRoute("trips", "kml"), (c) => member(c, async (tx) => {
-    const id = c.req.query("id") ?? "";
-    const data = await trips.cached(tx);
-    const name = id ? `trip-${(await tripOr404(tx, id)).start}` : "my-trips";
-    return download(c, await trips.kml(tx, data, id || undefined), "application/vnd.google-earth.kml+xml", `${name}.kml`);
-  }));
-
-  app.get("/api/v1/photos", (c) => member(c, async (tx) => {
-    const { year, trip, all } = c.req.query();
-    if (all) return c.json({ photos: await trips.allPhotos(tx) });
-    if (trip) return c.json({ photos: await trips.photosFor(tx, { trip: await tripOr404(tx, trip) }) });
-    if (year) return c.json({ photos: await trips.photosFor(tx, { year: Number(year) }) });
-    const by = new Map<number, number>();
-    for (const p of await trips.photoIndex(tx)) by.set(p.year, (by.get(p.year) ?? 0) + 1);
-    return c.json({ years: [...by].sort((a, b) => b[0] - a[0]).map(([y, n]) => ({ year: y, photos: n })),
-      total: [...by.values()].reduce((a, b) => a + b, 0) });
-  }));
-  app.get("/api/v1/photos/:id", async (c) => {
-    const p = await member(c, (tx) => trips.photoById(tx, c.req.param("id"), c.req.query("c") || undefined));
-    if (!p) throw new HTTPException(404);
-    return proxyPhoto(c.req.query("thumb") ? p.thumb : p.src);
-  });
 
   return app;
 }

@@ -1,42 +1,60 @@
-import { For } from "solid-js";
-import { Bot, Database, Globe2, Layers } from "@lucide/solid";
+import { useQuery } from "@tanstack/solid-query";
+import { Link } from "@tanstack/solid-router";
+import { For, Show } from "solid-js";
+import { Award, BookOpen, Bot, Compass, Database, Globe2, Layers, Map as MapIcon, Mountain, Route, Sticker, Users, Workflow } from "@lucide/solid";
+import { get } from "~/lib/api";
+import { compact, n } from "~/lib/utils";
 
 type Item = { name: string; url: string; what: string; license?: string };
 
+const FEATURES = [
+  { icon: Globe2, title: "Atlas & globe", to: "/atlas", body: "Every country, region, province and county you've been to, on real boundaries, with the best places you've seen and the ones still waiting." },
+  { icon: BookOpen, title: "Your story", to: "/story", body: "Eras cut by where you lived, places and cities you loved, favourites by era, trends, and how you compare with other explorers." },
+  { icon: Mountain, title: "Wonders", to: "/wonders", body: "National and state parks, UNESCO sites, wonders of the world, and the top 100 gardens, art museums and monuments, drilled down by country and state." },
+  { icon: Compass, title: "Next journeys", to: "/journeys", body: "The top 50 regions left to explore, with every continent included. Plan a trip of one week to six months, with every stop explained." },
+  { icon: Route, title: "Trips", to: "/trips", body: "Trips found in your history, with journals, photos, share links, and hand-offs to Google Maps (directions, or a My Maps layer)." },
+  { icon: Award, title: "Best places", to: "/best", body: "Your favourites, scored from your visits, likes and lists, published back to Foursquare as lists if you want them there." },
+  { icon: Sticker, title: "Stickers", to: "/story", body: "Your Swarm stickers: the ones you've unlocked and used, how rare each is, and the ones still to unlock." },
+  { icon: Users, title: "Community", to: "/community", body: "Leaderboards (countries, parks, wonders, stickers and more), the community's best places, and public profiles. Aggregates only." },
+];
+
 const STACK: { group: string; items: Item[] }[] = [
   { group: "Web app", items: [
-    { name: "SolidJS", url: "https://www.solidjs.com", what: "Fine-grained reactive UI" },
+    { name: "SolidJS 2", url: "https://www.solidjs.com", what: "Fine-grained reactive UI" },
     { name: "TanStack Router & Query", url: "https://tanstack.com", what: "Routing, data fetching and caching" },
-    { name: "Tailwind CSS", url: "https://tailwindcss.com", what: "Styling" },
-    { name: "MapLibre GL", url: "https://maplibre.org", what: "Maps and the atlas" },
+    { name: "Tailwind CSS 4", url: "https://tailwindcss.com", what: "Styling and the light and dark themes" },
+    { name: "MapLibre GL", url: "https://maplibre.org", what: "The globe, maps and the atlas" },
     { name: "Chart.js", url: "https://www.chartjs.org", what: "Charts" },
+    { name: "flag-icons", url: "https://flagicons.lipis.dev", what: "Country flags, one small SVG per country, loaded only when shown" },
     { name: "Vite", url: "https://vite.dev", what: "Build tooling" },
   ] },
   { group: "Server", items: [
-    { name: "Hono", url: "https://hono.dev", what: "API on Vercel Functions" },
-    { name: "Better Auth", url: "https://www.better-auth.com", what: "Sign in with Foursquare, sessions" },
+    { name: "Hono", url: "https://hono.dev", what: "The API, split into feature modules, on Vercel Functions" },
+    { name: "Better Auth", url: "https://www.better-auth.com", what: "Sign in with Foursquare, sessions and admin approvals" },
     { name: "Drizzle ORM", url: "https://orm.drizzle.team", what: "Schema, migrations and queries" },
     { name: "Turf", url: "https://turfjs.org", what: "Geometry: boundaries, areas, point-in-polygon" },
-    { name: "TypeScript", url: "https://www.typescriptlang.org", what: "End to end" },
+    { name: "TypeScript", url: "https://www.typescriptlang.org", what: "End to end, server and app" },
   ] },
   { group: "Platform", items: [
-    { name: "Vercel", url: "https://vercel.com", what: "Hosting, Functions, Queues, Cron and Runtime Cache" },
-    { name: "Neon Postgres", url: "https://neon.tech", what: "Database, with row-level security per member" },
+    { name: "Vercel", url: "https://vercel.com", what: "Hosting, Functions, Queues (sync), Cron (scheduler and weekly research) and Runtime Cache" },
+    { name: "Neon Postgres", url: "https://neon.tech", what: "Database, with row-level security so each member only ever reads their own rows" },
     { name: "Resend", url: "https://resend.com", what: "Account emails" },
-    { name: "Vitest & Playwright", url: "https://playwright.dev", what: "Server tests and end-to-end browser tests" },
+    { name: "Vitest, Playwright & knip", url: "https://playwright.dev", what: "Server tests against a fake Foursquare, browser tests, and an unused-code check in CI" },
   ] },
 ];
 
 const DATA: Item[] = [
-  { name: "Foursquare & Swarm", url: "https://foursquare.com", what: "Your checkins, lists, likes, tips, stickers and place details, through the official APIs",
+  { name: "Foursquare & Swarm", url: "https://foursquare.com", what: "Your checkins, lists, likes, tips, photos, stickers and place details, through the official APIs",
     license: "Foursquare's terms; Foursquare owns the data" },
-  { name: "Wikidata", url: "https://www.wikidata.org", what: "UNESCO World Heritage sites, national parks, notable museums, gardens and landmarks", license: "CC0" },
-  { name: "OpenStreetMap", url: "https://www.openstreetmap.org/copyright", what: "US state parks (Overpass) and region outlines (Nominatim)", license: "ODbL, © OpenStreetMap contributors" },
+  { name: "Wikidata", url: "https://www.wikidata.org", what: "UNESCO World Heritage sites, national parks, and notable museums, gardens and landmarks", license: "CC0" },
+  { name: "OpenStreetMap", url: "https://www.openstreetmap.org/copyright", what: "US state parks (Overpass), region outlines and place lookups (Nominatim)", license: "ODbL, © OpenStreetMap contributors" },
   { name: "geoBoundaries", url: "https://www.geoboundaries.org", what: "Country, region and county boundaries", license: "CC BY 4.0" },
   { name: "Natural Earth & world-atlas", url: "https://www.naturalearthdata.com", what: "The globe and country shapes", license: "Public domain" },
   { name: "National Park Service", url: "https://www.nps.gov", what: "The 63 US national parks", license: "US government work" },
-  { name: "Wikipedia", url: "https://www.wikipedia.org", what: "State park lists when OpenStreetMap has gaps", license: "CC BY-SA 4.0" },
-  { name: "Firecrawl", url: "https://www.firecrawl.dev", what: "A weekly, budgeted research run: the sticker catalog, checks of the curated top lists, and filling failed sources. Free sources come first" },
+  { name: "Wikipedia", url: "https://www.wikipedia.org", what: "State park lists where OpenStreetMap has gaps", license: "CC BY-SA 4.0" },
+  { name: "Firecrawl", url: "https://www.firecrawl.dev", what: "A weekly research run on a fixed credit budget: the full sticker list, checks of the curated top lists, filling failed sources, and a health check of every free source" },
+  { name: "Google Maps & My Maps", url: "https://www.google.com/maps/d/", what: "Hand-off only: directions links and KML layers you import yourself. No Google data comes back into the app" },
+  { name: "Unicode CLDR (via your browser)", url: "https://cldr.unicode.org", what: "Country names, read through the browser's built-in Intl API" },
 ];
 
 function Grid(props: { items: Item[] }) {
@@ -53,15 +71,77 @@ function Grid(props: { items: Item[] }) {
   );
 }
 
-/** How Internet Adventurer is made: the stack, the open data it stands on (with credits), and how it was built. */
+/** Foursquare → queued sync → Postgres (row-level security) → API → app, with the free sources and weekly research on the side. */
+function Architecture() {
+  const box = "fill-[var(--card)] stroke-[var(--border)]";
+  const B = (p: { x: number; y: number; w: number; t: string; s: string; hi?: boolean }) => (
+    <g>
+      <rect x={p.x} y={p.y} width={p.w} height="58" rx="12" class={p.hi ? "fill-[color-mix(in_oklab,var(--emerald)_14%,transparent)] stroke-[var(--emerald)]" : box} stroke-width="1.5" />
+      <text x={p.x + p.w / 2} y={p.y + 25} text-anchor="middle" class="fill-[var(--foreground)] text-[13px] font-semibold">{p.t}</text>
+      <text x={p.x + p.w / 2} y={p.y + 43} text-anchor="middle" class="fill-[var(--muted-foreground)] text-[11px]">{p.s}</text>
+    </g>
+  );
+  const A = (p: { d: string }) => <path d={p.d} class="fill-none stroke-[var(--muted-foreground)]" stroke-width="1.5" marker-end="url(#arrow)" />;
+  return (
+    <svg viewBox="0 0 900 250" class="w-full" role="img" aria-label="Architecture: Foursquare to sync to Postgres to API to app, with open data and weekly research">
+      <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0L10 5L0 10z" class="fill-[var(--muted-foreground)]" /></marker></defs>
+      <B x={10} y={30} w={150} t="Foursquare & Swarm" s="your history, via OAuth" />
+      <B x={200} y={30} w={160} t="Sync (Vercel Queues)" s="rate-limited, resumable" />
+      <B x={400} y={30} w={170} t="Postgres (Neon)" s="row-level security" hi />
+      <B x={610} y={30} w={130} t="API (Hono)" s="Vercel Functions" />
+      <B x={780} y={30} w={110} t="The app" s="SolidJS" />
+      <B x={200} y={160} w={160} t="Open data" s="Wikidata · OSM · NPS" />
+      <B x={400} y={160} w={170} t="Weekly research" s="Firecrawl, budgeted" />
+      <B x={610} y={160} w={130} t="Community" s="aggregates only" />
+      <B x={780} y={160} w={110} t="Google Maps" s="hand-off" />
+      <A d="M160 59H196" /><A d="M360 59H396" /><A d="M570 59H606" /><A d="M740 59H776" />
+      <A d="M280 160V92" /><A d="M485 160V92" /><A d="M675 92V156" /><A d="M835 92V156" />
+      <text x="378" y="140" class="fill-[var(--muted-foreground)] text-[10px]">reference data</text>
+      <text x="690" y="130" class="fill-[var(--muted-foreground)] text-[10px]">publish</text>
+    </svg>
+  );
+}
+
+/** How Internet Adventurer is made: what it does, the architecture, the stack, the open data it stands on, and live numbers. */
 export default function BuiltWith() {
+  const nums = useQuery(() => ({ queryKey: ["numbers"], queryFn: () => get("/api/v1/public/numbers"), staleTime: 600_000 }));
   return (
     <div class="mx-auto max-w-5xl space-y-6">
       <section class="night topo rounded-[28px] p-7 text-white ring-1 ring-white/10 md:p-10">
         <div class="eyebrow text-mint">Built with</div>
         <h1 class="font-display mt-2 text-4xl font-semibold md:text-5xl">How Internet Adventurer is made</h1>
-        <p class="mt-3 max-w-2xl text-white/75">A small, non-commercial app on a modern open-source stack, standing on open data, and built in
-          collaboration with Claude.</p>
+        <p class="mt-3 max-w-2xl text-white/75">A small, non-commercial app that turns Foursquare &amp; Swarm checkins into a living atlas. It runs on a
+          modern open-source stack and open data, and was built together with Claude.</p>
+        <Show when={nums.data}>{(d) => (
+          <div class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-7" data-testid="numbers">
+            <For each={[[d().explorers, "public explorers"], [d().checkins, "checkins"], [d().places, "places"], [d().countries, "countries"],
+              [d().sites, "wonders & sites"], [d().collections, "collections"], [d().stickers, "stickers seen"]] as [number, string][]}>{([v, l]) => (
+              <div><div class="font-display text-3xl font-semibold leading-none">{v >= 10_000 ? compact(v) : n(v)}</div>
+                <div class="mt-1 text-[11px] uppercase tracking-wider text-white/55">{l}</div></div>
+            )}</For>
+          </div>)}</Show>
+      </section>
+
+      <section class="rounded-[24px] border bg-card p-5 md:p-6">
+        <div class="eyebrow text-glow"><MapIcon class="mr-1 inline h-3.5 w-3.5" />What it does</div>
+        <div class="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <For each={FEATURES}>{(f) => (
+            <Link to={f.to as any} class="rounded-2xl border p-4 transition hover:border-primary/40">
+              <f.icon class="h-5 w-5 text-primary" />
+              <div class="mt-2 font-semibold">{f.title}</div>
+              <p class="mt-1 text-sm text-muted-foreground">{f.body}</p>
+            </Link>
+          )}</For>
+        </div>
+      </section>
+
+      <section class="rounded-[24px] border bg-card p-5 md:p-6">
+        <div class="eyebrow text-glow"><Workflow class="mr-1 inline h-3.5 w-3.5" />Architecture at a glance</div>
+        <div class="mt-4 overflow-x-auto"><div class="min-w-[640px]"><Architecture /></div></div>
+        <p class="mt-3 text-sm text-muted-foreground">Signing in connects your Foursquare account. A queued, rate-limit-aware sync copies your history into
+          Postgres, where row-level security keeps every member's rows apart. Reference data (parks, wonders, boundaries) comes from open
+          sources, with a budgeted research run once a week. Only summary stats reach the community pages.</p>
       </section>
 
       <section class="rounded-[24px] border bg-card p-5 md:p-6">
@@ -73,7 +153,7 @@ export default function BuiltWith() {
 
       <section class="rounded-[24px] border bg-card p-5 md:p-6">
         <div class="eyebrow text-glow"><Database class="mr-1 inline h-3.5 w-3.5" />Data sources &amp; credits</div>
-        <p class="mt-2 text-sm text-muted-foreground">Open and free sources by default, each credited under its license.</p>
+        <p class="mt-2 text-sm text-muted-foreground">Open and free sources come first, each credited under its license.</p>
         <div class="mt-4"><Grid items={DATA} /></div>
       </section>
 
@@ -82,10 +162,10 @@ export default function BuiltWith() {
         <div class="mt-3 space-y-3 text-sm leading-relaxed text-muted-foreground">
           <p>Internet Adventurer is a personal project by Dustin Whittle, designed and written together with <a class="text-primary"
             href="https://claude.ai" target="_blank" rel="noopener">Claude</a>, Anthropic's AI model. Dustin set the direction and made the
-            calls; Claude wrote most of the code, the tests and the data pipelines, and researched the open data sources.</p>
-          <p>Every change ships through the same loop: server tests against a fake Foursquare, browser tests with Playwright, then a
-            deploy to Vercel. Your data stays yours: each member's rows are isolated in Postgres with row-level security, and only summary
-            stats ever appear publicly.</p>
+            calls. Claude wrote most of the code, the tests and the data pipelines, and researched the open data sources.</p>
+          <p>Every change goes through the same loop: server tests against a fake Foursquare, browser tests with Playwright, an unused-code
+            check, then a deploy to Vercel. Your data stays yours. Each member's rows are isolated in Postgres, search engines are kept out
+            unless the administrator allows them, and only summary stats ever appear publicly.</p>
           <p class="flex items-center gap-1.5"><Globe2 class="h-4 w-4 text-primary" />Free, with no ads, and nothing sold.</p>
         </div>
       </section>

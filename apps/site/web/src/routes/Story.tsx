@@ -7,7 +7,7 @@ import { MyStickers } from "~/components/Stickers";
 import { Link, useNavigate } from "@tanstack/solid-router";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { BookOpen, Download, ExternalLink, Heart, Home, MapPin, Meh, Plane, Repeat, Sparkles, Users } from "@lucide/solid";
-import { get, post } from "~/lib/api";
+import { get, post, errText } from "~/lib/api";
 import { date, n } from "~/lib/utils";
 import { Card, CardContent, CardHeader } from "~/components/ui/card";
 import { Button } from "~/components/ui/button";
@@ -20,7 +20,6 @@ import { DataTable, type Col } from "~/components/DataTable";
 
 const LIST_ICON: Record<string, any> = { top20: Sparkles, top100: Sparkles, home: Home, away: Plane, loved: Heart, liked: Repeat };
 const SHORT: Record<string, string> = { top20: "Top 20", top100: "Top 100", home: "Go-to near home", away: "Keep coming back", loved: "Places you loved", liked: "Liked & frequented" };
-const errText = (e: any) => String(e?.message ?? "").replace(/^\d+ /, "").replace(/^\{"detail":"|"\}$/g, "");
 const span = (from: string, to: string) => `${from.replace("-", "/")} – ${to.replace("-", "/")}`;
 
 const csv = (rows: any[]) => [["Rank", "Name", "City", "Country", "Checkins", "Years", "Trips", "Liked", "Foursquare"].join(","),

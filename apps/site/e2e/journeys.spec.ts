@@ -87,9 +87,11 @@ test("Account shows progress and runs a full re-sync", async ({ page }) => {
   const panel = page.getByTestId("progress-self");
   await expect(panel).toContainText("Up to date");
   await expect(panel.getByRole("progressbar", { name: "Overall sync progress" })).toHaveAttribute("aria-valuenow", "100");
+  // earlier journeys may already have started more runs: wait for the one after this click, not a fixed number
+  const before = (await (await page.request.get("/api/v1/sync/progress")).json()).run;
   await panel.getByRole("button", { name: "Re-sync everything" }).click();
   await panel.getByRole("button", { name: "Yes, re-fetch all history" }).click();
-  await settled(page, "/api/v1/sync/progress", (p) => p.run === 2 && p.complete, 70_000);
+  await settled(page, "/api/v1/sync/progress", (p) => p.run > before && p.full && p.complete);
   await expect(panel).toContainText("Up to date", { timeout: 60_000 });
   const p = await (await page.request.get("/api/v1/sync/progress")).json();
   expect(p.totals.checkins).toBe(600);

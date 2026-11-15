@@ -11,7 +11,7 @@ const rarityLabel = (holders: number, collectors: number) => {
   return holders <= 1 ? "Only you" : p <= 0.1 ? "Ultra rare" : p <= 0.25 ? "Rare" : p <= 0.5 ? "Uncommon" : "Common";
 };
 
-export function StickerImg(props: { image?: string | null; name: string; size?: number }) {
+function StickerImg(props: { image?: string | null; name: string; size?: number }) {
   const s = () => props.size ?? 48;
   return (
     <Show when={props.image} fallback={<div class="grid place-items-center rounded-full bg-muted text-xs" style={{ width: `${s()}px`, height: `${s()}px` }}>{props.name.slice(0, 2)}</div>}>

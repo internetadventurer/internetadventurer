@@ -35,7 +35,7 @@ type Place = { key: string; name: string; cc: string | null; n: number; places: 
 /** Personal favourite score: how often, over how many years, on how many trips, and whether you liked it. */
 const personal = (v: Venue) => 2 * Math.log(1 + v.n) + v.years.size + 1.5 * Math.min(v.trips.size, 5) + (v.liked ? 3 : 0);
 
-export async function compute(tx: Tx) {
+async function compute(tx: Tx) {
   const t = await trips.cached(tx);
   const windows = t.trips.filter((x: any) => !x.hidden).map((x: any) => ({ id: x.id as string, s: x.start_ts as number, e: x.end_ts as number }))
     .sort((a, b) => a.s - b.s);
@@ -224,11 +224,6 @@ export async function cached(tx: Tx): Promise<Story> {
   await tx.execute(sql`insert into kv(k, v) values ('snap_story', ${JSON.stringify({ ver, v: 6, data })})
     on conflict (user_id, k) do update set v = excluded.v`);
   return data;
-}
-
-/** Venue ids for a proposed list, in rank order (used by the list publisher). */
-export async function listVenues(tx: Tx, key: StoryListKey): Promise<string[]> {
-  return ((await cached(tx)).lists[key] ?? []).map((p) => p.id);
 }
 
 export const STORY_LISTS: Record<StoryListKey, { title: string; description: string }> = {

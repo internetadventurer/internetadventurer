@@ -6,7 +6,7 @@ import { StoryTeaser } from "~/components/StoryTeaser";
 import { Link, useNavigate, useSearch } from "@tanstack/solid-router";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { Camera, ChevronLeft, Compass, ChevronRight, Download, EyeOff, Eye, Home, Link2, Merge, Pencil, Plane, Scissors, Search, SlidersHorizontal, X } from "@lucide/solid";
-import { get, post } from "~/lib/api";
+import { get, post, errText } from "~/lib/api";
 import { n } from "~/lib/utils";
 import { startJob } from "~/lib/jobs";
 import { Card, CardContent, CardHeader } from "~/components/ui/card";
@@ -20,7 +20,6 @@ import { MapView } from "~/components/MapView";
 
 const fmtRange = (a: string, b: string) => (a === b ? a : `${a} → ${b}`);
 const photoUrl = (id: string, thumb?: boolean) => `/api/v1/photos/${encodeURIComponent(id)}${thumb ? "?thumb=1" : ""}`;
-const errText = (e: any) => String(e?.message ?? "").replace(/^\d+ /, "").replace(/^\{"detail":"|"\}$/g, "");
 
 /** Private: trips inferred from the member's checkins, with journals, maps, edits and downloads. */
 export default function Trips() {

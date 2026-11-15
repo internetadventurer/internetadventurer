@@ -1,0 +1,81 @@
+/** Administrator: beta access decisions, operations, per-member tools, search-engine settings, weekly research. */
+import { asc, eq, sql } from "drizzle-orm";
+import { Hono } from "hono";
+import { HTTPException } from "hono/http-exception";
+import { auth, contactEmail, isAdmin, isApproved } from "../auth.js";
+import { db } from "../db/client.js";
+import { nowInt } from "../db/kv.js";
+import { user } from "../db/schema.js";
+import * as mailer from "../features/mailer.js";
+import * as ops from "../features/ops.js";
+import * as research from "../features/research.js";
+import * as settings from "../features/settings.js";
+import { wake } from "../sync/queue.js";
+import { progress, startSync } from "./account.js";
+import { getUser, publicUser, withEmail } from "./helpers.js";
+import { dispatchLists, listCandidates, recreateLists } from "./lists.js";
+import type { Env } from "./types.js";
+
+export function adminRoutes() {
+  const app = new Hono<Env>();
+  app.get("/api/v1/admin/users", async (c) => {
+    const us = await db().select().from(user).orderBy(asc(sql`coalesce(${user.lastTick}, 0)`));
+    return c.json({ mail: { configured: mailer.configured(), from: mailer.sender() }, users: us.map(withEmail) });
+  });
+  // Approve / decline / reset with the Better Auth admin API (it checks the caller is an admin), then notify.
+  app.post("/api/v1/admin/users/:uid/status", async (c) => {
+    const target = await getUser(c.req.param("uid"));
+    const body = await c.req.json(), status = String(body.status ?? ""), reason = String(body.reason ?? "").trim().slice(0, 1000);
+    if (!target) throw new HTTPException(404, { message: "No such account." });
+    if (isAdmin(target)) throw new HTTPException(400, { message: "The administrator account is always approved." });
+    if (!["approved", "pending", "rejected"].includes(status)) throw new HTTPException(400, { message: "bad status" });
+    if (status === "rejected" && !reason) throw new HTTPException(400, { message: "Give a reason when denying access; it's included in the email." });
+    const headers = c.req.raw.headers, userId = target.id;
+    if (status === "rejected") await auth.api.banUser({ body: { userId, banReason: reason }, headers });   // also ends their sessions
+    else {
+      if (target.banned) await auth.api.unbanUser({ body: { userId }, headers });
+      await auth.api.setRole({ body: { userId, role: (status === "approved" ? "member" : "pending") as any }, headers });
+    }
+    await db().update(user).set({ decidedAt: nowInt() }).where(eq(user.id, userId));
+    const updated = (await getUser(userId))!;
+    const email = ["approved", "rejected"].includes(status) && (body.notify ?? true)
+      ? await mailer.decision(updated.name, contactEmail(updated), status, reason || null) : { sent: false, skipped: "not requested" };
+    if (status === "approved") await wake(userId);   // first sync starts right away
+    return c.json({ user: publicUser(updated), email });
+  });
+  app.get("/api/v1/admin/ops", async (c) => c.json({ members: await ops.fleet(), at: nowInt() }));
+
+  app.get("/api/v1/admin/settings", async (c) => c.json({ indexing: await settings.indexing() }));
+  app.put("/api/v1/admin/settings/indexing", async (c) => {
+    const b = await c.req.json<{ site?: boolean; people?: boolean }>();
+    const cur = await settings.indexing();
+    const next = { site: typeof b.site === "boolean" ? b.site : cur.site, people: typeof b.people === "boolean" ? b.people : cur.people };
+    await settings.stateSet("indexing", next);
+    return c.json({ indexing: next });
+  });
+  app.get("/api/v1/admin/research", async (c) => c.json(await research.status()));
+  // start a fresh run now (this week's budget still applies) and work on it for a while
+  app.post("/api/v1/admin/research/run", async (c) => c.json({ ...(await research.tick(40_000, true)), ...(await research.status()) }));
+
+  // Per-member tools only ever touch approved members: a pending or declined account has no data to work on, and
+  // nothing may be created for it (so deleting or declining it leaves nothing behind).
+  app.use("/api/v1/admin/users/:uid/*", async (c, next) => {
+    if (c.req.path.endsWith("/status")) return next();   // approving is how an account becomes approved
+    const u = await getUser(c.req.param("uid")!);
+    if (!u) throw new HTTPException(404, { message: "No such account." });
+    if (!isApproved(u)) throw new HTTPException(409, { message: "Not approved yet: nothing is synced or stored for this account." });
+    await next();
+  });
+  app.get("/api/v1/admin/users/:uid/ops", async (c) => {
+    const d = await ops.drill(c.req.param("uid"));
+    if (!d) throw new HTTPException(404, { message: "No such account." });
+    return c.json(d);
+  });
+  app.get("/api/v1/admin/users/:uid/progress", async (c) => c.json(await progress(c.req.param("uid"))));
+  app.post("/api/v1/admin/users/:uid/sync", async (c) =>
+    c.json(await startSync(c.req.param("uid"), Boolean((await c.req.json().catch(() => ({}))).full))));
+  app.get("/api/v1/admin/users/:uid/lists", async (c) => c.json(await listCandidates(c.req.param("uid"))));
+  app.post("/api/v1/admin/users/:uid/lists", async (c) => c.json(await dispatchLists(c.req.param("uid"), await c.req.json())));
+  app.post("/api/v1/admin/users/:uid/lists/recreate", async (c) => c.json(await recreateLists(c.req.param("uid"))));
+  return app;
+}

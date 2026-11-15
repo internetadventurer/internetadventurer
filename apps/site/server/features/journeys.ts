@@ -21,7 +21,7 @@ export const CONTINENTS: Record<string, string> = { NA: "North America", SA: "So
   OC: "Oceania", AN: "Antarctica" };
 /** Every ranked list keeps at least one journey on each of these. */
 const MUST = ["NA", "SA", "EU", "AS", "AF"];
-export const continentOf = (cc?: string | null) => (cc ? (countries()[cc.toUpperCase()]?.continentcode as string | undefined) ?? null : null);
+const continentOf = (cc?: string | null) => (cc ? (countries()[cc.toUpperCase()]?.continentcode as string | undefined) ?? null : null);
 const EAT = /restaurant|café|cafe|\bbar\b|food|bakery|pizza|steak|sushi|bistro|brasserie|tapas|coffee|diner|grill|kitchen|pub|wine|trattoria|taqueria|ramen|noodle|seafood/i;
 const STAY = /hotel|hostel|resort|\binn\b|b&b|bed and breakfast|lodge|guest ?house|motel|ryokan/i;
 
@@ -92,22 +92,24 @@ export async function recommend(tx: Tx, uid: string, v: Visits) {
     from community_votes cv join "user" u on u.id = cv.user_id
     where cv.user_id <> ${uid} and u.role in ('admin', 'member') and coalesce(u.banned, false) = false
     group by cv.venue_id`)).rows as any[];
-  const near = <T extends { lat: number; lng: number }>(xs: T[], lat: number, lng: number, r: number) =>
-    xs.filter((x) => Math.abs(x.lat - lat) < r / 111 + 0.01 && km(lat, lng, x.lat, x.lng) <= r);
+  // spatial grids (5° cells) so clustering and "what's nearby" look at neighbouring cells, not every place on Earth
+  const seenG = grid5(seen), savedG = grid5(saved), communityG = grid5(community), unseenG = grid5(unseen);
+  const near = <T extends { lat: number; lng: number }>(g: Grid<T>, lat: number, lng: number, r: number) =>
+    g.around(lat, lng, r).filter((x) => km(lat, lng, x.lat, x.lng) <= r);
 
   // greedy clustering around the most valuable unseen places
   const used = new Set<string>(), regions: any[] = [];
   for (const seed of unseen) {
     if (used.has(seed.key)) continue;
     const radius = BIG.has(seed.cc ?? "") ? BIG_CLUSTER_KM : CLUSTER_KM;
-    const members = unseen.filter((s) => !used.has(s.key) && s.cc != null === (seed.cc != null)
-      && km(seed.lat, seed.lng, s.lat, s.lng) <= radius && (radius === CLUSTER_KM || s.cc === seed.cc));
+    const members = unseenG.around(seed.lat, seed.lng, radius).filter((s) => !used.has(s.key) && s.cc != null === (seed.cc != null)
+      && km(seed.lat, seed.lng, s.lat, s.lng) <= radius && (radius === CLUSTER_KM || s.cc === seed.cc)).sort((a, b) => b.w - a.w);
     members.forEach((m) => used.add(m.key));
     const lat = members.reduce((a, m) => a + m.lat, 0) / members.length, lng = members.reduce((a, m) => a + m.lng, 0) / members.length;
     const wonders = members.reduce((a, m) => a + m.w, 0);
-    const seenHere = near(seen, lat, lng, CLUSTER_KM);
+    const seenHere = near(seenG, lat, lng, CLUSTER_KM);
     const seenShare = seenHere.reduce((a, s) => a + s.w, 0) / Math.max(1e-9, wonders + seenHere.reduce((a, s) => a + s.w, 0));
-    const savedHere = near(saved, lat, lng, CLUSTER_KM), communityHere = near(community, lat, lng, CLUSTER_KM);
+    const savedHere = near(savedG, lat, lng, CLUSTER_KM), communityHere = near(communityG, lat, lng, CLUSTER_KM);
     const distance = home ? Math.round(km(home.lat, home.lng, lat, lng)) : null;
     const score = (wonders + 0.15 * Math.min(savedHere.length, 200) + 0.3 * Math.min(communityHere.length, 60))
       * (1 - 0.4 * seenShare) * (distance == null ? 1 : 1 - 0.25 * Math.min(1, distance / 15000));
@@ -119,7 +121,8 @@ export async function recommend(tx: Tx, uid: string, v: Visits) {
     const route = order(g.members);
     const routeKm = route.slice(1).reduce((a, s, j) => a + km(route[j].lat, route[j].lng, s.lat, s.lng), 0);
     const days = Math.max(2, Math.ceil(route.reduce((a: number, s: Site) => a + s.days, 0) + routeKm / 350));
-    const span = Math.max(0, ...route.map((a) => Math.max(...route.map((b) => km(a.lat, a.lng, b.lat, b.lng)))));
+    // span: twice the farthest stop from the centre (cheap, and close enough to choose loose planning)
+    const span = 2 * Math.max(0, ...route.map((a) => km(g.lat, g.lng, a.lat, a.lng)));
     // a large region is planned loosely: areas to base yourself in, and a range of days rather than an exact count
     const fuzzy = route.length > 10 || span > 700;
     const areas = fuzzy ? areasOf(route) : null;
@@ -148,6 +151,27 @@ export async function recommend(tx: Tx, uid: string, v: Visits) {
       eat: pick(EAT, 6), stay: pick(STAY, 3),
     };
   });
+}
+
+type Grid<T> = { around: (lat: number, lng: number, r: number) => T[] };
+/** Bucket points into 5° cells; `around` returns the points in every cell a circle of r km can touch. */
+function grid5<T extends { lat: number; lng: number }>(xs: T[]): Grid<T> {
+  const cells = new Map<string, T[]>();
+  for (const x of xs) { const k = `${Math.floor(x.lat / 5)},${Math.floor(x.lng / 5)}`; (cells.get(k) ?? cells.set(k, []).get(k)!).push(x); }
+  return {
+    around(lat, lng, r) {
+      const dLat = r / 111, dLng = r / (111 * Math.max(0.05, Math.cos(rad(Math.min(89, Math.abs(lat) + dLat)))));
+      const out: T[] = [];
+      const y0 = Math.floor((lat - dLat) / 5), y1 = Math.floor((lat + dLat) / 5);
+      const wrap = dLng >= 180;
+      const x0 = wrap ? -36 : Math.floor((lng - dLng) / 5), x1 = wrap ? 35 : Math.floor((lng + dLng) / 5);
+      for (let y = y0; y <= y1; y++) for (let xi = x0; xi <= x1; xi++) {
+        const x = ((xi + 36) % 72 + 72) % 72 - 36;   // wrap across the antimeridian
+        for (const p of cells.get(`${y},${x}`) ?? []) out.push(p);
+      }
+      return [...new Set(out)];
+    },
+  };
 }
 
 /** Group a long route into areas of nearby stops (in route order), each named for its main state or best place. */

@@ -73,12 +73,12 @@ let watching = false;
 const LIVE_KEYS = new Set(["session", "status", "progress", "sync-health", "auth-sessions", "admin-users", "admin-ops", "admin-drill"]);
 
 /** Search engines: the page ships noindex; it is lifted only where the administrator allows indexing. */
-const PEOPLE = ["/u/", "/community", "/story/compare/"], NEVER = ["/j/", "/account", "/admin", "/authentication/"];
 function useRobotsMeta() {
   const loc = useLocation();
   const ix = useQuery(() => ({ queryKey: ["indexing"], queryFn: () => get("/api/v1/public/indexing"), staleTime: 600_000 }));
   createEffect(() => [loc().pathname, ix.data] as const, ([path, x]) => {
-    const ok = !!x?.site && !NEVER.some((p) => path.startsWith(p)) && (x.people || !PEOPLE.some((p) => path.startsWith(p)));
+    const under = (xs?: string[]) => (xs ?? []).some((p) => path.startsWith(p));
+    const ok = !!x?.site && !under(x.private_paths) && (x.people || !under(x.people_paths));
     let m = document.querySelector('meta[name="robots"]') as HTMLMetaElement | null;
     if (!m) { m = document.createElement("meta"); m.name = "robots"; document.head.append(m); }
     m.content = ok ? "index, follow" : "noindex, nofollow";

@@ -17,6 +17,12 @@ for (const [path, heading] of [["/", "Map everywhere"], ["/community", "Explorer
   });
 }
 
+test("built-with shows live numbers @smoke", async ({ page }) => {
+  await page.goto("/built-with");
+  await expect(page.getByTestId("numbers")).toContainText("checkins");
+  await expect(page.getByText("Architecture at a glance")).toBeVisible();
+});
+
 test("search engines are kept out unless the administrator allows them @smoke", async ({ request, page }) => {
   const ix = await (await request.get("/api/v1/public/indexing")).json();
   const robots = await (await request.get("/robots.txt")).text();

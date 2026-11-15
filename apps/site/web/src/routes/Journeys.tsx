@@ -6,7 +6,7 @@ import { venueUrl } from "~/lib/fsq";
 import { Link, useNavigate, useSearch } from "@tanstack/solid-router";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { BedDouble, Compass, ExternalLink, Plane, Utensils } from "@lucide/solid";
-import { get, post } from "~/lib/api";
+import { get, post, errText } from "~/lib/api";
 import { cn, n } from "~/lib/utils";
 import { Card, CardContent, CardHeader } from "~/components/ui/card";
 import { Button } from "~/components/ui/button";
@@ -22,7 +22,6 @@ const LABEL: Record<string, string> = { top50: "Greatest wonder", wonders: "Wond
   monuments: "Monument", art_museums: "Art museum", gardens: "Garden", wd_museums: "Art museum", wd_gardens: "Garden", wd_monuments: "Landmark" };
 const CONTS: [string, string][] = [["NA", "North America"], ["SA", "South America"], ["EU", "Europe"], ["AS", "Asia"], ["AF", "Africa"], ["OC", "Oceania"]];
 const CONT_NAME = Object.fromEntries(CONTS) as Record<string, string>;
-const errText = (e: any) => String(e?.message ?? "").replace(/^\d+ /, "").replace(/^\{"detail":"|"\}$/g, "");
 
 /** Next journeys: regions ranked by what's left to explore, each with a route of must-sees and places to eat and stay. */
 export default function Journeys() {

@@ -12,7 +12,7 @@ export default defineConfig({
     proxy: Object.fromEntries(["/api", "/checkins/export", "/top/export", "/best/export", "/atlas/export", "/trips/export"]
       .map((p) => [p, `http://localhost:${process.env.API_PORT ?? 8001}`])),
   },
-  // flags stay separate files, fetched only when one is on screen (inlined they'd make a 400 kB stylesheet)
+  // flags stay separate files, fetched only when one is on screen
   build: { outDir: "dist", chunkSizeWarningLimit: 2000, assetsInlineLimit: (file) => (file.includes("flag-icons") ? false : undefined) },
   worker: { format: "es" },
 });

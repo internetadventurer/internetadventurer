@@ -5,12 +5,13 @@
 import { sql } from "drizzle-orm";
 import { db, queryRows, type Tx } from "../db/client.js";
 import { kvGet } from "../db/kv.js";
+import { communityCached } from "./cache.js";
 
 const APPROVED = sql`u.role in ('admin', 'member') and coalesce(u.banned, false) = false`;
 
 /** Stickers Foursquare lists as unlocked for the member (null when the account's API doesn't offer the list).
  * An item counts as unlocked unless it is flagged locked. */
-export async function unlockedIds(tx: Tx): Promise<Set<string> | null> {
+async function unlockedIds(tx: Tx): Promise<Set<string> | null> {
   if (!(await kvGet(tx, "collection_count:sticker")) && (await kvGet(tx, "collection_unsupported:sticker"))) return null;
   const rows = await queryRows(tx, sql`select id, raw from fsq_items where kind = 'sticker'`);
   if (!rows.length) return null;
@@ -28,16 +29,23 @@ export async function usage(tx: Tx) {
 }
 
 /** How many approved explorers have each sticker, and how many approved explorers have any. */
+/** How many approved explorers have each sticker, and how many approved explorers have any (cached; refreshed when stats publish). */
 async function rarity() {
-  const rows = (await db().execute(sql`select us.sticker_id, count(*)::int holders, sum(us.uses)::int uses from user_stickers us
-    join "user" u on u.id = us.user_id where ${APPROVED} group by us.sticker_id`)).rows as any[];
-  const [{ n }] = (await db().execute(sql`select count(distinct us.user_id)::int n from user_stickers us join "user" u on u.id = us.user_id
-    where ${APPROVED}`)).rows as any[];
-  return { by: new Map(rows.map((r) => [r.sticker_id, r])), collectors: n as number };
+  const r = await communityCached("stickers:rarity", async () => {
+    const [rows, [{ n }]] = await Promise.all([
+      db().execute(sql`select us.sticker_id, count(*)::int holders, sum(us.uses)::int uses from user_stickers us
+        join "user" u on u.id = us.user_id where ${APPROVED} group by us.sticker_id`).then((x) => x.rows as any[]),
+      db().execute(sql`select count(distinct us.user_id)::int n from user_stickers us join "user" u on u.id = us.user_id
+        where ${APPROVED}`).then((x) => x.rows as any[]),
+    ]);
+    return { rows, collectors: n as number };
+  });
+  return { by: new Map(r.rows.map((x: any) => [x.sticker_id, x])), collectors: r.collectors };
 }
 
-const catalog = async () => new Map(((await db().execute(sql`select id, name, image, type, grp, unlock, tease, bonus from stickers`)).rows as any[])
-  .map((r) => [r.id, r]));
+/** The sticker catalog (learned from checkins, Foursquare's unlocked lists and weekly research), cached briefly. */
+const catalog = async () => new Map((await communityCached("stickers:catalog", async () =>
+  (await db().execute(sql`select id, name, image, type, grp, unlock, tease, bonus from stickers`)).rows as any[], 120)).map((r) => [r.id, r]));
 
 /** Your stickers: used ones with counts and rarity, plus every known sticker you haven't used yet. */
 export async function mine(tx: Tx) {

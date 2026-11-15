@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
 import { Link } from "@tanstack/solid-router";
 import { createSignal, For, Show } from "solid-js";
 import { BedDouble, Bookmark, Car, ExternalLink, Plane, Route, Sparkles, Train, Trash2, Utensils } from "@lucide/solid";
-import { get, post } from "~/lib/api";
+import { get, post, errText } from "~/lib/api";
 import { venueUrl, exploreUrl } from "~/lib/fsq";
 import { n } from "~/lib/utils";
 import { Card, CardContent, CardHeader } from "~/components/ui/card";
@@ -16,7 +16,6 @@ import { MapView } from "~/components/MapView";
 
 const PRESETS: [number, string][] = [[7, "1 week"], [14, "2 weeks"], [21, "3 weeks"], [30, "1 month"], [61, "2 months"], [91, "3 months"], [183, "6 months"]];
 const length = (d: number) => d >= 28 ? `${Math.round(d / 30.4)} month${Math.round(d / 30.4) === 1 ? "" : "s"}` : `${Math.round(d / 7)} week${Math.round(d / 7) === 1 ? "" : "s"}`;
-const errText = (e: any) => String(e?.message ?? "").replace(/^\d+ /, "").replace(/^\{"detail":"|"\}$/g, "");
 
 export function TripPlanner(props: { regions: any[] }) {
   const qc = useQueryClient();

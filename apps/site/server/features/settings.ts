@@ -17,7 +17,7 @@ export type Indexing = { site: boolean; people: boolean };
 export const indexing = () => stateGet<Indexing>("indexing", { site: false, people: false });
 
 /** Pages about members: public profiles, community boards, comparisons, shared journals. */
-export const PEOPLE_PATHS = ["/u/", "/community", "/story/compare/"];
+const PEOPLE_PATHS = ["/u/", "/community", "/story/compare/"];
 /** Never indexed: private share links and signed-in pages. */
 const PRIVATE_PATHS = ["/api/", "/integrations/", "/j/", "/account", "/admin", "/authentication/"];
 
@@ -28,6 +28,5 @@ export function robotsTxt(ix: Indexing): string {
   return `${lines.join("\n")}\n`;
 }
 
-/** Whether a page may be indexed (drives the robots meta tag the app sets and X-Robots-Tag on public APIs). */
-export const indexable = (ix: Indexing, path: string) => ix.site && !PRIVATE_PATHS.some((p) => path.startsWith(p))
-  && (ix.people || !PEOPLE_PATHS.some((p) => path.startsWith(p)));
+/** The page rules, served to the app so it sets each page's robots tag from one definition. */
+export const PATHS = { people_paths: PEOPLE_PATHS, private_paths: PRIVATE_PATHS };

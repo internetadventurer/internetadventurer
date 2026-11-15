@@ -47,7 +47,7 @@ describe("weekly research", () => {
   it("keeps search engines out by default, with admin switches for the site and for people pages", async () => {
     let t = await (await h.client.get("/robots.txt")).text();
     expect(t).toMatch(/Disallow: \/\n/);
-    expect(await h.client.json("/api/v1/public/indexing")).toEqual({ site: false, people: false });
+    expect(await h.client.json("/api/v1/public/indexing")).toMatchObject({ site: false, people: false, people_paths: expect.arrayContaining(["/u/"]) });
     await h.signIn("owner");
     await h.client.req("/api/v1/admin/settings/indexing", { method: "PUT", json: { site: true } });
     t = await (await h.client.get("/robots.txt")).text();

@@ -11,22 +11,23 @@ import { db } from "../db/client.js";
 import { nowInt } from "../db/kv.js";
 import { env, OSM_SEARCH, OVERPASS, WIKIDATA_SPARQL, BOUNDARIES_META } from "../env.js";
 import { US_CODES } from "../geo/admin1.js";
+import { invalidateCommunity } from "./cache.js";
 import { stateGet, stateSet } from "./settings.js";
 
 const API = () => env("FIRECRAWL_URL") ?? "https://api.firecrawl.dev";
 const KEY = () => env("FIRECRAWL_API_KEY");
-export const BUDGET = () => Number(env("FIRECRAWL_WEEKLY_CREDITS") ?? 240);
+const BUDGET = () => Number(env("FIRECRAWL_WEEKLY_CREDITS") ?? 240);
 const UA = "InternetAdventurer/1.0 (+https://internetadventurer.com)";
 const WEEK = 7 * 86400;
 
 /** ISO week label, e.g. 2026-W46: the budget period. */
-export function isoWeek(t = Date.now()): string {
+function isoWeek(t = Date.now()): string {
   const d = new Date(t); d.setUTCHours(0, 0, 0, 0); d.setUTCDate(d.getUTCDate() + 3 - ((d.getUTCDay() + 6) % 7));
   const y = d.getUTCFullYear(), jan4 = new Date(Date.UTC(y, 0, 4));
   return `${y}-W${String(1 + Math.round(((+d - +jan4) / 86400000 - 3 + ((jan4.getUTCDay() + 6) % 7)) / 7)).padStart(2, "0")}`;
 }
 
-export async function creditsUsed(period = isoWeek()): Promise<number> {
+async function creditsUsed(period = isoWeek()): Promise<number> {
   const r = (await db().execute(sql`select used from service_quota where name = 'firecrawl' and period = ${period}`)).rows[0] as any;
   return r?.used ?? 0;
 }
@@ -110,6 +111,7 @@ async function stickerCatalog(): Promise<Result> {
     }
     if (found > 40) break;
   }
+  if (added) await invalidateCommunity();
   return { ok: found > 0, at: nowInt(), found, added, from, detail: found ? undefined : "no sticker list found this week" };
 }
 
