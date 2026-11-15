@@ -8,12 +8,27 @@ import { SAVED_OR_LIKED } from "../fsq/lists.js";
 import { countryName } from "../geo/taxonomy.js";
 
 const TASTES: Record<string, { label: string; re: RegExp }> = {
-  stay: { label: "Stay", re: /hotel|resort|\binn\b|boutique|ryokan|lodge|guest ?house|b&b|bed and breakfast/i },
-  eat: { label: "Eat", re: /restaurant|bistro|brasserie|trattoria|steakhouse|sushi|tapas|taqueria|ramen|osteria|izakaya|diner|grill|kitchen|food/i },
-  drink: { label: "Drink", re: /cocktail|\bbar\b|speakeasy|wine bar|pub|brewery|beer|lounge|whisky/i },
-  night: { label: "Night", re: /night ?club|nightlife|music venue|jazz|club|karaoke|dance|live music|comedy/i },
-  play: { label: "Play", re: /theme park|amusement|water park|resort|zoo|aquarium|arcade|bowling|casino|ski|golf|spa/i },
-  stroll: { label: "Stroll", re: /plaza|square|pedestrian|promenade|boardwalk|pier|waterfront|harbor|harbour|street|market|park/i },
+  // Stay & play
+  stay: { label: "Hotels", re: /hotel|\binn\b|boutique|ryokan|lodge|guest ?house|b&b|bed and breakfast|hostel/i },
+  resorts: { label: "Resorts & spas", re: /resort|\bspa\b|onsen|hot spring|thermal/i },
+  play: { label: "Theme & water parks", re: /theme park|amusement|water park|zoo|aquarium|arcade|bowling|casino|ski|golf/i },
+  // Eat
+  eat: { label: "Restaurants", re: /restaurant|bistro|brasserie|trattoria|steakhouse|sushi|tapas|taqueria|ramen|osteria|izakaya|diner|grill|kitchen/i },
+  cafes: { label: "Cafés & tea houses", re: /caf[eé]|coffee|tea ?room|tea ?house|patisserie|bakery/i },
+  markets: { label: "Food markets & halls", re: /market|food hall|food court|street food|food truck/i },
+  // Drinks
+  drink: { label: "Cocktail bars", re: /cocktail|speakeasy|hotel bar|\bbar\b/i },
+  wine: { label: "Wine bars & wineries", re: /wine|winery|vineyard|enoteca/i },
+  beer: { label: "Beer bars & breweries", re: /beer|brewery|brewpub|biergarten|taproom|gastropub/i },
+  // Nightlife
+  night: { label: "Nightclubs", re: /night ?club|disco|dance club|\bclub\b/i },
+  lounges: { label: "Lounges & jazz clubs", re: /lounge|jazz|piano bar|hookah|music venue|live music/i },
+  pubs: { label: "Pubs", re: /\bpub\b|irish pub|tavern|sports bar/i },
+  comedy: { label: "Comedy clubs & cabarets", re: /comedy|cabaret|burlesque|karaoke/i },
+  circus: { label: "Circuses & shows", re: /circus|cirque|show venue|performing arts/i },
+  party: { label: "Nightlife spots", re: /nightlife|entertainment|beer garden|rooftop|bar crawl/i },
+  // Wonders › Culture and Strolls (moved there; the same per-city panel)
+  stroll: { label: "Strolls", re: /plaza|square|pedestrian|promenade|boardwalk|pier|waterfront|harbor|harbour|street|market|park/i },
   culture: { label: "Culture", re: /theater|theatre|opera|concert|museum|gallery|performing arts|cultural|historic|library/i },
 };
 

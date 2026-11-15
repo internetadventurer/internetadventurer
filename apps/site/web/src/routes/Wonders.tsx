@@ -6,7 +6,7 @@ import { ExploreLink } from "~/components/FsqLink";
 import { exploreUrl, nearOf, venueUrl } from "~/lib/fsq";
 import { useNavigate, useSearch } from "@tanstack/solid-router";
 import { createSignal, For, Show } from "solid-js";
-import { BedDouble, Building2, Check, ChevronRight, Compass, FerrisWheel, Footprints, Landmark, Mountain, Music, Palette, Telescope, Trees, Utensils, Waves, Wine } from "@lucide/solid";
+import { BedDouble, Building2, Check, ChevronRight, Compass, Footprints, Landmark, Mountain, Music, Palette, Telescope, Trees, Utensils, Waves, Wine } from "@lucide/solid";
 import { Link } from "@tanstack/solid-router";
 import { get } from "~/lib/api";
 import { cn, date, n } from "~/lib/utils";
@@ -30,14 +30,14 @@ const countryName = (cc: string) => { try { return new Intl.DisplayNames(["en"],
 
 type S = { key?: string; cc?: string; state?: string; top?: string };
 const GROUP_ICON: Record<string, any> = { Parks: Trees, Heritage: Landmark, Wonders: Mountain, Culture: Palette, "Scenic & curious": Telescope,
-  "Built world": Building2, "Natural world": Waves, Stay: BedDouble, Eat: Utensils, Drink: Wine, Night: Music, Play: FerrisWheel, Stroll: Footprints };
-const ORDER: Record<string, string[]> = { wonders: ["Wonders", "Scenic & curious", "Natural world", "Heritage", "Built world", "Culture", "Parks"],
-  tastes: ["Stay", "Eat", "Drink", "Night", "Play", "Stroll", "Culture"] };
+  "Built world": Building2, "Natural world": Waves, "Stay & play": BedDouble, Eat: Utensils, Drinks: Wine, Nightlife: Music, Strolls: Footprints };
+const ORDER: Record<string, string[]> = { wonders: ["Wonders", "Scenic & curious", "Natural world", "Heritage", "Built world", "Culture", "Strolls", "Parks"],
+  tastes: ["Stay & play", "Eat", "Drinks", "Nightlife"] };
 const HEAD = {
   wonders: { title: <>The world's <span class="vibrant-text">wonders</span></>, path: "/wonders",
-    subtitle: "Seven Wonders and the 50 greatest sights, scenic views and curiosities off the beaten path, waterfalls and volcanoes, castles and skylines, UNESCO sites and parks. See how many you've ticked off: a checkin inside or near one counts." },
+    subtitle: "Seven Wonders and the 50 greatest sights, scenic views and curiosities off the beaten path, waterfalls and volcanoes, castles and skylines, UNESCO sites and parks. Plus theatres, opera houses and concert halls, and the great promenades, plazas and piers to stroll. See how many you've ticked off: a checkin inside or near one counts." },
   tastes: { title: <>The world's <span class="vibrant-text">tastes</span></>, path: "/tastes",
-    subtitle: "Legendary hotels, celebrated restaurants, famous bars, clubs and live music, amusement parks, promenades and plazas, theatres and opera houses: the places the world talks about, and how many you've been to." },
+    subtitle: "Where the world stays, eats, drinks and goes out: legendary hotels and resorts, theme parks, celebrated restaurants, cafés and food markets, cocktail, wine and beer bars, nightclubs, lounges, pubs, comedy clubs, circuses and party streets. See how many you've been to, and the best of each in your own cities." },
 } as const;
 
 /** Wonders: the world's wonders, monuments, museums, gardens, UNESCO sites and parks — been and still to see. */
@@ -70,6 +70,7 @@ function CollectionsPage(props: { section: "wonders" | "tastes" }) {
                   <div class="flex items-center gap-2 text-sm font-semibold">{c.title}<ChevronRight class="ml-auto h-4 w-4 text-muted-foreground" /></div>
                   <div class="mt-2 flex items-baseline gap-1.5"><span class="text-2xl font-bold tabular-nums">{n(c.visited)}</span>
                     <span class="text-xs text-muted-foreground">of {n(c.total)}{c.extra ? ` · +${c.extra} more` : ""}{c.top20 ? ` · top 20: ${c.top20.visited}/${c.top20.total}` : ""}</span></div>
+                  <Show when={c.examples?.length}><p class="mt-1.5 line-clamp-2 text-xs text-muted-foreground" data-testid="examples">{c.examples.join(" · ")}…</p></Show>
                   <Progress class="mt-2" value={c.pct} />
                   <div class="mt-1 text-[11px] text-muted-foreground">{c.status === "ok" ? `${c.pct}% · ${c.source}`
                     : c.status === "partial" ? `Loading ${c.sources.ok}/${c.sources.of} · ${c.source}` : c.status === "error" ? "Reference data unavailable, retrying" : "Loading reference data…"}</div>
@@ -78,7 +79,7 @@ function CollectionsPage(props: { section: "wonders" | "tastes" }) {
           </div>);
       }}</For>
       <Show when={cur()}>{(c) => <>
-        <Show when={props.section === "tastes"}><LocalTastes taste={c().key.replace(/^taste_/, "")} /></Show>
+        <Show when={c().key.startsWith("taste_")}><LocalTastes taste={c().key.replace(/^taste_/, "")} /></Show>
         <Detail c={c()} scope={search()} go={go} /></>}</Show>
     </Show>
   );

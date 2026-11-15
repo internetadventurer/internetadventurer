@@ -399,8 +399,19 @@ test("tastes: the world's notable places by taste, and the best in your own citi
   await signIn(page, "owner");
   await page.goto("/tastes");
   await expect(page.getByRole("heading", { name: /tastes/ })).toBeVisible();
-  await page.getByRole("button", { name: /Eat: Celebrated Restaurants/ }).click();
-  await expect(page.getByTestId("tastes-local")).toContainText("Best in your cities");
+  // grouped: Stay & play, Eat, Drinks (wine / beer / cocktail), Nightlife (clubs, lounges, pubs, comedy, circus, party streets)
+  for (const g of ["Stay & play", "Eat", "Drinks", "Nightlife"]) await expect(page.getByText(g, { exact: true }).first()).toBeVisible();
+  for (const t of ["Wine Bars & Wineries", "Beer Halls, Beer Gardens & Breweries", "Cocktail Bars & Speakeasies", "Comedy Clubs & Cabarets", "Party Streets & Nightlife Districts"])
+    await expect(page.getByRole("button", { name: new RegExp(t) })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Party Streets/ }).getByTestId("examples")).toContainText("Bourbon Street");
+  await page.getByRole("button", { name: /Celebrated Restaurants/ }).click();
+  await expect(page.getByTestId("tastes-local")).toContainText("Best in your cities: Restaurants");
+  // culture and strolls moved to Wonders, with their per-city panel
+  await page.goto("/wonders?key=taste_stroll");
+  await expect(page.getByRole("button", { name: /Promenades, Plazas & Piers/ }).first()).toBeVisible();
+  await expect(page.getByTestId("tastes-local")).toContainText("Best in your cities: Strolls");
+  await page.goto("/tastes");
+  await expect(page.getByRole("button", { name: /Theatres, Opera/ })).toHaveCount(0);
 });
 
 

@@ -1,5 +1,5 @@
 {
-"version": 2,
+"version": 3,
 "collections": [
 {
 "key": "us_national_parks",
@@ -3801,6 +3801,560 @@
 "lng": 28.974,
 "r": 1.0,
 "rank": 100
+}
+]
+},
+{
+"key": "taste_party",
+"title": "Party Streets & Nightlife Districts",
+"group": "Nightlife",
+"source": "Curated",
+"drill": "country",
+"sites": [
+{
+"name": "Bourbon Street, New Orleans",
+"cc": "US",
+"lat": 29.9584,
+"lng": -90.0651,
+"r": 0.6,
+"state": "Louisiana"
+},
+{
+"name": "Sixth Street, Austin",
+"cc": "US",
+"lat": 30.2672,
+"lng": -97.7397,
+"r": 0.6,
+"state": "Texas"
+},
+{
+"name": "Beale Street, Memphis",
+"cc": "US",
+"lat": 35.1393,
+"lng": -90.0512,
+"r": 0.6,
+"state": "Tennessee"
+},
+{
+"name": "Lower Broadway, Nashville",
+"cc": "US",
+"lat": 36.1612,
+"lng": -86.7775,
+"r": 0.6,
+"state": "Tennessee"
+},
+{
+"name": "Fremont Street, Las Vegas",
+"cc": "US",
+"lat": 36.1707,
+"lng": -115.143,
+"r": 0.6,
+"state": "Nevada"
+},
+{
+"name": "Duval Street, Key West",
+"cc": "US",
+"lat": 24.5551,
+"lng": -81.8025,
+"r": 0.6,
+"state": "Florida"
+},
+{
+"name": "Ocean Drive, Miami Beach",
+"cc": "US",
+"lat": 25.7781,
+"lng": -80.1301,
+"r": 0.6,
+"state": "Florida"
+},
+{
+"name": "Wrigleyville, Chicago",
+"cc": "US",
+"lat": 41.9484,
+"lng": -87.6553,
+"r": 0.6,
+"state": "Illinois"
+},
+{
+"name": "Fourth Street Live!, Louisville",
+"cc": "US",
+"lat": 38.2537,
+"lng": -85.7577,
+"r": 0.6,
+"state": "Kentucky"
+},
+{
+"name": "Crescent Street, Montreal",
+"cc": "CA",
+"lat": 45.4977,
+"lng": -73.577,
+"r": 0.6,
+"state": "Quebec"
+},
+{
+"name": "Entertainment District, Toronto",
+"cc": "CA",
+"lat": 43.6455,
+"lng": -79.3896,
+"r": 0.6,
+"state": "Ontario"
+},
+{
+"name": "Granville Street, Vancouver",
+"cc": "CA",
+"lat": 49.2799,
+"lng": -123.123,
+"r": 0.6,
+"state": "British Columbia"
+},
+{
+"name": "Zona Rosa, Mexico City",
+"cc": "MX",
+"lat": 19.4233,
+"lng": -99.163,
+"r": 0.6
+},
+{
+"name": "Quinta Avenida, Playa del Carmen",
+"cc": "MX",
+"lat": 20.6282,
+"lng": -87.0739,
+"r": 0.6
+},
+{
+"name": "Party Center, Cancún",
+"cc": "MX",
+"lat": 21.133,
+"lng": -86.747,
+"r": 0.6
+},
+{
+"name": "Lapa, Rio de Janeiro",
+"cc": "BR",
+"lat": -22.9133,
+"lng": -43.1795,
+"r": 0.6
+},
+{
+"name": "Reeperbahn, Hamburg",
+"cc": "DE",
+"lat": 53.5496,
+"lng": 9.9593,
+"r": 0.6
+},
+{
+"name": "RAW-Gelände, Berlin Friedrichshain",
+"cc": "DE",
+"lat": 52.5079,
+"lng": 13.4535,
+"r": 0.6
+},
+{
+"name": "Temple Bar, Dublin",
+"cc": "IE",
+"lat": 53.3455,
+"lng": -6.2643,
+"r": 0.6
+},
+{
+"name": "Old Compton Street, London",
+"cc": "GB",
+"lat": 51.5134,
+"lng": -0.131,
+"r": 0.6
+},
+{
+"name": "Bigg Market, Newcastle",
+"cc": "GB",
+"lat": 54.9709,
+"lng": -1.6136,
+"r": 0.6
+},
+{
+"name": "Cowgate, Edinburgh",
+"cc": "GB",
+"lat": 55.9488,
+"lng": -3.1878,
+"r": 0.6
+},
+{
+"name": "Leidseplein, Amsterdam",
+"cc": "NL",
+"lat": 52.3641,
+"lng": 4.8829,
+"r": 0.6
+},
+{
+"name": "Rue de Lappe, Paris",
+"cc": "FR",
+"lat": 48.8538,
+"lng": 2.3726,
+"r": 0.6
+},
+{
+"name": "Bairro Alto, Lisbon",
+"cc": "PT",
+"lat": 38.7128,
+"lng": -9.1446,
+"r": 0.6
+},
+{
+"name": "Pink Street, Lisbon",
+"cc": "PT",
+"lat": 38.7071,
+"lng": -9.144,
+"r": 0.6
+},
+{
+"name": "Ruin Bar District (Kazinczy utca), Budapest",
+"cc": "HU",
+"lat": 47.4979,
+"lng": 19.0631,
+"r": 0.6
+},
+{
+"name": "West End, San Antonio, Ibiza",
+"cc": "ES",
+"lat": 38.9806,
+"lng": 1.3036,
+"r": 0.6
+},
+{
+"name": "Punta Ballena, Magaluf",
+"cc": "ES",
+"lat": 39.5076,
+"lng": 2.5376,
+"r": 0.6
+},
+{
+"name": "Psyrri, Athens",
+"cc": "GR",
+"lat": 37.9785,
+"lng": 23.7246,
+"r": 0.6
+},
+{
+"name": "Ayia Napa Square",
+"cc": "CY",
+"lat": 34.9875,
+"lng": 33.9998,
+"r": 0.6
+},
+{
+"name": "Gemmayzeh, Beirut",
+"cc": "LB",
+"lat": 33.896,
+"lng": 35.515,
+"r": 0.6
+},
+{
+"name": "Rothschild Boulevard, Tel Aviv",
+"cc": "IL",
+"lat": 32.0638,
+"lng": 34.774,
+"r": 0.6
+},
+{
+"name": "Khao San Road, Bangkok",
+"cc": "TH",
+"lat": 13.759,
+"lng": 100.4974,
+"r": 0.6
+},
+{
+"name": "Sukhumvit Soi 11, Bangkok",
+"cc": "TH",
+"lat": 13.7445,
+"lng": 100.5555,
+"r": 0.6
+},
+{
+"name": "Bangla Road, Phuket",
+"cc": "TH",
+"lat": 7.893,
+"lng": 98.2966,
+"r": 0.6
+},
+{
+"name": "Walking Street, Pattaya",
+"cc": "TH",
+"lat": 12.9271,
+"lng": 100.8709,
+"r": 0.6
+},
+{
+"name": "Lan Kwai Fong, Hong Kong",
+"cc": "HK",
+"lat": 22.2808,
+"lng": 114.1556,
+"r": 0.6
+},
+{
+"name": "Roppongi, Tokyo",
+"cc": "JP",
+"lat": 35.6628,
+"lng": 139.7314,
+"r": 0.6
+},
+{
+"name": "Golden Gai, Tokyo",
+"cc": "JP",
+"lat": 35.694,
+"lng": 139.7046,
+"r": 0.6
+},
+{
+"name": "Dōtonbori, Osaka",
+"cc": "JP",
+"lat": 34.6687,
+"lng": 135.5013,
+"r": 0.6
+},
+{
+"name": "Itaewon, Seoul",
+"cc": "KR",
+"lat": 37.5345,
+"lng": 126.9946,
+"r": 0.6
+},
+{
+"name": "Hongdae, Seoul",
+"cc": "KR",
+"lat": 37.5563,
+"lng": 126.922,
+"r": 0.6
+},
+{
+"name": "Bùi Viện Street, Ho Chi Minh City",
+"cc": "VN",
+"lat": 10.7672,
+"lng": 106.693,
+"r": 0.6
+},
+{
+"name": "Tạ Hiện Street, Hanoi",
+"cc": "VN",
+"lat": 21.0357,
+"lng": 105.8522,
+"r": 0.6
+},
+{
+"name": "Clarke Quay, Singapore",
+"cc": "SG",
+"lat": 1.2906,
+"lng": 103.8465,
+"r": 0.6
+},
+{
+"name": "Changkat Bukit Bintang, Kuala Lumpur",
+"cc": "MY",
+"lat": 3.1468,
+"lng": 101.7085,
+"r": 0.6
+},
+{
+"name": "Jalan Legian, Kuta, Bali",
+"cc": "ID",
+"lat": -8.7106,
+"lng": 115.1717,
+"r": 0.6
+},
+{
+"name": "Sanlitun, Beijing",
+"cc": "CN",
+"lat": 39.9367,
+"lng": 116.4547,
+"r": 0.6
+},
+{
+"name": "Orchid Avenue, Surfers Paradise",
+"cc": "AU",
+"lat": -28.0002,
+"lng": 153.4304,
+"r": 0.6
+},
+{
+"name": "Kings Cross, Sydney",
+"cc": "AU",
+"lat": -33.874,
+"lng": 151.2224,
+"r": 0.6
+},
+{
+"name": "Cuba Street, Wellington",
+"cc": "NZ",
+"lat": -41.293,
+"lng": 174.776,
+"r": 0.6
+},
+{
+"name": "Long Street, Cape Town",
+"cc": "ZA",
+"lat": -33.9249,
+"lng": 18.4186,
+"r": 0.6
+}
+]
+},
+{
+"key": "taste_circus",
+"title": "Circuses & Cirque Shows",
+"group": "Nightlife",
+"source": "Curated",
+"drill": "country",
+"sites": [
+{
+"name": "Cirque d'Hiver, Paris",
+"cc": "FR",
+"lat": 48.8635,
+"lng": 2.3672,
+"r": 0.2
+},
+{
+"name": "Circus Krone, Munich",
+"cc": "DE",
+"lat": 48.144,
+"lng": 11.5524,
+"r": 0.2
+},
+{
+"name": "Moscow Nikulin Circus on Tsvetnoy Boulevard",
+"cc": "RU",
+"lat": 55.7703,
+"lng": 37.6195,
+"r": 0.2
+},
+{
+"name": "Great Moscow State Circus",
+"cc": "RU",
+"lat": 55.6969,
+"lng": 37.5397,
+"r": 0.2
+},
+{
+"name": "Ciniselli Circus, Saint Petersburg",
+"cc": "RU",
+"lat": 59.9363,
+"lng": 30.3417,
+"r": 0.2
+},
+{
+"name": "Blackpool Tower Circus",
+"cc": "GB",
+"lat": 53.8159,
+"lng": -3.0553,
+"r": 0.2
+},
+{
+"name": "Teatro Circo Price, Madrid",
+"cc": "ES",
+"lat": 40.4058,
+"lng": -3.6994,
+"r": 0.2
+},
+{
+"name": "Cirque Royal, Brussels",
+"cc": "BE",
+"lat": 50.8487,
+"lng": 4.3642,
+"r": 0.2
+},
+{
+"name": "Royal Theatre Carré, Amsterdam",
+"cc": "NL",
+"lat": 52.3622,
+"lng": 4.9042,
+"r": 0.2
+},
+{
+"name": "Cirkusbygningen, Copenhagen",
+"cc": "DK",
+"lat": 55.6738,
+"lng": 12.5655,
+"r": 0.2
+},
+{
+"name": "Capital Circus of Budapest",
+"cc": "HU",
+"lat": 47.5175,
+"lng": 19.0817,
+"r": 0.2
+},
+{
+"name": "National Circus of Ukraine, Kyiv",
+"cc": "UA",
+"lat": 50.4478,
+"lng": 30.4927,
+"r": 0.2
+},
+{
+"name": "Tbilisi Circus",
+"cc": "GE",
+"lat": 41.7206,
+"lng": 44.7894,
+"r": 0.2
+},
+{
+"name": "Shanghai Circus World",
+"cc": "CN",
+"lat": 31.2786,
+"lng": 121.45,
+"r": 0.3
+},
+{
+"name": "Cirque du Soleil International Headquarters, Montreal",
+"cc": "CA",
+"lat": 45.5568,
+"lng": -73.615,
+"r": 0.3,
+"state": "Quebec"
+},
+{
+"name": "“O” by Cirque du Soleil, Bellagio, Las Vegas",
+"cc": "US",
+"lat": 36.1126,
+"lng": -115.1767,
+"r": 0.25,
+"state": "Nevada"
+},
+{
+"name": "KÀ by Cirque du Soleil, MGM Grand, Las Vegas",
+"cc": "US",
+"lat": 36.1025,
+"lng": -115.1702,
+"r": 0.25,
+"state": "Nevada"
+},
+{
+"name": "Mystère by Cirque du Soleil, Treasure Island, Las Vegas",
+"cc": "US",
+"lat": 36.1247,
+"lng": -115.172,
+"r": 0.2,
+"state": "Nevada"
+},
+{
+"name": "Michael Jackson ONE, Mandalay Bay, Las Vegas",
+"cc": "US",
+"lat": 36.0917,
+"lng": -115.1747,
+"r": 0.25,
+"state": "Nevada"
+},
+{
+"name": "Circus Circus, Las Vegas",
+"cc": "US",
+"lat": 36.1373,
+"lng": -115.164,
+"r": 0.3,
+"state": "Nevada"
+},
+{
+"name": "Circus Roncalli, Cologne (winter home)",
+"cc": "DE",
+"lat": 50.9375,
+"lng": 6.9603,
+"r": 0.5
 }
 ]
 }

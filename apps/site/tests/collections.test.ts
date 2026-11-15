@@ -154,7 +154,16 @@ describe("wonders & parks", () => {
     // off the beaten path needs the capitals and megacities first
     expect(all.find((x: any) => x.key === "off_path").status).toBe("error");
     // tastes are their own section, and never pull Next journeys
-    expect(all.filter((x: any) => x.section === "tastes").map((x: any) => x.group)).toEqual(expect.arrayContaining(["Stay", "Eat", "Drink"]));
+    const tastes = all.filter((x: any) => x.section === "tastes");
+    expect([...new Set(tastes.map((x: any) => x.group))]).toEqual(["Stay & play", "Eat", "Drinks", "Nightlife"]);
+    for (const k of ["taste_wine", "taste_beer", "taste_drink"]) expect(tastes.find((x: any) => x.key === k)?.group).toBe("Drinks");
+    for (const k of ["taste_night", "taste_lounges", "taste_pubs", "taste_comedy", "taste_circus", "taste_party"]) expect(tastes.find((x: any) => x.key === k)?.group).toBe("Nightlife");
+    // culture and strolls now live in Wonders; curated party streets and circuses are there even before Wikidata answers
+    expect(all.find((x: any) => x.key === "taste_culture")).toMatchObject({ section: "wonders", group: "Culture" });
+    expect(all.find((x: any) => x.key === "taste_stroll")).toMatchObject({ section: "wonders", group: "Strolls" });
+    const party = all.find((x: any) => x.key === "taste_party");
+    expect(party.total).toBeGreaterThanOrEqual(50);
+    expect(party.examples).toHaveLength(3);
     const j = await h.client.json("/api/v1/journeys");
     expect(j.regions.flatMap((r: any) => r.stops.flatMap((s: any) => s.collections.map((c: any) => c.collection)))).not.toContain("capitals");
   });
@@ -177,7 +186,8 @@ describe("wonders & parks", () => {
     const trip = (await c.json("/api/v1/trips")).trips[0];
     expect((await c.json(`/tripplaces/export.geojson?id=${trip.id}`)).features.length).toBe(trip.checkins);
     const eat = await c.json("/api/v1/tastes/local?taste=eat");
-    expect(eat).toMatchObject({ taste: "eat", label: "Eat" });
+    expect(eat).toMatchObject({ taste: "eat", label: "Restaurants" });
+    expect((await c.json("/api/v1/tastes/local?taste=wine")).label).toBe("Wine bars & wineries");
     expect(Array.isArray(eat.cities)).toBe(true);
     expect((await c.get("/api/v1/tastes/local?taste=nope")).status).toBe(404);
     // the community export is public

@@ -285,8 +285,11 @@ export async function summary(tx: Tx, v: Awaited<ReturnType<typeof visits>>) {
     const status = c.remote ? (srcs.every((x: any) => x?.status === "ok") ? "ok" : srcs.some((x: any) => x?.status === "ok") ? "partial"
       : srcs.some((x: any) => x?.status === "error") ? "error" : "pending") : "ok";
     const ranked = v.sites.filter((s) => s.collection === c.key && s.meta?.rank && s.meta.rank <= 20);
+    // a few famous examples for the card: the best-ranked (most notable) first, curated order otherwise
+    const examples = v.sites.filter((s) => s.collection === c.key).sort((a, b) => (a.meta?.rank ?? 1e9) - (b.meta?.rank ?? 1e9))
+      .slice(0, 3).map((s) => s.name);
     const top20 = ranked.length ? { total: ranked.length, visited: ranked.filter((s) => v.visits.get(c.key)?.has(s.id)).length } : null;
-    return { key: c.key, title: c.title, group: c.group, section: c.section ?? "wonders", source: c.source, drill: c.drill, total, visited: seen, top20,
+    return { key: c.key, title: c.title, group: c.group, section: c.section ?? "wonders", source: c.source, drill: c.drill, total, visited: seen, top20, examples,
       pct: total ? Math.round((1000 * seen) / total) / 10 : 0, extra: v.extra[c.key]?.length ?? 0, status,
       sources: { ok: srcs.filter((x: any) => x?.status === "ok").length, of: srcs.length } };
   });
