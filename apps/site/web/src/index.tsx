@@ -5,6 +5,17 @@ import { router } from "./router";
 import { injectSpeedInsights } from "@vercel/speed-insights";
 import "./index.css";
 
+// After a deploy, a tab opened earlier may ask for a page chunk that no longer exists: reload once to pick up the new build.
+addEventListener("vite:preloadError", (e) => {
+  try {
+    if (sessionStorage.getItem("ia-reloaded") === "1") return;
+    sessionStorage.setItem("ia-reloaded", "1");
+  } catch { /* storage unavailable: still reload */ }
+  e.preventDefault();
+  location.reload();
+});
+addEventListener("load", () => setTimeout(() => { try { sessionStorage.removeItem("ia-reloaded"); } catch {} }, 10_000), { once: true });
+
 // Light mode is always the default; the footer switch changes the theme for this visit only.
 try { localStorage.removeItem("theme"); } catch {}
 
