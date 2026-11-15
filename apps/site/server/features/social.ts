@@ -12,33 +12,28 @@ const DOW = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "
 
 /** Who you travel with, who reacts to your checkins, and your Foursquare friends. */
 export async function friends(tx: Tx) {
+  // people come pre-extracted in checkin_people (see indexPeople): indexed aggregates, no JSON parsing here
   const together = await queryRows(tx, sql`
-    with w as (select k.id, k.created_at, v.cc, v.city, e->>'id' fid, e->>'firstName' first, e->>'lastName' last
-               from checkins k left join venues v on v.id = k.venue_id,
-                    jsonb_array_elements(coalesce(k.raw::jsonb->'with', '[]'::jsonb)) e)
-    select fid id, max(first) first, max(last) last, count(*)::int checkins, count(distinct cc)::int countries,
-           count(distinct city)::int cities, min(created_at) first_at, max(created_at) last_at,
-           (array_agg(city order by created_at desc) filter (where city is not null))[1] last_city
-    from w where fid is not null group by fid order by checkins desc, fid limit 100`);
+    select p.person_id id, max(p.first) first, max(p.last) last, count(*)::int checkins, count(distinct v.cc)::int countries,
+           count(distinct v.city)::int cities, min(p.created_at) first_at, max(p.created_at) last_at,
+           (array_agg(v.city order by p.created_at desc) filter (where v.city is not null))[1] last_city
+    from checkin_people p join checkins k on k.id = p.checkin_id left join venues v on v.id = k.venue_id
+    where p.kind = 'with' group by p.person_id order by checkins desc, id limit 100`);
   const byYear = await queryRows(tx, sql`
-    with w as (select extract(year from to_timestamp(k.created_at))::int y, e->>'id' fid, e->>'firstName' first, e->>'lastName' last
-               from checkins k, jsonb_array_elements(coalesce(k.raw::jsonb->'with', '[]'::jsonb)) e),
-         c as (select y, fid, max(first) first, max(last) last, count(*)::int n,
-                      row_number() over (partition by y order by count(*) desc, fid) r from w group by y, fid)
+    with c as (select extract(year from to_timestamp(created_at))::int y, person_id fid, max(first) first, max(last) last,
+                      count(*)::int n, row_number() over (partition by extract(year from to_timestamp(created_at))::int
+                        order by count(*) desc, person_id) r
+               from checkin_people where kind = 'with' group by 1, 2)
     select y as year, fid as id, first, last, n as checkins from c where r <= 3 order by y desc, r`);
-  const likes = await queryRows(tx, sql`
-    select e->>'id' id, max(e->>'firstName') first, max(e->>'lastName') last, count(*)::int n
-    from checkins k, jsonb_path_query(k.raw::jsonb, '$.likes.groups[*].items[*]') e
-    group by 1 order by n desc, 1 limit 50`);
-  const comments = await queryRows(tx, sql`
-    select e->'user'->>'id' id, max(e->'user'->>'firstName') first, max(e->'user'->>'lastName') last, count(*)::int n
-    from checkins k, jsonb_path_query(k.raw::jsonb, '$.comments.items[*]') e
-    group by 1 order by n desc, 1 limit 50`);
+  const reactions = (kind: string) => queryRows(tx, sql`select person_id id, max(first) first, max(last) last, sum(n)::int n
+    from checkin_people where kind = ${kind} group by 1 order by n desc, 1 limit 50`);
+  const [likes, comments] = await Promise.all([reactions("like"), reactions("comment")]);
   const list = await queryRows(tx, sql`select id, raw from fsq_items where kind = 'friend' order by id`);
   const totals = await queryOne(tx, sql`select
-      count(*) filter (where jsonb_array_length(coalesce(raw::jsonb->'with', '[]'::jsonb)) > 0)::int with_friends,
-      coalesce(sum((raw::jsonb #>> '{likes,count}')::int), 0)::int likes,
-      coalesce(sum((raw::jsonb #>> '{comments,count}')::int), 0)::int comments, count(*)::int checkins from checkins`);
+      (select count(distinct checkin_id) from checkin_people where kind = 'with')::int with_friends,
+      (select coalesce(sum(n), 0) from checkin_people where kind = 'like')::int likes,
+      (select coalesce(sum(n), 0) from checkin_people where kind = 'comment')::int comments,
+      (select count(*) from checkins)::int checkins`);
 
   const friendIds = new Set(list.map((f) => f.id));
   const scores = new Map<string, any>();

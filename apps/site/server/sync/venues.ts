@@ -1,5 +1,5 @@
 /** Venue upsert: merge a compact or full Foursquare venue without clobbering known values with nulls. */
-import { sql } from "drizzle-orm";
+import { sql, type SQL } from "drizzle-orm";
 import type { Tx } from "../db/client.js";
 import { nowInt } from "../db/kv.js";
 import { stateOf } from "../geo/admin1.js";
@@ -11,6 +11,22 @@ export async function storeCheckin(tx: Tx, c: any): Promise<void> {
     values (${c.id}, ${c.createdAt ?? null}, ${c.timeZoneOffset ?? null}, ${vid}, ${c.shout ?? null}, ${JSON.stringify(c)})
     on conflict (user_id, id) do update set created_at = excluded.created_at, tz_offset = excluded.tz_offset,
       venue_id = excluded.venue_id, shout = excluded.shout, raw = excluded.raw`);
+}
+
+/** (Re)build checkin_people for the checkins matching `where` (k = checkins) straight from their raw JSON. */
+export async function indexPeople(tx: Tx, where: SQL): Promise<void> {
+  await tx.execute(sql`delete from checkin_people p using checkins k where p.checkin_id = k.id and ${where}`);
+  await tx.execute(sql`insert into checkin_people(checkin_id, kind, person_id, first, last, created_at, n)
+    select id, kind, pid, max(first), max(last), max(created_at), count(*)::int from (
+      select k.id, 'with' kind, e->>'id' pid, e->>'firstName' first, e->>'lastName' last, k.created_at
+        from checkins k, jsonb_array_elements(coalesce(k.raw::jsonb->'with', '[]'::jsonb)) e where ${where}
+      union all
+      select k.id, 'like', e->>'id', e->>'firstName', e->>'lastName', k.created_at
+        from checkins k, jsonb_path_query(k.raw::jsonb, '$.likes.groups[*].items[*]') e where ${where}
+      union all
+      select k.id, 'comment', e->'user'->>'id', e->'user'->>'firstName', e->'user'->>'lastName', k.created_at
+        from checkins k, jsonb_path_query(k.raw::jsonb, '$.comments.items[*]') e where ${where}) x
+    where pid is not null group by id, kind, pid`);
 }
 
 /** Rank = Bayesian rating (pulled toward 8.8 when there are few ratings) + a popularity bonus.

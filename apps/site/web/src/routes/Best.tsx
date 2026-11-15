@@ -14,12 +14,31 @@ import { Stat, PageHeader } from "~/components/Stat";
 import { MapView, inBounds, type Bounds } from "~/components/MapView";
 import { DataTable, type Col } from "~/components/DataTable";
 import { TopCards, rankedGeo } from "~/components/TopCards";
+import Leaderboard from "./Leaderboard";
 
 type S = Record<string, string>;
 const FMT = ["csv", "json", "kml"] as const;
 
 /** Best-of lists, aggregated: World → Region → Country → State → City, map + table + export at every level. */
+/** Best of (by place, drill-down) and the ranked leaderboard, as two views of one page. */
 export default function Best() {
+  const search = useSearch({ from: "/best" }) as () => S;
+  return <Show when={search().view === "leaderboard"} fallback={<BestOf />}><Leaderboard /></Show>;
+}
+
+/** The view switch shown above both views. */
+export function BestTabs(props: { view: "best" | "leaderboard" }) {
+  const navigate = useNavigate();
+  return (
+    <div class="mb-3 inline-flex rounded-full bg-muted p-1 text-xs">
+      <For each={[["best", "By place"], ["leaderboard", "Leaderboard"]] as const}>{([k, l]) =>
+        <button class={cn("rounded-full px-3.5 py-1.5", props.view === k ? "bg-card font-semibold shadow-sm" : "text-muted-foreground")}
+          onClick={() => navigate({ to: "/best", search: (k === "leaderboard" ? { view: k } : {}) as any })}>{l}</button>}</For>
+    </div>
+  );
+}
+
+function BestOf() {
   const search = useSearch({ from: "/best" }) as () => S;
   const navigate = useNavigate();
   const go = (p: S, replace = false) =>
@@ -125,7 +144,7 @@ export default function Best() {
 
   return (
     <Show when={s()} fallback={<Skeleton class="h-96" />}>
-      <PageHeader crumbs={<Crumbs />}
+      <PageHeader crumbs={<><BestTabs view="best" /><Crumbs /></>}
         title={<>Best of <span class="vibrant-text">{title()}</span></>}
         subtitle={<>Places rated ★{s().rule.min_rating}+ ({s().rule.min_ratings}+ ratings) or with a favorites score of 5+ — endorsed by the curated lists you follow, your likes and repeat visits — as published on your public “Best of &lt;Country&gt;” lists ({s().rule.list_cap} per list)</>}
         actions={<For each={FMT}>{(f) => <ButtonLink variant="outline" size="sm" href={exportHref(f)}><Download class="h-3.5 w-3.5" />{f.toUpperCase()}</ButtonLink>}</For>} />
@@ -149,12 +168,12 @@ export default function Best() {
               <Progress class="mt-3" value={r.pct} /><div class="mt-1 text-xs text-muted-foreground tabular-nums">{r.pct}% visited · {compact(r.to_go)} to go</div>
             </button>
           )}</For>
-          <Link to="/top" search={{ scope: "world" } as any} class="group hero rounded-xl p-4 text-white transition hover:ring-2 hover:ring-sky">
+          <Link to="/best" search={{ view: "leaderboard", scope: "world" } as any} class="group hero rounded-xl p-4 text-white transition hover:ring-2 hover:ring-sky">
             <div class="flex items-center gap-2 text-sm font-semibold"><Globe2 class="h-4 w-4 text-sky" />Best of the World<ChevronRight class="ml-auto h-4 w-4 text-white/60 transition group-hover:translate-x-0.5" /></div>
             <div class="mt-2 flex items-baseline gap-2"><span class="text-2xl font-bold tabular-nums">{s().world.size}</span><span class="text-xs text-white/70">best-scoring places anywhere</span></div>
             <div class="mt-3 text-xs text-white/70">{s().world.list?.list_id ? <>Public list · {n(s().world.list.item_count ?? 0)} published</> : "Public list pending"}</div>
           </Link>
-          <Link to="/top" search={{ scope: "saved" } as any} class="group rounded-xl bg-navy p-4 text-white transition hover:ring-2 hover:ring-primary">
+          <Link to="/best" search={{ view: "leaderboard", scope: "saved" } as any} class="group rounded-xl bg-navy p-4 text-white transition hover:ring-2 hover:ring-primary">
             <div class="flex items-center gap-2 text-sm font-semibold"><Trophy class="h-4 w-4 text-sky" />Best of my saved<ChevronRight class="ml-auto h-4 w-4 text-white/60 transition group-hover:translate-x-0.5" /></div>
             <div class="mt-2 flex items-baseline gap-2"><span class="text-2xl font-bold tabular-nums">{compact(s().top.places)}</span><span class="text-xs text-white/70">saved · ★{s().top.min_rating}+</span></div>
             <div class="mt-3 text-xs text-white/70">{s().top.list ? <>Public list · {n(s().top.list.item_count ?? 0)} places</> : "Public list pending"}</div>

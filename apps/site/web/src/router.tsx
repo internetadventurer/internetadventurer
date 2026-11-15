@@ -1,12 +1,10 @@
-import { createRootRoute, createRoute, createRouter, lazyRouteComponent } from "@tanstack/solid-router";
+import { createRootRoute, createRoute, createRouter, lazyRouteComponent, redirect } from "@tanstack/solid-router";
 import { Layout } from "./components/Layout";
 // every page is its own chunk, fetched on first visit (or on hover, see defaultPreload)
 const page = (load: () => Promise<any>, name = "default") => lazyRouteComponent(load, name);
 const Overview = page(() => import("./routes/Overview"));
 const Explore = page(() => import("./routes/Explore"));
 const Checkins = page(() => import("./routes/Checkins"));
-const Places = page(() => import("./routes/Places"));
-const Top = page(() => import("./routes/Top"));
 const Best = page(() => import("./routes/Best"));
 const Atlas = page(() => import("./routes/Atlas"));
 const Lists = page(() => import("./routes/Lists"));
@@ -34,10 +32,12 @@ const routes = {
   overview: r("/", Overview),
   explore: r("/explore", Explore),
   checkins: r("/checkins", Checkins, true),
-  places: r("/places", Places),
+  // merged pages: old links keep working
+  places: createRoute({ getParentRoute: () => root, path: "/places", beforeLoad: () => { throw redirect({ to: "/explore" }); } }),
   atlas: r("/atlas", Atlas, true),
   best: r("/best", Best, true),
-  top: r("/top", Top, true),
+  top: createRoute({ getParentRoute: () => root, path: "/top", validateSearch: strings,
+    beforeLoad: ({ search }) => { throw redirect({ to: "/best", search: { ...(search as any), view: "leaderboard" } as any }); } }),
   lists: r("/lists", Lists, true),
   list: r("/lists/$listId", ListDetail),
   account: r("/account", Account),

@@ -187,7 +187,7 @@ export function Headline(props: { h: any; name?: string; globe?: any[]; public?:
           <div class={props.public ? "hidden" : "mt-5 flex flex-wrap gap-2 text-xs"}>
             <Link to="/atlas" class="inline-flex items-center gap-1 rounded-full bg-foreground px-3.5 py-1.5 font-semibold text-background hover:opacity-90">Open the atlas<ArrowRight class="h-3.5 w-3.5" /></Link>
             <Link to="/best" class="rounded-full px-3.5 py-1.5 font-medium ring-1 ring-border hover:bg-muted">Best of</Link>
-            <Link to="/top" class="rounded-full px-3.5 py-1.5 font-medium ring-1 ring-border hover:bg-muted">Top places</Link>
+            <Link to="/best" search={{ view: "leaderboard" } as any} class="rounded-full px-3.5 py-1.5 font-medium ring-1 ring-border hover:bg-muted">Top places</Link>
           </div>
         </section>
         <Community public={props.public} />

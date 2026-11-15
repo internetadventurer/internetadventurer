@@ -147,7 +147,8 @@ describe("data API and downloads", () => {
                       "category=Pizza+Place&year=2011"]) {
       const r = await c().json(`/api/v1/checkins?${qs}`);
       const g = await c().json(`/api/v1/checkins/geo?${qs}`);
-      expect(g.features.reduce((s: number, f: any) => s + f.properties.n, 0), qs).toBe(r.agg.checkins);
+      expect(g.format).toBe("places-v1");
+      expect(g.rows.reduce((s: number, row: any[]) => s + row[2], 0), qs).toBe(r.agg.checkins);
     }
     const j = await c().json("/api/v1/checkins");
     expect(j.child_label).toBe("Region");

@@ -130,7 +130,7 @@ export async function afterPass(uid: string, r: PassResult): Promise<void> {
 }
 
 /** Publish this member's favorite places to the community table once per scoring run (see recomputeScores). */
-export async function publishFavorites(uid: string, tx?: Tx): Promise<number> {
+async function publishFavorites(uid: string, tx?: Tx): Promise<number> {
   const read = async (t: Tx) => {
     const run = await kvGet<number>(t, "scored_run");
     if (!run || (await kvGet<number>(t, "favorites_published_run")) === run) return null;

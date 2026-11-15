@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from "@tanstack/solid-query";
 import { Link, useNavigate, useSearch } from "@tanstack/solid-router";
 import { For, Show } from "solid-js";
 import { ChevronRight, Download, X } from "@lucide/solid";
-import { get, qs } from "~/lib/api";
+import { get, getGeo, qs } from "~/lib/api";
 import { compact, date, n, PALETTE } from "~/lib/utils";
 import { Card, CardContent, CardHeader } from "~/components/ui/card";
 import { ButtonLink, Button } from "~/components/ui/button";
@@ -23,7 +23,7 @@ export default function Checkins() {
   const set = (patch: Record<string, string>) =>
     navigate({ to: "/checkins", search: (prev: any) => Object.fromEntries(Object.entries({ ...prev, ...patch }).filter(([, v]) => v)) as any });
   const q = useQuery(() => ({ queryKey: ["checkins", search()], queryFn: () => get("/api/v1/checkins", search()), placeholderData: keepPreviousData }));
-  const geo = useQuery(() => ({ queryKey: ["checkins-geo", search()], queryFn: () => get("/api/v1/checkins/geo", search()), placeholderData: keepPreviousData }));
+  const geo = useQuery(() => ({ queryKey: ["checkins-geo", search()], queryFn: () => getGeo("/api/v1/checkins/geo", search()), placeholderData: keepPreviousData }));
   const d = () => q.data;
   const exportHref = (fmt: string) => `/checkins/export.${fmt}?${qs(search())}`;
   const hasFacets = () => FACETS.some((k) => search()[k]);

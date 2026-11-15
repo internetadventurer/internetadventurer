@@ -218,10 +218,18 @@ export const rateState = pgTable("rate_state", {
   updated: doublePrecision(),
 }, (t) => [primaryKey({ columns: [t.userId, t.grp] }), memberRows]).enableRLS();
 
+/** People on your checkins, extracted once from the raw JSON: who was with you, who liked, who commented (n = how
+ * many comments). Lets the Friends view aggregate with indexes instead of parsing every checkin. */
+export const checkinPeople = pgTable("checkin_people", {
+  ...owned(), checkinId: text().notNull(), kind: text().notNull(), personId: text().notNull(), first: text(), last: text(),
+  createdAt: epoch(), n: integer().notNull().default(1),
+}, (t) => [primaryKey({ columns: [t.userId, t.checkinId, t.kind, t.personId] }), index().on(t.userId, t.kind, t.personId),
+  memberRows]).enableRLS();
+
 /** Foursquare collections beyond checkins and lists: kind = friend | tip | mayorship | photo | trip. */
 export const fsqItems = pgTable("fsq_items", {
   ...owned(), kind: text().notNull(), id: text().notNull(), createdAt: epoch(), venueId: text(), raw: text(),
 }, (t) => [primaryKey({ columns: [t.userId, t.kind, t.id] }), index().on(t.userId, t.kind, t.createdAt), memberRows]).enableRLS();
 
 export const MEMBER_TABLES = ["kv", "venues", "categories", "checkins", "lists", "list_items", "managed_lists",
-  "managed_items", "venue_areas", "writes", "tasks", "api_calls", "rate_state", "fsq_items"] as const;
+  "managed_items", "venue_areas", "writes", "tasks", "api_calls", "rate_state", "fsq_items", "checkin_people"] as const;

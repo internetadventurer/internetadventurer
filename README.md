@@ -85,33 +85,42 @@ member's account and republishes their selection.
 
 ## What a sync does
 
-1. Profile, category taxonomy, new checkins (incremental; or the whole history on a re-sync), all lists (saved,
-   liked, followed, created).
-2. Boundaries for every country you've been to, so each place gets its region and province.
-3. With writes on: saves liked and followed-list places and every place rated ★8.8+ to *Saved*, and keeps the chosen
-   best-of lists in sync.
+1. Profile, category taxonomy, new checkins (incremental; or the whole history on a re-sync), and collections:
+   friends, tips, mayorships, the photo library and Swarm trips. People on checkins (with you, likes, comments) are
+   indexed into `checkin_people` for the Friends view.
+2. Lists: saves and likes first, then lists you follow, then your own. A list whose item count hasn't changed is
+   skipped (full re-read weekly, or with **Re-index lists**; sign-in re-checks at most twice a day).
+3. Boundaries for every country you've been to, so each place gets its region and province.
+4. Discovery (monthly): Places search sorted by rating around your saved hotspots, recent travel, the community's
+   cities and home. Free-tier (Pro) fields only; all members share `FOURSQUARE_DISCOVERY_MONTHLY` (default 9,000).
+5. Favorites score for every place, then (with writes on) saves and best-of lists on Foursquare.
 
-Place details (rating, price, stats, website for visited places that arrived without them) are paid lookups, off
-unless `FOURSQUARE_VENUE_DETAILS=1`. Each lookup uses the member's own token first; when that token is rate-limited
-or out of premium quota, it falls back to the Places API with the app's service key (`FOURSQUARE_API_KEY_SECRET`),
-paced in its own `places` rate window (shown in the admin drill-down).
+Place details (rating, price, stats) are paid lookups, off unless `FOURSQUARE_VENUE_DETAILS=1`. Each lookup uses the
+member's own token first, then the Places API service key (`FOURSQUARE_API_KEY_SECRET`) in its own `places` window.
 
-## Best-of lists
+## Favorites score and best places
 
-* **Best of <Country>**: every place rated ★8.8+ with at least 8 ratings, ranked by rating blended with popularity
-  (`db.score`). More than 200 places splits by region (**Best of United States, California**), then by province /
-  county; overflow continues as ", 2". Splits are sticky, and existing lists are renamed and re-filled rather than
-  recreated, so their URLs survive restructuring.
+Ratings only come from paid lookups, so places are ranked by a **favorites score**: +2 for each list you follow that
+features the place (up to 5), +0.5 per list you created (up to 4), +3 if you liked it, up to +4 for a top discovery
+rank, up to +3 for repeat visits, plus log₁₀ of Foursquare visitors and a bonus when a rating is known. Saves don't
+count (the app auto-saves best places). **Best** = a rating of ★8.8+ (8+ ratings) or a score of 5+; **top** = 7+.
+Approved members' favorites are pooled (aggregates only) into the community's best places.
+
+* **Best of <Country>**: every best place, ranked by score. More than 200 places splits by region (**Best of United
+  States, California**), then by province / county; overflow continues as ", 2". Splits are sticky, and existing
+  lists are renamed and re-filled rather than recreated, so their URLs survive restructuring.
 * **Best of the World**: the 200 best-scoring places anywhere.
-* **Best of My Saved Places**: saved / liked places ★9.0+, most-rated first.
+* **Best of My Saved Places**: your saved / liked top places.
 
 ## States, regions and provinces
 
 Foursquare's `state` text is inconsistent ("CA" vs "California", "Changwat Satun", blanks). Every place's state is
 re-derived from its coordinates (nearest GeoNames place in the same country gives the English admin-1 name); the
 original text stays in `venues.state_raw`. The Atlas goes Macro-region → Region → Province / county using
-[geoBoundaries](https://www.geoboundaries.org) gbOpen (CC BY 4.0), downloaded once per country during the first member's sync. Bundled
-data: `server/data/` (GeoNames, CC BY 4.0; world map: Natural Earth via world-atlas).
+[geoBoundaries](https://www.geoboundaries.org) gbOpen (CC BY 4.0), with OpenStreetMap (Nominatim, ODbL) region
+polygons where geoBoundaries has none; countries without either roll up with regions from place addresses.
+Bundled data: `server/data/` (GeoNames, CC BY 4.0, rebuilt by `scripts/refresh_admin1.py`; world map: Natural
+Earth via world-atlas).
 
 ## Development
 

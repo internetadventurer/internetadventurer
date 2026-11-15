@@ -231,7 +231,7 @@ function Dashboard() {
           </CardContent></Card>
 
         <div class="mt-6 grid gap-6 lg:grid-cols-3">
-          <Card class="lg:col-span-2"><CardHeader title="Best saved places you haven't been to" subtitle="Saved or liked · ★9.0+ · most-rated first" action={<Link to="/top" class="text-xs font-medium text-primary">All top saved →</Link>} />
+          <Card class="lg:col-span-2"><CardHeader title="Best saved places you haven't been to" subtitle="Saved or liked · top favorites" action={<Link to="/best" search={{ view: "leaderboard", scope: "saved" } as any} class="text-xs font-medium text-primary">All top saved →</Link>} />
             <CardContent class="grid gap-3 sm:grid-cols-2">
               <For each={s().best_unvisited.slice(0, 50)}>{(v: any, i) => (
                 <a href={`https://foursquare.com/v/${v.id}`} target="_blank" rel="noopener" class="group flex items-center gap-3 rounded-xl border p-3 transition hover:border-primary/40 hover:bg-muted/50">
@@ -255,7 +255,7 @@ function Dashboard() {
                 <div class="flex justify-between"><span class="text-muted-foreground">Visited</span><b class="tabular-nums text-ok">{n(s().saved.visited)}</b></div>
                 <div class="flex justify-between"><span class="text-muted-foreground">Still to go</span><b class="tabular-nums text-primary">{n(s().saved.saved - s().saved.visited)}</b></div>
               </div>
-              <Link to="/places" class="mt-4 block text-center text-xs font-medium text-primary">Breakdown & map →</Link>
+              <Link to="/explore" class="mt-4 block text-center text-xs font-medium text-primary">Breakdown & map →</Link>
             </CardContent></Card>
         </div>
       </Show>

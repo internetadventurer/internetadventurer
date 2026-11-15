@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/solid-query";
+import { Link } from "@tanstack/solid-router";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { Crosshair, Flame, Layers, MapPinned, Sparkles, Star } from "@lucide/solid";
-import { get } from "~/lib/api";
+import { get, getGeo } from "~/lib/api";
 import { compact, n, pct, PALETTE, REGION_COLORS , RAMPS } from "~/lib/utils";
 import { Card, CardContent, CardHeader } from "~/components/ui/card";
 import { Badge } from "~/components/ui/badge";
@@ -22,7 +23,7 @@ const MODES: { id: Mode; label: string; hint: string; colors: string[] }[] = [
 export default function Explore() {
   const saved = useQuery(() => ({ queryKey: ["places-geo", "saved"], queryFn: () => get("/api/v1/places/geo", { scope: "saved" }), staleTime: 300_000 }));
   const [mode, setMode] = createSignal<Mode>("togo");
-  const been = useQuery(() => ({ queryKey: ["checkins-geo", "world"], queryFn: () => get("/api/v1/checkins/geo", { limit: 80000 }),
+  const been = useQuery(() => ({ queryKey: ["checkins-geo", "world"], queryFn: () => getGeo("/api/v1/checkins/geo", { limit: 80000 }),
     enabled: mode() === "been", staleTime: 300_000 }));
   const hot = useQuery(() => ({ queryKey: ["hotspots"], queryFn: () => get("/api/v1/explore/hotspots") }));
   const [points, setPoints] = createSignal(true);
@@ -152,6 +153,8 @@ export default function Explore() {
           </CardContent></Card>
       </div>
 
+      <SavedProgress />
+
       <Discover onFly={(lng, lat) => setFly({ lng, lat, zoom: 12.5, key: `${lng},${lat}` })} />
 
       <Card class="mt-6"><CardHeader title="Places in view" subtitle="Sorted by favorites score. Click a row to fly to it." />
@@ -205,6 +208,32 @@ function Discover(props: { onFly: (lng: number, lat: number) => void }) {
             </ol>
           </Show>
         </CardContent></Card>
+    </Show>
+  );
+}
+
+/** Everything you saved or liked: done vs left, by region, country and type (formerly the Saved places page). */
+function SavedProgress() {
+  const q = useQuery(() => ({ queryKey: ["places"], queryFn: () => get("/api/v1/places") }));
+  const [by, setBy] = createSignal<"countries" | "regions" | "groups">("countries");
+  const cols: Col[] = [
+    { accessorKey: "name", header: "", cell: (c) => by() === "countries"
+      ? <Link to="/checkins" search={{ cc: c.row.original.key } as any} class="font-medium hover:text-primary">{c.getValue()}</Link>
+      : <span class="flex items-center gap-2 font-medium"><Show when={by() === "regions"}><span class="h-2.5 w-2.5 rounded-full" style={{ background: REGION_COLORS[c.row.original.key] }} /></Show>{c.getValue()}</span> },
+    { accessorKey: "total", header: "Saved", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
+    { accessorKey: "visited", header: "Visited", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
+    { id: "togo", header: "To go", accessorFn: (r) => r.total - r.visited, cell: (c) => <span class="text-primary">{n(c.getValue())}</span>, meta: { class: "text-right tabular-nums" } },
+    { accessorKey: "top", header: "Top", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
+    { id: "done", header: "Done", accessorFn: (r) => pct(r.visited, r.total), cell: (c) => <div class="flex items-center gap-2"><Progress value={c.getValue()} tone="ok" class="w-24" /><span class="text-xs text-muted-foreground tabular-nums">{c.getValue()}%</span></div> },
+  ];
+  return (
+    <Show when={q.data?.total}>
+      <Card class="mt-6"><CardHeader title={`Saved & liked · ${n(q.data.visited)} of ${n(q.data.total)} visited (${pct(q.data.visited, q.data.total)}%)`}
+          subtitle="Your whole list, not just the map view"
+          action={<div class="flex rounded-full bg-muted p-1 text-xs">
+            <For each={[["countries", "Countries"], ["regions", "Regions"], ["groups", "Types"]] as const}>{([k, l]) =>
+              <button class={`rounded-full px-3 py-1 ${by() === k ? "bg-card font-medium shadow-sm" : "text-muted-foreground"}`} onClick={() => setBy(k)}>{l}</button>}</For></div>} />
+        <CardContent><DataTable data={q.data[by()]} columns={cols} maxHeight={480} /></CardContent></Card>
     </Show>
   );
 }

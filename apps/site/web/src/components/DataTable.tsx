@@ -16,7 +16,7 @@ import { cn } from "~/lib/utils";
  * framework-agnostic core directly: table state lives in Solid 2 signals and the table instance is a memo
  * rebuilt when data, columns, sorting or the filter change. Rendering = plain Solid JSX.
  */
-export const features = tableFeatures({
+const features = tableFeatures({
   coreReactivityFeature: renderPhaseReactivity({ createAtom, batch }),
   rowSortingFeature, columnFilteringFeature, globalFilteringFeature, columnVisibilityFeature,
   sortedRowModel: createSortedRowModel(), filteredRowModel: createFilteredRowModel(), sortFns, filterFns,

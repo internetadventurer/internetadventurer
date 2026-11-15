@@ -13,12 +13,13 @@ import { Stat, PageHeader } from "~/components/Stat";
 import { MapView, inBounds, type Bounds } from "~/components/MapView";
 import { DataTable, type Col } from "~/components/DataTable";
 import { TopCards, rankedGeo } from "~/components/TopCards";
+import { BestTabs } from "./Best";
 
 /** Leaderboard: the best places anywhere (or only your saved ones), filterable down to a province, unvisited-only. */
-export default function Top() {
-  const search = useSearch({ from: "/top" }) as () => Record<string, string>;
+export default function Leaderboard() {
+  const search = useSearch({ from: "/best" }) as () => Record<string, string>;
   const navigate = useNavigate();
-  const set = (p: Record<string, string>) => navigate({ to: "/top", search: (prev: any) => Object.fromEntries(Object.entries({ ...prev, ...p }).filter(([, v]) => v)) as any });
+  const set = (p: Record<string, string>) => navigate({ to: "/best", search: (prev: any) => Object.fromEntries(Object.entries({ ...prev, ...p, view: "leaderboard" }).filter(([, v]) => v)) as any });
   const scope = () => search().scope || "world";
   const q = useQuery(() => ({ queryKey: ["leaderboard", search()], queryFn: () => get("/api/v1/leaderboard", { ...search(), scope: scope() }), placeholderData: keepPreviousData }));
   const d = () => q.data;
@@ -46,7 +47,8 @@ export default function Top() {
   return (
     <Show when={d()} fallback={<Skeleton class="h-96" />}>
       <PageHeader title={<>Top places in <span class="vibrant-text">{where()}</span></>}
-        subtitle={<>{scope() === "saved" ? "Your saved & liked places rated ★9.0+ with more than 10 ratings, most-rated first" : "Every place rated ★8.8+ with at least 8 ratings, ranked by rating blended with popularity"}</>}
+        subtitle={<>{scope() === "saved" ? "Your saved & liked top places, ranked by favorites score" : "Every best place, ranked by favorites score (rating when known)"}</>}
+        crumbs={<BestTabs view="leaderboard" />}
         actions={<For each={["csv", "json", "kml"]}>{(f) => <ButtonLink variant="outline" size="sm" href={exportHref(f)}><Download class="h-3.5 w-3.5" />{f.toUpperCase()}</ButtonLink>}</For>} />
 
       <div class="mb-4 flex flex-wrap items-center gap-2">
@@ -57,7 +59,7 @@ export default function Top() {
         <button class={cn("rounded-full px-3.5 py-1.5 text-xs font-medium transition", search().unvisited ? "vibrant text-white" : "bg-muted text-muted-foreground hover:text-foreground")}
           onClick={() => set({ unvisited: search().unvisited ? "" : "1" })}>Unvisited only</button>
         <Show when={search().cc || search().region || search().group}>
-          <button class="text-xs text-muted-foreground hover:text-primary" onClick={() => navigate({ to: "/top", search: { scope: scope(), unvisited: search().unvisited } as any })}>Clear filters</button>
+          <button class="text-xs text-muted-foreground hover:text-primary" onClick={() => navigate({ to: "/best", search: { view: "leaderboard", scope: scope(), unvisited: search().unvisited } as any })}>Clear filters</button>
         </Show>
       </div>
 

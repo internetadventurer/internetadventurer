@@ -4,7 +4,7 @@ import { cancelJob, dismissJob, job } from "~/lib/jobs";
 import { useQuery, useQueryClient } from "@tanstack/solid-query";
 import { createEffect, createSignal, For, Show } from "solid-js";
 import { Award, BarChart3, HeartHandshake, Repeat, Compass, FileText, Globe2, List, LogIn, LogOut, Map as MapIcon, Moon, Plane, Settings, Shield,
-  ShieldCheck, Star, Sun, Trophy, Users } from "@lucide/solid";
+  ShieldCheck, Sun, Users } from "@lucide/solid";
 import { approved, LOGIN, useSession } from "~/lib/session";
 import { get } from "~/lib/api";
 import { AUTHOR, Logo, Wordmark } from "~/components/Logo";
@@ -22,8 +22,6 @@ const NAV = [
   { to: "/explore", label: "Explore", icon: Compass, section: "Places" },
   { to: "/best", label: "Best of", icon: Award },
   { to: "/atlas", label: "Atlas", icon: MapIcon },
-  { to: "/places", label: "Saved places", icon: Star },
-  { to: "/top", label: "Top places", icon: Trophy },
   { to: "/lists", label: "Lists", icon: List },
   { to: "/community", label: "Community", icon: Users, section: "Together" },
   { to: "/account", label: "Account", icon: Settings },
@@ -198,7 +196,7 @@ export function Layout() {
 }
 
 /** Progress of a background download (backup or photo ZIP), on every page while it runs. */
-export function JobPanel() {
+function JobPanel() {
   const pct = () => { const j = job(); return j && j.total ? Math.round((100 * j.done) / j.total) : 0; };
   return (
     <Show when={job()}>

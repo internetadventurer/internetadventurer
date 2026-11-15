@@ -5,7 +5,7 @@
 import { createSignal } from "solid-js";
 import type { Job, Msg } from "./backup.worker";
 
-export type JobState = { label: string; phase: string; done: number; total: number; status: "running" | "done" | "error";
+type JobState = { label: string; phase: string; done: number; total: number; status: "running" | "done" | "error";
   message?: string };
 
 const [job, setJob] = createSignal<JobState | null>(null);

@@ -97,6 +97,7 @@ function SyncCard(props: { sync: any; rate: any[]; onReindex: () => void; busy: 
   );
 }
 
+/** @public loaded lazily by name from router.tsx */
 export function ListDetail() {
   const params = useParams({ from: "/lists/$listId" }) as () => { listId: string };
   const q = useQuery(() => ({ queryKey: ["list", params().listId], queryFn: () => get(`/api/v1/lists/${params().listId}`) }));

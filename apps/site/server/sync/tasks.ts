@@ -9,7 +9,7 @@ import { queryOne, type Tx } from "../db/client.js";
 import { kvGet, kvSet, now, nowInt } from "../db/kv.js";
 import { MIN_RATING_SIGNALS, TOP_MIN_RATING, TOP_MIN_SCORE, fsq } from "../env.js";
 import { ApiError, type FsqClient } from "../fsq/client.js";
-import { storeCheckin, upsertVenue } from "./venues.js";
+import { indexPeople, storeCheckin, upsertVenue } from "./venues.js";
 import * as atlas from "../features/atlas.js";
 import * as publish from "./publish.js";
 
@@ -131,6 +131,7 @@ const hCheckinsPage: Handler = async ({ client }, tx, p) => {
     beforeTimestamp: before, afterTimestamp: floor || null });
   const items: any[] = (res.checkins?.items ?? []).filter((c: any) => (c.createdAt ?? 0) > floor);
   for (const c of items) await storeCheckin(tx, c);
+  if (items.length) await indexPeople(tx, sql`k.id = any(${sql.param(items.map((c) => c.id))})`);
   if (items.length < 250 && floor === 0) {
     const oldestAll = (await queryOne(tx, sql`select min(created_at) m from checkins`)).m;
     await kvSet(tx, `backfill_exhausted:${oldestAll}`, true);
@@ -153,7 +154,7 @@ const COLLECTIONS: Record<string, { path: string; key: string; limit: number; re
   photo: { path: "users/self/photos", key: "photos", limit: 200 },
   trip: { path: "users/self/trips", key: "trips", limit: 100 },
 };
-export const COLLECTION_KINDS = Object.keys(COLLECTIONS);
+const COLLECTION_KINDS = Object.keys(COLLECTIONS);
 
 async function planCollections(tx: Tx): Promise<void> {
   const run = await currentRun(tx);
@@ -268,6 +269,14 @@ const hDiscover: Handler = async ({ client }, tx, p) => {
   await tx.execute(sql`update lists set synced_run = ${run}, synced_at = ${nowInt()} where id = ${lid}`);
   await kvSet(tx, "scored_run", 0);   // re-score so discoveries count
 };
+
+/** One-time (per PEOPLE_V): index the people on every stored checkin, for members synced before checkin_people. */
+const PEOPLE_V = 1;
+async function ensurePeopleIndex(tx: Tx): Promise<void> {
+  if ((await kvGet(tx, "people_v")) === PEOPLE_V) return;
+  await indexPeople(tx, sql`true`);
+  await kvSet(tx, "people_v", PEOPLE_V);
+}
 
 /** If history is incomplete and no checkin task is queued, continue backwards from the oldest stored checkin. */
 async function ensureCheckinBackfill(tx: Tx): Promise<void> {
@@ -399,7 +408,7 @@ import { BEST_SQL } from "../features/best.js";
 /** Recompute every venue's favorites score in one statement. Like a citation count: each followed list that
  * features a place is a vote from a curator; your own likes and repeat visits add weight (saves don't: we auto-save best places, which would feed back); popularity
  * (log of Foursquare visitors) breaks ties; a known rating adds a bonus. */
-export async function recomputeScores(tx: Tx): Promise<number> {
+async function recomputeScores(tx: Tx): Promise<number> {
   const r = await tx.execute(sql`with li as (
       select li.venue_id, count(distinct li.list_id) filter (where l.kind = 'followed') f,
         count(distinct li.list_id) filter (where l.kind = 'created') c,
@@ -435,6 +444,7 @@ async function planAtlas(tx: Tx): Promise<void> {
 /** Idempotent: add any tasks implied by the current data. Safe to call often. */
 export async function plan(tx: Tx): Promise<void> {
   await ensureCheckinBackfill(tx);
+  await ensurePeopleIndex(tx);
   await planCollections(tx);
   await planAtlas(tx);
   await planVenueDetails(tx);

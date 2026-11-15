@@ -152,7 +152,7 @@ function Big(props: { value: string; label: string }) {
     <div class="mt-1 text-[11px] uppercase tracking-wider text-white/55">{props.label}</div></div>);
 }
 
-export function HowItWorks(props: { signedOut: boolean }) {
+function HowItWorks(props: { signedOut: boolean }) {
   const steps = [
     { icon: LogIn, title: "Connect Foursquare", body: "Sign in with your Foursquare / Swarm account. We only ever get read access to your own history." },
     { icon: Compass, title: "We map your history", body: "Your checkins become a living atlas: countries, regions, cities, best places seen and still waiting." },

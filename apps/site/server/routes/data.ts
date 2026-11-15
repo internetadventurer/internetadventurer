@@ -1,5 +1,6 @@
 /** A member's own data API (checkins, places, best-of, atlas, lists, trips, photos) and its downloads. Every
  * handler runs in withMember, so it can only ever read the signed-in member's rows. */
+import { memberCached } from "../features/cache.js";
 import * as social from "../features/social.js";
 import { SAVED_OR_LIKED } from "../fsq/lists.js";
 import { createHash } from "node:crypto";
@@ -59,8 +60,11 @@ export function dataRoutes() {
       totals: snap.totals ?? {}, profile: snap.profile, snapshot_at: snap.at ?? null,
       data_version: (await kvGet<number>(tx, "data_version", 0)) ?? 0 });   // the SPA refetches its views when this moves
   }));
-  app.get("/api/v1/friends", (c) => member(c, async (tx) => c.json(await social.friends(tx))));
-  app.get("/api/v1/places/breakdown", (c) => member(c, async (tx) => c.json(await social.breakdown(tx))));
+  // derived views: computed once per data version (the sync bumps it), then served from the runtime cache
+  const versioned = async <T>(c: any, tx: Tx, name: string, fn: () => Promise<T>) =>
+    memberCached(c.get("user").id, `${name}:${await kvGet(tx, "data_version", 0)}`, fn, 3600);
+  app.get("/api/v1/friends", (c) => member(c, async (tx) => c.json(await versioned(c, tx, "friends", () => social.friends(tx)))));
+  app.get("/api/v1/places/breakdown", (c) => member(c, async (tx) => c.json(await versioned(c, tx, "breakdown", () => social.breakdown(tx)))));
   app.get("/api/v1/overview", (c) => member(c, async (tx) => c.json(await cachedOverview(tx))));
   app.get("/api/v1/globe", (c) => member(c, async (tx) => c.json({ countries: await cachedGlobe(tx) })));
 
@@ -139,8 +143,14 @@ export function dataRoutes() {
     const rs = await queryRows(tx, sql`select v.id, min(v.name) name, min(v.lat) lat, min(v.lng) lng, min(v.category) category,
       min(v.city) city, min(v.is_private) is_private, count(*) n ${FROM} where ${await ex.where(tx, f)} and v.lat is not null
       group by v.id order by n desc limit ${limit}`);
-    return c.json({ type: "FeatureCollection", features: rs.map((r) => ({ type: "Feature", geometry: { type: "Point", coordinates: [r.lng, r.lat] },
-      properties: { id: r.id, name: r.name, n: r.n, category: r.category ?? "", city: r.city ?? "", private: r.is_private } })) });
+    // compact: one array per place, coordinates in 1e-5 degrees, categories and cities as indexes into shared tables
+    // (a fraction of a GeoJSON FeatureCollection; the client expands it with expandGeo)
+    const dict = () => { const m = new Map<string, number>(); return { m, at: (s: string | null) => {
+      const k = s ?? ""; let i = m.get(k); if (i == null) m.set(k, (i = m.size)); return i; } }; };
+    const cats = dict(), cities = dict();
+    const rows = rs.map((r) => [Math.round(r.lng * 1e5), Math.round(r.lat * 1e5), Number(r.n), r.is_private ? 1 : 0,
+      cats.at(r.category), cities.at(r.city), r.id, r.name]);
+    return c.json({ format: "places-v1", categories: [...cats.m.keys()], cities: [...cities.m.keys()], rows });
   }));
 
   app.get(exportRoute("checkins", "csv|json|kml"), (c) => member(c, async (tx) => {
@@ -382,14 +392,18 @@ export function dataRoutes() {
 
   app.get("/api/v1/lists", (c) => member(c, async (tx) => {
     const kind = c.req.query("kind") ?? "";
-    const lists = await queryRows(tx, sql`select l.id, l.name, l.description, l.owner, l.kind, l.item_count, l.synced_at, l.url,
-        (select count(*) from list_items li where li.list_id = l.id) local_items,
-        (select count(*) from list_items li where li.list_id = l.id and li.venue_id in (select venue_id from checkins)) visited,
-        (select count(*) from list_items li where li.list_id = l.id and li.venue_id in
-          (select venue_id from list_items where list_id in ${sql.raw(SAVED_OR_LIKED)})) saved,
+    // one pass over list_items and the list_page tasks (not a subquery per list): fast with hundreds of lists
+    const lists = await queryRows(tx, sql`with vis as (select distinct venue_id from checkins),
+        sv as (select distinct venue_id from list_items where list_id in ${sql.raw(SAVED_OR_LIKED)}),
+        agg as (select li.list_id, count(*)::int local_items, count(vis.venue_id)::int visited, count(sv.venue_id)::int saved
+                from list_items li left join vis on vis.venue_id = li.venue_id left join sv on sv.venue_id = li.venue_id
+                group by li.list_id),
+        st as (select distinct on (payload::json->>'list_id') payload::json->>'list_id' list_id, status, last_error, next_at
+               from tasks where kind = 'list_page' order by payload::json->>'list_id', updated_at desc nulls last)
+      select l.id, l.name, l.description, l.owner, l.kind, l.item_count, l.synced_at, l.url,
+        coalesce(agg.local_items, 0) local_items, coalesce(agg.visited, 0) visited, coalesce(agg.saved, 0) saved,
         st.status sync_status, st.last_error sync_error, st.next_at sync_next_at
-      from lists l left join lateral (select t.status, t.last_error, t.next_at from tasks t
-          where t.kind = 'list_page' and t.payload::json->>'list_id' = l.id order by t.updated_at desc nulls last limit 1) st on true
+      from lists l left join agg on agg.list_id = l.id left join st on st.list_id = l.id
       where (${kind} = '' or l.kind = ${kind}) order by l.kind, l.item_count desc nulls last`);
     const best = (await queryRows(tx, sql.raw(`select v.cc, count(*) qualifying,
         count(*) filter (where v.id in (select li.venue_id from list_items li join managed_lists m on m.list_id = li.list_id and m.kind = 'best_of')) added,
