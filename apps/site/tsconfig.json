@@ -12,5 +12,5 @@
     "types": ["node"],
     "noEmit": true
   },
-  "include": ["server", "api", "tests", "e2e-ts", "drizzle.config.ts", "vitest.config.ts", "playwright.config.ts"]
+  "include": ["server", "api", "scripts", "tests", "e2e-ts", "drizzle.config.ts", "vitest.config.ts", "playwright.config.ts"]
 }

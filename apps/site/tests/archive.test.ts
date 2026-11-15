@@ -72,7 +72,7 @@ describe("archive", () => {
     const archive = await import("../server/features/archive.js");
     for (let i = 0; i < 9; i++) h.fake.s3.set(`backups/2020010${i}T000000000Z-full/manifest.json`, { body: new TextEncoder().encode(JSON.stringify({ id: `2020010${i}T000000000Z-full`, at: 1577836800 + i * 86400, scope: "data+app", tags: ["daily"], rows: 1, bytes: 1 })), type: "application/json" });
     const gone = await archive.prune();
-    expect(gone.length).toBe(2);
+    expect(gone.length).toBe(6);   // 9 daily, keep 3 (and the newest data backup, which is a newer real one)
 
     // media: sticker images are copied once and served from storage
     await db().execute(sql`update stickers set image = ${`${fake}/img/` } || id || '.png'`);

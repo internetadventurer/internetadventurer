@@ -13,6 +13,8 @@ import { errText, get, post } from "~/lib/api";
 import { approved, LOGIN, useSession } from "~/lib/session";
 import { earth, maps, PlaceOfTheDay, SpinTheGlobe, store } from "~/components/Play";
 import { n } from "~/lib/utils";
+import { useConfig } from "~/lib/config";
+import { Safe } from "~/components/Safe";
 
 const G = "/api/v1/public/games";
 const tile = (score: number) => (score >= 4500 ? "🟩" : score >= 2500 ? "🟨" : score >= 800 ? "🟧" : "🟥");
@@ -49,11 +51,11 @@ export default function Games() {
         subtitle="Spin the globe for your next adventure, pin today's mystery place, guess where wonders are, and race friends live. Anyone can play; sign in to keep scores, streaks and challenges."
         actions={<Link to="/games/guess" search={{ ctx: "guess" }} class="vibrant inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-white"><Play class="h-4 w-4" />Today's Guess where</Link>} />
       <div class="mb-6 grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <SpinTheGlobe />
-        <div class="space-y-6"><PlaceOfTheDay /><HigherLowerTeaser /></div>
+        <Safe label="Spin the globe"><SpinTheGlobe /></Safe>
+        <div class="space-y-6"><Safe label="Place of the day"><PlaceOfTheDay /></Safe><HigherLowerTeaser /></div>
       </div>
-      <Race signedIn={approved(s.data)} />
-      <Boards />
+      <Safe label="Races"><Race signedIn={approved(s.data)} /></Safe>
+      <Safe label="Boards"><Boards /></Safe>
     </>
   );
 }
@@ -268,7 +270,8 @@ function Race(props: { signedIn: boolean }) {
   const [rounds, setRounds] = createSignal(5);
   const [secs, setSecs] = createSignal(30);
   const [err, setErr] = createSignal("");
-  const lobby = useQuery(() => ({ queryKey: ["games-lobby"], queryFn: () => get(`${G}/lobby`), enabled: props.signedIn, refetchInterval: 5000 }));
+  const cfg = useConfig();
+  const lobby = useQuery(() => ({ queryKey: ["games-lobby"], queryFn: () => get(`${G}/lobby`), enabled: props.signedIn, refetchInterval: cfg.data?.play?.lobby_poll_ms ?? 5000 }));
   const create = async (invite?: string) => {
     try {
       const r = await post(`${G}/rooms`, { rounds: rounds(), seconds: secs() });
@@ -291,7 +294,8 @@ function Race(props: { signedIn: boolean }) {
                 <label class="flex items-center gap-1">Seconds <select aria-label="Seconds per place" class="rounded-full border bg-card px-2 py-1" value={secs()} onChange={(e) => setSecs(Number(e.currentTarget.value))}>
                   <For each={[20, 30, 45, 60]}>{(x) => <option value={x}>{x}</option>}</For></select></label>
               </div>
-              <Button onClick={() => create()} data-testid="room-create"><Radio class="h-4 w-4" />New race room</Button>
+              <Button onClick={() => create()} disabled={cfg.data?.play?.rooms === false} data-testid="room-create"><Radio class="h-4 w-4" />New race room</Button>
+              <Show when={cfg.data?.play?.rooms === false}><p class="text-xs text-muted-foreground">Live races are paused for now to keep costs down. Daily games and challenges still work.</p></Show>
             </div>
             <form class="space-y-2" onSubmit={(e) => { e.preventDefault(); const c = code().trim().toUpperCase(); if (c) nav({ to: "/games/room/$code", params: { code: c } }); }}>
               <div class="text-sm font-semibold">Join with a code</div>
@@ -330,7 +334,8 @@ export function RoomPage() {
   const tick = setInterval(() => setNow(Date.now()), 250);
   onCleanup(() => clearInterval(tick));
   const code = () => params().code.toUpperCase();
-  const q = useQuery(() => ({ queryKey: ["room", code()], queryFn: () => get(`${G}/rooms/${code()}`), enabled: approved(s.data), refetchInterval: 1500, retry: false }));
+  const cfg = useConfig();
+  const q = useQuery(() => ({ queryKey: ["room", code()], queryFn: () => get(`${G}/rooms/${code()}`), enabled: approved(s.data), refetchInterval: cfg.data?.play?.room_poll_ms ?? 1500, retry: false }));
   const v = () => q.data;
   const skew = createMemo(() => (v()?.now ? v()!.now - Date.now() : 0));
   const left = () => (v()?.deadline ? Math.max(0, Math.ceil((v()!.deadline - (now() + skew())) / 1000)) : null);

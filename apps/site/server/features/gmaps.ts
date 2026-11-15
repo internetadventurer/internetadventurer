@@ -4,6 +4,7 @@
  * to a small box around the venue; the ID is stored. Without a key, or until resolved, links search by name near the
  * venue's coordinates, which usually opens the same place.
  */
+import { effectsNow } from "./costs.js";
 import { sql } from "drizzle-orm";
 import { db } from "../db/client.js";
 import { nowInt } from "../db/kv.js";
@@ -44,7 +45,7 @@ async function underCap(): Promise<boolean> {
 export async function placeId(v: { id: string; name: string; lat: number; lng: number; city?: string | null }): Promise<string | null> {
   const hit = (await db().execute(sql`select place_id, at from gmaps_places where venue_id = ${v.id}`)).rows[0] as any;
   if (hit && (hit.place_id || nowInt() - hit.at < RETRY_NOT_FOUND)) return hit.place_id || null;
-  if (!KEY() || !(await underCap())) return null;
+  if (!KEY() || !effectsNow().paidExtras || !(await underCap())) return null;
   const d = 0.01;   // ~1 km box: the answer has to be this venue, not a namesake elsewhere
   let id = "";
   try {

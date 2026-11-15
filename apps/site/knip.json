@@ -5,13 +5,15 @@
       "entry": [
         "api/**/*.ts",
         "e2e/*.ts",
-        "tests/**/*.test.ts"
+        "tests/**/*.test.ts",
+        "scripts/*.ts"
       ],
       "project": [
         "api/**/*.ts",
         "server/**/*.ts",
         "e2e/**/*.ts",
-        "tests/**/*.ts"
+        "tests/**/*.ts",
+        "scripts/**/*.ts"
       ]
     },
     "web": {

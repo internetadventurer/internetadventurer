@@ -62,6 +62,7 @@ function AdminPanel() {
         <SearchEngines />
         <Research />
       </div>
+      <CostsPanel />
       <SecurityPanel />
       <ArchivePanel />
       <Show when={note()}>{(n) => (
@@ -300,7 +301,12 @@ function ArchivePanel() {
                 <select aria-label="Backup scope" class="rounded-full border bg-card px-2 py-1" value={d().settings.scope} onChange={(e) => act("settings", { scope: e.currentTarget.value })}>
                   <option value="data+app">Data + app</option><option value="app">App only</option></select>
               </div>
-              <p class="text-xs text-muted-foreground">Keeps 7 daily, 8 weekly and 12 monthly backups; on-demand ones stay until you delete them. The master copy (community roll-up) is saved every day and never pruned.</p>
+              <div class="flex flex-wrap gap-2 text-xs" aria-label="Retention">
+                <For each={[["daily", "daily"], ["weekly", "weekly"], ["monthly", "monthly"], ["yearly", "yearly"]] as const}>{([k, l]) => (
+                  <label class="flex items-center gap-1">Keep <input type="number" min="1" max="400" aria-label={`Keep ${l} backups`} value={d().settings.keep?.[k]}
+                    onChange={(e) => act("settings", { keep: { ...d().settings.keep, [k]: Number(e.currentTarget.value) } })} class="w-14 rounded-full border bg-card px-2 py-1" /> {l}</label>)}</For>
+              </div>
+              <p class="text-xs text-muted-foreground">Guaranteed copies: the newest data backup is never pruned, one backup a year is kept, on-demand ones stay until you delete them, and the master copy (community roll-up) is saved every day and never pruned.</p>
               <div class="flex flex-wrap gap-2">
                 <Button size="sm" disabled={!d().configured || Boolean(running())} onClick={async () => { await act("backup", { scope: "data+app" }); drive(); }} data-testid="backup-now">Back up now</Button>
                 <Button size="sm" variant="outline" disabled={!d().configured || Boolean(running())} onClick={async () => { await act("backup", { scope: "app" }); drive(); }}>App only</Button>
@@ -361,3 +367,48 @@ function ArchivePanel() {
   );
 }
 const n2 = (x: number) => new Intl.NumberFormat().format(x ?? 0);
+
+/** Cost modes and the budget guard: normal, light (80% of budget), minimal (100%); manual override. */
+function CostsPanel() {
+  const qc = useQueryClient();
+  const q = useQuery(() => ({ queryKey: ["admin-costs"], queryFn: () => get("/api/v1/admin/costs"), refetchInterval: 60_000 }));
+  const [budget, setBudget] = createSignal("");
+  const save = async (b: any) => qc.setQueryData(["admin-costs"], await post("/api/v1/admin/costs", b));
+  const usd = (x: number) => `$${(x ?? 0).toFixed(2)}`;
+  const MODES = [["auto", "Automatic (from the budget)"], ["normal", "Normal"], ["light", "Light"], ["minimal", "Minimal"]] as const;
+  const what = { normal: "Everything on.", light: "Caches held 12× longer, syncs refresh every 3 days, paid extras (Firecrawl, Google Places, new photo lookups) paused, slower game polling.",
+    minimal: "Caches held 60× longer, weekly refreshes, no new live races, public pages fall back to the deploy-time snapshot. Signing in, your data and exports still work." } as Record<string, string>;
+  return (
+    <Card class="mb-6" data-testid="admin-costs"><CardHeader title="Costs & modes"
+      subtitle="Spend is estimated from the app's own meter at list prices (or read from Vercel when VERCEL_API_TOKEN is set). At 80% of the budget the site switches to light, at 100% to minimal. Vercel's spend limit is the hard stop." />
+      <CardContent>
+        <Show when={q.data}>{(d) => (
+          <div class="grid gap-5 lg:grid-cols-3">
+            <div class="space-y-2 text-sm">
+              <div class="text-xs uppercase tracking-wide text-muted-foreground">Mode now</div>
+              <div class="font-display text-3xl font-semibold capitalize" data-testid="cost-mode">{d().mode}</div>
+              <p class="text-xs text-muted-foreground">{d().why}. {what[d().mode]}</p>
+              <select aria-label="Cost mode" class="rounded-full border bg-card px-3 py-1.5 text-xs" value={d().settings.mode} onChange={(e) => save({ mode: e.currentTarget.value })}>
+                <For each={MODES}>{([v, l]) => <option value={v}>{l}</option>}</For></select>
+            </div>
+            <div class="space-y-2 text-sm">
+              <div class="text-xs uppercase tracking-wide text-muted-foreground">This month ({d().spend.month})</div>
+              <div class="font-display text-3xl font-semibold">{usd(d().spend.total)} <span class="text-sm text-muted-foreground">of {usd(d().settings.budget)}</span></div>
+              <div class="h-2 overflow-hidden rounded-full bg-muted"><div class={`h-full rounded-full ${d().spend.total >= d().settings.budget ? "bg-bad" : d().spend.total >= 0.8 * d().settings.budget ? "bg-warn" : "aurora"}`}
+                style={{ width: `${Math.min(100, (100 * d().spend.total) / Math.max(0.01, d().settings.budget))}%` }} /></div>
+              <p class="text-xs text-muted-foreground">Projected {usd(d().spend.projected)} by month end · functions {usd(d().spend.items.functions)} · email {usd(d().spend.items.email)} · Firecrawl {usd(d().spend.items.firecrawl)}{d().spend.vercel_billed != null ? ` · Vercel billed ${usd(d().spend.vercel_billed)}` : ""}</p>
+              <form class="flex items-center gap-2 text-xs" onSubmit={(e) => { e.preventDefault(); save({ budget: Number(budget()) }); }}>
+                <label>Monthly budget $<input aria-label="Monthly budget" inputmode="decimal" value={budget() || String(d().settings.budget)} onInput={(e) => setBudget(e.currentTarget.value)} class="ml-1 w-20 rounded-full border bg-card px-2 py-1" /></label>
+                <Button size="sm" type="submit">Save</Button></form>
+            </div>
+            <div class="space-y-1 text-xs text-muted-foreground">
+              <div class="text-xs uppercase tracking-wide">Meter</div>
+              <div>{n2(d().spend.usage.requests)} requests · {d().spend.usage.cpu_hours} CPU hours</div>
+              <div>{n2(d().spend.usage.emails)} emails · {n2(d().spend.usage.firecrawl_credits)} Firecrawl credits</div>
+              <div>{n2(d().spend.usage.snapshot_hits)} visits served from the snapshot</div>
+              <a class="mt-2 inline-block underline" href="https://vercel.com/docs/spend-management" target="_blank" rel="noopener">Set Vercel's hard spend limit →</a>
+            </div>
+          </div>)}</Show>
+      </CardContent></Card>
+  );
+}

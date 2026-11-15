@@ -2,6 +2,7 @@
  * Without RESEND_API_KEY nothing is sent and callers get {sent: false, skipped} so the admin UI can say so. */
 import { Resend } from "resend";
 import { env, siteUrl } from "../env.js";
+import { count } from "./costs.js";
 
 export const sender = () => env("MAIL_FROM") ?? `Internet Adventurer <hello@${env("RESEND_EMAIL_DOMAIN") ?? "internetadventurer.com"}>`;
 export const configured = () => Boolean(env("RESEND_API_KEY"));
@@ -17,6 +18,7 @@ async function send(to: string | null, subject: string, text: string) {
   if (!to) return { sent: false, skipped: "no email address on file" };
   if (env("MAIL_CAPTURE") === "1") { outbox.push({ to, subject, text }); return { sent: true, id: `test-${outbox.length}` }; }
   if (!configured()) return { sent: false, skipped: "email not configured (RESEND_API_KEY)" };
+  count("emails");
   try {
     const { data, error } = await new Resend(env("RESEND_API_KEY")).emails.send({ from: sender(), to: [to], subject, text,
       html: html(text), ...(env("MAIL_REPLY_TO") ? { replyTo: env("MAIL_REPLY_TO") } : {}) });

@@ -539,3 +539,59 @@ test("resilience and security: email sign-in, admin backups and security, your a
   await page.getByTestId("offline").getByRole("button", { name: "Save for offline" }).click();
   await expect(page.getByTestId("offline").getByRole("status")).toContainText("Saved", { timeout: 60_000 });
 });
+
+test("scenarios: V2 featured home, V14 a visitor opens a challenge, V15 races need an account, S1 public pages survive an API outage", async ({ page, browser }) => {
+  const ctx = await browser.newContext({ serviceWorkers: "block" });   // so page.route sees the API calls
+  const v = await ctx.newPage();
+  // V2: once the administrator has synced, visitors see their atlas on Home
+  await v.goto("/");
+  await expect(v.getByText(/countries/i).first()).toBeVisible();
+  // V15
+  await v.goto("/games");
+  await expect(v.getByTestId("race")).toContainText("Sign in");
+  // V14: the owner makes a challenge; a visitor can open and play it
+  await signIn(page, "owner");
+  const pr = await (await page.request.post("/api/v1/public/games/practice", { headers: { origin: new URL(page.url()).origin } })).json();
+  for (let i = 0; i < 5; i++) await page.request.post("/api/v1/public/games/guess", { data: { ctx: pr.ctx, i, lat: 10, lng: 10 }, headers: { origin: new URL(page.url()).origin } });
+  const { id } = await (await page.request.post("/api/v1/public/games/challenges", { data: { ctx: pr.ctx }, headers: { origin: new URL(page.url()).origin } })).json();
+  await v.goto(`/games/challenge/${id}`);
+  await expect(v.getByRole("heading", { name: /challenges you/ })).toBeVisible();
+  await v.getByLabel("Guess a country").selectOption({ index: 3 });
+  await v.getByTestId("guess-submit").click();
+  await expect(v.getByTestId("guess-score")).toBeVisible();
+  // S1: the community page still shows when the API fails, from the deploy-time snapshot
+  const snap = { totals: { members: 7, checkins: 1234, countries: 9 }, leaders: [], beta: true };
+  await v.route("**/api/v1/community", (r) => r.fulfill({ status: 503, body: "{}" }));
+  await v.route("**/snapshot/api/v1/community.json", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(snap) }));
+  await v.goto("/community");
+  await expect(v.getByText(/1\.2K/i).first()).toBeVisible();
+  await ctx.close();
+});
+
+test("scenarios: O2 browse offline, O3 remove the copy, J16 sign out clears it, C admin cost modes", async ({ page, context }) => {
+  await signIn(page, "owner");
+  await page.goto("/account");
+  await page.getByTestId("offline").getByRole("button", { name: "Save for offline" }).click();
+  await expect(page.getByTestId("offline").getByRole("status")).toContainText("Saved", { timeout: 60_000 });
+  // O2: offline, a saved page still opens with its data, under a banner
+  await context.setOffline(true);
+  await page.goto("/passport").catch(() => {});
+  await expect(page.getByText("You're offline")).toBeVisible();
+  await expect(page.getByTestId("passport-cover")).toBeVisible();
+  await context.setOffline(false);
+  // O3 / J16
+  const has = () => page.evaluate(async () => (await caches.keys()).includes("ia-api"));
+  expect(await has()).toBe(true);
+  await page.goto("/account");
+  await page.getByTestId("offline").getByRole("button", { name: "Remove the offline copy" }).click();
+  await expect.poll(has).toBe(false);
+  // C: the administrator switches modes
+  await page.goto("/admin");
+  const panel = page.getByTestId("admin-costs");
+  await expect(panel.getByTestId("cost-mode")).toHaveText(/normal/i);
+  await panel.getByLabel("Cost mode").selectOption("light");
+  await expect(panel.getByTestId("cost-mode")).toHaveText(/light/i);
+  expect((await (await page.request.get("/api/v1/public/config")).json()).mode).toBe("light");
+  await panel.getByLabel("Cost mode").selectOption("auto");
+  await expect(panel.getByTestId("cost-mode")).toHaveText(/normal/i);
+});

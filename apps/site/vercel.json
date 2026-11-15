@@ -5,7 +5,7 @@
     "iad1"
   ],
   "installCommand": "npm ci && cd web && npm ci",
-  "buildCommand": "npm run db:migrate && cd web && npm run build",
+  "buildCommand": "npm run db:migrate && cd web && npm run build && cd .. && npx tsx scripts/snapshot.ts",
   "outputDirectory": "web/dist",
   "functions": {
     "api/index.ts": {
@@ -38,8 +38,8 @@
       "destination": "/api/index"
     },
     {
-      "source": "/((?!assets/|favicon|apple-touch-icon|icon-|og\\.png|topo\\.svg|manifest\\.webmanifest|sw\\.js|humans\\.txt|llms\\.txt|\\.well-known/).*)",
-      "destination": "/index.html"
+      "source": "/((?!assets/|favicon|apple-touch-icon|icon-|og\\.png|topo\\.svg|manifest\\.webmanifest|sw\\.js|humans\\.txt|llms\\.txt|\\.well-known/|snapshot/|app\\.html).*)",
+      "destination": "/app.html"
     }
   ],
   "crons": [
@@ -55,6 +55,15 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/snapshot/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=300, s-maxage=86400, stale-while-revalidate=604800"
         }
       ]
     },
@@ -155,5 +164,6 @@
       "destination": "/account",
       "permanent": false
     }
-  ]
+  ],
+  "cleanUrls": true
 }

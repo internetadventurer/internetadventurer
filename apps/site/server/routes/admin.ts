@@ -10,6 +10,7 @@ import * as mailer from "../features/mailer.js";
 import * as ops from "../features/ops.js";
 import * as research from "../features/research.js";
 import * as security from "../features/security.js";
+import * as costs from "../features/costs.js";
 import * as settings from "../features/settings.js";
 import { wake } from "../sync/queue.js";
 import { progress, startSync } from "./account.js";
@@ -55,6 +56,11 @@ export function adminRoutes() {
     return c.json({ indexing: next });
   });
   app.get("/api/v1/admin/research", async (c) => c.json(await research.status()));
+
+  // costs: the mode in force, why, the budget, this month's meter and estimate
+  const costView = async () => ({ settings: await costs.settings(), ...(await costs.mode()), effects: costs.EFFECTS, spend: await costs.spend() });
+  app.get("/api/v1/admin/costs", async (c) => { await costs.flush(); return c.json(await costView()); });
+  app.post("/api/v1/admin/costs", async (c) => { await costs.saveSettings(await c.req.json().catch(() => ({}))); return c.json(await costView()); });
 
   // security: events, blocks, block / unblock an address or an account
   app.get("/api/v1/admin/security", async (c) => c.json({ ...(await security.overview()), rules: security.RULES.map(({ name, limit, window, by }) => ({ name, limit, window, by })) }));

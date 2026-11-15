@@ -29,9 +29,14 @@ const MEMBER = new Set<string>(MEMBER_TABLES);
 const nowS = () => Math.floor(Date.now() / 1000);
 const ident = (t: string) => `"${t.replace(/"/g, "")}"`;
 
-export type Settings = { schedule: "off" | "daily" | "weekly"; hour: number; weekday: number; scope: "data+app" | "app"; media: boolean; master: boolean };
-const DEFAULTS: Settings = { schedule: "daily", hour: 3, weekday: 0, scope: "data+app", media: true, master: true };
-export const settings = async (): Promise<Settings> => ({ ...DEFAULTS, ...(await stateGet<Partial<Settings>>("backup_settings", {})) });
+export type Keep = { daily: number; weekly: number; monthly: number; yearly: number };
+export type Settings = { schedule: "off" | "daily" | "weekly"; hour: number; weekday: number; scope: "data+app" | "app"; media: boolean; master: boolean; keep: Keep };
+// relaxed by default (cheaper), with guarantees: the newest good data backup is never pruned, one backup a year is kept
+// for good, and the daily master copy is separate and never pruned
+const KEEP_DEFAULT: Keep = { daily: 3, weekly: 4, monthly: 6, yearly: 99 };
+const DEFAULTS: Settings = { schedule: "daily", hour: 3, weekday: 0, scope: "data+app", media: true, master: true, keep: KEEP_DEFAULT };
+export const settings = async (): Promise<Settings> => { const s = await stateGet<Partial<Settings>>("backup_settings", {});
+  return { ...DEFAULTS, ...s, keep: { ...KEEP_DEFAULT, ...(s.keep ?? {}) } }; };
 export async function saveSettings(b: any) {
   const cur = await settings();
   const next: Settings = {
@@ -40,6 +45,10 @@ export async function saveSettings(b: any) {
     weekday: Number.isInteger(b.weekday) && b.weekday >= 0 && b.weekday < 7 ? b.weekday : cur.weekday,
     scope: b.scope === "app" || b.scope === "data+app" ? b.scope : cur.scope,
     media: typeof b.media === "boolean" ? b.media : cur.media, master: typeof b.master === "boolean" ? b.master : cur.master,
+    keep: Object.fromEntries((Object.keys(KEEP_DEFAULT) as (keyof Keep)[]).map((k) => {
+      const v = Number(b.keep?.[k]);
+      return [k, Number.isInteger(v) && v >= 1 && v <= 400 ? v : (cur.keep?.[k] ?? KEEP_DEFAULT[k])];
+    })) as Keep,
   };
   await stateSet("backup_settings", next);
   return next;
@@ -174,7 +183,7 @@ async function finishBackup(j: Job): Promise<Job> {
   await storage.put(`backups/${j.id}/manifest.json`, JSON.stringify(man, null, 1), "application/json");
   await storage.put("master/backup-latest.json", JSON.stringify({ id: j.id, at: j.started, scope: j.scope }), "application/json");
   await index(true);
-  if (j.tags.some((t) => ["daily", "weekly", "monthly"].includes(t))) await prune();
+  if (j.tags.some((t) => ["daily", "weekly", "monthly", "yearly"].includes(t))) await prune();
   const done = { ...j, done: nowS(), files: [], phase: "done" };
   if (j.then) {   // a restore was waiting for this safety backup
     const m = await manifest(j.then);
@@ -242,13 +251,16 @@ export async function index(refresh = false): Promise<any[]> {
   await stateSet("backups", out);
   return out;
 }
-const KEEP: Record<string, number> = { daily: 7, weekly: 8, monthly: 12 };
-/** Retention: keep the newest 7 daily, 8 weekly and 12 monthly; on-demand and pre-restore backups stay. */
+/** Retention (relaxed, configurable; defaults 3 daily, 4 weekly, 6 monthly, every yearly): on-demand and pre-restore
+ * backups stay until deleted, and the newest data backup is always kept whatever the counts say. */
 export async function prune() {
   const all = await index(true);
+  const { keep: K } = await settings();
   const keep = new Set<string>();
   for (const b of all) if (b.tags.includes("manual") || !b.tags.length) keep.add(b.id);
-  for (const [tag, n] of Object.entries(KEEP)) all.filter((b) => b.tags.includes(tag)).slice(0, n).forEach((b) => keep.add(b.id));
+  const newestData = all.find((b) => b.scope !== "app");
+  if (newestData) keep.add(newestData.id);
+  for (const [tag, n] of Object.entries(K)) all.filter((b) => b.tags.includes(tag)).slice(0, n).forEach((b) => keep.add(b.id));
   const gone = all.filter((b) => !keep.has(b.id));
   for (const b of gone) await storage.delPrefix(`backups/${b.id}/`);
   if (gone.length) await index(true);
@@ -281,6 +293,7 @@ async function due(s: Settings) {
   if (s.schedule === "daily" && d.getUTCDay() === s.weekday) tags.push("weekly");
   const month = day.slice(0, 7);
   if (!all.some((b) => b.tags.includes("monthly") && new Date(b.at * 1000).toISOString().startsWith(month))) tags.push("monthly");
+  if (!all.some((b) => b.tags.includes("yearly") && new Date(b.at * 1000).toISOString().startsWith(day.slice(0, 4)))) tags.push("yearly");
   return { day, tags };
 }
 

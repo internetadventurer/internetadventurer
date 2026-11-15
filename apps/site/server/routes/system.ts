@@ -1,6 +1,7 @@
 /** The scheduler (Vercel Cron) and shared trip journals (unlisted links). */
 import * as security from "../features/security.js";
 import * as archive from "../features/archive.js";
+import * as costs from "../features/costs.js";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { safeEqual } from "../auth.js";
@@ -26,7 +27,9 @@ export function systemRoutes() {
     await security.sweep().catch(() => {});
     // backups on schedule, the daily master copy and media archive, and the Foursquare health probe
     const a = await archive.tick(25_000).catch((e) => ({ error: String(e?.message ?? e).slice(0, 200) }));
-    return c.json({ ...woke, research: r, archive: a });
+    await costs.flush().catch(() => {});
+    const m = await costs.mode().catch(() => null);
+    return c.json({ ...woke, research: r, archive: a, mode: m });
   });
 
   /** The shared trip behind a token, read as its owner (row-level security). */

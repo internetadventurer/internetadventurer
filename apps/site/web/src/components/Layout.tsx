@@ -8,7 +8,8 @@ import { Award, BarChart3, HeartHandshake, Repeat, Compass, FileText, Globe2, Li
   ShieldCheck, Sun, Users, BookOpen, Mountain, Navigation } from "@lucide/solid";
 import { approved, LOGIN, useSession } from "~/lib/session";
 import { sectionOf } from "~/lib/sections";
-import { get } from "~/lib/api";
+import { get, setPreferSnapshot } from "~/lib/api";
+import { useConfig } from "~/lib/config";
 import { AUTHOR, Logo, Wordmark } from "~/components/Logo";
 import { PoweredByFoursquare } from "~/components/Legal";
 import { cn } from "~/lib/utils";
@@ -138,6 +139,9 @@ export function Layout() {
     if (!ses.data) return;
     try { const was = localStorage.getItem("ia-uid"); if (was !== (id ?? "")) { void clearOffline(); localStorage.setItem("ia-uid", id ?? ""); } } catch { /* private mode */ }
   });
+  // minimal cost mode: public pages read the deploy-time snapshot first
+  const cfg = useConfig();
+  createEffect(() => cfg.data?.snapshots, (on) => setPreferSnapshot(Boolean(on)));
   const [online, setOnline] = createSignal(typeof navigator === "undefined" ? true : navigator.onLine);
   addEventListener("online", () => setOnline(true)); addEventListener("offline", () => setOnline(false));
   const loc = useLocation();

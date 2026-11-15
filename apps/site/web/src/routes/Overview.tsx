@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/solid-query";
 import { venueUrl } from "~/lib/fsq";
 import { StoryTeaser } from "~/components/StoryTeaser";
 import { PlaceOfTheDay, SpinTheGlobe } from "~/components/Play";
+import { Safe } from "~/components/Safe";
 import { MyHomes } from "~/components/Homes";
 import { Link, useNavigate } from "@tanstack/solid-router";
 import { createMemo, createSignal, For, Show } from "solid-js";
@@ -63,9 +64,9 @@ function PublicHome() {
 function PlayStrip() {
   return (
     <div class="my-6 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" data-testid="play-strip">
-      <div class="space-y-3"><PlaceOfTheDay />
+      <div class="space-y-3"><Safe label="Place of the day"><PlaceOfTheDay /></Safe>
         <Link to="/games" class="block rounded-2xl border p-4 text-sm hover:bg-muted"><b>More games →</b> Guess where, Higher or lower, and live races with friends.</Link></div>
-      <SpinTheGlobe compact />
+      <Safe label="Spin the globe"><SpinTheGlobe compact /></Safe>
     </div>
   );
 }

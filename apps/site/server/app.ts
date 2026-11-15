@@ -31,6 +31,7 @@ import { gmapsRoutes } from "./routes/gmaps.js";
 import { exportRoutes } from "./routes/exports.js";
 import { gameRoutes } from "./routes/games.js";
 import * as security from "./features/security.js";
+import * as costs from "./features/costs.js";
 import { funRoutes } from "./routes/fun.js";
 import { archiveRoutes } from "./routes/archive.js";
 import type { Env } from "./routes/types.js";
@@ -73,11 +74,23 @@ export function createApp() {
 
   app.onError((err, c) => {
     if (err instanceof HTTPException) return c.json({ detail: err.message }, err.status);
+    // the database (or the network to it) is down: a clear 503 the app answers with the deploy-time snapshot
+    const code = String((err as any)?.code ?? (err as any)?.cause?.code ?? "");
+    if (/^(ECONNREFUSED|ECONNRESET|ETIMEDOUT|ENOTFOUND|57P01|57P03|53300|08\d{3})$/.test(code) || /Connection terminated|timeout exceeded when trying to connect/i.test(String((err as any)?.message))) {
+      c.header("Retry-After", "30");
+      return c.json({ detail: "The database isn't answering right now. Try again in a moment." }, 503);
+    }
     console.error(err);
     return c.json({ detail: "Something went wrong on our side." }, 500);
   });
 
   // ------------------------------------------------------------------------------------------- auth + access
+  // the usage meter behind the budget guard (requests and an estimate of active CPU), and the current cost mode
+  app.use("*", async (c, next) => {
+    const t0 = performance.now();
+    void costs.mode().catch(() => {});
+    try { await next(); } finally { costs.count("requests"); costs.count("cpu_ms", (performance.now() - t0) * 0.4); }
+  });
   // request bodies stay small (the largest legitimate one, a Foursquare push, is a few kB)
   app.use("/api/*", bodyLimit({ maxSize: 512 * 1024, onError: (c) => c.json({ detail: "Request too large" }, 413) }));
   // cross-site writes are refused outright (the session cookie is SameSite=Lax too; this is defence in depth).

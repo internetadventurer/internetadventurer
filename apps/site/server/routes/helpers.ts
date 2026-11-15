@@ -8,6 +8,7 @@ import * as collections from "../features/collections.js";
 import * as journeys from "../features/journeys.js";
 import * as trips from "../features/trips.js";
 import type { Env } from "./types.js";
+import { effectsNow } from "../features/costs.js";
 
 export const epoch = (d: Date | null | undefined) => (d ? Math.floor(d.getTime() / 1000) : null);
 export const getUser = async (uid: string) => (await db().select().from(user).where(eq(user.id, uid)).limit(1))[0] ?? null;
@@ -26,7 +27,7 @@ export const withEmail = (u: Member) => ({ ...publicUser(u), email: contactEmail
 // browsers always re-check (max-age=0); the CDN keeps it briefly. `swr` false where staleness matters (a profile that
 // just went private must disappear quickly).
 export const cdn = (c: Context, seconds = 60, swr = true) =>
-  c.header("Cache-Control", `public, max-age=0, s-maxage=${seconds}${swr ? ", stale-while-revalidate=600" : ""}`);
+  c.header("Cache-Control", `public, max-age=0, s-maxage=${Math.round(seconds * (swr ? effectsNow().cacheScale : 1))}${swr ? `, stale-while-revalidate=${600 * effectsNow().cacheScale}` : ""}`);
 export const PUBLIC_MEMBER = and(eq(user.isPublic, true), APPROVED);
 
 export const BOARD_METRICS = ["countries", "continents", "regions", "provinces", "cities", "checkins", "places", "km", "streak", "years",

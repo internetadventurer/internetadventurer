@@ -20,6 +20,8 @@ addEventListener("load", () => setTimeout(() => { try { sessionStorage.removeIte
 try { localStorage.removeItem("theme"); } catch {}
 
 // Synced data only changes when data_version moves (Layout invalidates then), so views can stay fresh for long.
+// a prerendered page (deploy-time HTML) gives way to the live app as soon as it starts
+document.querySelector("#root > .prerender")?.remove();
 const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 10 * 60_000, gcTime: 30 * 60_000, refetchOnWindowFocus: false, retry: 1 } } });
 render(() => (
   <QueryClientProvider client={qc}>

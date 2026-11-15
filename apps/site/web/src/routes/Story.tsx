@@ -7,6 +7,7 @@ import { venueUrl } from "~/lib/fsq";
 import { CollectionsTeaser } from "~/components/CollectionsTeaser";
 import { MyStickers } from "~/components/Stickers";
 import { Personality } from "~/components/Personality";
+import { Safe } from "~/components/Safe";
 import { Link, useNavigate } from "@tanstack/solid-router";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { BookOpen, Download, ExternalLink, Heart, Home, MapPin, Meh, Plane, Repeat, Sparkles, Users } from "@lucide/solid";
@@ -52,9 +53,9 @@ export default function Story() {
         <Stat label="Trips" value={n(d().totals.trips)} />
       </div>
       <Lived lived={d().lived} />
-      <Personality />
+      <Safe label="Your travel personality"><Personality /></Safe>
       <ProposedLists lists={d().lists} writes={d().writes} />
-      <CollectionsTeaser class="mb-6" />
+      <Safe label="Collections"><CollectionsTeaser class="mb-6" /></Safe>
       <Eras eras={d().eras} years={d().years} />
       <Trends rows={d().trends ?? []} eras={d().eras} />
       <div class="mb-6 grid gap-6 lg:grid-cols-2">
@@ -63,7 +64,7 @@ export default function Story() {
       </div>
       <Recurring cities={d().cities} regions={d().regions} community={cm.data} />
       <Show when={cm.data}>{(c) => <VsCommunity c={c()} />}</Show>
-      <MyStickers />
+      <Safe label="Your stickers"><MyStickers /></Safe>
     </Show>
   );
 }

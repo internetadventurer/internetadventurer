@@ -1,4 +1,5 @@
 /** The sync worker: what a sync-member delivery does, the 15-minute scheduler, and member-facing controls. */
+import { effects } from "../features/costs.js";
 import { APPROVED, isApproved } from "../auth.js";
 import { asc, eq, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
@@ -94,10 +95,11 @@ export async function schedule(): Promise<{ woken: string[] }> {
   const members = await db().select({ id: user.id, handle: user.handle, state: user.syncState, last: user.lastTick })
     .from(user).where(APPROVED).orderBy(asc(user.lastTick));
   const woken: string[] = [];
+  const fx = await effects();   // light / minimal modes refresh less often (pushes still arrive in real time)
   for (const m of members) {
     const idle = nowInt() - (m.last ?? 0);
     const due = m.state === "auth_error" ? false
-      : m.state === "finished" ? idle > REFRESH_HOURS * 3600
+      : m.state === "finished" ? idle > Math.max(REFRESH_HOURS, fx.refreshHours) * 3600
       : idle > 10 * 60;                                      // running/paused/error but quiet for 10 min: nudge it
     if (due || m.last == null) { await wake(m.id); woken.push(m.handle ?? m.id); }
   }

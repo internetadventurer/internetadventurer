@@ -209,6 +209,10 @@ export const securityEvents = pgTable("security_events", {
   ip: text(), userId: text(), path: text(), detail: text(),
 }, (t) => [index().on(t.at), index().on(t.ip, t.at)]);
 
+/** The app's own usage meter (requests, CPU time, emails, Firecrawl credits) per day: the budget guard's input. */
+export const usageDaily = pgTable("usage_daily", { day: text().notNull(), metric: text().notNull(), n: bigint({ mode: "number" }).notNull() },
+  (t) => [primaryKey({ columns: [t.day, t.metric] })]);
+
 /** What's been copied into the media archive (object storage): a key per photo or sticker image. */
 export const mediaArchive = pgTable("media_archive", {
   key: text().primaryKey(), userId: text(), kind: text().notNull(), ref: text().notNull(), bytes: integer(), type: text(), at: epoch().notNull(),

@@ -7,6 +7,7 @@ import { user, userCountries, userStats } from "../db/schema.js";
 import { communityCached } from "../features/cache.js";
 import * as settings from "../features/settings.js";
 import * as gmaps from "../features/gmaps.js";
+import * as costs from "../features/costs.js";
 import { env } from "../env.js";
 import * as stickers from "../features/stickers.js";
 import { countries, countryName } from "../geo/taxonomy.js";
@@ -31,8 +32,11 @@ export function communityRoutes() {
 
   // what the app can hand off to Google (the OAuth client ID is public by design)
   app.get("/api/v1/public/config", async (c) => {
-    c.header("Cache-Control", "public, max-age=300");
-    return c.json({ google_client_id: env("GOOGLE_CLIENT_ID") ?? null, gmaps_exact: gmaps.enabled() });
+    c.header("Cache-Control", "public, max-age=60");
+    const m = await costs.mode();
+    const fx = costs.EFFECTS[m.mode];
+    return c.json({ google_client_id: env("GOOGLE_CLIENT_ID") ?? null, gmaps_exact: gmaps.enabled(), mode: m.mode,
+      play: { rooms: fx.rooms, room_poll_ms: fx.roomPollMs, lobby_poll_ms: fx.lobbyPollMs }, snapshots: fx.snapshots });
   });
 
   // the site in numbers (aggregates of public explorers only, plus reference data): for Built with

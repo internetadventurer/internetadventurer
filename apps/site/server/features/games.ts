@@ -11,6 +11,7 @@ import { db, queryOne, queryRows } from "../db/client.js";
 import { WIKIDATA_SPARQL } from "../env.js";
 import { countries, countryName, km } from "../geo/taxonomy.js";
 import { communityCached } from "./cache.js";
+import { effectsNow } from "./costs.js";
 import { COLLECTIONS, ensureCurated } from "./collections.js";
 import { CONTINENTS } from "./journeys.js";
 import { WD_SET } from "./wdsets.js";
@@ -103,7 +104,7 @@ async function images(places: Place[]): Promise<Map<string, string>> {
   const have = await queryRows(db(), sql`select qid, url from site_images where qid = any(${sql.param(qids)})`);
   for (const h of have) out.set(h.qid, h.url);
   const missing = qids.filter((q) => !out.has(q));
-  if (missing.length) {
+  if (missing.length && effectsNow().paidExtras) {   // light mode: only photos already looked up
     try {
       const q = `SELECT ?item ?img WHERE { VALUES ?item { ${missing.map((m) => `wd:${m}`).join(" ")} } ?item wdt:P18 ?img }`;
       const res = await fetch(`${WIKIDATA_SPARQL()}?format=json&query=${encodeURIComponent(q)}`,
@@ -328,8 +329,9 @@ async function touch(uid: string, room: string | null) {
     on conflict (user_id) do update set at = excluded.at, room = excluded.room`);
 }
 export async function createRoom(uid: string, opts: { rounds?: number; seconds?: number }) {
+  if (!effectsNow().rooms) return "paused" as const;
   const n = Math.min(10, Math.max(3, Math.round(opts.rounds ?? ROUNDS)));
-  const seconds = (ROOM_SECONDS as readonly number[]).includes(opts.seconds ?? 30) ? opts.seconds! : 30;
+  const seconds = opts.seconds != null && (ROOM_SECONDS as readonly number[]).includes(opts.seconds) ? opts.seconds : 30;
   const rounds = await makeRounds(`room:${token()}`, n);
   if (rounds.length < 3) return null;
   // old rooms (a day) go; their players and invites cascade

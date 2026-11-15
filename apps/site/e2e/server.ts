@@ -7,7 +7,7 @@
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import pg from "pg";
 import { FakeFoursquare, PEOPLE } from "../tests/fake-foursquare.js";
 
@@ -72,7 +72,11 @@ app.all("/api/*", toApi);
 app.get("/robots.txt", toApi);   // mirrors the Vercel rewrite
 app.get("/:section{(checkins|top|best|atlas|trips|lists|collections|journeys|story|community|tripplaces)}/:file{export\\..+}", toApi);
 app.use("/*", serveStatic({ root: "./web/dist", dotfiles: true } as any));
-const index = readFileSync("web/dist/index.html", "utf8");
-app.get("*", (c) => c.html(index));   // SPA routes
+// mirrors Vercel's cleanUrls (a prerendered /community.html answers /community), then the app shell for every other route
+app.get("*", (c) => {
+  const p = c.req.path.replace(/\/$/, "");
+  if (p && !p.includes("..") && existsSync(`web/dist${p}.html`)) return c.html(readFileSync(`web/dist${p}.html`, "utf8"));
+  return c.html(readFileSync(existsSync("web/dist/app.html") ? "web/dist/app.html" : "web/dist/index.html", "utf8"));
+});
 
 serve({ fetch: app.fetch, port, hostname: "127.0.0.1" }, () => console.log(`e2e server on ${base}`));

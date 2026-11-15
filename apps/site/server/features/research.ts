@@ -6,6 +6,7 @@
  *  - fill:     reference sources that failed (Overpass state parks, Wikidata long lists), filled from Wikipedia
  * Runs from the 15-minute cron, one job per tick, under a weekly credit budget (FIRECRAWL_WEEKLY_CREDITS, 240).
  */
+import { count, effects } from "./costs.js";
 import { sql } from "drizzle-orm";
 import { db } from "../db/client.js";
 import { nowInt } from "../db/kv.js";
@@ -44,7 +45,9 @@ async function fc(path: "search" | "scrape", body: any, estimate: number): Promi
   const r = await fetch(`${API()}/v2/${path}`, { method: "POST", signal: AbortSignal.timeout(45_000),
     headers: { Authorization: `Bearer ${KEY()}`, "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const j: any = await r.json().catch(() => ({}));
-  await spend(Number(j.creditsUsed ?? j.data?.metadata?.creditsUsed ?? (r.ok ? estimate : 0)));
+  const used = Number(j.creditsUsed ?? j.data?.metadata?.creditsUsed ?? (r.ok ? estimate : 0));
+  await spend(used);
+  count("firecrawl_credits", used);
   if (!r.ok || j.success === false) throw new Error(`Firecrawl ${path} ${r.status}: ${String(j.error ?? "").slice(0, 160)}`);
   return j.data;
 }
@@ -201,8 +204,9 @@ export async function status() {
 }
 
 /** Called by the cron: start this week's run when due, then work through jobs for up to `ms`. */
-export async function tick(ms = 40_000, force = false): Promise<{ ran: string[] }> {
+export async function tick(ms = 40_000, force = false): Promise<{ ran: string[]; paused?: string }> {
   const t0 = Date.now();
+  if (!force && !(await effects()).paidExtras) return { ran: [], paused: "paid extras are paused (light or minimal mode)" };
   let run = await stateGet<Run | null>("research_run", null);
   if (force || !run || (run.finished && nowInt() - run.started >= WEEK)) {
     const jobs = await plan();

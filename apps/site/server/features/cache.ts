@@ -4,6 +4,7 @@
  */
 import { getCache } from "@vercel/functions";
 import { env } from "../env.js";
+import { effectsNow } from "./costs.js";
 
 const COMMUNITY_TAG = "community";
 const local = new Map<string, { until: number; value: unknown; tags: string[] }>();
@@ -32,7 +33,8 @@ async function expire(tags: string[]): Promise<void> {
   for (const [k, v] of local) if (v.tags.some((t) => tags.includes(t))) local.delete(k);
 }
 
-export const communityCached = <T>(key: string, fn: () => Promise<T>, ttl = 300) => cached(`community:${key}`, ttl, [COMMUNITY_TAG], fn);
+// light and minimal modes hold shared results longer (fewer database reads)
+export const communityCached = <T>(key: string, fn: () => Promise<T>, ttl = 300) => cached(`community:${key}`, Math.round(ttl * effectsNow().cacheScale), [COMMUNITY_TAG], fn);
 export const invalidateCommunity = () => expire([COMMUNITY_TAG]);
 
 /** Per-member derived data (e.g. the ranked best places), keyed by the caller on a version so a change is a new key. */

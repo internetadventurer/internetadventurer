@@ -162,6 +162,7 @@ export function gameRoutes() {
   app.post(`${P}/rooms`, async (c) => {
     const u = need(c), b = await body(c);
     const code = await g.createRoom(u.id, { rounds: Number(b.rounds) || undefined, seconds: Number(b.seconds) || undefined });
+    if (code === "paused") throw new HTTPException(503, { message: "Live races are paused for now to keep costs down. Daily games and challenges still work." });
     if (!code) throw new HTTPException(503, { message: "Couldn't set up the rounds. Try again in a minute." });
     return c.json({ code });
   });
