@@ -127,7 +127,8 @@ export function MapView(props: {
           ? `<b>${p.name}</b><br><span style="opacity:.7">${p.category} · ${p.city}</span><br>${p.n} checkins`
           : `${head}<b>${p.name}</b><br><span style="opacity:.7">${p.category} · ${p.city}</span><br>★ ${p.rating} · ${p.ratings} ratings · ${p.visited ? '<span style="color:#12B76A">✓ visited</span>' : "to go"}`;
         new ml!.Popup({ closeButton: false, offset: 12 }).setLngLat(f.geometry.coordinates)
-          .setHTML(html + `<br><a href="https://foursquare.com/v/${p.id}" target="_blank" style="color:#0A5CFF">Foursquare ↗</a>`).addTo(map!);
+          // only venues link to Foursquare (country, region and trip pins carry other ids)
+          .setHTML(html + (/^[0-9a-f]{24}$/i.test(String(p.id)) ? `<br><a href="https://foursquare.com/v/${p.id}" target="_blank" style="color:#0A5CFF">Foursquare ↗</a>` : "")).addTo(map!);
         props.onPick?.(p.id);
       };
       map!.on("click", "pt", (e: any) => popup(e.features![0]));

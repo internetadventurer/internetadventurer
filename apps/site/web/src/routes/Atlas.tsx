@@ -114,7 +114,7 @@ export default function Atlas() {
         </div>
         <TopCards rows={worldTop()} title="Best places in the world" />
         <Card class="mb-6"><CardHeader title={<span class="flex items-center gap-2"><MapIcon class="h-4 w-4 text-primary" />Countries</span>} subtitle="Bubble size = checkins · click a row to open its regions" />
-          <CardContent><MapView data={geo() as any} mode="checkins" height={380} /></CardContent></Card>
+          <CardContent><MapView data={geo() as any} mode="checkins" height={380} onPick={(id) => go({ cc: id }, true)} /></CardContent></Card>
         <Card><CardContent class="pt-5">
           <DataTable data={rows()} columns={countryCols} maxHeight={720} onRowClick={(r: any) => go({ cc: r.cc }, true)} />
         </CardContent></Card>

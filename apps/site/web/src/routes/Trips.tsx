@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
 import { useNavigate, useSearch } from "@tanstack/solid-router";
 import { createMemo, createSignal, For, Show } from "solid-js";
-import { Camera, Download, EyeOff, Eye, Home, Link2, Merge, Pencil, Plane, Scissors, SlidersHorizontal, X } from "@lucide/solid";
+import { Camera, ChevronLeft, ChevronRight, Download, EyeOff, Eye, Home, Link2, Merge, Pencil, Plane, Scissors, Search, SlidersHorizontal, X } from "@lucide/solid";
 import { get, post } from "~/lib/api";
 import { n } from "~/lib/utils";
 import { startJob } from "~/lib/jobs";
@@ -12,9 +12,12 @@ import { Skeleton } from "~/components/ui/skeleton";
 import { PageHeader, Stat } from "~/components/Stat";
 import { TripMap } from "~/components/TripMap";
 import { Journal } from "~/components/Journal";
+import { MapView } from "~/components/MapView";
 
 const fmtRange = (a: string, b: string) => (a === b ? a : `${a} → ${b}`);
 const photoUrl = (id: string, thumb?: boolean) => `/api/v1/photos/${encodeURIComponent(id)}${thumb ? "?thumb=1" : ""}`;
+/** Regional-indicator flag emoji for a 2-letter country code. */
+const flag = (cc?: string | null) => cc && /^[A-Z]{2}$/i.test(cc) ? String.fromCodePoint(...[...cc.toUpperCase()].map((c) => 0x1f1a5 + c.charCodeAt(0))) : "";
 const errText = (e: any) => String(e?.message ?? "").replace(/^\d+ /, "").replace(/^\{"detail":"|"\}$/g, "");
 
 /** Private: trips inferred from the member's checkins, with journals, maps, edits and downloads. */
@@ -26,7 +29,24 @@ export default function Trips() {
   const [showHidden, setShowHidden] = createSignal(false);
   const [showSettings, setShowSettings] = createSignal(false);
   const year = () => (search().year ? Number(search().year) : null);
-  const list = createMemo(() => (q.data?.trips ?? []).filter((t: any) => (showHidden() || !t.hidden) && (!year() || t.year === year())));
+  const [filter, setFilter] = createSignal("");
+  const [sort, setSort] = createSignal<"recent" | "longest" | "farthest" | "countries">("recent");
+  const SORTS = { recent: (a: any, b: any) => b.start_ts - a.start_ts, longest: (a: any, b: any) => b.days - a.days,
+    farthest: (a: any, b: any) => b.km - a.km, countries: (a: any, b: any) => b.countries.length - a.countries.length || b.days - a.days };
+  const list = createMemo(() => {
+    const f = filter().trim().toLowerCase();
+    return (q.data?.trips ?? []).filter((t: any) => (showHidden() || !t.hidden) && (!year() || t.year === year())
+      && (!f || [t.name, ...t.countries, ...t.cities].some((s: string) => s?.toLowerCase().includes(f)))).sort(SORTS[sort()]);
+  });
+  // the selected trip's neighbours in the current list, for prev / next
+  const neighbours = createMemo(() => { const i = list().findIndex((t: any) => t.id === search().id);
+    return { prev: i > 0 ? list()[i - 1] : null, next: i >= 0 && i < list().length - 1 ? list()[i + 1] : null }; });
+  const maxDays = createMemo(() => Math.max(1, ...list().map((t: any) => t.days)));
+  const maxYearDays = createMemo(() => Math.max(1, ...(q.data?.years ?? []).map((y: any) => y.days)));
+  // every stop of every listed trip on one map: bubble size = checkins, click opens the trip
+  const overview = createMemo(() => ({ type: "FeatureCollection", features: list().flatMap((t: any) => t.stops.map((s: any) => ({
+    type: "Feature", geometry: { type: "Point", coordinates: [s.lng, s.lat] },
+    properties: { id: t.id, name: s.name, category: t.name, city: `${t.start} · ${t.days} days`, n: s.checkins, private: 0 } }))) }));
   const ySum = () => (q.data?.years ?? []).find((y: any) => y.year === year());
   return (
     <>
@@ -45,10 +65,16 @@ export default function Trips() {
         </Show>
         <div class="mb-4 flex flex-wrap gap-2">
           <button onClick={() => go({ year: undefined })} class={`rounded-full px-3 py-1 text-sm ring-1 ring-border ${!year() ? "bg-primary text-primary-foreground ring-primary" : "hover:bg-muted"}`}>All years</button>
-          <For each={q.data.years}>{(y: any) => (
-            <button onClick={() => go({ year: String(y.year) })} class={`rounded-full px-3 py-1 text-sm ring-1 ring-border ${year() === y.year ? "bg-primary text-primary-foreground ring-primary" : "hover:bg-muted"}`}>
-              {y.year} <span class="opacity-70">{y.trips}</span></button>
-          )}</For>
+        </div>
+        <div class="mb-6 flex h-28 items-end gap-1 overflow-x-auto rounded-2xl border bg-card px-3 pb-2 pt-3" aria-label="Days away per year">
+          <For each={[...q.data.years].sort((a: any, b: any) => a.year - b.year)}>{(y: any) => (
+            <button onClick={() => go({ year: year() === y.year ? undefined : String(y.year) })} title={`${y.year}: ${y.trips} trips · ${y.days} days away`}
+              class="group flex h-full min-w-8 flex-1 flex-col items-center justify-end gap-1">
+              <span class="text-[10px] tabular-nums text-muted-foreground opacity-0 group-hover:opacity-100">{y.days}d</span>
+              <span class={`w-full rounded-t-md transition ${year() === y.year ? "vibrant" : "bg-primary/25 group-hover:bg-primary/50"}`}
+                style={{ height: `${Math.max(4, (70 * y.days) / maxYearDays())}%` }} />
+              <span class={`text-[10px] tabular-nums ${year() === y.year ? "font-bold text-primary" : "text-muted-foreground"}`}>{String(y.year).slice(2)}</span>
+            </button>)}</For>
         </div>
         <div class="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">
           <Show when={ySum()} fallback={<>
@@ -68,6 +94,15 @@ export default function Trips() {
           <Card><CardHeader title={`${list().length} trip${list().length === 1 ? "" : "s"}`}
               action={<label class="flex items-center gap-1.5 text-xs text-muted-foreground"><input type="checkbox" checked={showHidden()}
                 onChange={(e) => setShowHidden(e.currentTarget.checked)} />Show hidden</label>} />
+            <div class="flex flex-wrap items-center gap-2 border-b px-5 pb-3">
+              <label class="flex min-w-40 flex-1 items-center gap-2 rounded-full bg-muted px-3 py-1.5 text-sm">
+                <Search class="h-3.5 w-3.5 text-muted-foreground" /><input value={filter()} onInput={(e) => setFilter(e.currentTarget.value)}
+                  placeholder="City, country or trip" aria-label="Filter trips" class="min-w-0 flex-1 bg-transparent outline-none" /></label>
+              <select value={sort()} onChange={(e) => setSort(e.currentTarget.value as any)} aria-label="Sort trips"
+                class="rounded-full bg-transparent px-3 py-1.5 text-xs ring-1 ring-border">
+                <option value="recent">Most recent</option><option value="longest">Longest</option>
+                <option value="farthest">Farthest</option><option value="countries">Most countries</option></select>
+            </div>
             <CardContent class="max-h-[70vh] divide-y overflow-auto p-0">
               <For each={list()} fallback={<p class="p-6 text-sm text-muted-foreground">No trips yet. They appear once your history shows time away from home.</p>}>{(t: any) => (
                 <button onClick={() => go({ id: t.id })} data-testid={`trip-${t.start}`}
@@ -75,12 +110,22 @@ export default function Trips() {
                   <div class="flex items-center gap-2 font-medium">{t.name}
                     <Show when={t.hidden}><Badge>hidden</Badge></Show><Show when={t.shared}><Badge variant="ok">shared</Badge></Show></div>
                   <div class="text-xs text-muted-foreground">{fmtRange(t.start, t.end)} · {t.days} day{t.days === 1 ? "" : "s"} · {t.checkins} checkins · {n(t.km)} km</div>
-                  <div class="mt-0.5 truncate text-xs text-muted-foreground">{t.cities.slice(0, 6).join(" · ")}</div>
+                  <div class="mt-0.5 flex items-center gap-1.5 truncate text-xs text-muted-foreground">
+                    <span class="shrink-0">{(t.ccs ?? []).map(flag).join("")}</span><span class="truncate">{t.cities.slice(0, 6).join(" · ")}</span></div>
+                  <div class="mt-1.5 h-1 rounded-full bg-muted"><div class="h-1 rounded-full vibrant" style={{ width: `${Math.max(3, (100 * t.days) / maxDays())}%` }} /></div>
                 </button>
               )}</For>
             </CardContent></Card>
-          <Show when={search().id} fallback={<Card class="grid place-items-center p-10 text-center text-sm text-muted-foreground">Pick a trip to see its journal, map and photos.</Card>}>
-            {(id) => <TripDetail id={id()} onGone={() => go({ id: undefined })} />}
+          <Show when={search().id} fallback={
+            <Card><CardHeader title="Where your trips went" subtitle="Every stop of the trips listed · bubble size = checkins · click a stop to open its trip" />
+              <CardContent><MapView data={overview() as any} mode="checkins" height={520} fitOnData onPick={(id) => go({ id })} /></CardContent></Card>}>
+            {(id) => <div>
+              <div class="mb-3 flex items-center justify-between gap-2 text-sm">
+                <Button size="sm" variant="ghost" disabled={!neighbours().prev} onClick={() => go({ id: neighbours().prev?.id })}><ChevronLeft class="h-4 w-4" />{neighbours().prev?.name ?? "Previous"}</Button>
+                <Button size="sm" variant="ghost" onClick={() => go({ id: undefined })}>All trips map</Button>
+                <Button size="sm" variant="ghost" disabled={!neighbours().next} onClick={() => go({ id: neighbours().next?.id })}>{neighbours().next?.name ?? "Next"}<ChevronRight class="h-4 w-4" /></Button>
+              </div>
+              <TripDetail id={id()} onGone={() => go({ id: undefined })} /></div>}
           </Show>
         </div>
       </Show>
@@ -159,6 +204,20 @@ function TripDetail(props: { id: string; onGone: () => void }) {
                 </form>
               </Show>
             </div>
+            <div class="grid grid-cols-3 gap-2 sm:grid-cols-6">
+              <For each={[["Days", d().trip.days], ["Nights", d().trip.nights], ["Checkins", d().trip.checkins], ["Cities", d().trip.cities.length],
+                ["Countries", d().trip.countries.length], ["Km", n(d().trip.km)]] as [string, any][]}>{([l, v]) =>
+                <div class="rounded-xl bg-muted/60 px-3 py-2"><div class="text-[10px] uppercase tracking-wider text-muted-foreground">{l}</div>
+                  <div class="font-display text-lg font-semibold tabular-nums">{v}</div></div>}</For>
+            </div>
+            <Show when={d().trip.stops?.length > 1}>
+              <ol class="flex flex-wrap items-center gap-1 text-xs text-muted-foreground" aria-label="Route">
+                <Show when={d().trip.home}><li class="rounded-full bg-muted px-2 py-0.5"><Home class="inline h-3 w-3" /> {d().trip.home}</li><li>→</li></Show>
+                <For each={d().trip.stops}>{(s: any, i) => <><li class="rounded-full bg-primary/10 px-2 py-0.5 text-primary">{flag(s.cc)} {s.name}
+                  <span class="opacity-60"> {s.first === s.last ? s.first.slice(5) : `${s.first.slice(5)}–${s.last.slice(5)}`}</span></li>
+                  <Show when={i() < d().trip.stops.length - 1}><li>→</li></Show></>}</For>
+              </ol>
+            </Show>
             <div class="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" onClick={() => { setName(d().trip.renamed ? d().trip.name : ""); setRenaming(true); }}><Pencil class="h-4 w-4" />Rename</Button>
               <Button size="sm" variant="outline" onClick={() => edit.mutate({ action: "hide", body: { hidden: !d().trip.hidden } })}>
