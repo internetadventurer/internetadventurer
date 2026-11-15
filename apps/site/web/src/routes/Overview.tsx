@@ -2,6 +2,7 @@ import { Flag } from "~/components/Flag";
 import { useQuery } from "@tanstack/solid-query";
 import { venueUrl } from "~/lib/fsq";
 import { StoryTeaser } from "~/components/StoryTeaser";
+import { MyHomes } from "~/components/Homes";
 import { Link, useNavigate } from "@tanstack/solid-router";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { CalendarDays, Clock, Compass, Flame, Globe2, MapPin, Plane, Repeat, Sparkles, Star } from "@lucide/solid";
@@ -173,6 +174,7 @@ function Dashboard() {
     <Show when={s() && g()} fallback={<div class="grid gap-4 md:grid-cols-4"><For each={Array(8)}>{() => <Skeleton class="h-28" />}</For></div>}>
       <Show when={t().checkins} fallback={<Card class="p-10 text-center"><p class="text-lg font-semibold">No checkins yet</p><p class="text-muted-foreground">Your first sync is running; follow it on your <Link to="/account" class="text-primary">Account</Link> page.</p></Card>}>
         <Show when={q.data?.headline?.reach}><Headline h={q.data.headline} name={ses.data?.user?.name} /></Show>
+        <MyHomes class="mt-6" />
 
         <Card><CardHeader title="Every day, every year" subtitle="Daily checkins (local time). Pick a year; click a day to explore that year." />
           <CardContent><CalendarHeatmap data={g().calendar} onDay={(d) => go({ year: d.slice(0, 4) })} /></CardContent></Card>

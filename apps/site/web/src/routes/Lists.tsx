@@ -49,7 +49,7 @@ export default function Lists() {
   ];
   return (
     <Show when={d()} fallback={<Skeleton class="h-96" />}>
-      <PageHeader title="Lists" subtitle="Your saves and likes, lists you follow and created, and the auto-built best-of lists" />
+      <PageHeader title={<>Your <span class="vibrant-text">lists</span></>} subtitle="Saves, likes, the lists you follow and the ones you made, plus best-of lists we build and keep up to date on Foursquare for you" />
       <div class="mb-4 flex flex-wrap gap-2">
         <button class={`rounded-full px-3 py-1.5 text-xs ${!search().kind ? "vibrant text-white" : "bg-muted"}`} onClick={() => navigate({ to: "/lists", search: {} as any })}>All</button>
         <For each={d().kinds}>{(k: any) => <button class={`rounded-full px-3 py-1.5 text-xs ${search().kind === k.kind ? "vibrant text-white" : "bg-muted"}`}

@@ -149,7 +149,7 @@ function BestOf() {
     <Show when={s()} fallback={<Skeleton class="h-96" />}>
       <PageHeader crumbs={<><BestTabs view="best" /><Crumbs /></>}
         title={<>Best of <span class="vibrant-text">{title()}</span></>}
-        subtitle={<>Places rated ★{s().rule.min_rating}+ ({s().rule.min_ratings}+ ratings) or with a favorites score of 5+ — endorsed by the curated lists you follow, your likes and repeat visits — as published on your public “Best of &lt;Country&gt;” lists ({s().rule.list_cap} per list)</>}
+        subtitle={<>The places truly worth your time: rated ★{s().rule.min_rating}+ ({s().rule.min_ratings}+ ratings), or backed by the expert lists you follow, your likes and repeat visits. The same picks power your “Best of &lt;Country&gt;” lists on Foursquare ({s().rule.list_cap} per list).</>}
         actions={<><ExploreLink near={level() === "world" ? null : nearOf(search().city, search().province, search().state, country()?.country ?? search().region)} q={search().group || null} />
           <For each={FMT}>{(f) => <ButtonLink variant="outline" size="sm" href={exportHref(f)}><Download class="h-3.5 w-3.5" />{f.toUpperCase()}</ButtonLink>}</For></>} />
 

@@ -28,7 +28,7 @@ export default function Habits() {
   const yearMax = () => Math.max(1, ...(d()?.new_vs_repeat ?? []).map((y: any) => y.new + y.repeat));
   return (
     <Show when={d()} fallback={<Skeleton class="h-96" />}>
-      <PageHeader title="Habits" subtitle="How you use places: loyalty, regulars, firsts and routines" />
+      <PageHeader title={<>Your <span class="vibrant-text">habits</span></>} subtitle="The places you're loyal to, your regular haunts, your firsts in every country and city, and the routines behind them" />
       <div class="mb-6 grid gap-6 lg:grid-cols-2">
         <StoryTeaser show="places" title="Your favourite places, all-time" />
         <StoryTeaser show="eras" />

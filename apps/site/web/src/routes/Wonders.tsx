@@ -34,8 +34,8 @@ export default function Wonders() {
   const cur = () => (list.data?.collections ?? []).find((c: any) => c.key === search().key);
   return (
     <Show when={list.data} fallback={<Skeleton class="h-96" />}>
-      <PageHeader title={<span class="vibrant-text">Wonders</span>}
-        subtitle="The wonders of the world, global monuments, great art museums and gardens, UNESCO World Heritage, national and state parks and the planet's great nature regions — a checkin inside or near one counts"
+      <PageHeader title={<>The world's <span class="vibrant-text">wonders</span></>}
+        subtitle="Seven Wonders, the 50 greatest sights, UNESCO World Heritage, national and state parks, and the top monuments, museums and gardens on Earth. See how many you've ticked off: a checkin inside or near one counts."
         actions={<Link to="/journeys" class="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium vibrant text-white"><Compass class="h-4 w-4" />Plan your next journey</Link>} />
       <For each={["Wonders", "Heritage", "Culture", "Parks"]}>{(g) => {
         const Icon = GROUP_ICON[g];

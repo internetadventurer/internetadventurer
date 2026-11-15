@@ -225,9 +225,10 @@ test("trips: journal, rename, share by link, KML and a photo ZIP", async ({ page
   await signIn(page, "owner");
   await page.goto("/trips");
   await expect(page.getByRole("heading", { name: "Trips", exact: true })).toBeVisible();
-  await expect(page.getByText("Home:")).toBeVisible();
-  await page.locator("[data-testid^='trip-']").first().click();
+  await expect(page.getByTestId("homes")).toContainText("Places you've lived");
+  await page.locator("[data-testid^='trip-2']").first().click();
   const detail = page.getByTestId("trip-detail");
+  await expect(detail).toBeInViewport();   // clicking a trip brings its full-width detail into view
   await expect(detail.getByText("Day 1,").first()).toBeVisible();
   await detail.getByRole("button", { name: "Map & checkins" }).click();
   await expect(detail.getByRole("button", { name: "Split here" }).first()).toBeVisible();

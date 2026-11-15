@@ -51,7 +51,7 @@ function AdminPanel() {
     (!term() || `${u.name} ${u.handle} ${u.email ?? ""} ${u.home_city ?? ""}`.toLowerCase().includes(term().toLowerCase())));
   return (
     <>
-      <PageHeader title="Admin" subtitle="Beta access for new explorers. Each approval or denial is emailed to the person." />
+      <PageHeader title="Admin" subtitle="Approve new explorers (each decision is emailed), watch every sync, and manage search engines and the weekly research run." />
       <Show when={q.data && !q.data.mail.configured}>
         <Card class="mb-4 border-warn/40 p-4 text-sm"><MailWarning class="mr-1.5 inline h-4 w-4 text-warn" />
           Email isn't configured, so decisions are saved but not emailed. Set <code>RESEND_API_KEY</code> in Vercel and verify the sending domain in Resend.</Card>

@@ -39,7 +39,7 @@ export default function Story() {
   return (
     <Show when={d()} fallback={<Skeleton class="h-96" />}>
       <PageHeader title={<>Your <span class="vibrant-text">story</span></>}
-        subtitle="The places you keep coming back to, at home and away, how your cities changed as you moved, and how you compare with other explorers"
+        subtitle="Where you've lived, the places you love and keep going back to, how your favourites changed with every move, and how you stack up against other explorers"
         actions={<CompareBox />} />
       <div class="mb-6 grid grid-cols-2 gap-4 md:grid-cols-5">
         <Stat big label="Places" value={n(d().totals.places)} hint={`${n(d().totals.home_places)} at home · ${n(d().totals.away_places)} away`} />
@@ -48,9 +48,9 @@ export default function Story() {
         <Stat label="Homes" value={n(d().totals.eras)} hint="eras of your story" />
         <Stat label="Trips" value={n(d().totals.trips)} />
       </div>
+      <Lived lived={d().lived} />
       <ProposedLists lists={d().lists} writes={d().writes} />
       <CollectionsTeaser class="mb-6" />
-      <Lived lived={d().lived} />
       <Eras eras={d().eras} years={d().years} />
       <Trends rows={d().trends ?? []} eras={d().eras} />
       <div class="mb-6 grid gap-6 lg:grid-cols-2">
@@ -268,23 +268,26 @@ function Lived(props: { lived: any[] }) {
   const years = (m: number) => m >= 12 ? `${Math.round(m / 1.2) / 10} years` : `${m} months`;
   return (
     <Show when={props.lived.length}>
-      <Card class="mb-6"><CardHeader title={<span class="flex items-center gap-2"><MapPin class="h-4 w-4 text-primary" />Places you lived</span>}
-          subtitle="Every home, longest first: each stretch you spent there and the spots you made your own (stays under ~5 weeks count as travel)" />
-        <CardContent class="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-          <MapView data={geo() as any} mode="checkins" height={380} fitOnData />
+      <section class="poster-band mb-6 rounded-[24px] p-5 text-white md:p-6" data-testid="lived">
+        <div class="eyebrow text-mint"><MapPin class="mr-1 inline h-3.5 w-3.5" />Places you lived</div>
+        <h2 class="font-display mt-1 text-3xl font-semibold">{props.lived.length} home{props.lived.length === 1 ? "" : "s"}, and the spots you made your own</h2>
+        <p class="mt-1 text-sm text-white/65">Longest first. Stays under about five weeks count as travel, not a home.</p>
+        <div class="mt-4 grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <div class="overflow-hidden rounded-xl ring-1 ring-white/10"><MapView data={geo() as any} mode="checkins" height={380} fitOnData /></div>
           <div class="max-h-[380px] space-y-3 overflow-auto pr-1">
-            <For each={props.lived}>{(h: any) => (
-              <div class="rounded-xl border p-3">
+            <For each={props.lived}>{(h: any, i) => (
+              <div class={`rounded-xl p-3 ring-1 ${i() === 0 ? "bg-white/15 ring-mint/50" : "bg-white/5 ring-white/10"}`}>
                 <div class="flex flex-wrap items-baseline justify-between gap-2">
-                  <div class="font-semibold"><Flag country={h.country} class="mr-1.5" />{h.home}<span class="text-muted-foreground">{h.country ? `, ${h.country}` : ""}</span></div>
-                  <div class="text-xs text-muted-foreground">{years(h.months)} · {n(h.checkins)} checkins</div>
+                  <div class="font-semibold"><Flag country={h.country} class="mr-1.5" />{h.home}<span class="text-white/60">{h.country ? `, ${h.country}` : ""}</span></div>
+                  <div class="text-xs text-white/60">{years(h.months)} · {n(h.checkins)} checkins</div>
                 </div>
                 <div class="mt-1 flex flex-wrap gap-1"><For each={h.stints}>{(s: any) =>
-                  <span class="rounded-full bg-muted px-2 py-0.5 text-[11px] tabular-nums">{span(s.from, s.to)}</span>}</For></div>
-                <Show when={h.spots.length}><div class="mt-2 truncate text-xs text-muted-foreground">Go-to: {h.spots.slice(0, 5).map((p: any) => p.name).join(" · ")}</div></Show>
+                  <span class="rounded-full bg-white/10 px-2 py-0.5 text-[11px] tabular-nums">{span(s.from, s.to)}</span>}</For></div>
+                <Show when={h.spots.length}><div class="mt-2 truncate text-xs text-white/60">Go-to: {h.spots.slice(0, 5).map((p: any) => p.name).join(" · ")}</div></Show>
               </div>)}</For>
           </div>
-        </CardContent></Card>
+        </div>
+      </section>
     </Show>
   );
 }

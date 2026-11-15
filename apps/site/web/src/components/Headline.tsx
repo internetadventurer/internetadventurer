@@ -102,7 +102,7 @@ export function Community(props: { public?: boolean }) {
             )}</For>
             <Show when={d().leaders.length < 3}>
               <li class="rounded-2xl border border-dashed border-white/20 px-3 py-3 text-center text-xs text-white/55">
-                Your name here — travel, culture &amp; interestingness boards open as explorers join.
+                Your name here. Countries, parks, wonders and sticker boards fill up as explorers join.
               </li>
             </Show>
           </ol>
@@ -137,8 +137,9 @@ export function Headline(props: { h: any; name?: string; globe?: any[]; public?:
             Map everywhere<br />you've <em class="text-aurora not-italic md:italic">ever been.</em>
           </h1>
           <p class="mt-5 max-w-xl text-[15px] leading-relaxed text-white/75">
-            Internet Adventurer turns years of Foursquare &amp; Swarm checkins into a living atlas — every country, region and city,
-            the best places you've seen and the ones still waiting, scored and ranked against fellow explorers.
+            Connect Foursquare and years of Swarm checkins become your travel story: every country and city on a living globe, the
+            places you've lived and loved, the world's wonders you've ticked off, and your next great trip planned day by day.
+            Free, private by default, and nothing is ever sold.
           </p>
           <div class="mt-7 flex flex-wrap items-center gap-3 text-sm">
             <Show when={props.public} fallback={

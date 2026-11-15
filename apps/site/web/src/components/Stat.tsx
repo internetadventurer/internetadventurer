@@ -1,24 +1,33 @@
 import { Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { cn } from "~/lib/utils";
+import { useLocation } from "@tanstack/solid-router";
+import { SECTION_LABEL, sectionOf } from "~/lib/sections";
 export function Stat(props: { label: string; value: JSX.Element; hint?: JSX.Element; big?: boolean; class?: string; icon?: JSX.Element }) {
   return (
-    <div class={cn("rounded-xl border bg-card p-4 glow", props.class)}>
-      <div class="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{props.icon}{props.label}</div>
-      <div class={cn("mt-1.5 font-semibold tracking-tight tabular-nums", props.big ? "vibrant-text text-3xl xl:text-4xl" : "text-2xl")}>{props.value}</div>
+    <div class={cn("relative overflow-hidden rounded-xl border bg-card p-4 glow", props.class)}>
+      <span class="sec-bar absolute inset-x-0 top-0 h-1" aria-hidden="true" />
+      <div class="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{props.icon}{props.label}</div>
+      <div class={cn("mt-1.5 font-display font-semibold tabular-nums", props.big ? "text-4xl xl:text-5xl" : "text-3xl")}>{props.value}</div>
       <Show when={props.hint}><div class="mt-1 text-xs text-muted-foreground">{props.hint}</div></Show>
     </div>
   );
 }
-export function PageHeader(props: { title: JSX.Element; subtitle?: JSX.Element; actions?: JSX.Element; crumbs?: JSX.Element }) {
+
+/** Every page opens with a travel-poster header in its section's colours. */
+export function PageHeader(props: { title: JSX.Element; subtitle?: JSX.Element; actions?: JSX.Element; crumbs?: JSX.Element; eyebrow?: string }) {
+  const loc = useLocation();
+  const sectionName = () => SECTION_LABEL[sectionOf(loc().pathname)];
   return (
-    <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        {props.crumbs}
-        <h1 class="text-3xl font-bold tracking-tight">{props.title}</h1>
-        <Show when={props.subtitle}><p class="mt-1 text-sm text-muted-foreground">{props.subtitle}</p></Show>
+    <header class="poster mb-6 rounded-[28px] px-6 py-7 md:px-8 md:py-9">
+      <div class="flex flex-wrap items-end justify-between gap-5">
+        <div class="min-w-0 max-w-3xl">
+          <div class="mb-3 flex flex-wrap items-center gap-2 text-white/70 [&_a]:text-white/80">{props.crumbs ?? <span class="stamp">{props.eyebrow ?? sectionName()}</span>}</div>
+          <h1 class="font-display text-4xl font-semibold leading-[1.05] md:text-5xl">{props.title}</h1>
+          <Show when={props.subtitle}><p class="mt-3 text-[15px] leading-relaxed text-white/75">{props.subtitle}</p></Show>
+        </div>
+        <Show when={props.actions}><div class="poster-actions flex flex-wrap items-center gap-2">{props.actions}</div></Show>
       </div>
-      <div class="flex flex-wrap items-center gap-2">{props.actions}</div>
-    </div>
+    </header>
   );
 }

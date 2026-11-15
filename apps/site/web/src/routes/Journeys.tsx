@@ -35,7 +35,7 @@ export default function Journeys() {
   return (
     <Show when={q.data} fallback={<Skeleton class="h-96" />}>
       <PageHeader title={<>Next <span class="vibrant-text">journeys</span></>}
-        subtitle="Where to go next: the world's wonders, monuments, museums, gardens and parks you haven't seen, grouped into trip-sized regions and ranked by what's left, the places you saved, what other explorers love, and distance from home"
+        subtitle="Your 50 best next trips, on every continent: the wonders, parks, museums and gardens you haven't seen yet, grouped into trip-sized regions. Tell it how long you have, from a week to six months, and get a route with every stop explained."
         actions={<Link to="/wonders" class="text-sm font-medium text-primary">All wonders →</Link>} />
       <Show when={all().length} fallback={<Card class="p-10 text-center text-sm text-muted-foreground">Recommendations appear once the Wonders collections have loaded.</Card>}>
         <TripPlanner regions={all()} />

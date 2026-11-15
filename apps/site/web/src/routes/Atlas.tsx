@@ -1,4 +1,5 @@
 import { Flag } from "~/components/Flag";
+import { homesOf } from "~/components/Homes";
 import { keepPreviousData, useQuery } from "@tanstack/solid-query";
 import { nearOf } from "~/lib/fsq";
 import { ExploreLink } from "~/components/FsqLink";
@@ -6,7 +7,7 @@ import { venueUrl } from "~/lib/fsq";
 import { CollectionsTeaser } from "~/components/CollectionsTeaser";
 import { useNavigate, useSearch } from "@tanstack/solid-router";
 import { createMemo, createSignal, For, Show } from "solid-js";
-import { Check, ChevronRight, Download, Map as MapIcon, MapPinned, Star } from "@lucide/solid";
+import { Check, ChevronRight, Download, Home, Map as MapIcon, MapPinned, Star } from "@lucide/solid";
 import { get, qs } from "~/lib/api";
 import { cn, compact, n, pct, REGION_COLORS } from "~/lib/utils";
 import { Card, CardContent, CardHeader } from "~/components/ui/card";
@@ -57,6 +58,11 @@ export default function Atlas() {
   const worldBest = useQuery(() => ({ queryKey: ["best-places", {}], queryFn: () => get("/api/v1/best/places", {}), enabled: !cc(), staleTime: 60_000 }));
   const worldTop = createMemo(() => (worldBest.data?.rows ?? []).map((r: any, i: number) => ({ ...r, Rank: i + 1 })));
   const d = () => country.data;
+  // countries you've lived in (from the trip detector's homes): badged in the tables and on the country page
+  const trips = useQuery(() => ({ queryKey: ["trips"], queryFn: () => get("/api/v1/trips"), staleTime: 300_000 }));
+  const livedIn = createMemo(() => { const m = new Map<string, string[]>();
+    for (const h of homesOf(trips.data?.homes ?? [])) if (h.cc) m.set(h.cc, [...new Set([...(m.get(h.cc) ?? []), h.name])]);
+    return m; });
 
   const unit = () => (level() === "province" ? "provinces / counties" : "regions");
   const areas = () => d()?.areas ?? [];
@@ -87,7 +93,9 @@ export default function Atlas() {
     : navigate({ to: "/best", search: { cc: cc(), state: r.region || r.name, ...(level() === "province" ? { province: r.name } : {}) } as any }));
 
   const countryCols: Col[] = [
-    { accessorKey: "country", header: "Country", cell: (c) => <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full" style={{ background: REGION_COLORS[c.row.original.region_of_world] }} /><Flag cc={c.row.original.cc} /><span class="font-medium">{c.getValue()}</span></div> },
+    { accessorKey: "country", header: "Country", cell: (c) => <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full" style={{ background: REGION_COLORS[c.row.original.region_of_world] }} /><Flag cc={c.row.original.cc} /><span class="font-medium">{c.getValue()}</span>
+      <Show when={livedIn().get(c.row.original.cc)}>{(cities) => <span title={`You lived in ${cities().join(", ")}`}
+        class="inline-flex items-center gap-1 rounded-full bg-[color-mix(in_oklab,#FF8A5B_18%,transparent)] px-2 py-0.5 text-[10px] font-semibold text-[#B8461C] dark:text-[#FFB08F]"><Home class="h-3 w-3" />lived here</span>}</Show></div> },
     { accessorKey: "checkins", header: "Checkins", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
     { accessorKey: "places_visited", header: "Places", cell: (c) => n(c.getValue() ?? 0), meta: { class: "text-right tabular-nums" } },
     { accessorKey: "best_pct", header: "Best seen", cell: (c) => <Seen seen={c.row.original.best_seen ?? 0} total={c.row.original.best_total ?? 0} pct={c.getValue()} /> },
@@ -111,7 +119,7 @@ export default function Atlas() {
     return (
       <Show when={world.data} fallback={<Skeleton class="h-96" />}>
         <PageHeader title={<>Atlas of <span class="vibrant-text">everywhere</span></>}
-          subtitle="Every country, region and province/county — where you've been and where the best places are still waiting" />
+          subtitle="Every country, region and county you've set foot in, on real borders, and where the best places are still waiting for you. Tap a country to dive in." />
         <div class="mb-6 grid grid-cols-2 gap-4 md:grid-cols-3">
           <Stat big label="Countries" value={n(rows().filter((r: any) => r.checkins).length)} hint={`${n(rows().length)} with saved places`} />
           <Stat big label="Places visited" value={n(rows().reduce((a: number, r: any) => a + (r.places_visited || 0), 0))} hint="open a country for its regions" />
@@ -135,8 +143,9 @@ export default function Atlas() {
         <Card class="p-10 text-center"><p class="text-lg font-semibold">{d().country}</p>
           <p class="mt-1 text-sm text-muted-foreground">{d().status === "none" ? "No administrative boundaries are published for this country." : "Boundaries are downloading with the sync — check back in a minute."}</p></Card>}>
         <PageHeader crumbs={<Crumbs />}
-          title={<>{search().region ? <>{search().region}<span class="text-muted-foreground">, </span></> : search().macro ? <>{search().macro}<span class="text-muted-foreground">, </span></> : ""}<span class="vibrant-text">{d().country}</span></>}
-          subtitle={<>{n(been().length)} of {n(areas().length)} {unit()} been to · <span class="text-primary">{n(left().length)} left</span> · {d().rollup
+          title={<>{search().region ? <>{search().region}<span class="text-muted-foreground">, </span></> : search().macro ? <>{search().macro}<span class="text-muted-foreground">, </span></> : ""}<span class="vibrant-text"><Flag cc={cc()} class="mr-2 align-[0.05em]" />{d().country}</span></>}
+          subtitle={<><Show when={livedIn().get(cc())}>{(cities) => <span class="mr-2 inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold text-white">
+            <Home class="h-3.5 w-3.5" />You lived here: {cities().join(", ")}</span>}</Show>{n(been().length)} of {n(areas().length)} {unit()} been to · <span class="text-primary">{n(left().length)} left</span> · {d().rollup
             ? (d().status === "pending" ? "boundaries downloading — regions from place addresses for now" : "no published boundaries — regions from place addresses")
             : <>boundaries: {d().source ?? "geoBoundaries"}</>}</>}
           actions={<>

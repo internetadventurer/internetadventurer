@@ -86,7 +86,7 @@ export default function Explore() {
   return (
     <>
       <PageHeader title={<>Explore <span class="vibrant-text">the world</span></>}
-        subtitle="Pan, zoom or click a cluster — the stats, hotspots and table below always match what's on the map" />
+        subtitle="Every place you've saved and been, on one map. Pan, zoom or tap a cluster: the hotspots, stats and table follow what you see." />
       <Show when={saved.isSuccess && !feats().length}>
         <Card class="mb-6 border-primary/30 bg-primary/5 p-4 text-sm">
           <b>Your saved and liked places are still downloading.</b>{" "}
@@ -113,8 +113,8 @@ export default function Explore() {
               <ExploreLink ll={[(bounds()!.s + bounds()!.n) / 2, (bounds()!.w + bounds()!.e) / 2]} label="Explore this area on Foursquare" /></Show>
           </div>
         </div>
-        <Show when={saved.data} fallback={<Skeleton class="h-[600px] rounded-none" />}>
-          <MapView data={saved.data} mode="places" heat={heat()} showPoints={points()} height={600} fitOnData={false}
+        <Show when={saved.data} fallback={<Skeleton class="h-[min(510px,62vh)] rounded-none" />}>
+          <MapView data={saved.data} mode="places" heat={heat()} showPoints={points()} height={510} fitOnData={false}
             onBounds={setBounds} flyTo={fly()} />
         </Show>
         <div class="flex flex-wrap items-center gap-4 border-t px-5 py-2.5 text-xs text-muted-foreground">

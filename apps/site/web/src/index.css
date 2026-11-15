@@ -123,3 +123,38 @@ h1.font-display, h2.font-display { letter-spacing: -0.03em; }
   radial-gradient(1.5px 1.5px at 38% 62%, #fff5 50%, transparent 51%), radial-gradient(1px 1px at 88% 48%, #fff7 50%, transparent 51%),
   radial-gradient(1px 1px at 22% 82%, #fff4 50%, transparent 51%), radial-gradient(1.5px 1.5px at 58% 30%, #fff6 50%, transparent 51%); }
 .eyebrow { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .2em; }
+
+/* ── Travel poster ──────────────────────────────────────────────
+   Each part of the app has its own pair of colours: You (sunset), Places (lagoon), Together (dusk).
+   Page headers, bands and accents read them, so every section is recognisable at a glance. */
+:root { --sec-a: #FF8A5B; --sec-b: #FFC46B; --sec-ink: #3A1406; }
+[data-section="places"] { --sec-a: #18A999; --sec-b: #ACE1AF; --sec-ink: #032B27; }
+[data-section="together"] { --sec-a: #7A6CFF; --sec-b: #A9CCFF; --sec-ink: #160F4A; }
+[data-section="info"] { --sec-a: #5FB3E8; --sec-b: #ACE1AF; --sec-ink: #0B1F4D; }
+.poster { position: relative; isolation: isolate; overflow: hidden; color: #fff;
+  background: radial-gradient(90% 140% at 100% 0%, color-mix(in oklab, var(--sec-a) 70%, transparent) 0%, transparent 60%),
+    radial-gradient(80% 120% at 0% 120%, color-mix(in oklab, var(--sec-b) 55%, transparent) 0%, transparent 60%),
+    linear-gradient(150deg, #10295F 0%, #0A1A45 70%); }
+.poster::before { content: ""; position: absolute; inset: 0; z-index: -1; background: url(/topo.svg) center / 520px repeat; opacity: .09; filter: invert(1);
+  mask-image: linear-gradient(90deg, transparent, #000 45%); }
+.poster::after { content: ""; position: absolute; right: -40px; top: -40px; width: 180px; height: 180px; z-index: -1; border-radius: 9999px;
+  border: 2px dashed color-mix(in oklab, var(--sec-b) 55%, transparent); opacity: .5; }
+.poster .stamp { display: inline-flex; align-items: center; gap: .4rem; border: 1.5px solid color-mix(in oklab, var(--sec-b) 80%, transparent);
+  color: var(--sec-b); border-radius: 9999px; padding: .2rem .7rem; font-size: 10px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; }
+.poster-actions a, .poster-actions button { background: rgb(255 255 255 / .1) !important; color: #fff !important; --tw-ring-color: rgb(255 255 255 / .25) !important; }
+.poster-actions a:hover, .poster-actions button:hover { background: rgb(255 255 255 / .2) !important; }
+.poster-actions .primary-cta { background: linear-gradient(135deg, var(--sec-b), var(--sec-a)) !important; color: var(--sec-ink) !important; font-weight: 600; }
+.poster-band { position: relative; isolation: isolate; overflow: hidden;
+  background: radial-gradient(80% 140% at 100% 0%, color-mix(in oklab, var(--sec-a) 45%, transparent) 0%, transparent 60%), linear-gradient(150deg, #10295F, #0A1A45); }
+.poster-band::before { content: ""; position: absolute; inset: 0; z-index: -1; background: url(/topo.svg) center / 520px repeat; opacity: .07; filter: invert(1); }
+.sec-text { color: var(--sec-a); }
+.sec-bar { background: linear-gradient(90deg, var(--sec-a), var(--sec-b)); }
+/* cards read a little bolder: a clearer edge and lift */
+.rounded-xl.border.bg-card, .rounded-\[24px\].border.bg-card { box-shadow: 0 1px 0 rgb(11 31 77 / .04), 0 10px 30px -22px rgb(11 31 77 / .35); }
+.dark .rounded-xl.border.bg-card, .dark .rounded-\[24px\].border.bg-card { box-shadow: none; }
+.poster .vibrant-text { color: var(--sec-b); }
+.poster .text-muted-foreground { color: rgb(255 255 255 / .62); }
+.poster .text-primary { color: var(--sec-b); }
+.poster input, .poster select { color: var(--foreground); }
+.poster .bg-muted { background: rgb(255 255 255 / .12); }
+.poster .bg-card { color: var(--foreground); }

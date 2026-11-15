@@ -7,6 +7,7 @@ import { Wrench } from "@lucide/solid";
 import { Award, BarChart3, HeartHandshake, Repeat, Compass, FileText, Globe2, List, LogIn, LogOut, Map as MapIcon, Moon, Plane, Settings, Shield,
   ShieldCheck, Sun, Users, BookOpen, Mountain, Navigation } from "@lucide/solid";
 import { approved, LOGIN, useSession } from "~/lib/session";
+import { sectionOf } from "~/lib/sections";
 import { get } from "~/lib/api";
 import { AUTHOR, Logo, Wordmark } from "~/components/Logo";
 import { PoweredByFoursquare } from "~/components/Legal";
@@ -183,7 +184,7 @@ export function Layout() {
           </Show>
         </div>
       </aside>
-      <main class="flex min-h-screen min-w-0 flex-1 flex-col">
+      <main class="flex min-h-screen min-w-0 flex-1 flex-col" data-section={sectionOf(loc().pathname)}>
         <div class="sticky top-0 z-20 flex items-center gap-1 overflow-x-auto border-b bg-card/80 px-3 py-2 backdrop-blur md:hidden">
           <Logo class="mr-1 h-7 w-7 shrink-0 rounded-lg" />
           <Show when={ses.data && !ses.data.user}><a href={LOGIN} class="aurora ml-auto order-last whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold">Sign in</a></Show>

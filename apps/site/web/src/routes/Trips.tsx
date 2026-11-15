@@ -1,4 +1,5 @@
 import { GoogleMapsShare } from "~/components/GoogleMapsShare";
+import { HomesTimeline } from "~/components/Homes";
 import { Flag } from "~/components/Flag";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
 import { exploreUrl } from "~/lib/fsq";
@@ -26,6 +27,9 @@ export default function Trips() {
   const search = useSearch({ from: "/trips" }) as () => { id?: string; year?: string };
   const navigate = useNavigate();
   const go = (s: Record<string, string | undefined>) => navigate({ to: "/trips", search: { ...search(), ...s } as any });
+  /** Open a trip: select it and bring its full-width detail into view. */
+  const open = (id: string) => { go({ id }); requestAnimationFrame(() => setTimeout(() =>
+    document.getElementById("trip-detail")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60)); };
   const q = useQuery(() => ({ queryKey: ["trips"], queryFn: () => get("/api/v1/trips") }));
   const [showHidden, setShowHidden] = createSignal(false);
   const [showSettings, setShowSettings] = createSignal(false);
@@ -52,7 +56,7 @@ export default function Trips() {
   return (
     <>
       <PageHeader title={<><Plane class="mr-2 inline h-7 w-7 text-primary" />Trips</>}
-        subtitle="Inferred from your checkins: time away from home, with nearby cities grouped together. Only you see these; your public profile shows just how many trips and days away."
+        subtitle="Every trip you've taken, found automatically in your checkins: where you went, from which home, for how long. Open one for its journal, photos and route, or send it to Google Maps. Only you see these."
         actions={<div class="flex gap-2">
           <Link to="/journeys" class="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium vibrant text-white"><Compass class="h-4 w-4" />Plan your next trip</Link>
           <Button variant="outline" onClick={() => setShowSettings(!showSettings())}><SlidersHorizontal class="h-4 w-4" />Detection</Button>
@@ -61,11 +65,7 @@ export default function Trips() {
       <Show when={q.data} fallback={<Skeleton class="h-96" />}>
         <Show when={showSettings()}><Settings data={q.data} /></Show>
         <StoryTeaser show="cities" class="mb-6" />
-        <Show when={q.data.homes.length}>
-          <p class="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground"><Home class="h-4 w-4" />Home:
-            <For each={q.data.homes}>{(h: any, i) => <span><b class="text-foreground">{h.name}</b> ({h.from} → {i() === q.data.homes.length - 1 ? "now" : h.to})</span>}</For>
-          </p>
-        </Show>
+        <HomesTimeline homes={q.data.homes} class="mb-6" />
         <div class="mb-4 flex flex-wrap gap-2">
           <button onClick={() => go({ year: undefined })} class={`rounded-full px-3 py-1 text-sm ring-1 ring-border ${!year() ? "bg-primary text-primary-foreground ring-primary" : "hover:bg-muted"}`}>All years</button>
         </div>
@@ -108,29 +108,31 @@ export default function Trips() {
             </div>
             <CardContent class="max-h-[70vh] divide-y overflow-auto p-0">
               <For each={list()} fallback={<p class="p-6 text-sm text-muted-foreground">No trips yet. They appear once your history shows time away from home.</p>}>{(t: any) => (
-                <button onClick={() => go({ id: t.id })} data-testid={`trip-${t.start}`}
+                <button onClick={() => open(t.id)} data-testid={`trip-${t.start}`}
                   class={`block w-full px-5 py-3 text-left hover:bg-muted/50 ${search().id === t.id ? "bg-primary/5 shadow-[inset_3px_0_0_var(--emerald)]" : ""} ${t.hidden ? "opacity-60" : ""}`}>
                   <div class="flex items-center gap-2 font-medium">{t.name}
                     <Show when={t.hidden}><Badge>hidden</Badge></Show><Show when={t.shared}><Badge variant="ok">shared</Badge></Show></div>
                   <div class="text-xs text-muted-foreground">{fmtRange(t.start, t.end)} · {t.days} day{t.days === 1 ? "" : "s"} · {t.checkins} checkins · {n(t.km)} km</div>
+                  <Show when={t.home}><div class="mt-0.5 inline-flex items-center gap-1 text-[11px] text-muted-foreground"><Home class="h-3 w-3" />from {t.home}</div></Show>
                   <div class="mt-0.5 flex items-center gap-1.5 truncate text-xs text-muted-foreground">
                     <span class="inline-flex shrink-0 gap-0.5">{(t.ccs ?? []).map((cc: string) => <Flag cc={cc} />)}</span><span class="truncate">{t.cities.slice(0, 6).join(" · ")}</span></div>
                   <div class="mt-1.5 h-1 rounded-full bg-muted"><div class="h-1 rounded-full vibrant" style={{ width: `${Math.max(3, (100 * t.days) / maxDays())}%` }} /></div>
                 </button>
               )}</For>
             </CardContent></Card>
-          <Show when={search().id} fallback={
-            <Card><CardHeader title="Where your trips went" subtitle="Every stop of the trips listed · bubble size = checkins · click a stop to open its trip" />
-              <CardContent><MapView data={overview() as any} mode="checkins" height={520} fitOnData onPick={(id) => go({ id })} /></CardContent></Card>}>
-            {(id) => <div>
-              <div class="mb-3 flex items-center justify-between gap-2 text-sm">
-                <Button size="sm" variant="ghost" disabled={!neighbours().prev} onClick={() => go({ id: neighbours().prev?.id })}><ChevronLeft class="h-4 w-4" />{neighbours().prev?.name ?? "Previous"}</Button>
-                <Button size="sm" variant="ghost" onClick={() => go({ id: undefined })}>All trips map</Button>
-                <Button size="sm" variant="ghost" disabled={!neighbours().next} onClick={() => go({ id: neighbours().next?.id })}>{neighbours().next?.name ?? "Next"}<ChevronRight class="h-4 w-4" /></Button>
-              </div>
-              <TripDetail id={id()} onGone={() => go({ id: undefined })} /></div>}
-          </Show>
+          <Card><CardHeader title="Where your trips went" subtitle="Every stop of the trips listed · bubble size = checkins · click a stop to open its trip" />
+            <CardContent><MapView data={overview() as any} mode="checkins" height={560} fitOnData onPick={(id) => open(id)} /></CardContent></Card>
         </div>
+        <Show when={search().id}>{(id) => (
+          <section id="trip-detail" class="mt-6 scroll-mt-4">
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-full border bg-card px-2 py-1 text-sm">
+              <Button size="sm" variant="ghost" disabled={!neighbours().prev} onClick={() => open(neighbours().prev?.id)}><ChevronLeft class="h-4 w-4" />{neighbours().prev?.name ?? "Previous"}</Button>
+              <Button size="sm" variant="ghost" onClick={() => { go({ id: undefined }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Back to all trips</Button>
+              <Button size="sm" variant="ghost" disabled={!neighbours().next} onClick={() => open(neighbours().next?.id)}>{neighbours().next?.name ?? "Next"}<ChevronRight class="h-4 w-4" /></Button>
+            </div>
+            <TripDetail id={id()} onGone={() => go({ id: undefined })} />
+          </section>)}
+        </Show>
       </Show>
     </>
   );

@@ -24,7 +24,7 @@ export default function Friends() {
   const max = () => Math.max(1, ...(d()?.interactions ?? []).map((x: any) => x.together + x.likes + x.comments));
   return (
     <Show when={d()} fallback={<Skeleton class="h-96" />}>
-      <PageHeader title="Friends" subtitle="Who you explore with, and who reacts to your checkins" />
+      <PageHeader title={<>Your <span class="vibrant-text">travel crew</span></>} subtitle="Who you explore with most, where you've been together, and who cheers on your checkins" />
       <div class="mb-6 grid grid-cols-2 gap-4 md:grid-cols-5">
         <Stat big label="Friends" value={n(d().totals.friends)} />
         <Stat big label="Companions" value={n(d().totals.companions)} hint="people tagged on your checkins" />

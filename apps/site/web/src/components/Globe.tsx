@@ -1,5 +1,6 @@
 import { createEffect, onCleanup, onSettled } from "solid-js";
 import type * as maplibregl from "maplibre-gl";
+import countriesUrl from "world-atlas/countries-50m.json?url";
 import { whenConnected } from "~/lib/dom";
 import { loadMapLibre, type MapLibre } from "~/lib/maplibre";
 import { C } from "~/lib/utils";
@@ -9,8 +10,9 @@ type GlobeCountry = { cc: string; iso_n3: string | null; name: string; checkins:
 
 /** World countries (Natural Earth 1:50m via world-atlas), fetched with the globe, never with the app shell. */
 let shapes: Promise<any> | undefined;
-const loadShapes = () => (shapes ??= Promise.all([import("world-atlas/countries-50m.json"), import("topojson-client")])
-  .then(([topo, tc]) => tc.feature((topo as any).default ?? topo, ((topo as any).default ?? topo).objects.countries)));
+// fetched as a plain JSON file (cached, compressed, and parsed far faster than a 750 kB JavaScript module)
+const loadShapes = () => (shapes ??= Promise.all([fetch(countriesUrl).then((r) => r.json()), import("topojson-client")])
+  .then(([topo, tc]) => tc.feature(topo, topo.objects.countries)));
 
 const fmt = new Intl.NumberFormat();
 
