@@ -20,6 +20,9 @@ const mapsAt = (v: View) => v.name
   ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(v.name)}`
   : `https://www.google.com/maps/@${v.lat.toFixed(5)},${v.lng.toFixed(5)},${Math.round(v.zoom ?? 5)}z`;
 
+/** Google Maps over an area (MapLibre's 512 px tiles sit one zoom level below Google's 256 px ones). */
+const mapsArea = (v: View) => `https://www.google.com/maps/@${v.lat.toFixed(5)},${v.lng.toFixed(5)},${Math.min(21, Math.max(2, Math.round((v.zoom ?? 4) + 1)))}z`;
+
 /** The centre and a zoom that fits a set of points. */
 export function viewOf(points: { lat?: number | null; lng?: number | null }[], name?: string): View | undefined {
   const ps = points.filter((p) => p.lat != null && p.lng != null) as { lat: number; lng: number }[];
@@ -104,4 +107,14 @@ export function ExportLinks(props: { href: (fmt: string) => string; formats?: re
         <Show when={n().earth}> · <a href={EARTH} target="_blank" rel="noopener" class="underline">Open Google Earth</a></Show></p>}</Show>
     </div>
   );
+}
+
+/** "Open this area in Google Maps": the map's current view when it has moved, else the scope's own extent. */
+export function OpenAreaInMaps(props: { view?: View; fallback?: View; class?: string }) {
+  const v = () => props.view ?? props.fallback;
+  return (
+    <Show when={v()}>{(x) => (
+      <a href={mapsArea(x())} target="_blank" rel="noopener" data-testid="open-area-maps"
+        class={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium ring-1 ring-border transition hover:bg-muted ${props.class ?? ""}`}>
+        <MapIcon class="h-3.5 w-3.5" />Open this area in Google Maps</a>)}</Show>);
 }

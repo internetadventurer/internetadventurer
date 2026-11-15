@@ -1,11 +1,11 @@
 import { GmapsLink } from "~/components/GmapsLink";
-import { ExportLinks, viewOf } from "~/components/ExportLinks";
+import { ExportLinks, OpenAreaInMaps, viewOf, type View } from "~/components/ExportLinks";
 import { Flag } from "~/components/Flag";
 import { keepPreviousData, useQuery } from "@tanstack/solid-query";
 import { ExploreLink } from "~/components/FsqLink";
 import { exploreUrl, nearOf, venueUrl } from "~/lib/fsq";
 import { useNavigate, useSearch } from "@tanstack/solid-router";
-import { createSignal, For, Show } from "solid-js";
+import { createEffect, createSignal, For, Show } from "solid-js";
 import { BedDouble, Building2, Check, ChevronRight, Compass, Footprints, Landmark, Mountain, Music, Palette, Telescope, Trees, Utensils, Waves, Wine } from "@lucide/solid";
 import { Link } from "@tanstack/solid-router";
 import { get } from "~/lib/api";
@@ -94,6 +94,9 @@ function Detail(props: { c: any; scope: S; go: (s: S) => void }) {
   const q = useQuery(() => ({ queryKey: ["collection", props.scope.key, props.scope.cc, props.scope.state, props.scope.top],
     queryFn: () => get(`/api/v1/collections/${props.scope.key}`, { cc: props.scope.cc, state: props.scope.state, top: props.scope.top }), placeholderData: keepPreviousData }));
   const [show, setShow] = createSignal<"all" | "been" | "togo">("all");
+  // what the map shows now, for "Open this area in Google Maps" (a new collection or country starts from its extent)
+  const [mapView, setMapView] = createSignal<View | undefined>();
+  createEffect(() => [props.scope.key, props.scope.cc, props.scope.state], () => setMapView(undefined));
   const d = () => q.data;
   const rows = () => (d()?.places ?? []).filter((p: any) => show() === "all" || (show() === "been") === p.visited);
   const geo = () => ({ type: "FeatureCollection", features: (d()?.places ?? []).map((p: any) => ({ type: "Feature",
@@ -148,7 +151,8 @@ function Detail(props: { c: any; scope: S; go: (s: S) => void }) {
             </div>
           </Show>
           <div class="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <MapView data={geo() as any} mode="places" height={460} fitOnData />
+            <div class="space-y-2"><MapView data={geo() as any} mode="places" height={460} fitOnData onView={setMapView} />
+              <OpenAreaInMaps view={mapView()} fallback={viewOf(d().places)} /></div>
             <DataTable data={rows()} columns={cols} maxHeight={460} />
           </div>
           <Show when={d().extra.length}>

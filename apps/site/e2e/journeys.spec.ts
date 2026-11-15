@@ -756,3 +756,23 @@ test("reveal: picking a collection takes you to its table and highlights it; Tas
   await page.goto("/story");
   await expect(page.getByTestId("export-links").first()).toBeVisible();
 });
+
+test("open this area in Google Maps: Atlas and Wonders link to what the map shows, and follow a zoom", async ({ page }) => {
+  await signIn(page, "owner");
+  await page.goto("/atlas");
+  const card = page.getByTestId("atlas-world-map");
+  const btn = card.getByTestId("open-area-maps");
+  await expect(btn).toHaveAttribute("href", /^https:\/\/www\.google\.com\/maps\/@-?\d+\.\d+,-?\d+\.\d+,\d+z$/);
+  await expect(btn).toHaveAttribute("target", "_blank");
+  const before = await btn.getAttribute("href");
+  const canvas = card.locator(".maplibregl-canvas");
+  await expect(canvas).toBeVisible();
+  {
+    await canvas.scrollIntoViewIfNeeded();
+    await card.getByRole("button", { name: "Zoom in" }).click();   // zoom in twice: the link follows the map
+    await card.getByRole("button", { name: "Zoom in" }).click();
+    await expect.poll(() => btn.getAttribute("href"), { timeout: 10_000 }).not.toBe(before);
+  }
+  await page.goto("/wonders?key=wonders");
+  await expect(page.getByTestId("open-area-maps").first()).toHaveAttribute("href", /google\.com\/maps\/@/);
+});

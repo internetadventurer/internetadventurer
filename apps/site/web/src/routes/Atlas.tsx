@@ -1,4 +1,4 @@
-import { ExportLinks, viewOf } from "~/components/ExportLinks";
+import { ExportLinks, OpenAreaInMaps, viewOf, type View } from "~/components/ExportLinks";
 import { Flag } from "~/components/Flag";
 import { revealSoon } from "~/components/Reveal";
 import { homesOf } from "~/components/Homes";
@@ -8,7 +8,7 @@ import { ExploreLink } from "~/components/FsqLink";
 import { venueUrl } from "~/lib/fsq";
 import { CollectionsTeaser } from "~/components/CollectionsTeaser";
 import { useNavigate, useSearch } from "@tanstack/solid-router";
-import { createMemo, createSignal, For, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import { Check, ChevronRight, Download, Home, Map as MapIcon, MapPinned, Star } from "@lucide/solid";
 import { get, qs } from "~/lib/api";
 import { cn, compact, n, pct, REGION_COLORS } from "~/lib/utils";
@@ -42,6 +42,9 @@ export default function Atlas() {
   const search = useSearch({ from: "/atlas" }) as () => S;
   const navigate = useNavigate();
   // a drill changes the whole view: bring its header into sight and highlight it
+  // what the map on screen shows (for "Open this area in Google Maps"); a new scope starts from its own extent
+  const [mapView, setMapView] = createSignal<View | undefined>();
+  createEffect(() => [search().cc, search().macro, search().region], () => setMapView(undefined));
   const go = (p: S, replace = false) => {
     void navigate({ to: "/atlas", search: (prev: any) => Object.fromEntries(Object.entries(replace ? p : { ...prev, ...p }).filter(([, v]) => v)) as any });
     revealSoon("main header.poster", 250);
@@ -134,8 +137,9 @@ export default function Atlas() {
         </div>
         <TopCards rows={worldTop()} title="Best places in the world" />
         <CollectionsTeaser class="mb-6" />
-        <Card class="mb-6"><CardHeader title={<span class="flex items-center gap-2"><MapIcon class="h-4 w-4 text-primary" />Countries</span>} subtitle="Bubble size = checkins · click a row to open its regions" />
-          <CardContent><MapView data={geo() as any} mode="checkins" height={380} onPick={(id) => go({ cc: id }, true)} /></CardContent></Card>
+        <Card class="mb-6" data-testid="atlas-world-map"><CardHeader title={<span class="flex items-center gap-2"><MapIcon class="h-4 w-4 text-primary" />Countries</span>} subtitle="Bubble size = checkins · click a row to open its regions"
+          action={<OpenAreaInMaps view={mapView()} fallback={viewOf(rows())} />} />
+          <CardContent><MapView data={geo() as any} mode="checkins" height={380} onPick={(id) => go({ cc: id }, true)} onView={setMapView} /></CardContent></Card>
         <Card><CardContent class="pt-5">
           <DataTable data={rows()} columns={countryCols} maxHeight={720} onRowClick={(r: any) => go({ cc: r.cc }, true)} />
         </CardContent></Card>
@@ -185,13 +189,13 @@ export default function Atlas() {
         <Show when={!d().rollup}><Card class="mb-6">
           <CardHeader title={<span class="flex items-center gap-2"><MapPinned class="h-4 w-4 text-primary" />{level() === "province" ? "Provinces / counties" : "Regions"}</span>}
             subtitle={<ChoroLegend mode={mode()} />}
-            action={<div class="inline-flex rounded-full bg-muted p-1 text-xs">
+            action={<div class="flex flex-wrap items-center justify-end gap-2"><OpenAreaInMaps view={mapView()} fallback={viewOf(areas().filter((a: any) => a.lat != null))} /><div class="inline-flex rounded-full bg-muted p-1 text-xs">
               <For each={[["been", "Been there"], ["best", "Best seen %"]] as const}>{([k, l]) =>
-                <button class={cn("rounded-full px-3 py-1", mode() === k ? "bg-card font-medium shadow-sm" : "text-muted-foreground")} onClick={() => setMode(k)}>{l}</button>}</For></div>} />
+                <button class={cn("rounded-full px-3 py-1", mode() === k ? "bg-card font-medium shadow-sm" : "text-muted-foreground")} onClick={() => setMode(k)}>{l}</button>}</For></div></div>} />
           <CardContent>
             <Show when={level() === "region" || d().levels?.province} fallback={<p class="text-sm text-muted-foreground">No provinces/counties are published for {d().country}.</p>}>
               <Show when={shapes.data} fallback={<Skeleton class="h-[480px]" />}>
-                <ChoroplethMap shapes={shapes.data} mode={mode()} points={rankedGeo(top()) as any} onSelect={(key) => drill(areas().find((a: any) => a.key === key) ?? { key, name: key })} />
+                <ChoroplethMap shapes={shapes.data} mode={mode()} points={rankedGeo(top()) as any} onView={setMapView} onSelect={(key) => drill(areas().find((a: any) => a.key === key) ?? { key, name: key })} />
               </Show>
             </Show>
           </CardContent>

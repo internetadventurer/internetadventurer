@@ -15,6 +15,8 @@ export type ChoroMode = "been" | "best";
  */
 export function ChoroplethMap(props: {
   shapes?: FC; mode?: ChoroMode; height?: number; onSelect?: (key: string, props: any) => void; points?: FC; selected?: string;
+  /** what the map shows after every pan, zoom or fit (for "Open this area in Google Maps") */
+  onView?: (v: { lat: number; lng: number; zoom: number }) => void;
 }) {
   let el!: HTMLDivElement;
   let map: maplibregl.Map | undefined;
@@ -57,6 +59,7 @@ export function ChoroplethMap(props: {
     map = new ml!.Map({ container: el, style: basemapStyle(), center: [10, 30],
       zoom: 1.3, attributionControl: { compact: true } });
     basemapFallback(map);
+    map.on("moveend", () => { const c = map!.getCenter(); props.onView?.({ lat: c.lat, lng: c.lng, zoom: map!.getZoom() }); });
     map.addControl(new ml!.NavigationControl({ showCompass: false }), "top-right");
     map.on("load", () => {
       const firstLabel = map!.getStyle().layers.find((l) => l.type === "symbol")?.id;

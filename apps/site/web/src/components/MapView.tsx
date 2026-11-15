@@ -26,7 +26,7 @@ const ramp = (colors: string[]): any => {
  */
 export function MapView(props: {
   data?: FC; mode: "checkins" | "places"; height?: number; onPick?: (id: string) => void;
-  heat?: Heat; showPoints?: boolean; onBounds?: (b: Bounds) => void; flyTo?: { lng: number; lat: number; zoom?: number; key?: unknown };
+  heat?: Heat; showPoints?: boolean; onBounds?: (b: Bounds) => void; onView?: (v: { lat: number; lng: number; zoom: number }) => void; flyTo?: { lng: number; lat: number; zoom?: number; key?: unknown };
   fitOnData?: boolean;
   /** draw numbered pins (1–10) for the best-ranked places in view; features need a numeric `rank` (1 = best) */
   ranked?: boolean;
@@ -39,6 +39,7 @@ export function MapView(props: {
   let cancel: (() => void) | undefined;
   const emitBounds = () => {
     setRanked();
+    if (map && props.onView) { const c = map.getCenter(); props.onView({ lat: c.lat, lng: c.lng, zoom: map.getZoom() }); }
     if (!map || !props.onBounds) return;
     const b = map.getBounds();
     props.onBounds({ w: b.getWest(), s: b.getSouth(), e: b.getEast(), n: b.getNorth() });
@@ -86,6 +87,7 @@ export function MapView(props: {
       attributionControl: { compact: true },
     });
     basemapFallback(map);
+    map.on("moveend", emitBounds);   // attached now, not on "load": pan/zoom still report if the base map can't load
     map.addControl(new ml!.NavigationControl({ showCompass: false }), "top-right");
     map.on("load", () => {
       map!.addSource("heat", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
@@ -141,7 +143,6 @@ export function MapView(props: {
         map!.on("mouseenter", l, () => (map!.getCanvas().style.cursor = "pointer"));
         map!.on("mouseleave", l, () => (map!.getCanvas().style.cursor = ""));
       }
-      map!.on("moveend", emitBounds);
       ready = true;
       applyStyle();
       setPoints();
