@@ -1,3 +1,4 @@
+import { Flag } from "~/components/Flag";
 import { keepPreviousData, useQuery } from "@tanstack/solid-query";
 import { nearOf } from "~/lib/fsq";
 import { ExploreLink } from "~/components/FsqLink";
@@ -100,7 +101,7 @@ function BestOf() {
       : <Badge variant="outline">pending</Badge> },
   ];
   const countryCols: Col[] = [
-    { accessorKey: "country", header: "Country", cell: (c) => <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full" style={{ background: REGION_COLORS[c.row.original.region] }} /><span class="font-medium">{c.getValue()}</span><span class="text-xs text-muted-foreground">{c.row.original.region}</span></div> },
+    { accessorKey: "country", header: "Country", cell: (c) => <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full" style={{ background: REGION_COLORS[c.row.original.region] }} /><Flag cc={c.row.original.cc} /><span class="font-medium">{c.getValue()}</span><span class="text-xs text-muted-foreground">{c.row.original.region}</span></div> },
     { accessorKey: "places", header: "Places", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
     { accessorKey: "pct", header: "Visited", cell: (c) => <div class="flex min-w-32 items-center gap-2"><Progress value={c.getValue()} /><span class="w-11 text-right text-xs tabular-nums">{c.getValue()}%</span></div> },
     { accessorKey: "to_go", header: "To go", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
@@ -136,7 +137,7 @@ function BestOf() {
     <nav class="mb-2 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
       <button class="hover:text-primary" onClick={() => go({}, true)}>World</button>
       <Show when={regionName()}><ChevronRight class="h-3 w-3" /><button class="hover:text-primary" onClick={() => go({ region: regionName() }, true)}>{regionName()}</button></Show>
-      <Show when={country()}><ChevronRight class="h-3 w-3" /><button class="hover:text-primary" onClick={() => go({ cc: search().cc }, true)}>{country().country}</button></Show>
+      <Show when={country()}><ChevronRight class="h-3 w-3" /><button class="hover:text-primary" onClick={() => go({ cc: search().cc }, true)}><Flag cc={search().cc} class="mr-1" />{country().country}</button></Show>
       <Show when={search().macro}><ChevronRight class="h-3 w-3" /><button class="hover:text-primary" onClick={() => go({ cc: search().cc, macro: search().macro }, true)}>{search().macro}</button></Show>
       <Show when={search().state}><ChevronRight class="h-3 w-3" /><button class="hover:text-primary" onClick={() => go({ cc: search().cc, macro: search().macro, state: search().state }, true)}>{search().state}</button></Show>
       <Show when={search().province}><ChevronRight class="h-3 w-3" /><button class="hover:text-primary" onClick={() => go({ cc: search().cc, macro: search().macro, state: search().state, province: search().province }, true)}>{search().province}</button></Show>

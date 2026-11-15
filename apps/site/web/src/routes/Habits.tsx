@@ -1,3 +1,4 @@
+import { Flag } from "~/components/Flag";
 import { useQuery } from "@tanstack/solid-query";
 import { venueUrl } from "~/lib/fsq";
 import { StoryTeaser } from "~/components/StoryTeaser";
@@ -80,14 +81,14 @@ export default function Habits() {
         <Card><CardHeader title="Firsts: countries" subtitle="Your first checkin in each country" />
           <CardContent class="max-h-96 overflow-auto">
             <ul class="divide-y text-sm"><For each={[...d().first_countries].sort((a: any, b: any) => a.at - b.at)}>{(f: any) => (
-              <li class="flex justify-between gap-3 py-1.5"><span class="font-medium">{f.country ?? f.cc}</span>
+              <li class="flex justify-between gap-3 py-1.5"><span class="inline-flex items-center gap-2 font-medium"><Flag cc={f.cc} country={f.country} />{f.country ?? f.cc}</span>
                 <span class="text-right text-xs text-muted-foreground">{date(f.at)} · {f.venue}{f.city ? `, ${f.city}` : ""}</span></li>
             )}</For></ul>
           </CardContent></Card>
         <Card><CardHeader title="Firsts: recent new cities" subtitle="The latest cities you checked into for the first time" />
           <CardContent class="max-h-96 overflow-auto">
             <ul class="divide-y text-sm"><For each={d().first_cities}>{(f: any) => (
-              <li class="flex justify-between gap-3 py-1.5"><span class="font-medium">{f.city}<span class="ml-1 text-xs text-muted-foreground">{f.cc}</span></span>
+              <li class="flex justify-between gap-3 py-1.5"><span class="inline-flex items-center gap-2 font-medium"><Flag cc={f.cc} />{f.city}<span class="text-xs text-muted-foreground">{f.cc}</span></span>
                 <span class="text-right text-xs text-muted-foreground">{date(f.at)} · {f.venue}</span></li>
             )}</For></ul>
           </CardContent></Card>
@@ -97,7 +98,7 @@ export default function Habits() {
           <CardContent>
             <Show when={d().mayorships.length} fallback={<p class="text-sm text-muted-foreground">No mayorships right now.</p>}>
               <ul class="divide-y text-sm"><For each={d().mayorships}>{(m: any) => (
-                <li class="flex justify-between gap-3 py-1.5"><span class="font-medium">{m.name}</span><span class="text-xs text-muted-foreground">{m.city ?? ""}{m.cc ? ` · ${m.cc}` : ""}</span></li>
+                <li class="flex justify-between gap-3 py-1.5"><span class="font-medium">{m.name}</span><span class="inline-flex items-center gap-1.5 text-xs text-muted-foreground">{m.city ?? ""}<Flag cc={m.cc} /></span></li>
               )}</For></ul>
             </Show>
           </CardContent></Card>

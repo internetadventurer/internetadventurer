@@ -1,3 +1,4 @@
+import { Flag } from "~/components/Flag";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
 import { exploreUrl } from "~/lib/fsq";
 import { StoryTeaser } from "~/components/StoryTeaser";
@@ -18,8 +19,6 @@ import { MapView } from "~/components/MapView";
 
 const fmtRange = (a: string, b: string) => (a === b ? a : `${a} → ${b}`);
 const photoUrl = (id: string, thumb?: boolean) => `/api/v1/photos/${encodeURIComponent(id)}${thumb ? "?thumb=1" : ""}`;
-/** Regional-indicator flag emoji for a 2-letter country code. */
-const flag = (cc?: string | null) => cc && /^[A-Z]{2}$/i.test(cc) ? String.fromCodePoint(...[...cc.toUpperCase()].map((c) => 0x1f1a5 + c.charCodeAt(0))) : "";
 const errText = (e: any) => String(e?.message ?? "").replace(/^\d+ /, "").replace(/^\{"detail":"|"\}$/g, "");
 
 /** Private: trips inferred from the member's checkins, with journals, maps, edits and downloads. */
@@ -115,7 +114,7 @@ export default function Trips() {
                     <Show when={t.hidden}><Badge>hidden</Badge></Show><Show when={t.shared}><Badge variant="ok">shared</Badge></Show></div>
                   <div class="text-xs text-muted-foreground">{fmtRange(t.start, t.end)} · {t.days} day{t.days === 1 ? "" : "s"} · {t.checkins} checkins · {n(t.km)} km</div>
                   <div class="mt-0.5 flex items-center gap-1.5 truncate text-xs text-muted-foreground">
-                    <span class="shrink-0">{(t.ccs ?? []).map(flag).join("")}</span><span class="truncate">{t.cities.slice(0, 6).join(" · ")}</span></div>
+                    <span class="inline-flex shrink-0 gap-0.5">{(t.ccs ?? []).map((cc: string) => <Flag cc={cc} />)}</span><span class="truncate">{t.cities.slice(0, 6).join(" · ")}</span></div>
                   <div class="mt-1.5 h-1 rounded-full bg-muted"><div class="h-1 rounded-full vibrant" style={{ width: `${Math.max(3, (100 * t.days) / maxDays())}%` }} /></div>
                 </button>
               )}</For>
@@ -217,7 +216,7 @@ function TripDetail(props: { id: string; onGone: () => void }) {
             <Show when={d().trip.stops?.length > 1}>
               <ol class="flex flex-wrap items-center gap-1 text-xs text-muted-foreground" aria-label="Route">
                 <Show when={d().trip.home}><li class="rounded-full bg-muted px-2 py-0.5"><Home class="inline h-3 w-3" /> {d().trip.home}</li><li>→</li></Show>
-                <For each={d().trip.stops}>{(s: any, i) => <><li class="rounded-full bg-primary/10 px-2 py-0.5 text-primary"><a href={exploreUrl({ ll: [s.lat, s.lng] })} target="_blank" rel="noopener" class="hover:underline">{flag(s.cc)} {s.name}</a>
+                <For each={d().trip.stops}>{(s: any, i) => <><li class="rounded-full bg-primary/10 px-2 py-0.5 text-primary"><a href={exploreUrl({ ll: [s.lat, s.lng] })} target="_blank" rel="noopener" class="inline-flex items-center gap-1 hover:underline"><Flag cc={s.cc} />{s.name}</a>
                   <span class="opacity-60"> {s.first === s.last ? s.first.slice(5) : `${s.first.slice(5)}–${s.last.slice(5)}`}</span></li>
                   <Show when={i() < d().trip.stops.length - 1}><li>→</li></Show></>}</For>
               </ol>

@@ -1,3 +1,4 @@
+import { Flag } from "~/components/Flag";
 import { useQuery } from "@tanstack/solid-query";
 import { venueUrl } from "~/lib/fsq";
 import { StoryTeaser } from "~/components/StoryTeaser";
@@ -136,14 +137,14 @@ function Dashboard() {
 
   const countryCols: Col[] = [
     { header: "#", cell: (c) => <span class="text-muted-foreground">{c.row.index + 1}</span>, meta: { class: "w-8" } },
-    { accessorKey: "name", header: "Country", cell: (c) => <Link to="/checkins" search={{ cc: c.row.original.cc }} class="font-medium hover:text-primary">{c.getValue()}</Link> },
+    { accessorKey: "name", header: "Country", cell: (c) => <Link to="/checkins" search={{ cc: c.row.original.cc }} class="inline-flex items-center gap-2 font-medium hover:text-primary"><Flag cc={c.row.original.cc} />{c.getValue()}</Link> },
     { accessorKey: "n", header: "Checkins", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
     { accessorKey: "venues", header: "Places", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
     { accessorKey: "cities", header: "Cities", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
   ];
   const cityCols: Col[] = [
     { header: "#", cell: (c) => <span class="text-muted-foreground">{c.row.index + 1}</span>, meta: { class: "w-8" } },
-    { accessorKey: "city", header: "City", cell: (c) => <Link to="/checkins" search={{ cc: c.row.original.cc, state: c.row.original.state || "(none)", city: c.getValue() }} class="font-medium hover:text-primary">{c.getValue()}</Link> },
+    { accessorKey: "city", header: "City", cell: (c) => <Link to="/checkins" search={{ cc: c.row.original.cc, state: c.row.original.state || "(none)", city: c.getValue() }} class="inline-flex items-center gap-2 font-medium hover:text-primary"><Flag cc={c.row.original.cc} />{c.getValue()}</Link> },
     { accessorKey: "country", header: "Country", cell: (c) => <span class="text-muted-foreground">{c.getValue()}</span> },
     { accessorKey: "n", header: "Checkins", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
     { accessorKey: "venues", header: "Places", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
@@ -218,7 +219,7 @@ function Dashboard() {
               <div class="flex gap-2"><CalendarDays class="mt-0.5 h-4 w-4 text-primary" /><div><b>Busiest year {s().busiest_year.y}</b><div class="text-xs text-muted-foreground">{n(s().busiest_year.n)} checkins · busiest month {s().busiest_month.m}</div></div></div>
               <div class="flex gap-2"><Clock class="mt-0.5 h-4 w-4 text-primary" /><div><b>{n(s().repeat.once)} one-time places</b><div class="text-xs text-muted-foreground">{pct(s().repeat.once, t().venues)}% of all places, visited exactly once</div></div></div>
               <Show when={g().home}>{(h) => <div class="flex gap-2"><MapPin class="mt-0.5 h-4 w-4 text-primary" /><div><b>Home base: {h().city}</b><div class="text-xs text-muted-foreground">furthest from home: {h().furthest?.name}, {h().furthest?.country} ({n(h().furthest?.km)} km)</div></div></div>}</Show>
-              <For each={Object.entries(s().extremes) as [string, any][]}>{([k, v]) => <div class="flex gap-2"><Compass class="mt-0.5 h-4 w-4 text-accent" /><div><b>{k}</b>: {v.name}<div class="text-xs text-muted-foreground">{v.city}, {v.cc} · {v.lat.toFixed(2)}°, {v.lng.toFixed(2)}°</div></div></div>}</For>
+              <For each={Object.entries(s().extremes) as [string, any][]}>{([k, v]) => <div class="flex gap-2"><Compass class="mt-0.5 h-4 w-4 text-accent" /><div><b>{k}</b>: {v.name}<div class="text-xs text-muted-foreground"><Flag cc={v.cc} class="mr-1" />{v.city}, {v.cc} · {v.lat.toFixed(2)}°, {v.lng.toFixed(2)}°</div></div></div>}</For>
             </CardContent></Card>
         </div>
 

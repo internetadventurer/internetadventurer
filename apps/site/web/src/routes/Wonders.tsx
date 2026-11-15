@@ -1,3 +1,4 @@
+import { Flag } from "~/components/Flag";
 import { keepPreviousData, useQuery } from "@tanstack/solid-query";
 import { ExploreLink } from "~/components/FsqLink";
 import { exploreUrl, nearOf, venueUrl } from "~/lib/fsq";
@@ -86,7 +87,7 @@ function Detail(props: { c: any; scope: S; go: (s: S) => void }) {
       <Card class="mt-6"><CardHeader
           title={<nav class="flex flex-wrap items-center gap-1">
             <button class="hover:text-primary" onClick={() => props.go({ key: props.scope.key })}>{props.c.title}</button>
-            <Show when={props.scope.cc}><ChevronRight class="h-4 w-4 text-muted-foreground" /><button class="hover:text-primary" onClick={() => props.go({ key: props.scope.key, cc: props.scope.cc })}>{props.scope.cc}</button></Show>
+            <Show when={props.scope.cc}><ChevronRight class="h-4 w-4 text-muted-foreground" /><button class="hover:text-primary" onClick={() => props.go({ key: props.scope.key, cc: props.scope.cc })}><Flag cc={props.scope.cc} class="mr-1" />{countryName(props.scope.cc!)}</button></Show>
             <Show when={props.scope.state}><ChevronRight class="h-4 w-4 text-muted-foreground" /><span>{props.scope.state}</span></Show></nav>}
           subtitle={<span class="flex flex-wrap items-center gap-2">{`${n(d().visited)} of ${n(d().total)} been · ${d().source}`}
             <ExploreLink compact near={props.scope.state ? nearOf(props.scope.state, "United States") : props.scope.cc ? countryName(props.scope.cc) : null}
@@ -106,7 +107,7 @@ function Detail(props: { c: any; scope: S; go: (s: S) => void }) {
               <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
                 <For each={d().breakdown}>{(g: any) => (
                   <button onClick={() => drill(g)} class="rounded-lg border p-2 text-left text-xs transition hover:border-primary/50 hover:bg-muted/50">
-                    <div class="flex justify-between gap-2"><span class="truncate font-medium">{g.name}</span><span class="tabular-nums text-muted-foreground">{g.visited}/{g.total}</span></div>
+                    <div class="flex justify-between gap-2"><span class="inline-flex min-w-0 items-center gap-1.5 truncate font-medium"><Show when={d().level !== "state"}><Flag cc={g.key} /></Show>{g.name}</span><span class="tabular-nums text-muted-foreground">{g.visited}/{g.total}</span></div>
                     <Progress class="mt-1.5" value={(100 * g.visited) / Math.max(1, g.total)} tone="ok" />
                   </button>)}</For>
               </div>

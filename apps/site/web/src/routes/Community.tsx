@@ -1,3 +1,4 @@
+import { Flag } from "~/components/Flag";
 import { CommunityStickers } from "~/components/Stickers";
 import { useQuery } from "@tanstack/solid-query";
 import { venueUrl } from "~/lib/fsq";
@@ -148,7 +149,7 @@ export default function Community() {
           <div class="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             <For each={globe.data!.countries}>{(c: any) => (
               <div class="flex items-center gap-3 rounded-2xl border px-3 py-2.5">
-                <Globe2 class="h-4 w-4 shrink-0 text-primary" />
+                <Flag cc={c.cc} class="text-lg" />
                 <div class="min-w-0 flex-1"><div class="truncate text-sm font-medium">{c.name}</div>
                   <div class="text-xs text-muted-foreground">{compact(c.checkins)} checkins · {compact(c.places)} places</div></div>
                 <span class="rounded-full bg-ok-soft px-2 py-0.5 text-xs font-semibold text-ok-fg">{c.explorers}</span>
@@ -227,7 +228,7 @@ function CommunityBest() {
           <p class="mt-1 text-xs text-muted-foreground">Pooled from every explorer's likes, the curated lists they follow and the places they return to.</p></div>
         <div class="flex flex-wrap items-center gap-1.5 text-xs">
           <button class="rounded-full px-3 py-1.5 ring-1 ring-border hover:bg-muted" onClick={() => setScope({})}>World</button>
-          <Show when={scope().cc}><button class="rounded-full px-3 py-1.5 ring-1 ring-border hover:bg-muted" onClick={() => setScope({ cc: scope().cc })}>{scope().cc}</button></Show>
+          <Show when={scope().cc}><button class="rounded-full px-3 py-1.5 ring-1 ring-border hover:bg-muted" onClick={() => setScope({ cc: scope().cc })}><Flag cc={scope().cc} class="mr-1" />{scope().cc}</button></Show>
           <Show when={!scope().state && (q.data?.scopes ?? []).length}>
             <select aria-label={scope().cc ? "Region" : "Country"} class="rounded-full bg-transparent px-3 py-1.5 ring-1 ring-border"
               onChange={(e) => { const v = e.currentTarget.value; if (v) setScope(scope().cc ? { cc: scope().cc, state: v } : { cc: v }); }}>
@@ -243,7 +244,7 @@ function CommunityBest() {
             <li><a href={venueUrl(r.id)} target="_blank" rel="noopener" class="flex items-center gap-3 rounded-2xl border px-3 py-2.5 transition hover:border-primary/40 hover:bg-muted/50">
               <span class={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-bold ${r.rank <= 3 ? "bg-mint text-night" : "bg-muted text-muted-foreground"}`}>{r.rank}</span>
               <div class="min-w-0 flex-1"><div class="truncate text-sm font-semibold">{r.name}</div>
-                <div class="truncate text-xs text-muted-foreground">{[r.category, r.city, r.state, scope().cc ? null : r.country].filter(Boolean).join(" · ")}</div></div>
+                <div class="flex items-center gap-1.5 truncate text-xs text-muted-foreground"><Flag cc={r.cc} country={r.country} />{[r.category, r.city, r.state, scope().cc ? null : r.country].filter(Boolean).join(" · ")}</div></div>
               <div class="text-right text-[11px] text-muted-foreground tabular-nums">
                 <div class="font-display text-lg font-semibold text-glow">{r.score}</div>
                 {r.members > 1 ? `${r.members} explorers` : r.endorsements ? `${r.endorsements} lists` : r.likes ? "liked" : "favorite"}</div>

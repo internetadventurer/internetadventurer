@@ -1,3 +1,4 @@
+import { Flag } from "~/components/Flag";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
 import { exploreUrl } from "~/lib/fsq";
 import { ExploreLink } from "~/components/FsqLink";
@@ -103,7 +104,7 @@ function Plan(props: { r: any }) {
               <div class="min-w-0 flex-1"><a href={exploreUrl({ ll: [s.lat, s.lng], q: s.name })} target="_blank" rel="noopener" class="block truncate font-medium hover:text-primary">{s.name}</a>
                 <div class="flex flex-wrap gap-1 text-[11px] text-muted-foreground">
                   <For each={[...new Set(s.collections.map((c: any) => LABEL[c.collection] ?? c.collection))]}>{(l) => <span class="rounded-full bg-muted px-1.5">{String(l)}</span>}</For>
-                  <span>{s.state ? `${s.state}, ` : ""}{s.country}</span></div></div>
+                  <span class="inline-flex items-center gap-1"><Flag cc={s.cc} country={s.country} />{s.state ? `${s.state}, ` : ""}{s.country}</span></div></div>
               <ExploreLink compact ll={[s.lat, s.lng]} label="Nearby" />
               <span class="shrink-0 text-xs text-muted-foreground">{s.days} day{s.days === 1 ? "" : "s"}</span>
             </li>)}</For>

@@ -1,3 +1,4 @@
+import { Flag } from "~/components/Flag";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
 import { exploreUrl, nearOf } from "~/lib/fsq";
 import { venueUrl } from "~/lib/fsq";
@@ -97,7 +98,7 @@ function ProposedLists(props: { lists: any[]; writes: boolean }) {
     { id: "rank", header: "#", cell: (c) => <span class="tabular-nums text-muted-foreground">{c.row.index + 1}</span> },
     { accessorKey: "name", header: "Place", cell: (c) => <div><a href={venueUrl(c.row.original.id)} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a>
       <div class="text-xs text-muted-foreground">{c.row.original.category}</div></div> },
-    { accessorKey: "city", header: "Where", cell: (c) => <div>{c.getValue() ?? "—"}<div class="text-xs text-muted-foreground">{c.row.original.country}</div></div> },
+    { accessorKey: "city", header: "Where", cell: (c) => <div>{c.getValue() ?? "—"}<div class="flex items-center gap-1 text-xs text-muted-foreground"><Flag cc={c.row.original.cc} country={c.row.original.country} />{c.row.original.country}</div></div> },
     { accessorKey: "checkins", header: "Checkins", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
     { accessorKey: "years", header: "Years", meta: { class: "text-right tabular-nums" } },
     { accessorKey: "trips", header: "Trips", meta: { class: "text-right tabular-nums" } },
@@ -151,7 +152,7 @@ function Eras(props: { eras: any[]; years: any[] }) {
               <li class="relative">
                 <span class="absolute -left-[31px] top-1 grid h-4 w-4 place-items-center rounded-full vibrant ring-4 ring-card" />
                 <div class="flex flex-wrap items-baseline gap-x-3">
-                  <h3 class="font-display text-xl font-semibold"><a href={exploreUrl({ near: nearOf(e.home, e.country) })} target="_blank" rel="noopener" class="hover:text-primary">{e.home}</a><span class="text-muted-foreground">{e.country ? `, ${e.country}` : ""}</span></h3>
+                  <h3 class="font-display text-xl font-semibold"><a href={exploreUrl({ near: nearOf(e.home, e.country) })} target="_blank" rel="noopener" class="hover:text-primary"><Flag country={e.country} class="mr-1.5" />{e.home}</a><span class="text-muted-foreground">{e.country ? `, ${e.country}` : ""}</span></h3>
                   <span class="text-xs text-muted-foreground">{span(e.from, e.to)} · {e.months} months · {n(e.checkins)} checkins · {e.trips} trips · {e.countries} countries</span>
                 </div>
                 <div class="mt-2 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
@@ -203,7 +204,7 @@ function Recurring(props: { cities: any[]; regions: any[]; community?: any }) {
   const comm = () => new Map((props.community?.cities ?? []).map((c: any) => [c.key, c]));
   const cols: Col[] = [
     { accessorKey: "name", header: () => (by() === "cities" ? "City" : "Region"), cell: (c) => <div><a href={exploreUrl({ near: nearOf(c.getValue(), c.row.original.country) })} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a>
-      <div class="text-xs text-muted-foreground">{c.row.original.country}{c.row.original.home ? " · home" : ""}</div></div> },
+      <div class="flex items-center gap-1 text-xs text-muted-foreground"><Flag cc={c.row.original.cc} country={c.row.original.country} />{c.row.original.country}{c.row.original.home ? " · home" : ""}</div></div> },
     { accessorKey: "trips", header: "Trips", meta: { class: "text-right tabular-nums" } },
     { accessorKey: "years", header: "Years", meta: { class: "text-right tabular-nums" } },
     { accessorKey: "checkins", header: "Checkins", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
@@ -239,7 +240,7 @@ function VsCommunity(props: { c: any }) {
         <CardContent class="space-y-2">
           <For each={props.c.cities.slice(0, 10)}>{(c: any) => (
             <div class="flex items-center gap-3 rounded-xl border p-2.5 text-sm">
-              <div class="min-w-0 flex-1"><div class="truncate font-medium">{c.name}<span class="text-muted-foreground">, {c.country}</span></div>
+              <div class="min-w-0 flex-1"><div class="truncate font-medium"><Flag cc={c.cc} country={c.country} class="mr-1.5" />{c.name}<span class="text-muted-foreground">, {c.country}</span></div>
                 <div class="text-xs text-muted-foreground">{c.explorers} explorer{c.explorers === 1 ? "" : "s"} · you're #{c.your_rank} by checkins{c.community_rank ? ` · #${c.community_rank} city overall` : ""}</div></div>
               <Show when={c.community_favourites}><div class="text-right text-xs"><div class="font-semibold tabular-nums">{c.favourites_seen}/{c.community_favourites}</div>
                 <div class="text-muted-foreground">favourites seen</div></div></Show>
@@ -276,7 +277,7 @@ function Lived(props: { lived: any[] }) {
             <For each={props.lived}>{(h: any) => (
               <div class="rounded-xl border p-3">
                 <div class="flex flex-wrap items-baseline justify-between gap-2">
-                  <div class="font-semibold">{h.home}<span class="text-muted-foreground">{h.country ? `, ${h.country}` : ""}</span></div>
+                  <div class="font-semibold"><Flag country={h.country} class="mr-1.5" />{h.home}<span class="text-muted-foreground">{h.country ? `, ${h.country}` : ""}</span></div>
                   <div class="text-xs text-muted-foreground">{years(h.months)} · {n(h.checkins)} checkins</div>
                 </div>
                 <div class="mt-1 flex flex-wrap gap-1"><For each={h.stints}>{(s: any) =>
@@ -292,7 +293,7 @@ function Lived(props: { lived: any[] }) {
 function LovedCities(props: { rows: any[] }) {
   const cols: Col[] = [
     { accessorKey: "name", header: "City", cell: (c) => <div><a href={exploreUrl({ near: nearOf(c.getValue(), c.row.original.country) })} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a>
-      <div class="text-xs text-muted-foreground">{c.row.original.country}{c.row.original.home ? " · lived here" : ""}</div></div> },
+      <div class="flex items-center gap-1 text-xs text-muted-foreground"><Flag cc={c.row.original.cc} country={c.row.original.country} />{c.row.original.country}{c.row.original.home ? " · lived here" : ""}</div></div> },
     { accessorKey: "days", header: "Days", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
     { accessorKey: "trips", header: "Trips", meta: { class: "text-right tabular-nums" } },
     { accessorKey: "years", header: "Years", meta: { class: "text-right tabular-nums" } },

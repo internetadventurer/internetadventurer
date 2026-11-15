@@ -1,3 +1,4 @@
+import { Flag } from "~/components/Flag";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
 import { venueUrl } from "~/lib/fsq";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/solid-router";
@@ -39,7 +40,7 @@ export default function Lists() {
     { accessorKey: "sync_status", header: "Sync", cell: (c) => <SyncBadge row={c.row.original} /> },
   ];
   const bestCols: Col[] = [
-    { accessorKey: "country", header: "Country", cell: (c) => <Link to="/checkins" search={{ cc: c.row.original.cc }} class="font-medium hover:text-primary">{c.getValue()}</Link> },
+    { accessorKey: "country", header: "Country", cell: (c) => <Link to="/checkins" search={{ cc: c.row.original.cc }} class="inline-flex items-center gap-2 font-medium hover:text-primary"><Flag cc={c.row.original.cc} />{c.getValue()}</Link> },
     { accessorKey: "qualifying", header: "Qualifying", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
     { accessorKey: "added", header: "Added", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
     { id: "p", header: "Progress", accessorFn: (r) => pct(r.added, r.qualifying), cell: (c) => <Progress value={c.getValue()} class="w-28" /> },

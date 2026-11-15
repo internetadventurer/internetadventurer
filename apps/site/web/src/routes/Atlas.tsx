@@ -1,3 +1,4 @@
+import { Flag } from "~/components/Flag";
 import { keepPreviousData, useQuery } from "@tanstack/solid-query";
 import { nearOf } from "~/lib/fsq";
 import { ExploreLink } from "~/components/FsqLink";
@@ -86,7 +87,7 @@ export default function Atlas() {
     : navigate({ to: "/best", search: { cc: cc(), state: r.region || r.name, ...(level() === "province" ? { province: r.name } : {}) } as any }));
 
   const countryCols: Col[] = [
-    { accessorKey: "country", header: "Country", cell: (c) => <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full" style={{ background: REGION_COLORS[c.row.original.region_of_world] }} /><span class="font-medium">{c.getValue()}</span></div> },
+    { accessorKey: "country", header: "Country", cell: (c) => <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full" style={{ background: REGION_COLORS[c.row.original.region_of_world] }} /><Flag cc={c.row.original.cc} /><span class="font-medium">{c.getValue()}</span></div> },
     { accessorKey: "checkins", header: "Checkins", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
     { accessorKey: "places_visited", header: "Places", cell: (c) => n(c.getValue() ?? 0), meta: { class: "text-right tabular-nums" } },
     { accessorKey: "best_pct", header: "Best seen", cell: (c) => <Seen seen={c.row.original.best_seen ?? 0} total={c.row.original.best_total ?? 0} pct={c.getValue()} /> },

@@ -183,7 +183,8 @@ test("a profile can go private", async ({ page, browser }) => {
   await expect(sw).toHaveAttribute("aria-checked", "true");
   await sw.click();
   await expect(sw).toHaveAttribute("aria-checked", "false");
-  await anon.goto(`${new URL(page.url()).origin}/u/${handle}`);
+  await expect.poll(async () => (await page.request.get(`/api/v1/community/explorers/${handle}`)).status(), { timeout: 20_000 }).toBe(404);
+  await anon.goto(`${new URL(page.url()).origin}/u/${handle}?fresh=1`);
   await expect(anon.getByRole("heading", { name: "Explorer not found" })).toBeVisible();
   await sw.click();
   await expect(sw).toHaveAttribute("aria-checked", "true");
