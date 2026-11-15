@@ -12,10 +12,10 @@ import { countryName } from "../geo/taxonomy.js";
 import * as trips from "./trips.js";
 
 const HOME_KM = 40;            // a place within this distance of the home of its era counts as "at home"
-const ERA_MIN_MONTHS = 3;      // shorter stays are stints, folded into the era around them
+const ERA_MIN_DAYS = 35;       // a stay shorter than ~5 weeks is a stint, folded into the era around it
 /** Places you pass through rather than choose (airports, stations, bridges, roads): kept in stats, left out of lists. */
 const TRANSIT = /airport|terminal|\bgate\b|bridge|highway|^road$|intersection|train station|rail station|metro station|subway|bus (station|stop|line)|tram|platform|ferry|toll|parking|gas station|fuel|transportation|baggage|lounge|rest area|^plane$|rental car|^(city|town|village|neighborhood|state|country|county|island)$/i;
-const LIST_SIZES = { top20: 20, top100: 100, home: 50, away: 100, liked: 100 } as const;
+const LIST_SIZES = { top20: 20, top100: 100, home: 50, away: 100, loved: 100, liked: 100 } as const;
 export type StoryListKey = keyof typeof LIST_SIZES;
 
 const rad = (d: number) => (d * Math.PI) / 180;
@@ -28,22 +28,25 @@ const year = (ts: number) => new Date(ts * 1000).getUTCFullYear();
 
 type Venue = { id: string; name: string; cc: string | null; city: string | null; region: string | null; category: string | null;
   lat: number; lng: number; n: number; home: number; away: number; years: Set<number>; trips: Set<string>; first: number; last: number;
-  liked: boolean; listable: boolean };
+  liked: boolean; listable: boolean; private: boolean };
 type Place = { key: string; name: string; cc: string | null; n: number; places: Set<string>; trips: Set<string>; years: Set<number>;
-  home: boolean; first: number; last: number };
+  days: Set<string>; home: boolean; first: number; last: number };
 
 /** Personal favourite score: how often, over how many years, on how many trips, and whether you liked it. */
 const personal = (v: Venue) => 2 * Math.log(1 + v.n) + v.years.size + 1.5 * Math.min(v.trips.size, 5) + (v.liked ? 3 : 0);
 
 export async function compute(tx: Tx) {
   const t = await trips.cached(tx);
-  const homes = eraCut(t.homes as any[]) as { from: string; to: string; name: string; cc: string | null; country: string | null; lat: number; lng: number }[];
   const windows = t.trips.filter((x: any) => !x.hidden).map((x: any) => ({ id: x.id as string, s: x.start_ts as number, e: x.end_ts as number }))
     .sort((a, b) => a.s - b.s);
   const rows = await queryRows(tx, sql`select k.venue_id, k.created_at, v.name, v.lat, v.lng, v.cc, v.city, v.category,
       coalesce(va.region, v.state) region, v.is_private, coalesce(v.closed, 0) closed
     from checkins k join venues v on v.id = k.venue_id left join venue_areas va on va.venue_id = v.id
     where v.lat is not null order by k.created_at`);
+  const homes = eraCut((t.homes as any[]).map((h) => ({ ...h, days: stayDays(h, rows) }))) as { from: string; to: string; name: string;
+    cc: string | null; country: string | null; lat: number; lng: number; days: number }[];
+  const kept = new Set((await queryRows(tx, sql`select distinct li.venue_id from list_items li join lists l on l.id = li.list_id
+    where l.kind in ('saved', 'liked', 'followed')`)).map((r) => r.venue_id));
   const liked = new Set((await queryRows(tx, sql`select venue_id from list_items where list_id = ${LIKED_LIST}`)).map((r) => r.venue_id));
   const homeOf = (ts: number) => { const m = ym(ts); return homes.find((h) => h.from <= m && m <= h.to) ?? null; };
 
@@ -52,8 +55,9 @@ export async function compute(tx: Tx) {
     away: new Map<string, number>(), countries: new Set<string>(), venues: new Map<string, number>() }));
   let w = 0;
   const bump = (m: Map<string, Place>, key: string, name: string, cc: string | null, r: any, trip: string | null, home: boolean, vid: string) => {
-    const p = m.get(key) ?? { key, name, cc, n: 0, places: new Set(), trips: new Set(), years: new Set(), home: false, first: r.created_at, last: 0 };
-    p.n++; p.places.add(vid); p.years.add(year(r.created_at)); p.last = r.created_at; if (trip) p.trips.add(trip); if (home) p.home = true;
+    const p = m.get(key) ?? { key, name, cc, n: 0, places: new Set(), trips: new Set(), years: new Set(), days: new Set(), home: false,
+      first: r.created_at, last: 0 };
+    p.n++; p.days.add(new Date(r.created_at * 1000).toISOString().slice(0, 10)); p.places.add(vid); p.years.add(year(r.created_at)); p.last = r.created_at; if (trip) p.trips.add(trip); if (home) p.home = true;
     m.set(key, p);
   };
   for (const r of rows) {
@@ -63,7 +67,7 @@ export async function compute(tx: Tx) {
     const atHome = !trip && !!h && km(h.lat, h.lng, r.lat, r.lng) <= HOME_KM;
     const v = venues.get(r.venue_id) ?? { id: r.venue_id, name: r.name, cc: r.cc, city: r.city, region: r.region, category: r.category,
       lat: r.lat, lng: r.lng, n: 0, home: 0, away: 0, years: new Set(), trips: new Set(), first: r.created_at, last: 0,
-      liked: liked.has(r.venue_id), listable: !r.is_private && !r.closed && !TRANSIT.test(r.category ?? "") };
+      liked: liked.has(r.venue_id), private: Boolean(r.is_private), listable: !r.is_private && !r.closed && !TRANSIT.test(r.category ?? "") };
     v.n++; v.years.add(year(r.created_at)); v.last = r.created_at;
     if (atHome) v.home++; else v.away++;
     if (trip) v.trips.add(trip);
@@ -85,6 +89,7 @@ export async function compute(tx: Tx) {
     category: v.category, lat: v.lat, lng: v.lng, checkins: v.n, years: v.years.size, trips: v.trips.size, liked: v.liked,
     first: v.first, last: v.last, where: v.home >= v.away ? "home" : "away", score: Math.round(personal(v) * 10) / 10 });
   const listable = [...venues.values()].filter((v) => v.listable);
+  const anyLiked = liked.size > 0;
   const byScore = [...listable].sort((a, b) => personal(b) - personal(a) || b.n - a.n);
   const current = homes.at(-1);
   const lists: Record<StoryListKey, ReturnType<typeof place>[]> = {
@@ -94,8 +99,14 @@ export async function compute(tx: Tx) {
       .sort((a, b) => b.n * b.years.size - a.n * a.years.size).slice(0, LIST_SIZES.home).map(place),
     away: listable.filter((v) => v.trips.size >= 2 && v.away > v.home).sort((a, b) => b.trips.size - a.trips.size || b.n - a.n)
       .slice(0, LIST_SIZES.away).map(place),
+    // loved: liked and kept visiting over the years; before likes have synced, places you kept returning to for 3+ years
+    loved: (anyLiked ? listable.filter((v) => v.liked && v.n >= 2 && v.years.size >= 2) : listable.filter((v) => v.n >= 5 && v.years.size >= 3))
+      .sort((a, b) => b.years.size - a.years.size || b.n - a.n).slice(0, LIST_SIZES.loved).map(place),
     liked: listable.filter((v) => v.liked && v.n >= 2).sort((a, b) => b.n - a.n).slice(0, LIST_SIZES.liked).map(place),
   };
+  // places you go a lot but never liked, saved, or found on a list you follow (necessities included; private homes not)
+  const unloved = [...venues.values()].filter((v) => v.n >= 5 && !kept.has(v.id) && !v.private)
+    .sort((a, b) => b.n - a.n).slice(0, 50).map(place);
 
   const placeRow = (p: Place) => ({ key: p.key, name: p.name, cc: p.cc, country: p.cc ? countryName(p.cc) : null, checkins: p.n,
     places: p.places.size, trips: p.trips.size, years: p.years.size, first: p.first, last: p.last, home: p.home });
@@ -110,25 +121,55 @@ export async function compute(tx: Tx) {
     trips: t.trips.filter((x: any) => !x.hidden && x.start >= `${h.from}-01` && x.start <= `${h.to}-31`).length }));
   const years = [...perYear].sort((a, b) => a[0] - b[0]).map(([y, m]) => ({ year: y, cities: top(m, 3) }));
 
+  // places you lived: every home, with all the stretches you spent there and your go-to spots
+  const lived = new Map<string, any>();
+  homes.forEach((h, i) => {
+    const x = lived.get(h.name) ?? { home: h.name, cc: h.cc, country: h.country, lat: h.lat, lng: h.lng, stints: [], months: 0, checkins: 0 };
+    x.stints.push({ from: h.from, to: h.to, months: monthsBetween(h.from, h.to) });
+    x.months += monthsBetween(h.from, h.to); x.checkins += perEra[i].n;
+    lived.set(h.name, x);
+  });
+  for (const x of lived.values()) x.spots = listable.filter((v) => v.n >= 2 && km(x.lat, x.lng, v.lat, v.lng) <= HOME_KM)
+    .sort((a, b) => b.n * b.years.size - a.n * a.years.size).slice(0, 8).map(place);
+  // cities you loved: where you keep returning and spend the most days
+  const lovedCities = [...cities.values()].filter((c) => c.trips.size >= 1 || c.home)
+    .map((c) => ({ ...placeRow(c), days: c.days.size, love: c.days.size + 5 * c.trips.size + 2 * c.years.size }))
+    .sort((a, b) => b.love - a.love).slice(0, 30);
+
   return { lists, eras, years, cities: recurring(cities), regions: recurring(regions),
+    lived: [...lived.values()].sort((a, b) => b.months - a.months), loved_cities: lovedCities, unloved,
     all_cities: [...cities.values()].sort((a, b) => b.n - a.n).slice(0, 200).map(placeRow),
     totals: { places: venues.size, home_places: listable.filter((v) => v.home > v.away).length,
       away_places: listable.filter((v) => v.away >= v.home).length, cities: cities.size, regions: regions.size,
       trips: windows.length, eras: homes.length, liked_frequented: lists.liked.length } };
 }
 
-/** Coarse eras from the month-by-month homes: stays shorter than ERA_MIN_MONTHS fold into the era before (or after),
+/** Days actually spent at a home within its months: first to last checkin within HOME_KM of it. */
+function stayDays(h: any, rows: any[]): number {
+  let first = 0, last = 0;
+  for (const r of rows) {
+    const m = ym(r.created_at);
+    if (m < h.from) continue;
+    if (m > h.to) break;
+    if (km(h.lat, h.lng, r.lat, r.lng) > HOME_KM) continue;
+    if (!first) first = r.created_at;
+    last = r.created_at;
+  }
+  return first ? Math.round((last - first) / 86400) + 1 : 0;
+}
+
+/** Coarse eras from the month-by-month homes: stays shorter than ERA_MIN_DAYS fold into the era before (or after),
  * then neighbouring eras with the same home merge. */
 function eraCut(homes: any[]) {
   const out: any[] = [];
   for (const h of homes) {
-    const short = monthsBetween(h.from, h.to) < ERA_MIN_MONTHS;
+    const short = (h.days ?? 0) < ERA_MIN_DAYS;
     const last = out.at(-1);
     if (last && (short || last.name === h.name)) { last.to = h.to; continue; }
     out.push({ ...h });
   }
   // a short first stay joins the next era
-  if (out.length > 1 && monthsBetween(out[0].from, out[0].to) < ERA_MIN_MONTHS) { out[1].from = out[0].from; out.shift(); }
+  if (out.length > 1 && (out[0].days ?? 0) < ERA_MIN_DAYS) { out[1].from = out[0].from; out.shift(); }
   for (let i = out.length - 1; i > 0; i--) if (out[i].name === out[i - 1].name) { out[i - 1].to = out[i].to; out.splice(i, 1); }
   return out;
 }
@@ -144,9 +185,9 @@ export type Story = Awaited<ReturnType<typeof compute>>;
 export async function cached(tx: Tx): Promise<Story> {
   const ver = await kvGet(tx, "data_version", 0);
   const snap = await kvGet<any>(tx, "snap_story");
-  if (snap?.ver === ver && snap.v === 3) return snap.data;
+  if (snap?.ver === ver && snap.v === 4) return snap.data;
   const data = await compute(tx);
-  await tx.execute(sql`insert into kv(k, v) values ('snap_story', ${JSON.stringify({ ver, v: 3, data })})
+  await tx.execute(sql`insert into kv(k, v) values ('snap_story', ${JSON.stringify({ ver, v: 4, data })})
     on conflict (user_id, k) do update set v = excluded.v`);
   return data;
 }
@@ -161,6 +202,7 @@ export const STORY_LISTS: Record<StoryListKey, { title: string; description: str
   top100: { title: "My Top 100 Places", description: "My 100 favourite places anywhere, ranked by visits, years, trips and likes." },
   home: { title: "My Go-To Spots Near Home", description: "The places near home I keep coming back to, year after year." },
   away: { title: "Places I Keep Coming Back To", description: "Places around the world I've returned to on more than one trip." },
+  loved: { title: "Places I Loved", description: "Places I liked and kept going back to, year after year." },
   liked: { title: "Liked & Frequented", description: "Places I liked on Foursquare and keep visiting, at home and away." },
 };
 

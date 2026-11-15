@@ -17,7 +17,12 @@ describe("your story", () => {
     await synced();
     const s = await h.client.json("/api/v1/story");
     const byKey = Object.fromEntries(s.lists.map((l: any) => [l.key, l]));
-    expect(Object.keys(byKey).sort()).toEqual(["away", "home", "liked", "top100", "top20"]);
+    expect(Object.keys(byKey).sort()).toEqual(["away", "home", "liked", "loved", "top100", "top20"]);
+    for (const p of byKey.loved.places) expect(p.years).toBeGreaterThanOrEqual(2);
+    expect(s.lived.length).toBeGreaterThan(0);
+    expect(s.lived[0].stints.length).toBeGreaterThan(0);
+    expect(s.loved_cities.length).toBeGreaterThan(0);
+    for (const p of s.unloved) { expect(p.checkins).toBeGreaterThanOrEqual(5); expect(p.liked).toBe(false); }
     expect(byKey.top20.places.length).toBeGreaterThan(0);
     expect(byKey.top20.places.length).toBeLessThanOrEqual(20);
     expect(byKey.top20.places.map((p: any) => p.id)).toEqual(byKey.top100.places.slice(0, byKey.top20.places.length).map((p: any) => p.id));

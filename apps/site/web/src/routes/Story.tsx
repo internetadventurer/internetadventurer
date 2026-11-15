@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
 import { Link, useNavigate } from "@tanstack/solid-router";
 import { createMemo, createSignal, For, Show } from "solid-js";
-import { BookOpen, Download, ExternalLink, Home, Plane, Repeat, Sparkles, Users } from "@lucide/solid";
+import { BookOpen, Download, ExternalLink, Heart, Home, MapPin, Meh, Plane, Repeat, Sparkles, Users } from "@lucide/solid";
 import { get, post } from "~/lib/api";
 import { date, n } from "~/lib/utils";
 import { Card, CardContent, CardHeader } from "~/components/ui/card";
@@ -13,8 +13,8 @@ import { PageHeader, Stat } from "~/components/Stat";
 import { MapView } from "~/components/MapView";
 import { DataTable, type Col } from "~/components/DataTable";
 
-const LIST_ICON: Record<string, any> = { top20: Sparkles, top100: Sparkles, home: Home, away: Plane, liked: Repeat };
-const SHORT: Record<string, string> = { top20: "Top 20", top100: "Top 100", home: "Go-to near home", away: "Keep coming back", liked: "Liked & frequented" };
+const LIST_ICON: Record<string, any> = { top20: Sparkles, top100: Sparkles, home: Home, away: Plane, loved: Heart, liked: Repeat };
+const SHORT: Record<string, string> = { top20: "Top 20", top100: "Top 100", home: "Go-to near home", away: "Keep coming back", loved: "Places you loved", liked: "Liked & frequented" };
 const errText = (e: any) => String(e?.message ?? "").replace(/^\d+ /, "").replace(/^\{"detail":"|"\}$/g, "");
 const span = (from: string, to: string) => `${from.replace("-", "/")} – ${to.replace("-", "/")}`;
 
@@ -45,7 +45,12 @@ export default function Story() {
         <Stat label="Trips" value={n(d().totals.trips)} />
       </div>
       <ProposedLists lists={d().lists} writes={d().writes} />
+      <Lived lived={d().lived} />
       <Eras eras={d().eras} years={d().years} />
+      <div class="mb-6 grid gap-6 lg:grid-cols-2">
+        <LovedCities rows={d().loved_cities} />
+        <Unloved rows={d().unloved} />
+      </div>
       <Recurring cities={d().cities} regions={d().regions} community={cm.data} />
       <Show when={cm.data}>{(c) => <VsCommunity c={c()} />}</Show>
     </Show>
@@ -238,5 +243,64 @@ function VsCommunity(props: { c: any }) {
           </CardContent></Card>
       </Show>
     </div>
+  );
+}
+
+/** Every place you've lived: all the stretches you spent there, how long in total, and your go-to spots. */
+function Lived(props: { lived: any[] }) {
+  const geo = () => ({ type: "FeatureCollection", features: props.lived.map((h: any) => ({ type: "Feature",
+    geometry: { type: "Point", coordinates: [h.lng, h.lat] },
+    properties: { id: h.home, name: h.home, category: `${h.months} months`, city: h.country ?? "", n: h.months, private: 0 } })) });
+  const years = (m: number) => m >= 12 ? `${Math.round(m / 1.2) / 10} years` : `${m} months`;
+  return (
+    <Show when={props.lived.length}>
+      <Card class="mb-6"><CardHeader title={<span class="flex items-center gap-2"><MapPin class="h-4 w-4 text-primary" />Places you lived</span>}
+          subtitle="Every home, longest first: each stretch you spent there and the spots you made your own (stays under ~5 weeks count as travel)" />
+        <CardContent class="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <MapView data={geo() as any} mode="checkins" height={380} fitOnData />
+          <div class="max-h-[380px] space-y-3 overflow-auto pr-1">
+            <For each={props.lived}>{(h: any) => (
+              <div class="rounded-xl border p-3">
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                  <div class="font-semibold">{h.home}<span class="text-muted-foreground">{h.country ? `, ${h.country}` : ""}</span></div>
+                  <div class="text-xs text-muted-foreground">{years(h.months)} · {n(h.checkins)} checkins</div>
+                </div>
+                <div class="mt-1 flex flex-wrap gap-1"><For each={h.stints}>{(s: any) =>
+                  <span class="rounded-full bg-muted px-2 py-0.5 text-[11px] tabular-nums">{span(s.from, s.to)}</span>}</For></div>
+                <Show when={h.spots.length}><div class="mt-2 truncate text-xs text-muted-foreground">Go-to: {h.spots.slice(0, 5).map((p: any) => p.name).join(" · ")}</div></Show>
+              </div>)}</For>
+          </div>
+        </CardContent></Card>
+    </Show>
+  );
+}
+
+function LovedCities(props: { rows: any[] }) {
+  const cols: Col[] = [
+    { accessorKey: "name", header: "City", cell: (c) => <div><span class="font-medium">{c.getValue()}</span>
+      <div class="text-xs text-muted-foreground">{c.row.original.country}{c.row.original.home ? " · lived here" : ""}</div></div> },
+    { accessorKey: "days", header: "Days", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
+    { accessorKey: "trips", header: "Trips", meta: { class: "text-right tabular-nums" } },
+    { accessorKey: "years", header: "Years", meta: { class: "text-right tabular-nums" } },
+    { accessorKey: "places", header: "Places", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
+  ];
+  return (
+    <Card><CardHeader title={<span class="flex items-center gap-2"><Heart class="h-4 w-4 text-primary" />Cities you loved</span>}
+        subtitle="Where you keep returning and spend the most days" />
+      <CardContent><DataTable data={props.rows} columns={cols} maxHeight={420} search={false} /></CardContent></Card>
+  );
+}
+
+function Unloved(props: { rows: any[] }) {
+  const cols: Col[] = [
+    { accessorKey: "name", header: "Place", cell: (c) => <div><a href={`https://foursquare.com/v/${c.row.original.id}`} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a>
+      <div class="text-xs text-muted-foreground">{c.row.original.category}{c.row.original.city ? ` · ${c.row.original.city}` : ""}</div></div> },
+    { accessorKey: "checkins", header: "Checkins", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
+    { accessorKey: "years", header: "Years", meta: { class: "text-right tabular-nums" } },
+  ];
+  return (
+    <Card><CardHeader title={<span class="flex items-center gap-2"><Meh class="h-4 w-4 text-primary" />Places you go a lot but never loved</span>}
+        subtitle="5+ visits, never liked or saved, on no list you follow — the necessities and the habits" />
+      <CardContent><DataTable data={props.rows} columns={cols} maxHeight={420} search={false} /></CardContent></Card>
   );
 }
