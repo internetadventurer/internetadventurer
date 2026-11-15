@@ -106,6 +106,12 @@ export const auth = betterAuth({
       async beforeDelete(u: any) {
         if (u.role === "admin") throw new APIError("BAD_REQUEST", { message: "The administrator account can't be deleted." });
       },
+      // remembered (outside the backed-up tables) so a restore never brings a deleted account back
+      async afterDelete(u: any) {
+        const { stateGet, stateSet } = await import("./features/settings.js");
+        const gone = await stateGet<string[]>("deleted_users", []);
+        if (!gone.includes(u.id)) await stateSet("deleted_users", [...gone, u.id].slice(-5000));
+      },
     },
     additionalFields: {
       homeCity: { type: "string", required: false, input: true },

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/solid-query";
 import { Link } from "@tanstack/solid-router";
 import { For, Show } from "solid-js";
-import { Award, BookOpen, Bot, Compass, Database, Globe2, Layers, Map as MapIcon, Mountain, Route, Sticker, Users, Workflow } from "@lucide/solid";
+import { Archive, Award, BookOpen, Bot, CalendarHeart, Compass, Database, Dices, FlaskConical, Globe2, Grid3x3, History, Layers, Map as MapIcon, Mountain, Route, ShieldCheck, Stamp, Sticker, Users, Wine, Workflow } from "@lucide/solid";
 import { get } from "~/lib/api";
 import { compact, n } from "~/lib/utils";
 
@@ -15,6 +15,14 @@ const FEATURES = [
   { icon: Route, title: "Trips", to: "/trips", body: "Trips found in your history, with journals, photos, share links, and hand-offs to Google Maps (directions, or a My Maps layer)." },
   { icon: Award, title: "Best places", to: "/best", body: "Your favourites, scored from your visits, likes and lists, published back to Foursquare as lists if you want them there." },
   { icon: Sticker, title: "Stickers", to: "/story", body: "Your Swarm stickers: the ones you've unlocked and used, how rare each is, and the ones still to unlock." },
+  { icon: Wine, title: "Tastes", to: "/tastes", body: "Legendary hotels, celebrated restaurants, famous bars, nightlife, theme parks, promenades and culture, plus the best of each in your own cities." },
+  { icon: Dices, title: "Games", to: "/games", body: "Spin the globe, Place of the day, Guess where and Higher or lower; live races with friends, challenges, streaks and daily boards." },
+  { icon: Stamp, title: "Passport", to: "/passport", body: "A stamp for every country on the day you first arrived, and a residence page for every home." },
+  { icon: CalendarHeart, title: "Year in review", to: "/year", body: "Any year as a story: the numbers, the firsts, the farthest you got, your favourites and your trips." },
+  { icon: History, title: "Time machine", to: "/time-machine", body: "Press play and watch every place light up on the map, day by day." },
+  { icon: Grid3x3, title: "Bingo & quests", to: "/bingo", body: "A travel bingo card that fills itself in, and a bronze-to-platinum quest for every collection." },
+  { icon: FlaskConical, title: "Labs", to: "/labs", body: "Experiments: your travel twin, your antipode and four corners of the world, and a postcard maker." },
+  { icon: Archive, title: "Your archive", to: "/account", body: "Your permanent record as plain JSON, a PDF of your life on Foursquare, and an offline copy on your device." },
   { icon: Users, title: "Community", to: "/community", body: "Leaderboards (countries, parks, wonders, stickers and more), the community's best places, and public profiles. Aggregates only." },
 ];
 
@@ -33,12 +41,16 @@ const STACK: { group: string; items: Item[] }[] = [
     { name: "Better Auth", url: "https://www.better-auth.com", what: "Sign in with Foursquare, sessions and admin approvals" },
     { name: "Drizzle ORM", url: "https://orm.drizzle.team", what: "Schema, migrations and queries" },
     { name: "Turf", url: "https://turfjs.org", what: "Geometry: boundaries, areas, point-in-polygon" },
+    { name: "PDFKit", url: "https://pdfkit.org", what: "The life-on-Foursquare PDF, built on the server from the archive alone" },
+    { name: "aws4fetch", url: "https://github.com/mhart/aws4fetch", what: "Signed S3 requests to R2 for backups and the media archive" },
     { name: "TypeScript", url: "https://www.typescriptlang.org", what: "End to end, server and app" },
   ] },
   { group: "Platform", items: [
     { name: "Vercel", url: "https://vercel.com", what: "Hosting, Functions, Queues (sync), Cron (scheduler and weekly research) and Runtime Cache" },
     { name: "Neon Postgres", url: "https://neon.tech", what: "Database, with row-level security so each member only ever reads their own rows" },
-    { name: "Resend", url: "https://resend.com", what: "Account emails" },
+    { name: "Resend", url: "https://resend.com", what: "Account emails, one-time sign-in links and archive emails" },
+    { name: "Cloudflare R2", url: "https://developers.cloudflare.com/r2/", what: "Backups (daily, weekly, monthly), the master copy and the media archive, over the S3 API" },
+    { name: "Vercel Firewall + app limits", url: "https://vercel.com/docs/vercel-firewall", what: "Rate limits, escalating blocks and an admin Security panel; strict CSP, HSTS and cross-site write refusal" },
     { name: "Vitest, Playwright & knip", url: "https://playwright.dev", what: "Server tests against a fake Foursquare, browser tests, and an unused-code check in CI" },
   ] },
 ];
@@ -53,6 +65,7 @@ const DATA: Item[] = [
   { name: "National Park Service", url: "https://www.nps.gov", what: "The 63 US national parks", license: "US government work" },
   { name: "Wikipedia", url: "https://www.wikipedia.org", what: "State park lists where OpenStreetMap has gaps", license: "CC BY-SA 4.0" },
   { name: "Firecrawl", url: "https://www.firecrawl.dev", what: "A weekly research run on a fixed credit budget: the full sticker list, checks of the curated top lists, filling failed sources, and a health check of every free source" },
+  { name: "Wikimedia Commons", url: "https://commons.wikimedia.org", what: "Photos of places in the games (each image's own free license, linked from Wikidata)", license: "CC BY-SA and others, per file" },
   { name: "Google Maps & My Maps", url: "https://www.google.com/maps/d/", what: "Hand-off only: directions links and KML layers you import yourself. No Google data comes back into the app" },
   { name: "Unicode CLDR (via your browser)", url: "https://cldr.unicode.org", what: "Country names, read through the browser's built-in Intl API" },
 ];
@@ -83,7 +96,7 @@ function Architecture() {
   );
   const A = (p: { d: string }) => <path d={p.d} class="fill-none stroke-[var(--muted-foreground)]" stroke-width="1.5" marker-end="url(#arrow)" />;
   return (
-    <svg viewBox="0 0 900 250" class="w-full" role="img" aria-label="Architecture: Foursquare to sync to Postgres to API to app, with open data and weekly research">
+    <svg viewBox="0 0 900 330" class="w-full" role="img" aria-label="Architecture: Foursquare to sync to Postgres to API to app, with open data, weekly research, backups to R2 and a firewall">
       <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
         <path d="M0 0L10 5L0 10z" class="fill-[var(--muted-foreground)]" /></marker></defs>
       <B x={10} y={30} w={150} t="Foursquare & Swarm" s="your history, via OAuth" />
@@ -99,6 +112,13 @@ function Architecture() {
       <A d="M280 160V92" /><A d="M485 160V92" /><A d="M675 92V156" /><A d="M835 92V156" />
       <text x="378" y="140" class="fill-[var(--muted-foreground)] text-[10px]">reference data</text>
       <text x="690" y="130" class="fill-[var(--muted-foreground)] text-[10px]">publish</text>
+      <B x={400} y={265} w={170} t="Archive (Cloudflare R2)" s="backups · master copy · media" hi />
+      <B x={610} y={265} w={130} t="Firewall & limits" s="edge + app, auto-blocks" />
+      <B x={780} y={265} w={110} t="Email (Resend)" s="sign-in links" />
+      <B x={10} y={265} w={150} t="Your archive" s="JSON · PDF · offline" />
+      <path d="M440 218V261" class="fill-none stroke-[var(--muted-foreground)]" stroke-width="1.5" stroke-dasharray="4 3" />
+      <A d="M400 294H164" /><A d="M675 261V222" /><A d="M835 261V222" />
+      <text x="448" y="246" class="fill-[var(--muted-foreground)] text-[10px]">daily, weekly, on demand</text>
     </svg>
   );
 }
@@ -142,6 +162,10 @@ export default function BuiltWith() {
         <p class="mt-3 text-sm text-muted-foreground">Signing in connects your Foursquare account. A queued, rate-limit-aware sync copies your history into
           Postgres, where row-level security keeps every member's rows apart. Reference data (parks, wonders, boundaries) comes from open
           sources, with a budgeted research run once a week. Only summary stats reach the community pages.</p>
+        <p class="mt-2 text-sm text-muted-foreground"><ShieldCheck class="mr-1 inline h-3.5 w-3.5" />Built to outlast its dependencies: every table is
+          backed up to Cloudflare R2 every day (7 daily, 8 weekly and 12 monthly kept), with a daily master copy of the community roll-up and an
+          archive of photos and sticker images. If Foursquare stopped answering tomorrow, explorers could still sign in with an email link,
+          browse everything, and download their whole record as JSON and a PDF.</p>
       </section>
 
       <section class="rounded-[24px] border bg-card p-5 md:p-6">

@@ -47,14 +47,23 @@ describe("archive", () => {
     expect((await h.client.post("/api/v1/admin/archive/restore", { id: appOnly.id, confirm: `RESTORE ${appOnly.id}` })).status).toBe(409);
     expect((await h.client.post("/api/v1/admin/archive/restore", { id, confirm: "yes" })).status).toBe(400);
 
+    // Eve joins, is in the backup, then deletes her account: a restore must not bring her back
+    const eve = h.newClient();
+    await h.signIn("eve", eve);
+    await h.client.json("/api/v1/admin/archive/backup", { method: "POST", json: { scope: "data+app" } });
+    s = await run(h.client);
+    const id2 = s.backups[0].id;
+    expect((await eve.json("/api/authentication/delete-user", { method: "POST", json: {} })).success).toBe(true);
+
     // damage the data, then restore
     await db().execute(sql`delete from sites where collection = 'unesco'`);
     await db().execute(sql`update "user" set name = 'Changed' where role = 'admin'`);
-    await h.client.json("/api/v1/admin/archive/restore", { method: "POST", json: { id, confirm: `RESTORE ${id}` } });
+    await h.client.json("/api/v1/admin/archive/restore", { method: "POST", json: { id: id2, confirm: `RESTORE ${id2}` } });
     s = await run(h.client);
     expect(s.job.error).toBeNull();
     expect(s.job.kind).toBe("restore");
-    expect(s.last_restore.from).toBe(id);
+    expect(s.last_restore.from).toBe(id2);
+    expect(((await db().execute(sql`select count(*)::int n from "user" where name like 'Eve%'`)).rows[0] as any).n).toBe(0);
     expect({ ...(await count()), ...(await mine()) }).toEqual(before);
     expect((await h.client.json("/api/v1/session")).user.name).not.toBe("Changed");   // still signed in, data back
     expect(s.backups.some((b: any) => b.tags.includes("pre-restore"))).toBe(true);

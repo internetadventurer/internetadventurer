@@ -40,12 +40,19 @@ export default function Privacy() {
         { id: "use", h: "How we use it", body: <>
           <ul class="list-disc space-y-1 pl-5">
             <li>To show you your own travel insights: maps, charts, trips and trip journals, lists, exports and scores. Photos on your
-              checkins are passed through to you from Foursquare when you view or download them; we don't keep copies.</li>
+              checkins are passed through to you from Foursquare when you view or download them; we don't keep copies (the one
+              exception is the administrator's own photos, archived so the site keeps working without Foursquare).</li>
             <li>If your profile is public: to show your name, photo, home city and summary stats on your public profile
               (internetadventurer.com/u/&lt;handle&gt;), the community leaderboards and the community globe (never your individual
               checkins, times or current location).</li>
             <li>To email you about your account: whether your beta access was approved or declined (with the reason), and
               essential service notices. No newsletters or marketing.</li>
+            <li>Games: your scores, streaks and race results. Public explorers appear by name on the game boards and in "live now";
+              private explorers show as "An explorer". Players in a race room see each other's names. Anyone can play without an
+              account; those plays aren't kept.</li>
+            <li>Sign-in links: if you ask for one, we email a one-time link to the address on your account.</li>
+            <li>Security: to stop abuse we log rate-limit hits, failed sign-ins and blocks with the IP address and the page involved,
+              kept for 30 days.</li>
             <li>If you turn on write features: to save places or publish lists to your own Foursquare account, as you direct.</li>
             <li>To operate, secure and debug the Service.</li>
           </ul>
@@ -68,7 +75,9 @@ export default function Privacy() {
             <li><b>Foursquare</b>: the data source; we call its APIs on your behalf.</li>
             <li><b>Vercel</b>: website hosting, compute, background job queues and caching, and anonymous performance metrics (Speed Insights).</li>
             <li><b>Neon</b>: the Postgres database where your data and stats are stored (United States).</li>
-            <li><b>Resend</b>: sends account emails (your name and email address, and the message).</li>
+            <li><b>Resend</b>: sends account emails and sign-in links (your name and email address, and the message).</li>
+            <li><b>Cloudflare R2</b>: encrypted storage for backups of the database and the media archive.</li>
+            <li><b>Wikimedia Commons</b>: photos of famous places in the games load from Wikimedia, which sees your IP address.</li>
           </ul>
           <p>We may disclose information if required by law or to protect the Service and its users. If the Service is discontinued, data
             is deleted, not transferred.</p>
@@ -77,7 +86,8 @@ export default function Privacy() {
           <p>Foursquare owns its data and its terms come first. We keep your Foursquare-sourced data only while your account is connected,
             use it only to provide the Service, and refresh it from Foursquare rather than treating our copy as a permanent record.</p>
           <p>When you disconnect or ask us to delete your account, we revoke and delete your token immediately and delete your data and
-            derived statistics within 30 days (backups roll off within a further 30 days). Inactive accounts may be deleted after 12 months.
+            derived statistics within 30 days. Copies in backups roll off as the backups expire (at most 12 months for monthly backups);
+            a deleted account is never restored from a backup. Inactive accounts may be deleted after 12 months.
             Data you exported is under your control.</p>
         </> },
         { id: "rights", h: "Your choices & rights", body: <>

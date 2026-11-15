@@ -196,6 +196,9 @@ async function restoreStep(j: Job): Promise<Job> {
     return { ...j, phase: "load", sessions: sessions.map((s) => s.r) };
   }
   if (j.i >= j.steps.length) {
+    // accounts deleted after the backup was taken stay deleted (their shared rows go with them)
+    const gone = await stateGet<string[]>("deleted_users", []);
+    if (gone.length) await db().execute(sql`delete from "user" where id = any(${sql.param(gone)})`);
     // bring back the sessions that were open when the restore started (their accounts permitting)
     for (const s of j.sessions ?? []) await db().execute(sql`insert into session select * from jsonb_populate_record(null::session, ${JSON.stringify(s)}::jsonb)
       where exists (select 1 from "user" u where u.id = ${s.user_id}) on conflict do nothing`).catch(() => {});
@@ -207,7 +210,8 @@ async function restoreStep(j: Job): Promise<Job> {
   const m = key.match(/tables\/([a-z_]+)(?:\.([0-9a-f-]{36}))?\.\d{4}\.jsonl\.gz$/);
   if (!m) return { ...j, i: j.i + 1 };
   const [, table, uid] = m;
-  if (table === "app_state" || table === "session") return { ...j, i: j.i + 1 };   // keep the live settings, job state and sessions
+  if (table === "app_state" || table === "session") return { ...j, i: j.i + 1 };
+  if (uid && (await stateGet<string[]>("deleted_users", [])).includes(uid)) return { ...j, i: j.i + 1 };   // deleted since: stays deleted   // keep the live settings, job state and sessions
   const res = await storage.get(key);
   if (!res) throw new Error(`Backup file missing: ${key}`);
   const lines = gunzipSync(Buffer.from(await res.arrayBuffer())).toString("utf8").split("\n").filter(Boolean);
