@@ -108,7 +108,7 @@ one month of sign-ups; a quarter of them stay. Backups follow the retention belo
 | Protomaps on R2 | ≈$22 / ≈$22 / ≈$22 | 120 GB planet × $0.015/GB-month; served by Cloudflare's CDN with $0 egress; refreshed monthly by `.github/workflows/protomaps.yml` |
 | Mapbox raster | ≈$46,800 / ≈$478,800 / ≈$4.8M | 200,000 tiles a month free, then ≈$0.50 per 1,000; ~40 tiles per map view. Only for small audiences |
 
-Protomaps setup: create an R2 bucket (or reuse ours) with a custom domain (e.g. `tiles.internetadventurer.com`),
+Protomaps setup: create an R2 bucket (or reuse ours) with a custom domain **under internetadventurer.com** (e.g. `tiles.internetadventurer.com`; the site's Content-Security-Policy allows `*.internetadventurer.com`, `protomaps.github.io` and `api.mapbox.com` for map data),
 enable caching on it, add a CORS rule allowing `GET, HEAD` with the `Range` header from our origin, run the workflow
 once, then set `PMTILES_URL` in Vercel and pick Protomaps in Admin › Map tiles.
 
