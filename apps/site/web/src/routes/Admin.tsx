@@ -295,7 +295,7 @@ function ArchivePanel() {
       subtitle="Everything needed to run without Foursquare: full database backups to object storage (R2), the daily master copy, an archive of your photos and every sticker image, and email sign-in for emergencies." />
       <CardContent class="space-y-5">
         <Show when={q.data}>{(d) => <>
-          <Show when={!d().configured}><p class="rounded-xl bg-warn/10 p-3 text-sm text-warn">Object storage isn't set up. Add <code>S3_ENDPOINT</code> (https://&lt;account&gt;.r2.cloudflarestorage.com), <code>S3_BUCKET</code>, <code>AWS_ACCESS_KEY_ID</code> and <code>AWS_SECRET_ACCESS_KEY</code> in Vercel (an R2 API token with Object Read &amp; Write on that bucket).</p></Show>
+          <Show when={!d().configured}><p class="rounded-xl bg-warn/10 p-3 text-sm text-warn">Object storage isn't set up. Add <code>R2_ACCOUNT_ID</code>, <code>R2_BUCKET</code>, <code>R2_ACCESS_KEY_ID</code> and <code>R2_SECRET_ACCESS_KEY</code> in Vercel (an R2 API token with Object Read &amp; Write on that bucket), then redeploy.</p></Show>
           <div class="grid gap-5 lg:grid-cols-3">
             <div class="space-y-2 text-sm">
               <div class="font-semibold">Schedule</div>

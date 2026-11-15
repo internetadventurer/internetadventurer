@@ -151,7 +151,7 @@ Set in Vercel (Production). Secrets live only there; never in code, commits or l
 | `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | Sessions and sign-in |
 | `FOURSQUARE_CLIENT_ID`, `FOURSQUARE_CLIENT_SECRET`, `FOURSQUARE_WEBHOOK_SECRET`, `FOURSQUARE_API_KEY_SECRET` | Sign-in, sync, real-time push, Places API |
 | `CRON_SECRET` | The scheduler and the enrichment endpoints |
-| `S3_ENDPOINT`, `S3_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | R2: backups, media, snapshots of record |
+| `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | R2: backups, media, master roll-ups (the generic `S3_ENDPOINT`, `S3_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` also work and win if set) |
 | `RESEND_API_KEY`, `MAIL_FROM`, `MAIL_REPLY_TO` | Email |
 | `OWNER_EMAIL` | The administrator account |
 | `GOOGLE_CLIENT_ID` | Saving exports to Google Drive (optional) |
@@ -161,8 +161,8 @@ Set in Vercel (Production). Secrets live only there; never in code, commits or l
 | `VERCEL_API_TOKEN`, `VERCEL_TEAM_ID` | Billed spend in the cost meter (optional) |
 | `GITHUB_TOKEN` | Source tarball in backups (optional) |
 
-GitHub Actions secrets: `CRON_SECRET`, `HF_TOKEN`, `NOMINATIM_EMAIL` (enrichment); `S3_ENDPOINT`, `TILES_BUCKET`,
-`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (Protomaps).
+GitHub Actions secrets: `CRON_SECRET`, `HF_TOKEN`, `NOMINATIM_EMAIL` (enrichment); `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
+`TILES_BUCKET` (Protomaps; defaults to `R2_BUCKET`).
 
 ## 8. Scheduled work
 

@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # Copy the newest Protomaps daily planet build (~120 GB) into R2 as planet.pmtiles, streaming (no local disk needed).
-# Needs: aws CLI, S3_ENDPOINT, S3_BUCKET (or TILES_BUCKET), AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY.
+# Needs: aws CLI and R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET (or TILES_BUCKET)
+# (the generic S3_ENDPOINT / S3_BUCKET / AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY work too).
 # Runs monthly from .github/workflows/protomaps.yml, or by hand on a Mac:  bash scripts/protomaps-to-r2.sh
 set -euo pipefail
-BUCKET="${TILES_BUCKET:-${S3_BUCKET:?set S3_BUCKET or TILES_BUCKET}}"
+S3_ENDPOINT="${S3_ENDPOINT:-https://${R2_ACCOUNT_ID:?set R2_ACCOUNT_ID or S3_ENDPOINT}.r2.cloudflarestorage.com}"
+export AWS_ACCESS_KEY_ID="${AWS_ACCESS_KEY_ID:-${R2_ACCESS_KEY_ID:-}}" AWS_SECRET_ACCESS_KEY="${AWS_SECRET_ACCESS_KEY:-${R2_SECRET_ACCESS_KEY:-}}" AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION:-auto}"
+BUCKET="${TILES_BUCKET:-${S3_BUCKET:-${R2_BUCKET:?set R2_BUCKET or TILES_BUCKET}}}"
 KEY="${TILES_KEY:-planet.pmtiles}"
 day() { date -u -d "-$1 day" +%Y%m%d 2>/dev/null || date -u -v-"$1"d +%Y%m%d; }   # GNU or BSD date
 for i in 0 1 2 3 4 5 6; do
