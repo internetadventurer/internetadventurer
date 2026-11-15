@@ -52,6 +52,18 @@ app.post("/_fake/sync-error", async (c) => {
   return c.json({ message: await recordSyncError(b.uid, "step", new Error(b.message ?? "boom")) });
 });
 app.get("/_fake/outbox", (c) => c.json({ messages: outbox.map((m) => ({ ...m, to: [m.to], from: "Internet Adventurer <hello@internetadventurer.com>" })) }));
+// the production response headers (CSP and friends) from vercel.json, so the browser suite runs under the same policy
+const vercel = JSON.parse(readFileSync("vercel.json", "utf8"));
+const siteHeaders: { key: string; value: string }[] = vercel.headers.find((h: any) => h.source === "/(.*)")?.headers ?? [];
+app.use("*", async (c, next) => {
+  await next();
+  if (c.req.path.startsWith("/_fake")) return;
+  for (const h of siteHeaders) {
+    if (h.key === "Strict-Transport-Security") continue;   // plain http on localhost
+    c.res.headers.set(h.key, h.key === "Content-Security-Policy" ? h.value.replace("; upgrade-insecure-requests", "") : h.value);
+  }
+});
+for (const r of vercel.redirects ?? []) app.get(r.source, (c) => c.redirect(r.destination, r.permanent ? 308 : 307));
 app.route("/_fake", fakeApp);
 app.get("/_vercel/*", (c) => c.body("", 200, { "Content-Type": "text/javascript" }));   // Speed Insights only exists on Vercel
 const api = createApp();
@@ -59,7 +71,7 @@ const toApi = (c: any) => api.fetch(c.req.raw);
 app.all("/api/*", toApi);
 app.get("/robots.txt", toApi);   // mirrors the Vercel rewrite
 app.get("/:section{(checkins|top|best|atlas|trips)}/:file{export\\..+}", toApi);
-app.use("/*", serveStatic({ root: "./web/dist" }));
+app.use("/*", serveStatic({ root: "./web/dist", dotfiles: true } as any));
 const index = readFileSync("web/dist/index.html", "utf8");
 app.get("*", (c) => c.html(index));   // SPA routes
 

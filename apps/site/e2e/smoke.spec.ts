@@ -10,6 +10,7 @@ for (const [path, heading] of [["/", "Map everywhere"], ["/community", "Explorer
   test(`public page ${path} renders @smoke`, async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(String(e)));
+    page.on("console", (m) => { if (/Content.Security.Policy/i.test(m.text())) errors.push(m.text()); });
     await page.goto(path);
     await expect(page.getByRole("heading", { name: new RegExp(heading) }).first()).toBeVisible();
     await expect(page.getByText("Powered by Foursquare").first()).toBeVisible();
@@ -21,6 +22,23 @@ test("built-with shows live numbers @smoke", async ({ page }) => {
   await page.goto("/built-with");
   await expect(page.getByTestId("numbers")).toContainText("checkins");
   await expect(page.getByText("Architecture at a glance")).toBeVisible();
+});
+
+test("well-known files, the app manifest and security headers @smoke", async ({ request }) => {
+  const sec = await (await request.get("/.well-known/security.txt")).text();
+  expect(sec).toMatch(/^Contact: mailto:/m);
+  expect(sec).toMatch(/^Expires: /m);
+  expect((await (await request.get("/.well-known/gpc.json")).json()).gpc).toBe(true);
+  const m = await (await request.get("/manifest.webmanifest")).json();
+  expect(m.icons.length).toBeGreaterThan(2);
+  expect(await (await request.get("/llms.txt")).text()).toMatch(/^# Internet Adventurer/);
+  expect(await (await request.get("/humans.txt")).text()).toMatch(/TEAM/);
+  const cp = await request.get("/.well-known/change-password", { maxRedirects: 0 });
+  expect([301, 302, 307, 308]).toContain(cp.status());
+  expect(cp.headers()["location"]).toMatch(/\/account$/);
+  const home = await request.get("/");
+  expect(home.headers()["content-security-policy"]).toMatch(/default-src 'self'/);
+  expect(home.headers()["cross-origin-opener-policy"]).toBe("same-origin");
 });
 
 test("search engines are kept out unless the administrator allows them @smoke", async ({ request, page }) => {

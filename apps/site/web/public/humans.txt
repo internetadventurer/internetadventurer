@@ -1,0 +1,13 @@
+/* TEAM */
+  Creator: Dustin Whittle
+  Site: https://dustinwhittle.com
+  Built with: Claude (Anthropic)
+
+/* THANKS */
+  Foursquare & Swarm, Wikidata, OpenStreetMap contributors, geoBoundaries, Natural Earth, the National Park Service, Wikipedia
+
+/* SITE */
+  Standards: HTML, CSS, TypeScript, Web App Manifest, View Transitions
+  Components: SolidJS, TanStack Router & Query, Tailwind CSS, MapLibre GL, Hono, Better Auth, Drizzle ORM
+  Hosting: Vercel, Neon Postgres
+  More: https://internetadventurer.com/built-with

@@ -5,10 +5,10 @@ import { useLocation } from "@tanstack/solid-router";
 import { SECTION_LABEL, sectionOf } from "~/lib/sections";
 export function Stat(props: { label: string; value: JSX.Element; hint?: JSX.Element; big?: boolean; class?: string; icon?: JSX.Element }) {
   return (
-    <div class={cn("relative overflow-hidden rounded-xl border bg-card p-4 glow", props.class)}>
+    <div class={cn("stat-tile relative overflow-hidden rounded-xl border bg-card p-4 glow", props.class)}>
       <span class="sec-bar absolute inset-x-0 top-0 h-1" aria-hidden="true" />
       <div class="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{props.icon}{props.label}</div>
-      <div class={cn("mt-1.5 font-display font-semibold tabular-nums", props.big ? "text-4xl xl:text-5xl" : "text-3xl")}>{props.value}</div>
+      <div class={cn("stat-value mt-1.5 font-display font-semibold tabular-nums", props.big ? "text-4xl xl:text-5xl" : "text-3xl")}>{props.value}</div>
       <Show when={props.hint}><div class="mt-1 text-xs text-muted-foreground">{props.hint}</div></Show>
     </div>
   );

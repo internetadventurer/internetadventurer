@@ -158,3 +158,26 @@ h1.font-display, h2.font-display { letter-spacing: -0.03em; }
 .poster input, .poster select { color: var(--foreground); }
 .poster .bg-muted { background: rgb(255 255 255 / .12); }
 .poster .bg-card { color: var(--foreground); }
+
+/* ── Modern CSS ─────────────────────────────────────────────── */
+:root { color-scheme: light; interpolate-size: allow-keywords; }
+.dark { color-scheme: dark; }
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+/* page changes cross-fade (View Transitions); the sidebar stays put */
+aside { view-transition-name: sidebar; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
+/* sections ease in as they scroll into view, where the browser supports scroll-driven animations */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    main section, main .rounded-xl.border.bg-card { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 40%; }
+    @keyframes reveal { from { opacity: .35; translate: 0 18px; } to { opacity: 1; translate: 0 0; } }
+  }
+}
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
+/* stat tiles size their numbers to the tile, not the window */
+.stat-tile { container-type: inline-size; }
+@container (max-width: 170px) { .stat-value { font-size: 1.6rem; } }
+details > summary { cursor: pointer; }
+details::details-content { block-size: 0; overflow: clip; transition: block-size .2s, content-visibility .2s allow-discrete; }
+details[open]::details-content { block-size: auto; }

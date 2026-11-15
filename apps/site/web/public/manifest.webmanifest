@@ -1,0 +1,25 @@
+{
+  "name": "Internet Adventurer · Travel Insights",
+  "short_name": "Adventurer",
+  "description": "Your Foursquare & Swarm checkins as a living atlas: everywhere you've been, where you lived, the wonders you've seen, and your next trip.",
+  "id": "/",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "background_color": "#0A1A45",
+  "theme_color": "#0A1A45",
+  "categories": ["travel", "lifestyle"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    { "name": "Your story", "url": "/story" },
+    { "name": "Trips", "url": "/trips" },
+    { "name": "Next journeys", "url": "/journeys" },
+    { "name": "Atlas", "url": "/atlas" }
+  ]
+}

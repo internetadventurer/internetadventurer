@@ -28,8 +28,13 @@ export default function Trips() {
   const navigate = useNavigate();
   const go = (s: Record<string, string | undefined>) => navigate({ to: "/trips", search: { ...search(), ...s } as any });
   /** Open a trip: select it and bring its full-width detail into view. */
-  const open = (id: string) => { go({ id }); requestAnimationFrame(() => setTimeout(() =>
-    document.getElementById("trip-detail")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60)); };
+  const open = (id: string) => {
+    go({ id });
+    let tries = 0;   // the detail mounts after the route update (and its view transition): wait for it, then scroll
+    const scroll = () => { const el = document.getElementById("trip-detail");
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); else if (++tries < 40) setTimeout(scroll, 50); };
+    setTimeout(scroll, 50);
+  };
   const q = useQuery(() => ({ queryKey: ["trips"], queryFn: () => get("/api/v1/trips") }));
   const [showHidden, setShowHidden] = createSignal(false);
   const [showSettings, setShowSettings] = createSignal(false);

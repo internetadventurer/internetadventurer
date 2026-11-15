@@ -1,0 +1,6 @@
+# Internet Adventurer · security contact (RFC 9116)
+Contact: mailto:privacy@internetadventurer.com
+Expires: 2027-11-15T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://internetadventurer.com/.well-known/security.txt
+Policy: https://internetadventurer.com/privacy-policy

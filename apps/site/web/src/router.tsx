@@ -84,6 +84,6 @@ function Pending() {
     </div>
   );
 }
-export const router = createRouter({ routeTree, defaultPreload: "intent", defaultErrorComponent: ErrorView as any,
+export const router = createRouter({ routeTree, defaultPreload: "intent", defaultViewTransition: true, defaultErrorComponent: ErrorView as any,
   defaultPendingComponent: Pending, defaultPendingMs: 150 });
 declare module "@tanstack/solid-router" { interface Register { router: typeof router } }

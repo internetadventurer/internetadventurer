@@ -5,6 +5,9 @@ import { router } from "./router";
 import { injectSpeedInsights } from "@vercel/speed-insights";
 import "./index.css";
 
+// Light mode is always the default; the footer switch changes the theme for this visit only.
+try { localStorage.removeItem("theme"); } catch {}
+
 // Synced data only changes when data_version moves (Layout invalidates then), so views can stay fresh for long.
 const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 10 * 60_000, gcTime: 30 * 60_000, refetchOnWindowFocus: false, retry: 1 } } });
 render(() => (
@@ -33,4 +36,9 @@ if (import.meta.env.PROD && !metricsOff) {
   const setRoute = () => si?.setRoute(router.state.matches.at(-1)?.routeId ?? location.pathname);
   router.subscribe("onResolved", setRoute);
   setRoute();
+}
+
+// Installable app: an offline shell and instant repeat visits (production only; the worker never caches the API).
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  addEventListener("load", () => { navigator.serviceWorker.register("/sw.js").catch(() => {}); }, { once: true });
 }

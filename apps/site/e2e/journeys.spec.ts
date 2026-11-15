@@ -81,6 +81,18 @@ test("the login page explains a failed sign-in", async ({ page }) => {
   await expect(page.getByRole("alert")).toContainText(/expired|try again/);
 });
 
+test("member pages load without content-security-policy violations", async ({ page }) => {
+  const bad: string[] = [];
+  page.on("console", (m) => { if (/Content.Security.Policy|Refused to/i.test(m.text())) bad.push(m.text()); });
+  page.on("pageerror", (e) => bad.push(String(e)));
+  await signIn(page, "owner");
+  for (const path of ["/", "/explore", "/atlas", "/trips", "/story", "/wonders", "/journeys", "/community", "/best"]) {
+    await page.goto(path);
+    await page.waitForLoadState("networkidle", { timeout: 4000 }).catch(() => {});
+  }
+  expect(bad).toEqual([]);
+});
+
 test("Account shows progress and runs a full re-sync", async ({ page }) => {
   await signIn(page, "owner");
   await page.goto("/account");
