@@ -12,21 +12,22 @@ import { PoweredByFoursquare } from "~/components/Legal";
 import { cn } from "~/lib/utils";
 import { activePause, resumes } from "~/components/SyncPanel";
 
+/** Member navigation, grouped: your story, places to go, and your data. Section is the label shown above a group. */
 const NAV = [
-  { to: "/", label: "Home", icon: BarChart3 },
-  { to: "/community", label: "Community", icon: Users },
-  { to: "/explore", label: "Explore", icon: Compass },
-  { to: "/checkins", label: "Checkins", icon: Globe2 },
+  { to: "/", label: "Home", icon: BarChart3, section: "You" },
   { to: "/trips", label: "Trips", icon: Plane },
+  { to: "/checkins", label: "Checkins", icon: Globe2 },
   { to: "/friends", label: "Friends", icon: HeartHandshake },
   { to: "/habits", label: "Habits", icon: Repeat },
-  { to: "/places", label: "Saved places", icon: Star },
-  { to: "/atlas", label: "Atlas", icon: MapIcon },
+  { to: "/explore", label: "Explore", icon: Compass, section: "Places" },
   { to: "/best", label: "Best of", icon: Award },
+  { to: "/atlas", label: "Atlas", icon: MapIcon },
+  { to: "/places", label: "Saved places", icon: Star },
   { to: "/top", label: "Top places", icon: Trophy },
   { to: "/lists", label: "Lists", icon: List },
+  { to: "/community", label: "Community", icon: Users, section: "Together" },
   { to: "/account", label: "Account", icon: Settings },
-];
+] as { to: string; label: string; icon: any; section?: string }[];
 const ACCOUNT = { to: "/account", label: "Account", icon: Settings };
 const ADMIN = { to: "/admin", label: "Admin", icon: ShieldCheck };
 
@@ -116,13 +117,14 @@ export function Layout() {
       <aside class="topo sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r bg-card/60 px-3 py-5 backdrop-blur md:flex">
         <Link to="/" class="mb-6 px-2"><Wordmark /></Link>
         <nav class="flex flex-col gap-0.5">
-          <For each={nav()}>{(item) => (
+          <For each={nav()}>{(item) => (<>
+            <Show when={(item as any).section}><div class="mt-3 px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70 first:mt-0">{(item as any).section}</div></Show>
             <Link to={item.to} class={cn("flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition",
               active(item.to) ? "bg-primary/10 font-semibold text-primary shadow-[inset_3px_0_0_var(--emerald)]" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
               <item.icon class="h-4 w-4" />{item.label}
               <Show when={item.to === "/account" && approved(ses.data) && ["auth_error", "error"].includes(status.data?.engine?.state)}><span class="ml-auto h-2 w-2 rounded-full bg-bad" /></Show>
             </Link>
-          )}</For>
+          </>)}</For>
         </nav>
         <div class="mt-auto space-y-3 px-1">
           <Show when={approved(ses.data) && status.data}>
@@ -181,7 +183,7 @@ export function Layout() {
           <Logo class="h-5 w-5 rounded-md" /><span class="font-display font-semibold text-foreground">Internet Adventurer</span>
           <span class="inline-flex items-center gap-1.5">
             <PoweredByFoursquare class="font-medium text-foreground hover:text-primary" />
-            <span>· Made by <a href="https://dustinwhittle.com" class="font-medium text-foreground hover:text-primary">{AUTHOR}</a></span>
+            <span>· Made by <a href="https://dustinwhittle.com" target="_blank" rel="noopener" class="font-medium text-foreground hover:text-primary">{AUTHOR}</a></span>
           </span>
           <Link to="/privacy-policy" class="hover:text-foreground">Privacy Policy</Link>
           <Link to="/terms-of-use" class="hover:text-foreground">Terms of Use</Link>

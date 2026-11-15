@@ -68,12 +68,12 @@ export default function Atlas() {
     { accessorKey: "best_pct", header: "Best places seen", cell: (c) => <Seen seen={c.row.original.best_seen ?? 0} total={c.row.original.best_total ?? 0} pct={c.getValue()} /> },
     { accessorKey: "saved_left", header: "Saved to go", cell: (c) => n(c.getValue() ?? 0), meta: { class: "text-right tabular-nums" } },
     { id: "top", header: "#1 place", cell: (c) => c.row.original.top
-      ? <a href={`https://foursquare.com/v/${c.row.original.top.id}`} target="_blank" onClick={(e) => e.stopPropagation()} class="group block max-w-56">
+      ? <a href={`https://foursquare.com/v/${c.row.original.top.id}`} target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()} class="group block max-w-56">
           <span class="truncate text-sm group-hover:text-primary">{c.row.original.top.name}</span>
           <span class="flex items-center gap-1 text-[11px] text-muted-foreground"><Star class="h-3 w-3 fill-primary text-primary" />{c.row.original.top.rating ?? c.row.original.top.score}
             {c.row.original.top.visited ? <span class="text-ok-fg">· been</span> : ""}</span></a> : <span class="text-xs text-muted-foreground">—</span> },
     { id: "next", header: "Best still to see", cell: (c) => c.row.original.top_unvisited
-      ? <a href={`https://foursquare.com/v/${c.row.original.top_unvisited.id}`} target="_blank" onClick={(e) => e.stopPropagation()} class="group block max-w-56">
+      ? <a href={`https://foursquare.com/v/${c.row.original.top_unvisited.id}`} target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()} class="group block max-w-56">
           <span class="truncate text-sm text-primary group-hover:underline">{c.row.original.top_unvisited.name}</span>
           <span class="flex items-center gap-1 text-[11px] text-muted-foreground"><Star class="h-3 w-3 fill-primary text-primary" />{c.row.original.top_unvisited.rating ?? c.row.original.top_unvisited.score}{c.row.original.top_unvisited.ratings ? ` · ${compact(c.row.original.top_unvisited.ratings)}` : ""}</span></a>
       : <span class="text-xs text-muted-foreground">—</span> },

@@ -63,6 +63,9 @@ describe("full sync with writes on", () => {
     expect(es.status).toBe("ok");
     expect(es.info.counts.province).toBe(4);
     expect(st.find((r) => r.cc === "US").status).toBe("none");
+    const it = st.find((r) => r.cc === "IT");   // no geoBoundaries for Italy in the fake: regions come from OpenStreetMap
+    expect(it.status).toBe("ok");
+    expect(it.info.source).toBe("OpenStreetMap (Nominatim)");
     expect((await q("select count(*) n from venue_areas where cc = 'ES' and province is null"))[0].n).toBe(0);
   });
 

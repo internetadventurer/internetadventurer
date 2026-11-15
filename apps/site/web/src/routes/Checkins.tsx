@@ -64,7 +64,7 @@ export default function Checkins() {
   ];
   const venueCols: Col[] = [
     { accessorKey: "name", header: "Place", cell: (c) => <div><button class="font-medium hover:text-primary" onClick={() => set({ venue: c.row.original.id })}>{c.getValue()}</button>
-      <a href={`https://foursquare.com/v/${c.row.original.id}`} target="_blank" class="ml-1 text-muted-foreground hover:text-primary">↗</a>
+      <a href={`https://foursquare.com/v/${c.row.original.id}`} target="_blank" rel="noopener" class="ml-1 text-muted-foreground hover:text-primary">↗</a>
       <div class="text-xs text-muted-foreground">{c.row.original.category} · {c.row.original.city}, {c.row.original.country}</div></div> },
     { accessorKey: "rating", header: "★", meta: { class: "text-right tabular-nums" } },
     { id: "span", header: "First → last", accessorFn: (r) => `${date(r.first, 7)} → ${date(r.last, 7)}`, meta: { class: "text-muted-foreground tabular-nums" } },

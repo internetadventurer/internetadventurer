@@ -24,8 +24,11 @@ export const fsq = {
   placesKey: () => env("FOURSQUARE_API_KEY_SECRET") ?? "",
   placesBase: () => env("FOURSQUARE_PLACES_API_BASE") ?? "https://places-api.foursquare.com",
   placesVersion: "2025-06-17",
-  venueDetails: () => env("FOURSQUARE_VENUE_DETAILS") === "1",   // paid lookups: off unless switched on
-  version: "20250101",
+  venueDetails: () => env("FOURSQUARE_VENUE_DETAILS") === "1",
+  /** Places search sorted by rating with Pro (free-tier) fields only; a hard monthly cap shared by every member. */
+  discovery: () => env("FOURSQUARE_DISCOVERY") !== "0" && Boolean(env("FOURSQUARE_API_KEY_SECRET")),
+  discoveryMonthly: () => Math.max(0, Number(env("FOURSQUARE_DISCOVERY_MONTHLY") ?? 9000)),   // paid lookups: off unless switched on
+  version: "20261101",   // v2 API version date (responses as of this date)
 };
 
 /** Published per-token hourly limits by top-level endpoint group (X-RateLimit-Limit overrides when present). */
@@ -55,6 +58,8 @@ export const CREDIT_RETRY_KINDS = new Set(["save_venue", "venue_details"]);
 export const CREDIT_BACKOFF_MIN = 3600;
 export const CREDIT_BACKOFF_MAX = 86400;
 
+/** OpenStreetMap (Nominatim) polygons: the fallback for regions when geoBoundaries publishes none. */
+export const OSM_SEARCH = () => env("OSM_SEARCH_URL") ?? "https://nominatim.openstreetmap.org/search";
 export const BOUNDARIES_META = () =>
   env("BOUNDARIES_META_URL") ?? "https://www.geoboundaries.org/api/current/gbOpen/{iso3}/ALL/";
 

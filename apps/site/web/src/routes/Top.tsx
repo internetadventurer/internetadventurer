@@ -33,7 +33,7 @@ export default function Top() {
 
   const cols: Col[] = [
     { accessorKey: "Rank", header: "#", cell: (c) => <span class={cn("grid h-7 w-7 place-items-center rounded-lg text-xs font-bold tabular-nums", c.getValue() <= 3 ? "vibrant text-white" : c.getValue() <= 10 ? "bg-navy text-white dark:bg-primary/70" : "bg-muted text-muted-foreground")}>{c.getValue()}</span> },
-    { accessorKey: "Name", header: "Place", cell: (c) => <div><a href={c.row.original.Foursquare} target="_blank" class="font-medium hover:text-primary">{c.getValue()}</a><div class="text-xs text-muted-foreground">{c.row.original.Category} · {c.row.original.Group}</div></div> },
+    { accessorKey: "Name", header: "Place", cell: (c) => <div><a href={c.row.original.Foursquare} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a><div class="text-xs text-muted-foreground">{c.row.original.Category} · {c.row.original.Group}</div></div> },
     { accessorKey: "City", header: "Where", cell: (c) => <div>{c.getValue() || "—"}<div class="text-xs text-muted-foreground">{[c.row.original.Province, c.row.original.State, c.row.original.Country].filter(Boolean).join(" · ")}</div></div> },
     { accessorKey: "Rating", header: "Rating", cell: (c) => <span class="inline-flex items-center gap-1 font-semibold tabular-nums"><Star class="h-3.5 w-3.5 fill-primary text-primary" />{c.getValue()}</span> },
     { accessorKey: "Ratings", header: "Ratings", cell: (c) => compact(c.getValue()), meta: { class: "text-right tabular-nums" } },

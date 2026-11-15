@@ -234,7 +234,7 @@ function Dashboard() {
           <Card class="lg:col-span-2"><CardHeader title="Best saved places you haven't been to" subtitle="Saved or liked · ★9.0+ · most-rated first" action={<Link to="/top" class="text-xs font-medium text-primary">All top saved →</Link>} />
             <CardContent class="grid gap-3 sm:grid-cols-2">
               <For each={s().best_unvisited.slice(0, 50)}>{(v: any, i) => (
-                <a href={`https://foursquare.com/v/${v.id}`} target="_blank" class="group flex items-center gap-3 rounded-xl border p-3 transition hover:border-primary/40 hover:bg-muted/50">
+                <a href={`https://foursquare.com/v/${v.id}`} target="_blank" rel="noopener" class="group flex items-center gap-3 rounded-xl border p-3 transition hover:border-primary/40 hover:bg-muted/50">
                   <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-xs font-bold text-primary">{i() + 1}</span>
                   <div class="min-w-0 flex-1"><div class="truncate font-medium group-hover:text-primary">{v.name}</div><div class="truncate text-xs text-muted-foreground">{v.category} · {v.city}, {v.country}</div></div>
                   <div class="text-right"><div class="flex items-center gap-1 text-sm font-semibold"><Star class="h-3.5 w-3.5 fill-primary text-primary" />{v.rating}</div><div class="text-[10px] text-muted-foreground">{compact(v.rating_signals)} ratings</div></div>

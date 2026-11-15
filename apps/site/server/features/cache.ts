@@ -15,7 +15,9 @@ async function cached<T>(key: string, ttl: number, tags: string[], fn: () => Pro
     const hit = (await cache.get(key)) as T | undefined;
     if (hit !== undefined && hit !== null) return hit;
     const value = await fn();
-    await cache.set(key, value as any, { ttl, tags });
+    try { await cache.set(key, value as any, { ttl, tags }); } catch (e: any) {   // oversized or unavailable: serve uncached
+      console.warn(`runtime cache set ${key.split(":")[0]} skipped:`, e?.message ?? e);
+    }
     return value;
   }
   const hit = local.get(key);
@@ -32,3 +34,7 @@ async function expire(tags: string[]): Promise<void> {
 
 export const communityCached = <T>(key: string, fn: () => Promise<T>, ttl = 300) => cached(`community:${key}`, ttl, [COMMUNITY_TAG], fn);
 export const invalidateCommunity = () => expire([COMMUNITY_TAG]);
+
+/** Per-member derived data (e.g. the ranked best places), keyed by the caller on a version so a change is a new key. */
+export const memberCached = <T>(uid: string, key: string, fn: () => Promise<T>, ttl = 900) =>
+  cached(`member:${uid}:${key}`, ttl, [`member:${uid}`], fn);

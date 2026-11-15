@@ -24,7 +24,7 @@ import Flatbush from "flatbush";
 import type { Feature, FeatureCollection, MultiPolygon, Polygon } from "geojson";
 import { queryRows, type Tx } from "../db/client.js";
 import { nowInt } from "../db/kv.js";
-import { BOUNDARIES_META } from "../env.js";
+import { BOUNDARIES_META, OSM_SEARCH } from "../env.js";
 import { BEST_SQL } from "./best.js";
 import type { FsqClient } from "../fsq/client.js";
 import { admin1Names, admin1Points, tidy } from "../geo/admin1.js";
@@ -49,7 +49,7 @@ const iso3 = (cc: string) => (countries()[cc.toUpperCase()]?.iso3 as string | un
 type AtlasStatus = { status: string; at: number; [k: string]: unknown };
 
 /** Bump when the boundary source or build changes: "none" results from an older build are retried. */
-export const ATLAS_V = 2;
+export const ATLAS_V = 3;
 /** Fresh = built OK within a year, or confirmed empty by this build version within 30 days. */
 export const atlasFresh = (st: AtlasStatus | null) => !!st && st.status !== "pending" && (st.status === "ok"
   ? st.at > nowInt() - 365 * 86400 : (st as any).v === ATLAS_V && st.at > nowInt() - 30 * 86400);
@@ -130,7 +130,12 @@ export async function build(client: FsqClient, tx: Tx, ccIn: string): Promise<vo
   const save = async (st: string, info: object) => tx.execute(sql`insert into atlas_countries(cc, status, at, info)
     values (${cc}, ${st}, ${nowInt()}, ${JSON.stringify({ ...info, v: ATLAS_V })}::jsonb)
     on conflict (cc) do update set status = excluded.status, at = excluded.at, info = excluded.info`);
-  if (!levels.size) { await save("none", { detail: "no boundaries published" }); return; }
+  if (!levels.size) {   // fallback: one OpenStreetMap polygon per GeoNames first-level division
+    const feats = await osmRegions(client, cc);
+    if (feats.length >= 2) levels.set(1, { admUnitCount: feats.length, features: feats,
+      boundarySource: "OpenStreetMap (Nominatim)", boundaryLicense: "ODbL 1.0" });
+  }
+  if (!levels.size) { await save("none", { detail: "no boundaries in geoBoundaries or OpenStreetMap" }); return; }
 
   const n1 = Math.max(1, admin1Names(cc).size);
   const count = (l: number) => Math.max(1, Number(levels.get(l).admUnitCount) || 1);
@@ -141,7 +146,7 @@ export async function build(client: FsqClient, tx: Tx, ccIn: string): Promise<vo
     ? regionLvl - 1 : null;
   const raw = new Map<number, any[]>();
   for (const l of [macroLvl, regionLvl, provLvl]) if (l)
-    raw.set(l, ((await client.fetchJson(levels.get(l).simplifiedGeometryGeoJSON)) ?? {}).features ?? []);
+    raw.set(l, levels.get(l).features ?? ((await client.fetchJson(levels.get(l).simplifiedGeometryGeoJSON)) ?? {}).features ?? []);
 
   // regions: name by GeoNames vote, then dissolve polygons that share a name
   const rsrc = raw.get(regionLvl)!.map((f) => [f, simplified(f)] as const).filter(([, g]) => g);
@@ -224,6 +229,21 @@ export async function build(client: FsqClient, tx: Tx, ccIn: string): Promise<vo
     counts: { macro: macroGroups.size, region: regionNames.length, province: prov.length },
     source: reg.boundarySource ?? null, license: reg.boundaryLicense ?? null });
   await assign(tx, cc, true);
+}
+
+/** First-level divisions from OpenStreetMap: GeoNames gives the names, Nominatim the simplified polygons
+ * (paced by the 'geo' rate group; Nominatim asks for at most one request a second). */
+async function osmRegions(client: FsqClient, cc: string): Promise<any[]> {
+  const names = [...admin1Names(cc)].slice(0, 60), out: any[] = [];
+  for (const name of names) {
+    const q = new URLSearchParams({ q: `${name}, ${countryName(cc)}`, countrycodes: cc.toLowerCase(), featureType: "state",
+      polygon_geojson: "1", polygon_threshold: "0.01", format: "geojson", limit: "1" });
+    const fc = await client.fetchJson(`${OSM_SEARCH()}?${q}`).catch(() => null);
+    const f = fc?.features?.[0];
+    if (f && /Polygon$/.test(f.geometry?.type ?? "")) out.push({ type: "Feature", properties: { shapeName: name }, geometry: f.geometry });
+    if (OSM_SEARCH().includes("openstreetmap.org")) await new Promise((r) => setTimeout(r, 1100));
+  }
+  return out;
 }
 
 /** Put every place of a country (this member's) into its region/province polygon. Returns places assigned. */

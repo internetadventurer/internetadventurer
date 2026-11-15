@@ -13,7 +13,7 @@ import { PageHeader, Stat } from "~/components/Stat";
 import { DataTable, type Col } from "~/components/DataTable";
 import { MapView } from "~/components/MapView";
 
-const KIND_VARIANT: Record<string, any> = { saved: "default", liked: "accent", followed: "outline", created: "outline", best_of: "warn", top: "ok" };
+const KIND_VARIANT: Record<string, any> = { saved: "default", liked: "accent", followed: "blue", created: "outline", best_of: "warn", top: "ok", discovered: "accent" };
 
 export default function Lists() {
   const search = useSearch({ from: "/lists" }) as () => Record<string, string>;
@@ -105,7 +105,7 @@ export function ListDetail() {
     type: "Feature", geometry: { type: "Point", coordinates: [r.lng, r.lat] },
     properties: { id: r.id, name: r.name, rating: r.rating ?? "", ratings: r.rating_signals ?? 0, category: r.category ?? "", city: r.city ?? "", visited: r.visited } })) });
   const cols: Col[] = [
-    { accessorKey: "name", header: "Place", cell: (c) => <div><a href={`https://foursquare.com/v/${c.row.original.id}`} target="_blank" class="font-medium hover:text-primary">{c.getValue()}</a><div class="text-xs text-muted-foreground">{c.row.original.category}</div></div> },
+    { accessorKey: "name", header: "Place", cell: (c) => <div><a href={`https://foursquare.com/v/${c.row.original.id}`} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a><div class="text-xs text-muted-foreground">{c.row.original.category}</div></div> },
     { accessorKey: "city", header: "City" }, { accessorKey: "country", header: "Country" },
     { accessorKey: "rating", header: "★", meta: { class: "text-right tabular-nums" } },
     { accessorKey: "rating_signals", header: "Ratings", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },

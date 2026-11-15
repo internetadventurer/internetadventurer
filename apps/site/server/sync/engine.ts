@@ -108,7 +108,7 @@ export async function pass(uid: string, budget = 240): Promise<PassResult> {
       await kvSet(tx, "last_plan_at", now());
     }
   });
-  let processed = 0, replanned = false, auth = false;
+  let processed = 0, replans = 0, auth = false;
   while (now() - t0 < budget) {
     const outcome = await withMember(uid, async (tx) => {
       const row = await queryOne(tx, sql`select * from tasks where status = 'pending' and next_at <= ${now()}
@@ -118,10 +118,13 @@ export async function pass(uid: string, budget = 240): Promise<PassResult> {
       return process(tx, uid, client, row);
     });
     if (outcome === null) {
-      if (replanned) break;
-      // the queue drained: new data may imply new work (lists → saves, boundaries ...)
-      await withMember(uid, async (tx) => { await plan(tx); await kvSet(tx, "last_plan_at", now()); });
-      replanned = true;
+      // the queue drained: new data may imply new work (lists → discovery → scores → saves, boundaries ...).
+      // Planning is staged, so re-plan while it keeps producing work (bounded).
+      if (replans >= 4) break;
+      replans++;
+      const more = await withMember(uid, async (tx) => { await plan(tx); await kvSet(tx, "last_plan_at", now());
+        return (await queryOne(tx, sql`select count(*) n from tasks where status = 'pending' and next_at <= ${now()}`)).n as number; });
+      if (!more && replans > 1) break;
       continue;
     }
     if (outcome === "auth") { auth = true; break; }

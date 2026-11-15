@@ -103,7 +103,7 @@ it("fills in place details with the member's token first, and the Places API key
     expect(got.every((r) => r.rating != null && r.price_tier === 2 && r.source === "places-api")).toBe(true);
     // both counted in the drill-down's rate windows
     const d = await h.client.json(`/api/v1/admin/users/${uid}/ops`);
-    expect(d.rate.find((g: any) => g.group === "places").used).toBe(2);
+    expect(d.rate.find((g: any) => g.group === "places").used).toBe(2 + h.fake.searchCalls);   // details + discovery searches
   } finally {
     delete process.env.FOURSQUARE_VENUE_DETAILS;
   }

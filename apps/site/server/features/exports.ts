@@ -2,9 +2,10 @@
  * The checkin explorer's filters and facets, the "Best of" roll-up, top saved places, and the on-the-fly downloads
  * (CSV / JSON / KML). Call inside withMember.
  */
+import { memberCached } from "./cache.js";
 import { SAVED_OR_LIKED } from "../fsq/lists.js";
 import { sql, type SQL } from "drizzle-orm";
-import { queryRows, type Tx } from "../db/client.js";
+import { queryOne, queryRows, type Tx } from "../db/client.js";
 import { kvGet } from "../db/kv.js";
 import { BEST_MIN_RATING, BEST_MIN_SIGNALS, LIST_CAP, TOP_LIST_SIZE, TOP_MIN_RATING, WORLD_LIST_SIZE } from "../env.js";
 import { categoryGroup, countryName, regionOf } from "../geo/taxonomy.js";
@@ -74,7 +75,16 @@ const BEST_COLS = ["Rank", "World rank", "Name", "Category", "Group", "City", "P
   "Rating", "Ratings", "Score", "Price", "Status", "My checkins", "Saved", "On best-of list", "List", "Address", "Website",
   "Foursquare", "Latitude", "Longitude", "fsq_id"];
 
+/** The member's ranked best places, cached per data/score/list version (the query scans every venue). */
 export async function bestRows(tx: Tx): Promise<any[]> {
+  const v = await queryOne(tx, sql`select current_setting('app.user_id', true) uid,
+    (select string_agg(coalesce(k.v, ''), '.' order by k.k) from kv k where k.k in ('data_version', 'score_version', 'lists_index_run')) ver,
+    (select count(*) from managed_lists) ml`);
+  if (!v?.uid) return computeBestRows(tx);
+  return memberCached(v.uid, `best_rows:${v.ver}:${v.ml}`, () => computeBestRows(tx), 600);
+}
+
+async function computeBestRows(tx: Tx): Promise<any[]> {
   const lists = new Map((await queryRows(tx, sql`select id, name, url from lists where kind = 'best_of'`)).map((r) => [r.id, r]));
   const world = new Map((await queryRows(tx, sql.raw(`select v.id from venues v where ${BEST_SQL} and v.lat is not null
     order by v.score desc nulls last, v.rating_signals desc, v.id`))).map((r, i) => [r.id, i + 1]));

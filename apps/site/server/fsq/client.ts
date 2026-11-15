@@ -85,6 +85,7 @@ class RateLimiter {
 
 export const CALL_HISTORY = 26 * 3600;
 
+const PRO_FIELDS = "fsq_place_id,name,latitude,longitude,location,categories,website,date_closed";
 const PLACE_FIELDS = "fsq_place_id,name,latitude,longitude,location,categories,rating,stats,price,website,date_closed";
 
 /** Places API place → the v2 venue fields upsertVenue reads (missing fields stay as they were). */
@@ -118,8 +119,9 @@ export class FsqClient {
   async fetchJson(url: string): Promise<any | null> {
     await this.gate("geo");
     let r: Response;
-    try {
-      r = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(120_000) });
+    try {   // a descriptive User-Agent is required by OpenStreetMap's usage policy
+      r = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(120_000),
+        headers: { "User-Agent": "InternetAdventurer/1.0 (+https://internetadventurer.com)", Accept: "application/json" } });
     } catch (e) {
       throw new ApiError(0, "network", String(e), true);
     }
@@ -148,6 +150,14 @@ export class FsqClient {
     } catch (e) {
       throw e instanceof RateLimited && first instanceof Error ? first : e;   // both limited: report the member's own wait
     }
+  }
+
+  /** Places search, best rated first, Pro fields only (no rating/stats: those are Premium and billed). The list order is
+   * the signal. Returns v2-shaped venues in rank order. */
+  async searchPlaces(params: { ll: string; radius?: number; categories?: string; limit?: number }): Promise<any[]> {
+    const p = await this.places("places/search", { ll: params.ll, radius: String(params.radius ?? 15000), sort: "RATING",
+      limit: String(params.limit ?? 50), fields: PRO_FIELDS, ...(params.categories ? { fsq_category_ids: params.categories } : {}) });
+    return (p?.results ?? []).map(fromPlace).filter((v: any) => v.id);
   }
 
   /** GET on the Places API with the service key (Bearer), paced under its own 'places' group. null on 404. */

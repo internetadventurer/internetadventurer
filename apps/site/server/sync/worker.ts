@@ -106,15 +106,16 @@ export async function schedule(): Promise<{ woken: string[] }> {
 
 /** Re-read every list (followed, created, saved, liked) and re-score favorites once they land. With maxAge, only when
  * the last re-index is older than that many seconds (used at sign-in so curators' changes flow in). */
-export async function reindexLists(uid: string, maxAge = 0): Promise<{ ok: boolean; run?: number; skipped?: boolean }> {
+export async function reindexLists(uid: string, maxAge = 0, full = maxAge === 0): Promise<{ ok: boolean; run?: number; skipped?: boolean }> {
   const out = await withMember(uid, async (tx) => {
     const last = (await kvGet<number>(tx, "lists_reindex_at")) ?? 0;
     if (maxAge && nowInt() - last < maxAge) return null;
     const run = await currentRun(tx);
-    await tx.execute(sql`update tasks set status = 'pending', attempts = 0, next_at = 0, last_error = null
-      where kind = 'list_page' and status in ('skipped', 'failed')`);
+    // start the list pages over: the index re-plans them (saves and likes first, unchanged lists skipped)
+    await tx.execute(sql`delete from tasks where kind = 'list_page' and status in ('pending', 'skipped', 'failed')`);
     await enqueue(tx, "lists_index", `run${run}:reindex:${nowInt()}`, {}, { force: true });
     await kvSet(tx, "scored_run", 0);
+    await kvSet(tx, "lists_full", full);
     await kvSet(tx, "lists_reindex_at", nowInt());
     return { run };
   });

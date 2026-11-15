@@ -108,6 +108,11 @@ export const communityVotes = pgTable("community_votes", {
   saved: integer().default(0), liked: integer().default(0), visited: integer().default(0), endorsements: integer().default(0),
 }, (t) => [primaryKey({ columns: [t.userId, t.venueId] }), index().on(t.venueId), index().on(t.cc, t.state)]);
 
+/** Shared monthly counters for metered service-key APIs (e.g. Places search), so all members together stay in budget. */
+export const serviceQuota = pgTable("service_quota", {
+  name: text().notNull(), period: text().notNull(), used: integer().notNull().default(0),
+}, (t) => [primaryKey({ columns: [t.name, t.period] })]);
+
 export const journalShares = pgTable("journal_shares", {   // one trip journal shared at an unlisted link
   token: text().primaryKey(),
   userId: text().notNull().references(() => user.id, { onDelete: "cascade" }),

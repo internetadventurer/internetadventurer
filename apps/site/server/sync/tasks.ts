@@ -14,14 +14,16 @@ import * as atlas from "../features/atlas.js";
 import * as publish from "./publish.js";
 
 const PRIO: Record<string, number> = { profile: 100, categories: 90, atlas_country: 85, lists_index: 80,
-  list_page: 70, checkins_page: 70, ml_delete: 49, ml_ensure: 48, ml_remove: 47, save_venue: 40, ml_add: 30, venue_details: 20, collection: 60 };
+  list_page: 70, checkins_page: 70, ml_delete: 49, ml_ensure: 48, ml_remove: 47, save_venue: 40, ml_add: 30, venue_details: 20, collection: 60, discover: 25 };
 export const GROUP: Record<string, string> = { profile: "users", lists_index: "users", checkins_page: "users",
   list_page: "lists", save_venue: "lists", categories: "venues", venue_details: "venues", collection: "users", atlas_country: "geo", ml_delete: "lists",
-  ml_ensure: "lists", ml_remove: "lists", ml_add: "lists" };
+  ml_ensure: "lists", ml_remove: "lists", ml_add: "lists", discover: "places" };
 const SAVED = SAVED_LIST, LIKED = LIKED_LIST;
 /** The only tasks that change a member's Foursquare account. */
 export const WRITE_KINDS = ["save_venue", "ml_delete", "ml_ensure", "ml_add", "ml_remove"];
 export const WRITES_OFF = "writes off";
+const LIST_REFRESH = 7 * 86400;   // re-page an unchanged list at least weekly
+const LIST_PRIO: Record<string, number> = { saved: 78, liked: 78, followed: 74, top: 72, created: 70 };
 
 export type Ctx = { client: FsqClient; uid: string };
 type Handler = (ctx: Ctx, tx: Tx, p: any) => Promise<void>;
@@ -37,7 +39,7 @@ export async function enqueue(tx: Tx, kind: string, key: string, payload: object
     // re-open a finished task (refreshes on a new run), never one that is running
     await tx.execute(sql`insert into tasks(kind, key, grp, priority, payload, status, attempts, next_at, run_id, updated_at)
       values ${values} on conflict (user_id, kind, key) do update set status = 'pending', attempts = 0, next_at = 0,
-      payload = excluded.payload, run_id = excluded.run_id, last_error = null, updated_at = excluded.updated_at
+      payload = excluded.payload, priority = excluded.priority, run_id = excluded.run_id, last_error = null, updated_at = excluded.updated_at
       where tasks.status <> 'running'`);
   } else {
     await tx.execute(sql`insert into tasks(kind, key, grp, priority, payload, status, attempts, next_at, run_id, updated_at)
@@ -211,6 +213,62 @@ const hVenueDetails: Handler = async ({ client }, tx, p) => {
   if (venue) await upsertVenue(tx, venue);
 };
 
+// ------------------------------------------------------------------ discovery: best-rated places around your cities
+const DISCOVER_PER_MEMBER = 60;   // cities per member per month (one search each)
+const month = () => new Date().toISOString().slice(0, 7);
+
+/** Once a month: the cities worth searching — saved hotspots, recent travel, the community's favourite cities, home. */
+async function planDiscovery(tx: Tx): Promise<void> {
+  if (!fsq.discovery() || (await kvGet(tx, "discover_month")) === month()) return;
+  const where = `v.lat is not null and v.city is not null and v.city <> '' and v.is_private = 0`;
+  const sources: [string, string][] = [
+    ["hotspot", `select v.cc, v.city, avg(v.lat) lat, avg(v.lng) lng, count(*) n from venues v where ${where}
+      and v.id in (select venue_id from list_items where list_id in ('${SAVED}', '${LIKED}'))
+      and v.id not in (select venue_id from checkins) group by 1, 2 order by n desc limit 25`],
+    ["recent", `select v.cc, v.city, avg(v.lat) lat, avg(v.lng) lng, count(*) n from checkins k join venues v on v.id = k.venue_id
+      where ${where} and k.created_at > ${nowInt() - 180 * 86400} group by 1, 2 order by n desc limit 15`],
+    ["community", `select cv.cc, cv.city, avg(cv.lat) lat, avg(cv.lng) lng, count(distinct cv.user_id) * 1000 + count(*) n
+      from community_votes cv where cv.city is not null and cv.city <> '' group by 1, 2 order by n desc limit 15`],
+  ];
+  const home = String((await kvGet<any>(tx, "profile"))?.homeCity ?? "").split(",")[0].trim();
+  if (home) sources.push(["home", `select v.cc, v.city, avg(v.lat) lat, avg(v.lng) lng, count(*) n from checkins k
+    join venues v on v.id = k.venue_id where ${where} and lower(v.city) = lower('${home.replace(/'/g, "''")}') group by 1, 2 limit 1`]);
+  const seen = new Set<string>(), m = month();
+  let queued = 0;
+  for (const [why, q] of sources) for (const r of (await tx.execute(sql.raw(q))).rows as any[]) {
+    const k = `${r.cc}|${String(r.city).toLowerCase()}`;
+    if (seen.has(k) || queued >= DISCOVER_PER_MEMBER) continue;
+    seen.add(k); queued++;
+    await enqueue(tx, "discover", `${m}:${k}`, { cc: r.cc, city: r.city, lat: Number(r.lat), lng: Number(r.lng), why });
+  }
+  await kvSet(tx, "discover_month", m);
+}
+
+/** One rating-sorted Places search around a city; the result order becomes a "discovered" list (rank = item_id). */
+const hDiscover: Handler = async ({ client }, tx, p) => {
+  const cap = fsq.discoveryMonthly(), m = month();
+  const got = await tx.execute(sql`insert into service_quota(name, period, used) values ('places_search', ${m}, 1)
+    on conflict (name, period) do update set used = service_quota.used + 1 where service_quota.used < ${cap} returning used`);
+  if (!got.rows.length) { await kvSet(tx, "discover_budget_exhausted", m); return; }   // monthly budget spent: skip quietly
+  const venues = await client.searchPlaces({ ll: `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`, radius: 15000, limit: 50 });
+  const lid = `discover:${p.cc}:${String(p.city).toLowerCase()}`, run = await currentRun(tx);
+  await tx.execute(sql`insert into lists(id, name, description, kind, item_count, raw) values (${lid}, ${`Top rated · ${p.city}`},
+      ${`Best-rated places within 15 km of ${p.city} (Foursquare Places, ${m}) · picked from your ${p.why}`}, 'discovered', ${venues.length},
+      ${JSON.stringify({ cc: p.cc, city: p.city, why: p.why, month: m })})
+    on conflict (user_id, id) do update set name = excluded.name, description = excluded.description, item_count = excluded.item_count, raw = excluded.raw`);
+  let rank = 0;
+  for (const v of venues) {
+    const vid = await upsertVenue(tx, v);
+    if (!vid) continue;
+    rank++;
+    await tx.execute(sql`insert into list_items(list_id, venue_id, item_id, seen_run) values (${lid}, ${vid}, ${String(rank)}, ${run})
+      on conflict (user_id, list_id, venue_id) do update set item_id = excluded.item_id, seen_run = excluded.seen_run`);
+  }
+  await tx.execute(sql`delete from list_items where list_id = ${lid} and coalesce(seen_run, 0) < ${run}`);
+  await tx.execute(sql`update lists set synced_run = ${run}, synced_at = ${nowInt()} where id = ${lid}`);
+  await kvSet(tx, "scored_run", 0);   // re-score so discoveries count
+};
+
 /** If history is incomplete and no checkin task is queued, continue backwards from the oldest stored checkin. */
 async function ensureCheckinBackfill(tx: Tx): Promise<void> {
   const want = (await kvGet<number>(tx, "profile_checkins")) ?? 0;
@@ -224,6 +282,8 @@ async function ensureCheckinBackfill(tx: Tx): Promise<void> {
 
 const hListsIndex: Handler = async ({ client }, tx) => {
   const run = await currentRun(tx);
+  const full = Boolean(await kvGet(tx, "lists_full"));   // a manual re-index re-reads everything
+  if (full) await kvSet(tx, "lists_full", false);
   const found: [string, any][] = [];
   for (const group of ["followed", "created"]) {
     let offset = 0;
@@ -236,6 +296,13 @@ const hListsIndex: Handler = async ({ client }, tx) => {
       if (!items!.length || offset >= (lists.count ?? 0)) break;
     }
   }
+  // what we already hold: a list whose count is unchanged and that synced within a week isn't re-paged
+  const held = new Map((await tx.execute(sql`select l.id, l.item_count, l.synced_at,
+      (select count(*) from list_items li where li.list_id = l.id)::int local from lists l`)).rows.map((r: any) => [r.id, r]));
+  const fresh = (id: string, count: number | null | undefined) => {
+    const h: any = held.get(id);
+    return h && count != null && h.item_count === count && h.local === count && (h.synced_at ?? 0) > nowInt() - LIST_REFRESH;
+  };
   const managed = new Map<string, string>((await tx.execute(sql`select list_id, kind from managed_lists
     where list_id is not null`)).rows.map((r: any) => [r.list_id, r.kind]));
   const topId = await kvGet<string>(tx, "top_list_id");
@@ -250,9 +317,14 @@ const hListsIndex: Handler = async ({ client }, tx) => {
   }
   for (const [lid, name, kind] of [[SAVED, "My Saved Places", "saved"], [LIKED, "My Liked Places", "liked"]])
     await tx.execute(sql`insert into lists(id, name, kind) values (${lid}, ${name}, ${kind}) on conflict do nothing`);
-  // page every list we care about (not best-of lists: we own their contents locally)
-  for (const r of (await tx.execute(sql`select id from lists where kind in ('followed','created','saved','liked','top')`)).rows as any[])
-    await enqueue(tx, "list_page", `run${run}:${r.id}:0`, { list_id: r.id, offset: 0 }, { force: true });
+  // page every list we care about (not best-of lists: we own their contents locally); your saves and likes first,
+  // then lists you follow (they drive favorites), then your own; unchanged lists are skipped
+  const upstream = new Map(found.map(([, l]) => [l.id, l.listItems?.count as number | undefined]));
+  for (const r of (await tx.execute(sql`select id, kind from lists where kind in ('followed','created','saved','liked','top')`)).rows as any[]) {
+    if (!full && fresh(r.id, upstream.get(r.id))) continue;
+    const prio = LIST_PRIO[r.kind] ?? PRIO.list_page;
+    await enqueue(tx, "list_page", `run${run}:${r.id}:0`, { list_id: r.id, offset: 0, full, prio }, { force: true, priority: prio });
+  }
   await kvSet(tx, "lists_index_run", run);
 };
 
@@ -261,6 +333,18 @@ const hListPage: Handler = async ({ client }, tx, p) => {
   const lst = (await client.request("GET", `lists/${lid}`, { limit: 200, offset })).list ?? {};
   const items: any[] = lst.listItems?.items ?? [];
   const total: number = lst.listItems?.count ?? 0;
+  if (offset === 0 && !p.full) {   // saves/likes have no count in the index: the first page tells us nothing changed
+    const h = await queryOne(tx, sql`select l.item_count, l.synced_at, (select count(*) from list_items li where li.list_id = l.id)::int local
+      from lists l where l.id = ${lid}`);
+    const first = new Set((await tx.execute(sql`select item_id from list_items where list_id = ${lid} and item_id is not null`)).rows
+      .map((r: any) => r.item_id));
+    if (h && h.item_count === total && h.local === total && (h.synced_at ?? 0) > nowInt() - LIST_REFRESH
+        && items.every((it) => !it.id || first.has(it.id))) {
+      await tx.execute(sql`update list_items set seen_run = ${run} where list_id = ${lid}`);
+      await tx.execute(sql`update lists set synced_run = ${run}, synced_at = ${nowInt()} where id = ${lid}`);
+      return;
+    }
+  }
   for (const it of items) {
     const vid = await upsertVenue(tx, it.venue ?? it.tip?.venue ?? {});
     if (vid) await tx.execute(sql`insert into list_items(list_id, venue_id, item_id, note, seen_run)
@@ -270,7 +354,8 @@ const hListPage: Handler = async ({ client }, tx, p) => {
   }
   await tx.execute(sql`update lists set item_count = ${total} where id = ${lid}`);
   if (offset + 200 < total && items.length) {
-    await enqueue(tx, "list_page", `run${run}:${lid}:${offset + 200}`, { list_id: lid, offset: offset + 200 });
+    await enqueue(tx, "list_page", `run${run}:${lid}:${offset + 200}`, { list_id: lid, offset: offset + 200, full: p.full, prio: p.prio },
+      { priority: p.prio });
   } else { // last page: drop items that disappeared upstream, mark synced
     await tx.execute(sql`delete from list_items where list_id = ${lid} and coalesce(seen_run, 0) < ${run}`);
     await tx.execute(sql`update lists set synced_run = ${run}, synced_at = ${nowInt()} where id = ${lid}`);
@@ -298,7 +383,7 @@ const hSaveVenue: Handler = async ({ client }, tx, p) => {
 const hAtlasCountry: Handler = async ({ client }, tx, p) => atlas.build(client, tx, p.cc);
 
 export const HANDLERS: Record<string, Handler> = {
-  profile: hProfile, categories: hCategories, checkins_page: hCheckinsPage, lists_index: hListsIndex,
+  profile: hProfile, categories: hCategories, checkins_page: hCheckinsPage, lists_index: hListsIndex, discover: hDiscover,
   list_page: hListPage, save_venue: hSaveVenue, venue_details: hVenueDetails, collection: hCollection, atlas_country: hAtlasCountry,
   ml_delete: publish.hDelete, ml_ensure: publish.hEnsure, ml_add: publish.hAdd, ml_remove: publish.hRemove,
 };
@@ -318,16 +403,18 @@ export async function recomputeScores(tx: Tx): Promise<number> {
   const r = await tx.execute(sql`with li as (
       select li.venue_id, count(distinct li.list_id) filter (where l.kind = 'followed') f,
         count(distinct li.list_id) filter (where l.kind = 'created') c,
-        bool_or(l.kind = 'liked') lk, bool_or(l.kind = 'saved') sv
+        bool_or(l.kind = 'liked') lk, bool_or(l.kind = 'saved') sv,
+        max(case when l.kind = 'discovered' then 4 - 3 * (least(li.item_id::int, 50) - 1) / 49.0 end) d
       from list_items li join lists l on l.id = li.list_id group by li.venue_id),
     ck as (select venue_id, count(*) n from checkins group by venue_id),
     s as (select v.id, round((2 * least(coalesce(li.f, 0), 5) + 0.5 * least(coalesce(li.c, 0), 4)
-        + 3 * coalesce(li.lk, false)::int
+        + 3 * coalesce(li.lk, false)::int + coalesce(li.d, 0)
         + least(3, log(2, 1 + coalesce(ck.n, 0))) + log(1 + coalesce(v.users_count, 0))
         + case when v.rating is not null then 2 * greatest(0, v.rating - 8) else 0 end)::numeric, 3)::float8 score
       from venues v left join li on li.venue_id = v.id left join ck on ck.venue_id = v.id)
     update venues v set score = s.score from s where s.id = v.id and v.score is distinct from s.score`);
   await kvSet(tx, "scored_run", await currentRun(tx));
+  if (r.rowCount) await kvSet(tx, "score_version", ((await kvGet<number>(tx, "score_version", 0)) ?? 0) + 1);
   return r.rowCount ?? 0;
 }
 
@@ -352,6 +439,8 @@ export async function plan(tx: Tx): Promise<void> {
   await planAtlas(tx);
   await planVenueDetails(tx);
   if (!(await listsSynced(tx))) return;
+  await planDiscovery(tx);
+  if (await pendingOf(tx, "discover")) return;   // score and publish once this month's discoveries are in
   if ((await kvGet(tx, "scored_run")) !== (await currentRun(tx))) await recomputeScores(tx);
   const [writes, selection] = await writesPolicy(tx);
   if (writes && selection) await publish.plan(tx, selection);

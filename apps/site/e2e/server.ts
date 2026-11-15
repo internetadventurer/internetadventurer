@@ -18,7 +18,7 @@ Object.assign(process.env, {
   DATABASE_URL: dbUrl, BETTER_AUTH_URL: base,
   BETTER_AUTH_SECRET: "e".repeat(40), CRON_SECRET: "e2e-cron", MAIL_CAPTURE: "1", QUEUE_MODE: "local", QUEUE_AUTORUN: "1",
   FOURSQUARE_API_BASE: `${base}/_fake/v2`, FOURSQUARE_AUTH_URL: `${base}/_fake/oauth2/authenticate`,
-  FOURSQUARE_TOKEN_URL: `${base}/_fake/oauth2/access_token`, BOUNDARIES_META_URL: `${base}/_fake/gb/{iso3}/ALL/`,
+  FOURSQUARE_TOKEN_URL: `${base}/_fake/oauth2/access_token`, BOUNDARIES_META_URL: `${base}/_fake/gb/{iso3}/ALL/`, OSM_SEARCH_URL: `${base}/_fake/osm/search`,
   FOURSQUARE_CLIENT_ID: "e2e-client", FOURSQUARE_CLIENT_SECRET: "e2e-secret", RESEND_API_KEY: "re_e2e",
 });
 

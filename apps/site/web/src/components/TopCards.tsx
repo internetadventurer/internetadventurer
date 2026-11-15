@@ -16,7 +16,7 @@ export function TopCards(props: { rows: any[]; title?: string; limit?: number; c
           <For each={rows()}>{(r, i) => {
             const visited = () => r.Status === "Visited";
             return (
-              <a href={r.Foursquare} target="_blank"
+              <a href={r.Foursquare} target="_blank" rel="noopener"
                 class="group relative flex w-60 shrink-0 snap-start flex-col rounded-xl border bg-card p-3.5 transition glow hover:-translate-y-0.5 hover:border-primary/60 xl:w-auto">
                 <div class="flex items-start gap-2.5">
                   <span class={cn("grid h-8 w-8 shrink-0 place-items-center rounded-lg text-sm font-bold text-white tabular-nums",

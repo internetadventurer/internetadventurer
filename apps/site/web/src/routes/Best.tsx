@@ -69,13 +69,13 @@ export default function Best() {
 
   const placeCols: Col[] = [
     { accessorKey: "Rank", header: "#", cell: (c) => <span class={cn("grid h-7 w-7 place-items-center rounded-lg text-xs font-bold tabular-nums", c.getValue() <= 10 ? "vibrant text-white" : "bg-muted text-muted-foreground")}>{c.getValue()}</span> },
-    { accessorKey: "Name", header: "Place", cell: (c) => <div><a href={c.row.original.Foursquare} target="_blank" class="font-medium hover:text-primary">{c.getValue()}</a><div class="text-xs text-muted-foreground">{c.row.original.Category} · {c.row.original.Group}</div></div> },
+    { accessorKey: "Name", header: "Place", cell: (c) => <div><a href={c.row.original.Foursquare} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a><div class="text-xs text-muted-foreground">{c.row.original.Category} · {c.row.original.Group}</div></div> },
     { accessorKey: "City", header: "Where", cell: (c) => <div>{c.getValue() || "—"}<div class="text-xs text-muted-foreground">{c.row.original.State ? `${c.row.original.State} · ` : ""}{c.row.original.Country}</div></div> },
     { accessorKey: "Score", header: "Score", cell: (c) => <span class="inline-flex items-center gap-1 font-semibold tabular-nums" title="Favorites score: curated-list endorsements, your likes and visits, popularity, and rating when known"><Star class="h-3.5 w-3.5 fill-primary text-primary" />{c.getValue() ?? "—"}</span> },
     { accessorKey: "Rating", header: "Rating", cell: (c) => c.getValue() ? <span class="tabular-nums">{c.getValue()} <span class="text-xs text-muted-foreground">({compact(c.row.original.Ratings)})</span></span> : <span class="text-xs text-muted-foreground">—</span>, meta: { class: "text-right" } },
     { accessorKey: "Status", header: "Status", cell: (c) => c.getValue() === "Visited" ? <Badge variant="ok">visited</Badge> : <Badge variant="outline">to go</Badge> },
     { accessorKey: "On best-of list", header: "List", cell: (c) => c.getValue() === "Yes"
-      ? <a href={c.row.original["List URL"] || undefined} target="_blank" class="inline-flex"><Badge>{c.row.original.List?.replace(/^Best of .*?★[\d.]+\+\s*·?\s*/, "") || "listed"}</Badge></a>
+      ? <a href={c.row.original["List URL"] || undefined} target="_blank" rel="noopener" class="inline-flex"><Badge>{c.row.original.List?.replace(/^Best of .*?★[\d.]+\+\s*·?\s*/, "") || "listed"}</Badge></a>
       : <Badge variant="outline">pending</Badge> },
   ];
   const countryCols: Col[] = [
@@ -86,7 +86,7 @@ export default function Best() {
     { accessorKey: "avg_rating", header: "Avg ★", cell: (c) => c.getValue()?.toFixed(2), meta: { class: "text-right tabular-nums" } },
     { accessorKey: "top_group", header: "Mostly", cell: (c) => <span class="text-muted-foreground">{c.getValue()}</span> },
     { id: "lists", header: "Foursquare lists", cell: (c) => <div class="flex flex-wrap gap-1"><For each={c.row.original.lists} fallback={<span class="text-xs text-muted-foreground">pending</span>}>{(l: any) =>
-      <a href={l.url || undefined} target="_blank" onClick={(e) => e.stopPropagation()}><Badge>{l.part > 1 ? `part ${l.part}` : "list"} · {l.items ?? 0}</Badge></a>}</For></div> },
+      <a href={l.url || undefined} target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}><Badge>{l.part > 1 ? `part ${l.part}` : "list"} · {l.items ?? 0}</Badge></a>}</For></div> },
   ];
   const stateCols: Col[] = [
     { accessorKey: "state", header: "State / province", cell: (c) => <span class="font-medium">{c.getValue()}</span> },
@@ -210,7 +210,7 @@ export default function Best() {
             { value: "places", label: <>Places in view <span class="opacity-60">{n(inView().length)}</span></>, content: () => (
               <>
                 <p class="mb-3 text-xs text-muted-foreground tabular-nums">{n(inView().length)} of {n(p()?.total ?? 0)} in view · {n(inView().filter((r: any) => r.Status === "Visited").length)} visited · {n(inView().filter((r: any) => r.Status !== "Visited").length)} to go
-                  <Show when={country()?.lists?.length}> · <For each={country().lists}>{(l: any) => <a href={l.url} target="_blank" class="ml-1 inline-flex items-center gap-0.5 text-primary hover:underline">{l.name}<ExternalLink class="h-3 w-3" /></a>}</For></Show></p>
+                  <Show when={country()?.lists?.length}> · <For each={country().lists}>{(l: any) => <a href={l.url} target="_blank" rel="noopener" class="ml-1 inline-flex items-center gap-0.5 text-primary hover:underline">{l.name}<ExternalLink class="h-3 w-3" /></a>}</For></Show></p>
                 <DataTable data={inView()} columns={placeCols} maxHeight={720} />
               </>) },
           ]} />

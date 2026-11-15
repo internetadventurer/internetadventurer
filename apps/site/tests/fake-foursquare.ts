@@ -51,7 +51,7 @@ export class FakeFoursquare {
     { id: "u7", firstName: "Cai", lastName: "Dee" }];
   tips: any[] = []; libraryPhotos: any[] = [];
   /** place details: the member token is out of premium quota (402) → the app falls back to the Places API key */
-  venue402 = false; venueCalls = 0; placesCalls = 0; placesKey = "PLACES-KEY";
+  venue402 = false; venueCalls = 0; placesCalls = 0; searchCalls = 0; placesKey = "PLACES-KEY";
   /** the owner's Foursquare profile */
   owner: any = { id: "1", firstName: "D", lastName: "Owner", homeCity: "Madrid, Spain", contact: { email: "owner@example.com" } };
   /** who the next authorization code signs in as */
@@ -115,9 +115,24 @@ export class FakeFoursquare {
     app.get("/gb/:iso3/ALL/", (c) => c.req.param("iso3") !== "ESP" ? c.json({}, 404) : c.json([
       { boundaryType: "ADM1", admUnitCount: "19", simplifiedGeometryGeoJSON: `${this.url}/gbfiles/ESP-ADM1.geojson`, boundarySource: "mock", boundaryLicense: "CC BY 4.0" },
       { boundaryType: "ADM2", admUnitCount: "50", simplifiedGeometryGeoJSON: `${this.url}/gbfiles/ESP-ADM2.geojson` }]));
+    // OpenStreetMap Nominatim: a box over Italy for any Italian division, nothing elsewhere
+    app.get("/osm/search", (c) => c.req.query("countrycodes") !== "it" ? c.json({ type: "FeatureCollection", features: [] })
+      : c.json({ type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Polygon",
+        coordinates: [[[6.5, 36.5], [18.6, 36.5], [18.6, 47.1], [6.5, 47.1], [6.5, 36.5]]] } }] }));
     app.get("/gbfiles/:file", (c) => { this.geoCalls++; return c.json(espBoundaries(Number(c.req.param("file").at(-9)))); });
 
     // API
+    app.get("/places/search", (c) => {   // rating-sorted search; refuses Premium fields like a free-tier key
+      this.searchCalls++;
+      if (c.req.header("authorization") !== `Bearer ${this.placesKey}`) return c.json({ message: "unauthorized" }, 401);
+      const fields = String(c.req.query("fields") ?? "");
+      if (/rating|stats|price|popularity|tips|photos/.test(fields)) return c.json({ message: "premium field" }, 402);
+      const [la, lo] = String(c.req.query("ll")).split(",").map(Number);
+      const near = Object.values(this.venues).filter((v: any) => Math.abs(v.location.lat - la) < 0.5 && Math.abs(v.location.lng - lo) < 0.5)
+        .sort((a: any, b: any) => (b.rating ?? 0) - (a.rating ?? 0)).slice(0, Number(c.req.query("limit") ?? 10));
+      return c.json({ results: near.map((v: any) => ({ fsq_place_id: v.id, name: v.name, latitude: v.location.lat, longitude: v.location.lng,
+        location: { locality: v.location.city, country: v.location.cc }, categories: v.categories.map((x: any) => ({ fsq_category_id: x.id, name: x.name })) })) });
+    });
     app.get("/places/:id", (c) => {   // Places API (service key, new schema)
       this.placesCalls++;
       if (c.req.header("authorization") !== `Bearer ${this.placesKey}` || !c.req.header("x-places-api-version")) return c.json({ message: "unauthorized" }, 401);
@@ -228,7 +243,7 @@ export class FakeFoursquare {
   /** Environment that points the app at this fake. */
   env(): Record<string, string> {
     return { FOURSQUARE_API_BASE: `${this.url}/v2`, FOURSQUARE_AUTH_URL: `${this.url}/oauth2/authenticate`,
-      FOURSQUARE_TOKEN_URL: `${this.url}/oauth2/access_token`, BOUNDARIES_META_URL: `${this.url}/gb/{iso3}/ALL/`,
+      FOURSQUARE_TOKEN_URL: `${this.url}/oauth2/access_token`, BOUNDARIES_META_URL: `${this.url}/gb/{iso3}/ALL/`, OSM_SEARCH_URL: `${this.url}/osm/search`,
       FOURSQUARE_CLIENT_ID: "CID", FOURSQUARE_CLIENT_SECRET: "CSEC" };
   }
 }

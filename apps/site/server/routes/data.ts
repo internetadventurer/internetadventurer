@@ -3,13 +3,13 @@
 import * as social from "../features/social.js";
 import { SAVED_OR_LIKED } from "../fsq/lists.js";
 import { createHash } from "node:crypto";
-import { sql, type SQL } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { Hono, type Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { queryOne, queryRows, withMember, type Tx } from "../db/client.js";
 import { kvGet, nowInt } from "../db/kv.js";
 import { rateSnapshot } from "../fsq/client.js";
-import { MIN_RATING_SIGNALS, MAP_MIN_RATING, TOP_MIN_RATING, TOP_MIN_SCORE } from "../env.js";
+import { MIN_RATING_SIGNALS, MAP_MIN_RATING, TOP_MIN_RATING, TOP_MIN_SCORE, fsq } from "../env.js";
 import * as atlas from "../features/atlas.js";
 import * as ex from "../features/exports.js";
 import { cachedGlobe, cachedOverview, cachedStatus, publishStats } from "../features/snapshots.js";
@@ -202,7 +202,7 @@ export function dataRoutes() {
       agg.set(k, d);
       d.saved++; d.lat += r.lat; d.lng += r.lng;
       if (r.visited) { d.visited++; continue; }
-      const rating = r.rating ?? 0, sig = r.rating_signals ?? 0;
+      const rating = r.rating ?? 0;
       d.to_go++; d.top_to_go += Number(isTop(r));
       d.score += placeWeight(r);
       if (rating) { d.rsum += rating; d.rn++; }
@@ -361,6 +361,25 @@ export function dataRoutes() {
   }));
 
   // ---------------------------------------------------------------------------------------------- lists
+  // Discovery: the best-rated places around your cities (Places search, rating order), with what you've done there.
+  app.get("/api/v1/discover", (c) => member(c, async (tx) => {
+    const cities = await queryRows(tx, sql`select l.id, l.name, l.raw, l.synced_at, l.item_count from lists l
+      where l.kind = 'discovered' order by l.item_count desc nulls last, l.name`);
+    const items = await queryRows(tx, sql`select li.list_id, li.item_id::int rank, v.id, v.name, v.category, v.city, v.lat, v.lng, v.score,
+        exists(select 1 from checkins k where k.venue_id = v.id) visited,
+        exists(select 1 from list_items s where s.venue_id = v.id and s.list_id in ${sql.raw(SAVED_OR_LIKED)}) saved
+      from list_items li join venues v on v.id = li.venue_id join lists l on l.id = li.list_id
+      where l.kind = 'discovered' order by li.list_id, li.item_id::int`);
+    const by = new Map<string, any[]>();
+    for (const r of items) by.set(r.list_id, [...(by.get(r.list_id) ?? []), r]);
+    const m = new Date().toISOString().slice(0, 7);
+    const used = ((await tx.execute(sql`select used from service_quota where name = 'places_search' and period = ${m}`)).rows[0] as any)?.used ?? 0;
+    return c.json({ budget: { used, cap: fsq.discoveryMonthly(), month: m, enabled: fsq.discovery() },
+      cities: cities.map((l) => { const meta = JSON.parse(l.raw ?? "{}"), places = by.get(l.id) ?? [];
+        return { id: l.id, name: meta.city ?? l.name, cc: meta.cc, country: meta.cc ? countryName(meta.cc) : "", why: meta.why, month: meta.month,
+          places, visited: places.filter((p) => p.visited).length, saved: places.filter((p) => p.saved).length }; }) });
+  }));
+
   app.get("/api/v1/lists", (c) => member(c, async (tx) => {
     const kind = c.req.query("kind") ?? "";
     const lists = await queryRows(tx, sql`select l.id, l.name, l.description, l.owner, l.kind, l.item_count, l.synced_at, l.url,

@@ -3,7 +3,6 @@ import { BEST_SQL } from "./best.js";
 import { SAVED_OR_LIKED } from "../fsq/lists.js";
 import { sql } from "drizzle-orm";
 import type { Tx } from "../db/client.js";
-import { BEST_MIN_RATING, BEST_MIN_SIGNALS, MIN_RATING_SIGNALS, TOP_MIN_RATING } from "../env.js";
 import { categoryGroup, countries, countryName, km, regionOf } from "../geo/taxonomy.js";
 
 const LOCAL = "(to_timestamp(k.created_at + coalesce(k.tz_offset, 0) * 60) at time zone 'UTC')";

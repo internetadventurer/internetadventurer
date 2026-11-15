@@ -14,8 +14,8 @@ import { DataTable, type Col } from "~/components/DataTable";
 
 type Mode = "togo" | "best" | "been";
 const MODES: { id: Mode; label: string; hint: string; colors: string[] }[] = [
-  { id: "togo", label: "Left to see", hint: "Saved places you haven't been to, weighted by rating × popularity", colors: RAMPS.togo },
-  { id: "best", label: "Best places", hint: "Every saved place weighted by how great it is — where the best places cluster", colors: RAMPS.best },
+  { id: "togo", label: "Left to see", hint: "Saved places you haven't been to, weighted by favorites score", colors: RAMPS.togo },
+  { id: "best", label: "Best places", hint: "Every saved place weighted by its favorites score — where the best places cluster", colors: RAMPS.best },
   { id: "been", label: "Been there", hint: "Your checkins, weighted by visits", colors: RAMPS.been },
 ];
 
@@ -32,6 +32,8 @@ export default function Explore() {
   const [fly, setFly] = createSignal<{ lng: number; lat: number; zoom?: number; key?: unknown }>();
 
   const feats = () => (saved.data?.features ?? []) as any[];
+  // empty because your saves are still downloading: say so instead of showing zeros
+  const lists = useQuery(() => ({ queryKey: ["lists", undefined], queryFn: () => get("/api/v1/lists"), enabled: saved.isSuccess && !feats().length }));
   const heat = createMemo<Heat>(() => {
     const m = MODES.find((x) => x.id === mode())!;
     if (mode() === "been") return { data: been.data, weight: ["interpolate", ["linear"], ["get", "n"], 1, 0.3, 20, 1, 200, 2], colors: m.colors, radius: 12 };
@@ -68,7 +70,7 @@ export default function Explore() {
   });
 
   const cols: Col[] = [
-    { accessorKey: "name", header: "Place", cell: (c) => <div><a href={`https://foursquare.com/v/${c.row.original.id}`} target="_blank" class="font-medium hover:text-primary" onClick={(e) => e.stopPropagation()}>{c.getValue()}</a>
+    { accessorKey: "name", header: "Place", cell: (c) => <div><a href={`https://foursquare.com/v/${c.row.original.id}`} target="_blank" rel="noopener" class="font-medium hover:text-primary" onClick={(e) => e.stopPropagation()}>{c.getValue()}</a>
       <div class="text-xs text-muted-foreground">{c.row.original.category} · {c.row.original.group}</div></div> },
     { accessorKey: "city", header: "Where", cell: (c) => <div>{c.getValue()}<div class="text-xs text-muted-foreground">{c.row.original.country}</div></div> },
     { accessorKey: "rating", header: "Rating", cell: (c) => c.getValue() ? <span class="inline-flex items-center gap-1 font-semibold"><Star class="h-3.5 w-3.5 fill-primary text-primary" />{c.getValue()}</span> : "—" },
@@ -81,6 +83,15 @@ export default function Explore() {
     <>
       <PageHeader title={<>Explore <span class="vibrant-text">the world</span></>}
         subtitle="Pan, zoom or click a cluster — the stats, hotspots and table below always match what's on the map" />
+      <Show when={saved.isSuccess && !feats().length}>
+        <Card class="mb-6 border-primary/30 bg-primary/5 p-4 text-sm">
+          <b>Your saved and liked places are still downloading.</b>{" "}
+          <Show when={lists.data?.sync} fallback="Explore fills in as soon as they arrive.">{(s) => <>
+            {Number(s().pending) + Number(s().running) > 0 ? `${s().pending} list pages queued` : "Nothing queued — re-index from Lists"}
+            {s().last_error && /rate limited/.test(s().last_error) ? ` · Foursquare's hourly limit: ${s().last_error.replace(/^rate limited on \w+ /, "")}` : ""}
+            . <a href="/lists" class="text-primary underline">See list sync</a></>}</Show>
+        </Card>
+      </Show>
       <Card class="mb-6 overflow-hidden">
         <div class="flex flex-wrap items-center gap-3 border-b px-5 py-3">
           <div class="flex rounded-full bg-muted p-1">
@@ -141,7 +152,9 @@ export default function Explore() {
           </CardContent></Card>
       </div>
 
-      <Card class="mt-6"><CardHeader title="Places in view" subtitle="Sorted by score (rating × popularity). Click a row to fly to it." />
+      <Discover onFly={(lng, lat) => setFly({ lng, lat, zoom: 12.5, key: `${lng},${lat}` })} />
+
+      <Card class="mt-6"><CardHeader title="Places in view" subtitle="Sorted by favorites score. Click a row to fly to it." />
         <CardContent>
           <DataTable data={rows()} columns={cols} maxHeight={640} onRowClick={(r: any) => setFly({ lng: r.lng, lat: r.lat, zoom: 15, key: r.id })}
             toolbar={<>
@@ -152,5 +165,46 @@ export default function Explore() {
             </>} />
         </CardContent></Card>
     </>
+  );
+}
+
+const WHY: Record<string, string> = { hotspot: "saved hotspot", recent: "recent travel", community: "community favourite", home: "home" };
+
+/** Discovery: the best-rated places around your cities (Foursquare Places search in rating order, free tier). */
+function Discover(props: { onFly: (lng: number, lat: number) => void }) {
+  const q = useQuery(() => ({ queryKey: ["discover"], queryFn: () => get("/api/v1/discover"), staleTime: 600_000 }));
+  const [city, setCity] = createSignal("");
+  const [hideBeen, setHideBeen] = createSignal(true);
+  const cur = () => (q.data?.cities ?? []).find((c: any) => c.id === city()) ?? q.data?.cities?.[0];
+  const places = () => (cur()?.places ?? []).filter((p: any) => !hideBeen() || !p.visited);
+  return (
+    <Show when={q.data && (q.data.cities.length || q.data.budget.enabled)}>
+      <Card class="mt-6"><CardHeader title={<span class="flex items-center gap-2"><Sparkles class="h-4 w-4 text-primary" />Discover: best rated around your cities</span>}
+          subtitle={<>Foursquare's own rating order within 15 km · refreshed monthly · {n(q.data!.budget.used)} of {n(q.data!.budget.cap)} free searches used in {q.data!.budget.month}</>}
+          action={<label class="flex items-center gap-1.5 text-xs text-muted-foreground"><input type="checkbox" checked={hideBeen()} onChange={(e) => setHideBeen(e.currentTarget.checked)} />Hide visited</label>} />
+        <CardContent>
+          <Show when={q.data!.cities.length} fallback={<p class="text-sm text-muted-foreground">Discovery runs after your lists finish syncing — check back soon.</p>}>
+            <div class="mb-4 flex flex-wrap gap-1.5">
+              <For each={q.data!.cities}>{(c: any) => (
+                <button onClick={() => setCity(c.id)} title={WHY[c.why] ?? ""}
+                  class={`rounded-full px-3 py-1 text-xs ring-1 ring-border ${cur()?.id === c.id ? "vibrant text-white ring-0" : "hover:bg-muted"}`}>
+                  {c.name} <span class="opacity-60">{c.places.length - c.visited}</span></button>)}</For>
+            </div>
+            <Show when={cur()}>{(c) => <p class="mb-3 text-xs text-muted-foreground">{c().name}, {c().country} · picked from your {WHY[c().why] ?? c().why} ·
+              {" "}{c().visited} of {c().places.length} visited · {c().saved} saved</p>}</Show>
+            <ol class="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+              <For each={places()} fallback={<li class="text-sm text-muted-foreground">You've been to all of them here.</li>}>{(p: any) => (
+                <li class="flex items-center gap-3 rounded-xl border p-2.5">
+                  <span class={`grid h-7 w-7 shrink-0 place-items-center rounded-lg text-xs font-bold ${p.rank <= 10 ? "vibrant text-white" : "bg-muted text-muted-foreground"}`}>{p.rank}</span>
+                  <button class="min-w-0 flex-1 text-left" onClick={() => props.onFly(p.lng, p.lat)}>
+                    <div class="truncate text-sm font-medium hover:text-primary">{p.name}</div>
+                    <div class="truncate text-[11px] text-muted-foreground">{p.category ?? "Place"}</div></button>
+                  {p.visited ? <Badge variant="ok">been</Badge> : p.saved ? <Badge>saved</Badge> : null}
+                  <a href={`https://foursquare.com/v/${p.id}`} target="_blank" rel="noopener" class="text-xs text-muted-foreground hover:text-primary" aria-label={`${p.name} on Foursquare`}>↗</a>
+                </li>)}</For>
+            </ol>
+          </Show>
+        </CardContent></Card>
+    </Show>
   );
 }

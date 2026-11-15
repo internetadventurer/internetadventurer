@@ -13,6 +13,15 @@ render(() => (
   </QueryClientProvider>
 ), document.getElementById("root")!);
 
+// Every link that leaves the site opens in a new window (covers links rendered from data, popups and markdown too).
+document.addEventListener("click", (e) => {
+  const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+  if (!a || a.target || a.hasAttribute("download") || e.defaultPrevented) return;
+  try { if (new URL(a.href, location.href).origin === location.origin) return; } catch { return; }
+  if (!/^https?:/.test(a.href)) return;
+  a.target = "_blank"; a.rel = "noopener noreferrer";
+}, true);
+
 // Vercel Speed Insights (Core Web Vitals, no cookies). Grouped by route pattern, never by full URL with query.
 let metricsOff = false;
 try { metricsOff = navigator.doNotTrack === "1" || (navigator as any).globalPrivacyControl === true; } catch {}  // honor browser privacy signals

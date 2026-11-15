@@ -106,5 +106,26 @@ describe("collections and social views", () => {
     await h.drain();
     expect((await c.json("/api/v1/lists")).sync.pending).toBe(0);
   });
+
+  it("discovers the best-rated places around your cities within a shared monthly Places budget", async () => {
+    await synced();
+    const { withMember, queryRows, db } = await import("../server/db/client.js");
+    const { sql } = await import("drizzle-orm");
+    const uid = ((await db().execute(sql`select id from "user" where handle = 'd-owner'`)).rows[0] as any).id;
+    const lists = await withMember(uid, (tx) => queryRows(tx, sql`select id, item_count from lists where kind = 'discovered'`));
+    expect(lists.length).toBeGreaterThan(0);
+    expect(h.fake.searchCalls).toBe(lists.length);
+    const used = ((await db().execute(sql`select used from service_quota where name = 'places_search'`)).rows[0] as any).used;
+    expect(used).toBe(h.fake.searchCalls);
+    const ranks = await withMember(uid, (tx) => queryRows(tx, sql`select item_id from list_items where list_id = ${lists[0].id} order by item_id::int`));
+    expect(ranks[0].item_id).toBe("1");
+    const d = await h.client.json("/api/v1/discover");
+    expect(d.cities.length).toBe(lists.length);
+    expect(d.budget).toMatchObject({ used, cap: 9000 });
+    // a second plan in the same month spends nothing
+    await h.client.post("/api/v1/sync/restart");
+    await h.drain();
+    expect(h.fake.searchCalls).toBe(lists.length);
+  });
 });
 
