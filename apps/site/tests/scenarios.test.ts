@@ -318,4 +318,51 @@ describe("scenarios", () => {
     for (const r of rs) expect([200, 429]).toContain(r.status);
   });
 
+  it("A analytics count pages and flows anonymously, skip Do Not Track, and record server errors by route", async () => {
+    await owner();
+    const analytics = await import("../server/features/analytics.js");
+    const v = h.newClient();
+    for (const [path, from] of [["/features", "/"], ["/use-cases", "/features"], ["/u/someone", "/use-cases"], ["/lists/abc123", "/u/someone"]])
+      expect((await v.post("/api/v1/public/beacon", { path, from })).status).toBe(204);
+    await v.req("/api/v1/public/beacon", { method: "POST", json: { path: "/secret-dnt" }, headers: { dnt: "1" } });
+    await v.req("/api/v1/public/beacon", { method: "POST", json: { path: "/gpc-page" }, headers: { "sec-gpc": "1" } });
+    await v.post("/api/v1/public/beacon", { path: "https://evil.example/x" });
+    analytics.request("/api/v1/places/123456789/thing", 500, 10);
+    analytics.request("/api/v1/slow", 200, 2500);
+    const r = await h.client.json("/api/v1/admin/analytics?days=7");
+    const pages = r.pages.map((p: any) => p.page);
+    expect(pages).toEqual(expect.arrayContaining(["/features", "/use-cases", "/u/:handle", "/lists/:id"]));
+    expect(pages.join(" ")).not.toMatch(/someone|abc123|dnt|gpc|evil/);           // no identifiers, no opted-out views
+    expect(r.flows).toEqual(expect.arrayContaining([expect.objectContaining({ from: "/features", to: "/use-cases" })]));
+    expect(r.pages.find((p: any) => p.page === "/features")).toMatchObject({ visitors: 1, members: 0 });
+    expect(r.errors.last_24h).toEqual(expect.arrayContaining([expect.objectContaining({ route: "/api/v1/places/:id/thing", status: "500" })]));
+    expect(r.slow.map((s: any) => s.route)).toContain("/api/v1/slow");
+    expect(r.members.total).toBeGreaterThan(0);
+    const { db: d, sql } = await db();
+    const cols = (await d().execute(sql`select column_name from information_schema.columns where table_name = 'ui_daily'`)).rows.map((x: any) => x.column_name).sort();
+    expect(cols).toEqual(["a", "b", "day", "kind", "n"]);                                 // nothing about people is even stored
+    expect((await h.newClient().get("/api/v1/admin/analytics")).status).toBe(401);
+    // Vercel operations without a token say what to set, never fail
+    const vc = await h.client.json("/api/v1/admin/vercel");
+    expect(vc).toMatchObject({ configured: false });
+    expect(vc.missing).toContain("VERCEL_API_TOKEN");
+  });
+
+  it("X every export Best of has also works on Atlas (world and country), Your story (all lists) and Tastes (best in your cities)", async () => {
+    await owner();
+    const world = await h.client.get("/atlas/export.csv");
+    expect(world.status).toBe(200);
+    expect(await world.text()).toMatch(/^Country,Code,Been/);
+    for (const f of ["json", "geojson", "kml"]) expect((await h.client.get(`/atlas/export.${f}`)).status).toBe(200);
+    const left = await (await h.client.get("/atlas/export.json?only=unvisited")).json();
+    expect(left.every((r: any) => r.Been === "No")).toBe(true);
+    const story = await (await h.client.get("/story/export.json?list=all")).json();
+    expect(story).toMatchObject({ title: "Your story - every list" });
+    const all = story.places as any[];
+    if (all.length) { expect(all[0]).toHaveProperty("Lists"); expect(new Set(all.map((r: any) => r.fsq_id)).size).toBe(all.length); }
+    for (const f of ["csv", "kml", "json", "geojson"]) expect((await h.client.get(`/tastes/export.${f}?taste=eat`)).status).toBe(200);
+    expect((await h.client.get("/tastes/export.csv?taste=nope")).status).toBe(404);
+    expect((await h.newClient().get("/tastes/export.csv?taste=eat")).status).toBe(401);
+  });
+
 });

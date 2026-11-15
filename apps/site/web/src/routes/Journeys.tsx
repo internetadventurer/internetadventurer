@@ -1,5 +1,6 @@
 import { ExportLinks, viewOf } from "~/components/ExportLinks";
 import { GmapsLink } from "~/components/GmapsLink";
+import { Reveal } from "~/components/Reveal";
 import { Flag } from "~/components/Flag";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
 import { exploreUrl } from "~/lib/fsq";
@@ -71,7 +72,7 @@ export default function Journeys() {
                   <span class="text-sm font-semibold tabular-nums text-primary">{r.score}</span>
                 </button>)}</For>
             </CardContent></Card>
-          <Show when={cur()}>{(r) => <Plan r={r()} />}</Show>
+          <Reveal on={cur()?.where ?? null}><Show when={cur()}>{(r) => <Plan r={r()} />}</Show></Reveal>
         </div>
       </Show>
     </Show>

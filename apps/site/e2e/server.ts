@@ -70,7 +70,7 @@ const api = createApp();
 const toApi = (c: any) => api.fetch(c.req.raw);
 app.all("/api/*", toApi);
 app.get("/robots.txt", toApi);   // mirrors the Vercel rewrite
-app.get("/:section{(checkins|top|best|atlas|trips|lists|collections|journeys|story|community|tripplaces)}/:file{export\\..+}", toApi);
+app.get("/:section{(checkins|top|best|atlas|trips|lists|collections|journeys|story|community|tripplaces|tastes)}/:file{export\\..+}", toApi);
 app.use("/*", serveStatic({ root: "./web/dist", dotfiles: true } as any));
 // mirrors Vercel's cleanUrls (a prerendered /community.html answers /community), then the app shell for every other route
 app.get("*", (c) => {

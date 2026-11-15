@@ -222,6 +222,10 @@ export const securityEvents = pgTable("security_events", {
 }, (t) => [index().on(t.at), index().on(t.ip, t.at)]);
 
 /** The app's own usage meter (requests, CPU time, emails, Firecrawl credits) per day: the budget guard's input. */
+/** Anonymous product analytics per day (features/analytics.ts): page views (a = route, b = member|visitor), page → page
+ * steps (a → b), and the app's own 5xx errors and slow routes. No people, only counts. */
+export const uiDaily = pgTable("ui_daily", { day: text().notNull(), kind: text().notNull(), a: text().notNull(), b: text().notNull().default(""),
+  n: bigint({ mode: "number" }).notNull() }, (t) => [primaryKey({ columns: [t.day, t.kind, t.a, t.b] })]);
 export const usageDaily = pgTable("usage_daily", { day: text().notNull(), metric: text().notNull(), n: bigint({ mode: "number" }).notNull() },
   (t) => [primaryKey({ columns: [t.day, t.metric] })]);
 

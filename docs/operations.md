@@ -158,7 +158,7 @@ Set in Vercel (Production). Secrets live only there; never in code, commits or l
 | `PMTILES_URL` (optional `PMTILES_GLYPHS`) | Protomaps tiles |
 | `MAPBOX_TOKEN` | Mapbox tiles (a public `pk.` token restricted to our domain) |
 | `FIRECRAWL_API_KEY`, `GOOGLE_MAPS_API_KEY` (cap: `GOOGLE_PLACES_DAILY_CAP`) | Paid extras |
-| `VERCEL_API_TOKEN`, `VERCEL_TEAM_ID` | Billed spend in the cost meter (optional) |
+| `VERCEL_API_TOKEN`, `VERCEL_TEAM_ID` (read-only token) | Admin › Operations: builds, domains, environment variable names; billed spend in the cost meter (optional) |
 | `GITHUB_TOKEN` | Source tarball in backups (optional) |
 
 GitHub Actions secrets: `CRON_SECRET`, `HF_TOKEN`, `NOMINATIM_EMAIL` (enrichment); `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
@@ -174,7 +174,16 @@ GitHub Actions secrets: `CRON_SECRET`, `HF_TOKEN`, `NOMINATIM_EMAIL` (enrichment
 | External link audit | `.github/workflows/links.yml` | weekly, Mondays |
 | Tests, types, lint, e2e | `.github/workflows/ci.yml` | every push |
 
-## 9. Runbook
+## 9. The admin dashboard
+
+`/admin` is the jump-off point: sign-up requests with one-tap approve (and approve all), members, activity, page views,
+spend vs budget with the cost mode switch, and a "needs attention" list (failing syncs, missing storage or email,
+failed backups or builds, missing Vercel variables, server errors, a non-normal cost mode). Tabs:
+**Members**, **Analytics** (members, sign-ups a week, page views a day, most viewed pages, most common page → page
+flows, server errors and slow routes, all anonymous counts in `ui_daily`), **Operations** (Vercel builds, domains,
+environments; the sync fleet; search engines; research; map tiles), **Costs & storage**, **Security**, **Backups**.
+
+## 10. Runbook
 
 - **Site is slow or erroring**: Vercel › Logs (runtime errors first), then Admin › Operations. A wave of 503s with
   "database" means Neon: check its status page; the site serves snapshots meanwhile.

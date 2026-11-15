@@ -1,5 +1,6 @@
 import { GmapsLink } from "~/components/GmapsLink";
 import { ExportLinks, viewOf } from "~/components/ExportLinks";
+import { Reveal } from "~/components/Reveal";
 import { keepPreviousData, useQuery } from "@tanstack/solid-query";
 import { useNavigate, useSearch } from "@tanstack/solid-router";
 import { createMemo, createSignal, For, Show } from "solid-js";
@@ -85,9 +86,9 @@ export default function Leaderboard() {
 
       <Card class="mb-6"><CardHeader title="Map" subtitle="Green = been · blue = to go · numbered pins = top 10 in view · pan or zoom to scope the ranking" />
         <CardContent><MapView data={rankedGeo(d().rows) as any} mode="places" height={460} onBounds={setBounds} ranked /></CardContent></Card>
-      <Card><CardHeader title="Ranking"
+      <Reveal on={search()}><Card><CardHeader title="Ranking"
         subtitle={<>{n(inView().length)} in view of {n(d().rows.length)} · {n(inView().filter((r: any) => r.Status === "Visited").length)} been · {n(inView().filter((r: any) => r.Status !== "Visited").length)} to go</>} />
-        <CardContent><DataTable data={inView()} columns={cols} maxHeight={720} /></CardContent></Card>
+        <CardContent><DataTable data={inView()} columns={cols} maxHeight={720} /></CardContent></Card></Reveal>
     </Show>
   );
 }

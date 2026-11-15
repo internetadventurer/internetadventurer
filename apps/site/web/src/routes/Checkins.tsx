@@ -1,5 +1,6 @@
 import { GmapsLink } from "~/components/GmapsLink";
 import { ExportLinks } from "~/components/ExportLinks";
+import { revealSoon } from "~/components/Reveal";
 import { keepPreviousData, useQuery } from "@tanstack/solid-query";
 import { nearOf } from "~/lib/fsq";
 import { ExploreLink } from "~/components/FsqLink";
@@ -25,8 +26,10 @@ const FACETS = ["year", "group", "category", "chain", "venue", "q"] as const;
 export default function Checkins() {
   const search = useSearch({ from: "/checkins" }) as () => Record<string, string>;
   const navigate = useNavigate();
-  const set = (patch: Record<string, string>) =>
-    navigate({ to: "/checkins", search: (prev: any) => Object.fromEntries(Object.entries({ ...prev, ...patch }).filter(([, v]) => v)) as any });
+  const set = (patch: Record<string, string>) => {
+    void navigate({ to: "/checkins", search: (prev: any) => Object.fromEntries(Object.entries({ ...prev, ...patch }).filter(([, v]) => v)) as any });
+    revealSoon("main header.poster", 250);   // the whole view re-scopes: bring its header into sight and highlight it
+  };
   const q = useQuery(() => ({ queryKey: ["checkins", search()], queryFn: () => get("/api/v1/checkins", search()), placeholderData: keepPreviousData }));
   const geo = useQuery(() => ({ queryKey: ["checkins-geo", search()], queryFn: () => getGeo("/api/v1/checkins/geo", search()), placeholderData: keepPreviousData }));
   const d = () => q.data;

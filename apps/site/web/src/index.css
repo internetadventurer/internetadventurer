@@ -250,3 +250,15 @@ dialog.mc-search[open]:where(:not([data-closing])) {
   .lean-card { transition: transform .2s, background-color .2s; }
   .lean-card:hover { transform: translateY(-3px); background-color: rgb(255 255 255 / .1); }
 }
+
+/* Reveal.tsx: the area a click just changed gets a short glow so the eye finds it */
+.reveal-target { border-radius: 1rem; }
+.reveal-target.revealed { animation: reveal-flash 1.5s ease-out; }
+@keyframes reveal-flash {
+  0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-primary) 0%, transparent); }
+  15% { box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-primary) 45%, transparent); }
+  100% { box-shadow: 0 0 0 12px color-mix(in oklab, var(--color-primary) 0%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal-target.revealed { animation: none; outline: 2px solid color-mix(in oklab, var(--color-primary) 55%, transparent); outline-offset: 4px; }
+}

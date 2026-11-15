@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
 import { createSignal, For, Show } from "solid-js";
-import { Check, ChevronDown, Mail, MailWarning, Search, ShieldCheck, X } from "@lucide/solid";
+import { Link, useParams } from "@tanstack/solid-router";
+import { Activity, AlertTriangle, ArrowRight, Check, CheckCheck, ChevronDown, ExternalLink, Globe, Mail, MailWarning, Rocket, Search, ShieldCheck, Users, X } from "@lucide/solid";
 import { ListPublisher, member, SyncProgress } from "~/components/SyncPanel";
 import { Drill, Fleet } from "~/components/Ops";
 import { get, post, put } from "~/lib/api";
@@ -18,14 +19,15 @@ type Filter = "pending" | "approved" | "rejected" | "all";
 /** Administrator (first account): approve or deny beta access; each decision emails the person. */
 export default function Admin() {
   const ses = useSession();
+  const params = useParams({ strict: false });
   return (
     <Show when={ses.data?.user?.is_owner} fallback={<Card class="p-6">Only the administrator can see this page.</Card>}>
-      <AdminPanel />
+      <AdminPanel tab={(params() as any).tab ?? "overview"} />
     </Show>
   );
 }
 
-function AdminPanel() {
+function AdminPanel(props: { tab: string }) {
   const qc = useQueryClient();
   const q = useQuery(() => ({ queryKey: ["admin-users"], queryFn: () => get("/api/v1/admin/users"), refetchInterval: 60_000 }));
   const [filter, setFilter] = createSignal<Filter>("pending");
@@ -51,25 +53,36 @@ function AdminPanel() {
     (!term() || `${u.name} ${u.handle} ${u.email ?? ""} ${u.home_city ?? ""}`.toLowerCase().includes(term().toLowerCase())));
   return (
     <>
-      <PageHeader title="Admin" subtitle="Approve new explorers (each decision is emailed), watch every sync, and manage search engines and the weekly research run." />
-      <Show when={q.data && !q.data.mail.configured}>
+      <PageHeader title="Admin" subtitle="Your jump-off point: who's waiting, how the site is doing, what it costs, and everything that keeps it running." />
+      <nav class="-mt-2 mb-6 flex gap-1.5 overflow-x-auto" aria-label="Admin sections" data-testid="admin-tabs">
+        <For each={ADMIN_TABS}>{([id, label]) => (
+          <Link to={(id === "overview" ? "/admin" : `/admin/${id}`) as any} data-active={props.tab === id ? "true" : undefined}
+            class={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm ring-1 ring-border transition ${props.tab === id ? "bg-primary text-primary-foreground ring-primary" : "hover:bg-muted"}`}>
+            {label}{id === "members" && count("pending") ? <span class="ml-1.5 rounded-full bg-warn px-1.5 text-[11px] text-white">{count("pending")}</span> : null}</Link>)}</For>
+      </nav>
+      <Show when={props.tab === "overview"}><Overview users={all()} decide={(id, status) => decide.mutate({ id, status })} busy={decide.isPending} mail={q.data?.mail} /></Show>
+      <Show when={props.tab === "members" && q.data && !q.data.mail.configured}>
         <Card class="mb-4 border-warn/40 p-4 text-sm"><MailWarning class="mr-1.5 inline h-4 w-4 text-warn" />
           Email isn't configured, so decisions are saved but not emailed. Set <code>RESEND_API_KEY</code> in Vercel and verify the sending domain in Resend.</Card>
       </Show>
-      <Card class="mb-6"><CardHeader title="Operations" subtitle="Every member's sync: queue, Foursquare rate limits, calls and real-time pushes. Click a member to drill down." />
-        <CardContent><Fleet /></CardContent></Card>
-      <div class="mb-6 grid gap-6 lg:grid-cols-[1fr_1.4fr]">
-        <SearchEngines />
-        <Research />
-      </div>
-      <CostsPanel />
-      <StoragePanel />
-      <MapPanel />
-      <SecurityPanel />
-      <ArchivePanel />
+      <Show when={props.tab === "analytics"}><AnalyticsPanel /></Show>
+      <Show when={props.tab === "operations"}>
+        <VercelPanel />
+        <Card class="mb-6"><CardHeader title="Sync fleet" subtitle="Every member's sync: queue, Foursquare rate limits, calls and real-time pushes. Click a member to drill down." />
+          <CardContent><Fleet /></CardContent></Card>
+        <div class="mb-6 grid gap-6 lg:grid-cols-[1fr_1.4fr]">
+          <SearchEngines />
+          <Research />
+        </div>
+        <MapPanel />
+      </Show>
+      <Show when={props.tab === "costs"}><CostsPanel /><StoragePanel /></Show>
+      <Show when={props.tab === "security"}><SecurityPanel /></Show>
+      <Show when={props.tab === "backups"}><ArchivePanel /></Show>
       <Show when={note()}>{(n) => (
         <div role="status" class={`mb-4 rounded-xl px-4 py-2.5 text-sm ${n().ok ? "bg-ok/10 text-ok" : "bg-warn/10 text-warn"}`}>{n().text}</div>
       )}</Show>
+      <Show when={props.tab === "members"}>
       <Card>
         <CardHeader title={<><ShieldCheck class="mr-1.5 inline h-4 w-4" />Explorers</>}
           subtitle={<Show when={q.data}><Mail class="mr-1 inline h-3.5 w-3.5" />Emails from {q.data.mail.from}</Show>} />
@@ -134,6 +147,7 @@ function AdminPanel() {
           </div>
         </CardContent>
       </Card>
+      </Show>
     </>
   );
 }
@@ -528,4 +542,235 @@ function CostsPanel() {
           </div>)}</Show>
       </CardContent></Card>
   );
+}
+
+// ---------------------------------------------------------------------------------------------- overview ---
+const ADMIN_TABS = [["overview", "Overview"], ["members", "Members"], ["analytics", "Analytics"], ["operations", "Operations"],
+  ["costs", "Costs & storage"], ["security", "Security"], ["backups", "Backups"]] as const;
+
+/** The landing: who's waiting (approve in one tap), the vital signs, spend and mode, and what needs attention. */
+function Overview(props: { users: any[]; decide: (id: string, status: "approved" | "rejected") => void; busy: boolean; mail?: any }) {
+  const qc = useQueryClient();
+  const an = useQuery(() => ({ queryKey: ["admin-analytics", 7], queryFn: () => get("/api/v1/admin/analytics", { days: 7 }), staleTime: 60_000 }));
+  const costs = useQuery(() => ({ queryKey: ["admin-costs"], queryFn: () => get("/api/v1/admin/costs"), staleTime: 60_000 }));
+  const vc = useQuery(() => ({ queryKey: ["admin-vercel"], queryFn: () => get("/api/v1/admin/vercel"), staleTime: 60_000 }));
+  const arch = useQuery(() => ({ queryKey: ["admin-archive"], queryFn: () => get("/api/v1/admin/archive"), staleTime: 60_000 }));
+  const pending = () => props.users.filter((u: any) => u.status === "pending");
+  const [allArmed, setAllArmed] = createSignal(false);
+  const approveAll = () => { for (const u of pending()) props.decide(u.id, "approved"); setAllArmed(false); };
+  const setMode = async (mode: string) => qc.setQueryData(["admin-costs"], await post("/api/v1/admin/costs", { mode }));
+  const usd = (x: number) => `$${(x ?? 0).toFixed(2)}`;
+  const alerts = () => {
+    const out: { text: string; to: string }[] = [];
+    if (props.mail && !props.mail.configured) out.push({ text: "Email isn't configured: approvals aren't emailed", to: "/admin/members" });
+    const failing = props.users.filter((u: any) => ["error", "auth_error"].includes(u.sync_state)).length;
+    if (failing) out.push({ text: `${failing} member sync${failing === 1 ? "" : "s"} failing`, to: "/admin/operations" });
+    if (arch.data && !arch.data.configured) out.push({ text: "Object storage isn't connected: no backups", to: "/admin/backups" });
+    if (arch.data?.job?.error && !String(arch.data.job.error).startsWith("Stopped")) out.push({ text: `Last backup failed: ${arch.data.job.error}`.slice(0, 120), to: "/admin/backups" });
+    const dep = Array.isArray(vc.data?.deployments) ? vc.data.deployments.find((d: any) => d.target === "production") : null;
+    if (dep && dep.state === "ERROR") out.push({ text: `Latest production build failed (${dep.sha})`, to: "/admin/operations" });
+    const missing = vc.data?.env?.missing ?? [];
+    if (missing.length) out.push({ text: `Missing in Vercel: ${missing.map((m: any) => m.name).join(", ")}`, to: "/admin/operations" });
+    if ((an.data?.errors?.last_24h ?? []).length) out.push({ text: `${an.data.errors.last_24h.reduce((a: number, e: any) => a + e.n, 0)} server errors in the last 24 hours`, to: "/admin/analytics" });
+    if (costs.data && costs.data.mode !== "normal") out.push({ text: `Site is in ${costs.data.mode} mode: ${costs.data.why}`, to: "/admin/costs" });
+    return out;
+  };
+  const Tile = (p: { label: string; value: any; sub?: string; to: string }) => (
+    <Link to={p.to as any} class="rounded-2xl border bg-card p-4 transition hover:border-primary/40">
+      <div class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{p.label}</div>
+      <div class="mt-1 font-display text-3xl font-semibold tabular-nums">{p.value ?? "–"}</div>
+      <Show when={p.sub}><div class="text-xs text-muted-foreground">{p.sub}</div></Show>
+    </Link>);
+  return (
+    <div class="space-y-6" data-testid="admin-overview">
+      <div class="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <Tile label="Waiting" value={pending().length} sub="sign-up requests" to="/admin/members" />
+        <Tile label="Members" value={an.data?.members.approved} sub={an.data ? `${an.data.members.new_7d} new this week` : undefined} to="/admin/members" />
+        <Tile label="Active, 7 days" value={an.data?.members.active_7d} sub={an.data ? `${an.data.members.active_30d} in 30 days` : undefined} to="/admin/analytics" />
+        <Tile label="Page views, 7 days" value={an.data ? n2(an.data.totals.views) : undefined} sub="anonymous counts" to="/admin/analytics" />
+        <Tile label="Spend this month" value={costs.data ? usd(costs.data.spend.total) : undefined} sub={costs.data ? `of ${usd(costs.data.settings.budget)} · ${costs.data.mode} mode` : undefined} to="/admin/costs" />
+      </div>
+      <div class="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+        <Card data-testid="quick-approve"><CardHeader title={<><Users class="mr-1.5 inline h-4 w-4" />Sign-up requests</>}
+          subtitle="Approve or deny in one tap; each decision is emailed." />
+          <CardContent>
+            <Show when={pending().length} fallback={<p class="py-4 text-sm text-muted-foreground"><Check class="mr-1 inline h-4 w-4 text-ok" />No one is waiting.</p>}>
+              <div class="divide-y text-sm">
+                <For each={pending().slice(0, 8)}>{(u: any) => (
+                  <div class="flex items-center gap-3 py-2.5" data-testid={`quick-${u.handle}`}>
+                    <Show when={u.photo} fallback={<div class="h-8 w-8 rounded-full bg-muted" />}><img src={u.photo} alt="" class="h-8 w-8 rounded-full" referrerpolicy="no-referrer" /></Show>
+                    <div class="min-w-0 flex-1"><div class="truncate font-medium">{u.name} <span class="text-muted-foreground">@{u.handle}</span></div>
+                      <div class="truncate text-xs text-muted-foreground">{[u.home_city, `asked ${date(u.created_at)}`].filter(Boolean).join(" · ")}</div></div>
+                    <Button size="sm" disabled={props.busy} onClick={() => props.decide(u.id, "approved")}><Check class="h-4 w-4" />Approve</Button>
+                    <Button size="sm" variant="outline" disabled={props.busy} onClick={() => props.decide(u.id, "rejected")} aria-label={`Deny ${u.name}`}><X class="h-4 w-4" /></Button>
+                  </div>)}</For>
+              </div>
+              <div class="mt-3 flex flex-wrap items-center gap-2">
+                <Show when={pending().length > 1}>
+                  <Show when={allArmed()} fallback={<Button size="sm" variant="outline" onClick={() => setAllArmed(true)}><CheckCheck class="h-4 w-4" />Approve all {pending().length}…</Button>}>
+                    <Button size="sm" onClick={approveAll}>Yes, approve and email all {pending().length}</Button>
+                    <Button size="sm" variant="ghost" onClick={() => setAllArmed(false)}>Cancel</Button></Show>
+                </Show>
+                <Link to={"/admin/members" as any} class="ml-auto text-xs text-primary underline">All members →</Link>
+              </div>
+            </Show>
+          </CardContent></Card>
+        <div class="space-y-6">
+          <Card data-testid="quick-cost"><CardHeader title="Cost mode" subtitle={costs.data ? `${usd(costs.data.spend.total)} of ${usd(costs.data.settings.budget)} · projected ${usd(costs.data.spend.projected)}` : "Spend vs budget"} />
+            <CardContent>
+              <Show when={costs.data}>{(c) => <>
+                <div class="h-2 overflow-hidden rounded-full bg-muted"><div class={`h-full rounded-full ${c().spend.total >= c().settings.budget ? "bg-bad" : c().spend.total >= 0.8 * c().settings.budget ? "bg-warn" : "aurora"}`}
+                  style={{ width: `${Math.min(100, (100 * c().spend.total) / Math.max(0.01, c().settings.budget))}%` }} /></div>
+                <div class="mt-3 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Cost mode">
+                  <For each={["auto", "normal", "light", "minimal"]}>{(m) => (
+                    <button type="button" role="radio" aria-checked={c().settings.mode === m ? "true" : "false"} onClick={() => setMode(m)}
+                      class={`rounded-full px-3 py-1 text-xs capitalize ring-1 ring-border ${c().settings.mode === m ? "bg-primary text-primary-foreground ring-primary" : "hover:bg-muted"}`}>{m === "auto" ? "Automatic" : m}</button>)}</For>
+                </div>
+                <p class="mt-2 text-xs text-muted-foreground">Now <b class="capitalize">{c().mode}</b>: {c().why}.</p>
+              </>}</Show>
+            </CardContent></Card>
+          <Card data-testid="admin-alerts"><CardHeader title={<><AlertTriangle class="mr-1.5 inline h-4 w-4" />Needs attention</>} />
+            <CardContent>
+              <Show when={alerts().length} fallback={<p class="text-sm text-muted-foreground"><Check class="mr-1 inline h-4 w-4 text-ok" />All clear.</p>}>
+                <ul class="space-y-1.5 text-sm"><For each={alerts()}>{(a) => (
+                  <li><Link to={a.to as any} class="flex items-start gap-2 hover:text-primary"><ArrowRight class="mt-0.5 h-3.5 w-3.5 shrink-0" />{a.text}</Link></li>)}</For></ul>
+              </Show>
+            </CardContent></Card>
+        </div>
+      </div>
+      <div class="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <For each={ADMIN_TABS.slice(1)}>{([id, label]) => (
+          <Link to={`/admin/${id}` as any} class="flex items-center justify-between rounded-xl border bg-card px-3 py-2.5 text-sm hover:border-primary/40">{label}<ArrowRight class="h-3.5 w-3.5 text-muted-foreground" /></Link>)}</For>
+      </div>
+    </div>);
+}
+
+// --------------------------------------------------------------------------------------------- analytics ---
+function AnalyticsPanel() {
+  const [days, setDays] = createSignal(30);
+  const q = useQuery(() => ({ queryKey: ["admin-analytics", days()], queryFn: () => get("/api/v1/admin/analytics", { days: days() }), staleTime: 60_000 }));
+  const bar = (v: number, max: number) => `${Math.max(2, (100 * v) / Math.max(1, max))}%`;
+  return (
+    <div class="space-y-6" data-testid="admin-analytics">
+      <div class="flex items-center gap-2 text-sm"><span class="text-muted-foreground">Period</span>
+        <For each={[7, 30, 90]}>{(d) => <button type="button" onClick={() => setDays(d)} aria-pressed={days() === d ? "true" : "false"}
+          class={`rounded-full px-3 py-1 ring-1 ring-border ${days() === d ? "bg-primary text-primary-foreground ring-primary" : "hover:bg-muted"}`}>{d} days</button>}</For>
+        <span class="ml-auto text-xs text-muted-foreground">Anonymous counts: no IPs, no user ids, no cookies; Do Not Track and GPC aren't counted.</span>
+      </div>
+      <Show when={q.data}>{(d) => <>
+        <div class="grid grid-cols-2 gap-3 lg:grid-cols-6">
+          <For each={[["Members", d().members.approved], ["Waiting", d().members.pending], ["Public pages", d().members.public], ["Active 7 d", d().members.active_7d],
+            ["Active 30 d", d().members.active_30d], ["Checkins synced", n2(d().synced.checkins)]] as const}>{([l, v]) => (
+            <div class="rounded-2xl border bg-card p-4"><div class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{l}</div>
+              <div class="mt-1 font-display text-2xl font-semibold tabular-nums">{v}</div></div>)}</For>
+        </div>
+        <div class="grid gap-6 lg:grid-cols-2">
+          <Card><CardHeader title={<><Activity class="mr-1.5 inline h-4 w-4" />Page views a day</>} subtitle="Members (dark) and visitors (light)" />
+            <CardContent>
+              <Show when={d().daily.length} fallback={<p class="text-sm text-muted-foreground">No page views counted yet.</p>}>
+                <div class="flex h-36 items-end gap-0.5" data-testid="daily-views">
+                  <For each={d().daily}>{(x: any) => {
+                    const max = Math.max(...d().daily.map((y: any) => y.members + y.visitors), 1);
+                    return (<div class="flex flex-1 flex-col justify-end" title={`${x.day}: ${x.members} members, ${x.visitors} visitors`}>
+                      <div class="rounded-t bg-primary/30" style={{ height: `${(100 * x.visitors) / max}%` }} />
+                      <div class="bg-primary" style={{ height: `${(100 * x.members) / max}%` }} /></div>);
+                  }}</For>
+                </div>
+              </Show>
+            </CardContent></Card>
+          <Card><CardHeader title="Sign-ups a week" subtitle="Last 26 weeks" />
+            <CardContent>
+              <div class="flex h-36 items-end gap-1">
+                <For each={d().signups}>{(w: any) => {
+                  const max = Math.max(...d().signups.map((y: any) => y.n), 1);
+                  return <div class="flex-1 rounded-t bg-mint" style={{ height: bar(w.n, max) }} title={`Week of ${w.week}: ${w.n}`} />;
+                }}</For>
+              </div>
+              <p class="mt-2 text-xs text-muted-foreground">{d().members.new_30d} in the last 30 days, {d().members.new_7d} this week.</p>
+            </CardContent></Card>
+        </div>
+        <div class="grid gap-6 lg:grid-cols-2">
+          <Card data-testid="top-pages"><CardHeader title="Most viewed pages" />
+            <CardContent>
+              <Show when={d().pages.length} fallback={<p class="text-sm text-muted-foreground">No page views counted yet.</p>}>
+                <div class="space-y-1.5 text-sm">
+                  <For each={d().pages.slice(0, 12)}>{(p: any) => (
+                    <div><div class="flex justify-between"><span class="font-mono text-xs">{p.page}</span><span class="tabular-nums text-muted-foreground">{n2(p.views)}</span></div>
+                      <div class="mt-0.5 h-1.5 rounded-full bg-muted"><div class="h-full rounded-full aurora" style={{ width: bar(p.views, d().pages[0].views) }} /></div></div>)}</For>
+                </div>
+              </Show>
+            </CardContent></Card>
+          <Card data-testid="top-flows"><CardHeader title="Most common flows" subtitle="Page → next page, in the same tab" />
+            <CardContent>
+              <Show when={d().flows.length} fallback={<p class="text-sm text-muted-foreground">No flows yet: they appear as people move between pages.</p>}>
+                <ol class="space-y-1.5 text-sm">
+                  <For each={d().flows.slice(0, 12)}>{(f: any) => (
+                    <li class="flex items-center gap-2"><span class="font-mono text-xs">{f.from}</span><ArrowRight class="h-3 w-3 text-muted-foreground" />
+                      <span class="font-mono text-xs">{f.to}</span><span class="ml-auto tabular-nums text-muted-foreground">{n2(f.n)}</span></li>)}</For>
+                </ol>
+              </Show>
+            </CardContent></Card>
+        </div>
+        <Card data-testid="runtime-errors"><CardHeader title={<><AlertTriangle class="mr-1.5 inline h-4 w-4" />Server errors and slow routes</>}
+          subtitle="Recorded by the app itself: 5xx answers and requests slower than 2 seconds, by API route" />
+          <CardContent class="grid gap-6 lg:grid-cols-2">
+            <div><div class="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Errors, last 24 hours</div>
+              <Show when={d().errors.last_24h.length} fallback={<p class="text-sm text-muted-foreground"><Check class="mr-1 inline h-4 w-4 text-ok" />None.</p>}>
+                <For each={d().errors.last_24h}>{(e: any) => <div class="flex justify-between text-sm"><span class="font-mono text-xs">{e.route}</span><span class="text-bad">{e.status} × {e.n}</span></div>}</For>
+              </Show></div>
+            <div><div class="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Slow routes, this period</div>
+              <Show when={d().slow.length} fallback={<p class="text-sm text-muted-foreground"><Check class="mr-1 inline h-4 w-4 text-ok" />None over 2 s.</p>}>
+                <For each={d().slow.slice(0, 10)}>{(e: any) => <div class="flex justify-between text-sm"><span class="font-mono text-xs">{e.route}</span><span class="text-warn">× {e.n}</span></div>}</For>
+              </Show></div>
+          </CardContent></Card>
+      </>}</Show>
+    </div>);
+}
+
+// ------------------------------------------------------------------------------------- operations: Vercel ---
+function VercelPanel() {
+  const qc = useQueryClient();
+  const q = useQuery(() => ({ queryKey: ["admin-vercel"], queryFn: () => get("/api/v1/admin/vercel"), staleTime: 60_000 }));
+  const refresh = async () => qc.setQueryData(["admin-vercel"], await get("/api/v1/admin/vercel", { force: 1 }));
+  const ago = (t: number) => { const m = Math.round((Date.now() - t) / 60000); return m < 60 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };
+  const tone = (s: string) => (s === "READY" ? "ok" : s === "ERROR" || s === "CANCELED" ? "bad" : "warn") as any;
+  return (
+    <Card class="mb-6" data-testid="admin-vercel"><CardHeader title={<><Rocket class="mr-1.5 inline h-4 w-4" />Builds, domains & environments</>}
+      subtitle={<>From Vercel{q.data?.commit ? <> · running <span class="font-mono">{q.data.commit}</span> in {q.data.environment}</> : null}
+        <Show when={q.data?.configured}> · <button type="button" class="underline" onClick={refresh}>refresh</button></Show></>} />
+      <CardContent><Show when={q.data}>{(d) => (
+        <Show when={d().configured} fallback={
+          <p class="rounded-xl bg-muted p-3 text-sm">Add a read-only <code>VERCEL_API_TOKEN</code> and <code>VERCEL_TEAM_ID</code> in Vercel to see builds, domains and environments here
+            (missing: {d().missing.join(", ")}). Variable values are never read, only their names.</p>}>
+          <div class="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
+            <div><div class="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Recent builds</div>
+              <Show when={Array.isArray(d().deployments)} fallback={<p class="text-sm text-bad">Couldn't read deployments: {d().deployments?.error}</p>}>
+                <div class="divide-y text-sm">
+                  <For each={d().deployments}>{(x: any) => (
+                    <div class="flex items-center gap-2 py-2">
+                      <Badge variant={tone(x.state)}>{String(x.state).toLowerCase()}</Badge>
+                      <div class="min-w-0 flex-1"><div class="truncate">{x.commit ?? x.url}</div>
+                        <div class="text-xs text-muted-foreground">{[x.target, x.branch, x.sha, ago(x.created), x.build_s != null ? `${x.build_s}s build` : null].filter(Boolean).join(" · ")}</div></div>
+                      <Show when={x.inspector}><a href={x.inspector} target="_blank" rel="noopener" class="text-muted-foreground hover:text-primary" aria-label="Open in Vercel"><ExternalLink class="h-4 w-4" /></a></Show>
+                    </div>)}</For>
+                </div>
+              </Show></div>
+            <div class="space-y-5">
+              <div><div class="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Domains</div>
+                <Show when={Array.isArray(d().domains)} fallback={<p class="text-sm text-bad">Couldn't read domains: {d().domains?.error}</p>}>
+                  <For each={d().domains}>{(x: any) => (
+                    <div class="flex items-center gap-2 py-1 text-sm"><Globe class="h-3.5 w-3.5 text-muted-foreground" /><span class="flex-1 truncate">{x.name}{x.redirect ? ` → ${x.redirect}` : ""}</span>
+                      <Badge variant={x.verified && x.configured !== false ? "ok" : "warn"}>{!x.verified ? "unverified" : x.configured === false ? "DNS needs fixing" : "ok"}</Badge></div>)}</For>
+                </Show></div>
+              <div><div class="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Environments</div>
+                <Show when={d().env && !d().env.error} fallback={<p class="text-sm text-bad">Couldn't read environments: {d().env?.error}</p>}>
+                  <For each={["production", "preview", "development"]}>{(t) => (
+                    <details class="py-1 text-sm"><summary class="cursor-pointer capitalize">{t} <span class="text-muted-foreground">· {d().env.names[t]?.length ?? 0} variables</span></summary>
+                      <p class="mt-1 break-words font-mono text-[11px] text-muted-foreground">{(d().env.names[t] ?? []).join(" · ") || "none"}</p></details>)}</For>
+                  <Show when={d().env.missing.length} fallback={<p class="mt-1 text-xs text-ok"><Check class="mr-1 inline h-3.5 w-3.5" />Every required variable is set in Production.</p>}>
+                    <ul class="mt-2 space-y-0.5 text-xs text-warn"><For each={d().env.missing}>{(m: any) => <li>Missing <code>{m.name}</code>: needed for {m.why}</li>}</For></ul></Show>
+                </Show></div>
+            </div>
+          </div>
+        </Show>)}</Show></CardContent></Card>);
 }

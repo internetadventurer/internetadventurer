@@ -1,5 +1,6 @@
 import { ExportLinks, viewOf } from "~/components/ExportLinks";
 import { GmapsLink } from "~/components/GmapsLink";
+import { Reveal } from "~/components/Reveal";
 import { Flag } from "~/components/Flag";
 import { CommunityStickers } from "~/components/Stickers";
 import { useQuery } from "@tanstack/solid-query";
@@ -112,6 +113,7 @@ export default function Community() {
             </select>
           </div>
         </div>
+        <Reveal on={[by(), continent()]} testid="board-reveal">
         <Show when={board.data} fallback={<div class="mt-5 h-48 animate-pulse rounded-2xl bg-muted" />}>
           {(b) => (
             <ol class="mt-5 divide-y">
@@ -132,6 +134,7 @@ export default function Community() {
             </ol>
           )}
         </Show>
+        </Reveal>
       </section>
 
       <Show when={approved(ses.data)}>

@@ -34,7 +34,7 @@
       "destination": "/api/index"
     },
     {
-      "source": "/:section(checkins|top|best|atlas|trips|lists|collections|journeys|story|community|tripplaces)/export.:fmt",
+      "source": "/:section(checkins|top|best|atlas|trips|lists|collections|journeys|story|community|tripplaces|tastes)/export.:fmt",
       "destination": "/api/index"
     },
     {

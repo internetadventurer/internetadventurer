@@ -1,5 +1,6 @@
 import { ExportLinks, viewOf } from "~/components/ExportLinks";
 import { GmapsLink } from "~/components/GmapsLink";
+import { Reveal } from "~/components/Reveal";
 import { Flag } from "~/components/Flag";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
 import { exploreUrl, nearOf } from "~/lib/fsq";
@@ -44,7 +45,7 @@ export default function Story() {
     <Show when={d()} fallback={<Skeleton class="h-96" />}>
       <PageHeader title={<>Your <span class="vibrant-text">story</span></>}
         subtitle="Where you've lived, the places you love and keep going back to, how your favourites changed with every move, and how you stack up against other explorers"
-        actions={<CompareBox />} />
+        actions={<><ExportLinks href={(f) => `/story/export.${f}?list=all`} name="Your story - every list" /><CompareBox /></>} />
       <div class="mb-6 grid grid-cols-2 gap-4 md:grid-cols-5">
         <Stat big label="Places" value={n(d().totals.places)} hint={`${n(d().totals.home_places)} at home · ${n(d().totals.away_places)} away`} />
         <Stat label="Cities" value={n(d().totals.cities)} hint={`${n(d().cities.length)} you return to`} />
@@ -120,7 +121,7 @@ function ProposedLists(props: { lists: any[]; writes: boolean }) {
               class={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs ring-1 ring-border ${key() === l.key ? "vibrant text-white ring-0" : "hover:bg-muted"}`}>
               <Icon class="h-3.5 w-3.5" />{SHORT[l.key]} <span class="opacity-70">{l.places.length}</span>{l.list_id ? <span class="ml-0.5 h-1.5 w-1.5 rounded-full bg-ok" /> : null}</button>); }}</For>
         </div>
-        <Show when={cur()}>{(l) => <>
+        <Reveal on={key()}><Show when={cur()}>{(l) => <>
           <div class="mb-3 flex flex-wrap items-center gap-2">
             <div class="min-w-0 flex-1"><div class="font-semibold">{l().title}</div><div class="text-xs text-muted-foreground">{l().description}</div></div>
             <ExportLinks href={(f) => `/story/export.${f}?list=${l().key}`} name={l().title} view={viewOf(l().places)} />
@@ -140,7 +141,7 @@ function ProposedLists(props: { lists: any[]; writes: boolean }) {
               <DataTable data={l().places} columns={cols} maxHeight={420} />
             </div>
           </Show>
-        </>}</Show>
+        </>}</Show></Reveal>
       </CardContent></Card>
   );
 }

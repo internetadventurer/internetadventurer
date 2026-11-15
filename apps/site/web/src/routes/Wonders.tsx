@@ -12,6 +12,7 @@ import { get } from "~/lib/api";
 import { cn, date, n } from "~/lib/utils";
 import { Card, CardContent, CardHeader } from "~/components/ui/card";
 import { Badge } from "~/components/ui/badge";
+import { Reveal } from "~/components/Reveal";
 import { Progress } from "~/components/ui/progress";
 import { Skeleton } from "~/components/ui/skeleton";
 import { PageHeader } from "~/components/Stat";
@@ -58,14 +59,15 @@ function CollectionsPage(props: { section: "wonders" | "tastes" }) {
     <Show when={list.data} fallback={<Skeleton class="h-96" />}>
       <PageHeader title={head().title} subtitle={head().subtitle}
         actions={<Link to="/journeys" class="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium vibrant text-white"><Compass class="h-4 w-4" />Plan your next journey</Link>} />
+      <div class={props.section === "tastes" ? "grid gap-x-5 gap-y-2 md:grid-cols-2 xl:grid-cols-3" : ""} data-testid="collection-groups">
       <For each={groups()}>{(g) => {
         const Icon = GROUP_ICON[g] ?? Mountain;
         return (
-          <div class="mb-4">
+          <div class="mb-4" data-testid={`group-${g}`}>
             <div class="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground"><Icon class="h-3.5 w-3.5" />{g}</div>
-            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div class={props.section === "tastes" ? "grid gap-2" : "grid gap-3 sm:grid-cols-2 lg:grid-cols-4"}>
               <For each={mine().filter((c: any) => c.group === g)}>{(c: any) => (
-                <button onClick={() => go({ key: c.key })} class={cn("rounded-xl border bg-card p-4 text-left transition glow hover:border-primary/60",
+                <button onClick={() => go({ key: c.key })} class={cn("rounded-xl border bg-card text-left transition glow hover:border-primary/60", props.section === "tastes" ? "p-3" : "p-4",
                   search().key === c.key && "border-primary ring-2 ring-primary/20")}>
                   <div class="flex items-center gap-2 text-sm font-semibold">{c.title}<ChevronRight class="ml-auto h-4 w-4 text-muted-foreground" /></div>
                   <div class="mt-2 flex items-baseline gap-1.5"><span class="text-2xl font-bold tabular-nums">{n(c.visited)}</span>
@@ -78,9 +80,12 @@ function CollectionsPage(props: { section: "wonders" | "tastes" }) {
             </div>
           </div>);
       }}</For>
-      <Show when={cur()}>{(c) => <>
-        <Show when={c().key.startsWith("taste_")}><LocalTastes taste={c().key.replace(/^taste_/, "")} /></Show>
-        <Detail c={c()} scope={search()} go={go} /></>}</Show>
+      </div>
+      <Reveal on={[search().key, search().cc, search().state, search().top]} testid="collection-detail">
+        <Show when={cur()}>{(c) => <>
+          <Show when={c().key.startsWith("taste_")}><LocalTastes taste={c().key.replace(/^taste_/, "")} /></Show>
+          <Detail c={c()} scope={search()} go={go} /></>}</Show>
+      </Reveal>
     </Show>
   );
 }
@@ -163,7 +168,9 @@ function LocalTastes(props: { taste: string }) {
   const q = useQuery(() => ({ queryKey: ["tastes-local", props.taste], queryFn: () => get("/api/v1/tastes/local", { taste: props.taste }) }));
   return (
     <Card class="mt-6" data-testid="tastes-local"><CardHeader title={<>Best in your cities: {q.data?.label ?? ""}</>}
-      subtitle="Top-rated around the cities you've explored, from Foursquare and your own saves and checkins. Green means you've been." />
+      subtitle="Top-rated around the cities you've explored, from Foursquare and your own saves and checkins. Green means you've been."
+      action={<Show when={q.data?.cities?.length}><ExportLinks href={(f) => `/tastes/export.${f}?taste=${encodeURIComponent(props.taste)}`}
+        name={`Best in your cities - ${q.data?.label ?? ""}`} view={viewOf((q.data?.cities ?? []).flatMap((c: any) => c.places))} /></Show>} />
       <CardContent>
         <Show when={q.data} fallback={<Skeleton class="h-40" />}>{(d) => (
           <Show when={d().cities.length} fallback={<p class="text-sm text-muted-foreground">Nothing rated here yet. It fills in as discovery runs around your cities.</p>}>

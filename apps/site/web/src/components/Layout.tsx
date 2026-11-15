@@ -123,6 +123,14 @@ export function Layout() {
     const d = !dark(); setDark(d);
     document.documentElement.classList.toggle("dark", d);
   };
+  // anonymous page-view counts for the administrator (route + previous route, nothing else); off under Do Not Track / GPC
+  let lastPath = "";
+  createEffect(() => loc().pathname, (path) => {
+    const from = lastPath; lastPath = path;
+    const nav: any = navigator;
+    if (nav.doNotTrack === "1" || nav.globalPrivacyControl || typeof nav.sendBeacon !== "function") return;
+    try { nav.sendBeacon("/api/v1/public/beacon", JSON.stringify({ path, from })); } catch { /* never in the way */ }
+  });
   const active = (to: string) => (to === "/" ? loc().pathname === "/" : loc().pathname.startsWith(to));
   return (
     <div class="flex min-h-screen">

@@ -42,6 +42,10 @@ export default function Privacy() {
           <p><b>Performance metrics:</b> Vercel Speed Insights measures page-load performance (Core Web Vitals such as load and
             response times) with your page path, browser and device type. It uses no cookies and is not used to identify you. It is off
             when your browser sends Do Not Track or Global Privacy Control.</p>
+          <p><b>Page counts:</b> to see which screens are used and how people move between them, the site counts page views and
+            page-to-page steps per day, by page type (for example "an explorer page", never which one) and whether the viewer was
+            signed in. No IP address, account, cookie or device identifier is stored with these counts. They are off when your browser
+            sends Do Not Track or Global Privacy Control.</p>
         </> },
         { id: "use", h: "How we use it", body: <>
           <ul class="list-disc space-y-1 pl-5">

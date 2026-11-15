@@ -347,6 +347,20 @@ export function dataRoutes() {
   app.get(exportRoute("atlas", "csv|json|geojson|kml"), (c) => member(c, async (tx) => {
     const q = c.req.query(), fmt = fmtOf(c);
     const cc = (q.cc ?? "").toUpperCase(), level = q.level ?? "region", macro = q.macro ?? "", region = q.region ?? "";
+    if (!cc) {   // the world view: one row per country, like Best of's world export
+      let ws = (await atlas.world(tx)) as any[];
+      if (q.only === "unvisited") ws = ws.filter((r) => !Number(r.checkins));
+      const flat = ws.map((r) => ({ Country: r.country, Code: r.cc, Been: Number(r.checkins) ? "Yes" : "No", Checkins: Number(r.checkins ?? 0),
+        "Places visited": Number(r.places_visited ?? 0), "Best places": Number(r.best_total ?? 0), "Best seen": Number(r.best_seen ?? 0), Latitude: r.lat, Longitude: r.lng }));
+      const name = `atlas-world${q.only ? `-${q.only}` : ""}`;
+      if (fmt === "csv") return download(c, ex.toCsv(flat, Object.keys(flat[0] ?? { Country: 1 })), "text/csv", `${name}.csv`);
+      if (fmt === "json") return download(c, JSON.stringify(flat, null, 1), "application/json", `${name}.json`);
+      const pts = flat.filter((f) => f.Latitude != null && f.Longitude != null);
+      if (fmt === "geojson") return download(c, JSON.stringify({ type: "FeatureCollection", features: pts.map((f) => ({ type: "Feature",
+        properties: f, geometry: { type: "Point", coordinates: [f.Longitude, f.Latitude] } })) }), "application/geo+json", `${name}.geojson`);
+      return download(c, ex.KML_HEAD("Atlas — countries") + pts.map((f) => ex.kmlPlacemark({ ...f, Name: f.Country }, f.Been === "Yes" ? "visited" : "togo")).join("")
+        + "</Document></kml>", "application/vnd.google-earth.kml+xml", `${name}.kml`);
+    }
     let rs = await atlasRows(tx, cc, level, await atlas.countryStats(tx, cc), macro, region);
     if (q.only === "unvisited") rs = rs.filter((r: any) => !r.been);
     const flat = rs.map((r: any) => ({ Country: countryName(cc), "Macro-region": r.macro ?? "", Region: r.region ?? r.name,

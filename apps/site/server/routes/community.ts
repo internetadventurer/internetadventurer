@@ -10,6 +10,7 @@ import * as gmaps from "../features/gmaps.js";
 import * as costs from "../features/costs.js";
 import * as basemap from "../features/basemap.js";
 import * as search from "../features/search.js";
+import * as analytics from "../features/analytics.js";
 import { isApproved } from "../auth.js";
 import { env } from "../env.js";
 import * as stickers from "../features/stickers.js";
@@ -34,6 +35,13 @@ export function communityRoutes() {
   });
 
   // what the app can hand off to Google (the OAuth client ID is public by design)
+  // anonymous page-view beacon (features/analytics.ts): route pattern + previous route + signed in or not; nothing else
+  app.post("/api/v1/public/beacon", async (c) => {
+    const b = await c.req.json().catch(() => null);
+    const dnt = c.req.header("dnt") === "1" || c.req.header("sec-gpc") === "1";
+    if (!dnt && b) analytics.view({ path: b.path, from: b.from, member: Boolean(c.get("maybeUser")) });
+    return c.body(null, 204);
+  });
   app.get("/api/v1/search", async (c) => {
     c.header("Cache-Control", "private, max-age=30");
     const u = c.get("maybeUser");   // signed-in and approved: your own places and lists too

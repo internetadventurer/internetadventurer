@@ -9,6 +9,7 @@ import * as collections from "../features/collections.js";
 import * as ex from "../features/exports.js";
 import * as gmaps from "../features/gmaps.js";
 import * as story from "../features/story.js";
+import * as tastes from "../features/tastes.js";
 import * as trips from "../features/trips.js";
 import { countryName } from "../geo/taxonomy.js";
 import { kvGet } from "../db/kv.js";
@@ -65,13 +66,32 @@ export function exportRoutes() {
   }));
   // a proposed list from Your story (?list=top20 …)
   app.get(exportRoute("story", FMTS), (c) => member(c, async (tx) => {
+    const s = await story.cached(tx);
+    // ?list=all: your whole story in one file, every list's places once, tagged with the lists they're on
+    if (c.req.query("list") === "all") {
+      const by = new Map<string, { p: any; lists: string[] }>();
+      for (const [k, m] of Object.entries(story.STORY_LISTS)) for (const p of (s.lists as any)[k] ?? []) {
+        const id = p.id ?? `${p.name}@${p.lat},${p.lng}`, e = by.get(id) ?? { p, lists: [] };
+        e.lists.push(m.title); by.set(id, e);
+      }
+      return send(c, [...by.values()].map(({ p, lists }) => placeRow({ name: p.name, lat: p.lat, lng: p.lng, venue_id: p.id }, {
+        Lists: lists.join(" · "), Category: p.category ?? "", City: p.city ?? "", Country: p.country ?? "", Checkins: p.checkins, Years: p.years,
+        Trips: p.trips, Liked: p.liked ? "Yes" : "", Status: "Visited" })), "Your story - every list");
+    }
     const key = (c.req.query("list") ?? "top20") as story.StoryListKey;
     const meta = story.STORY_LISTS[key];
     if (!meta) throw new HTTPException(404, { message: "No such list" });
-    const s = await story.cached(tx);
     return send(c, s.lists[key].map((p: any, i: number) => placeRow({ name: p.name, lat: p.lat, lng: p.lng, venue_id: p.id }, {
       Rank: i + 1, Category: p.category ?? "", City: p.city ?? "", Country: p.country ?? "", Checkins: p.checkins, Years: p.years, Trips: p.trips,
       Liked: p.liked ? "Yes" : "", Where: p.where, Score: p.score, Status: "Visited" })), meta.title);
+  }));
+  // Tastes / Wonders › "best in your cities" for one taste (?taste=wine), every city's top places in one file
+  app.get(exportRoute("tastes", FMTS), (c) => member(c, async (tx) => {
+    const t = await tastes.local(tx, c.req.query("taste") ?? "", 25, 200);
+    if (!t) throw new HTTPException(404, { message: "No such taste" });
+    return send(c, t.cities.flatMap((city: any) => city.places.map((p: any, i: number) => placeRow({ name: p.name, lat: p.lat, lng: p.lng, venue_id: p.id }, {
+      Rank: i + 1, Category: p.category ?? "", City: city.city, Country: city.country ?? "", Rating: p.rating ?? "",
+      Status: p.visited ? "Visited" : p.saved ? "Saved" : "To go" }))), `Best in your cities - ${t.label}`);
   }));
   // the community's best places (public: aggregates only), scoped like the page (?cc= &state=)
   app.get(exportRoute("community", FMTS), async (c) => {

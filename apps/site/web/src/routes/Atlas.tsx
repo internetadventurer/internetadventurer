@@ -1,5 +1,6 @@
-import { ExportLinks } from "~/components/ExportLinks";
+import { ExportLinks, viewOf } from "~/components/ExportLinks";
 import { Flag } from "~/components/Flag";
+import { revealSoon } from "~/components/Reveal";
 import { homesOf } from "~/components/Homes";
 import { keepPreviousData, useQuery } from "@tanstack/solid-query";
 import { nearOf } from "~/lib/fsq";
@@ -40,8 +41,11 @@ const Seen = (p: { seen: number; total: number; pct?: number | null }) => (
 export default function Atlas() {
   const search = useSearch({ from: "/atlas" }) as () => S;
   const navigate = useNavigate();
-  const go = (p: S, replace = false) =>
-    navigate({ to: "/atlas", search: (prev: any) => Object.fromEntries(Object.entries(replace ? p : { ...prev, ...p }).filter(([, v]) => v)) as any });
+  // a drill changes the whole view: bring its header into sight and highlight it
+  const go = (p: S, replace = false) => {
+    void navigate({ to: "/atlas", search: (prev: any) => Object.fromEntries(Object.entries(replace ? p : { ...prev, ...p }).filter(([, v]) => v)) as any });
+    revealSoon("main header.poster", 250);
+  };
   const cc = () => search().cc ?? "";
   const [mode, setMode] = createSignal<ChoroMode>("been");
   const [tab, setTab] = createSignal("left");
@@ -120,7 +124,9 @@ export default function Atlas() {
     return (
       <Show when={world.data} fallback={<Skeleton class="h-96" />}>
         <PageHeader title={<>Atlas of <span class="vibrant-text">everywhere</span></>}
-          subtitle="Every country, region and county you've set foot in, on real borders, and where the best places are still waiting for you. Tap a country to dive in." />
+          subtitle="Every country, region and county you've set foot in, on real borders, and where the best places are still waiting for you. Tap a country to dive in."
+          actions={<><ExportLinks href={exportHref} name="Atlas - every country" view={viewOf(rows())} />
+            <ButtonLink size="sm" href={exportHref("csv", "unvisited")}><Download class="h-3.5 w-3.5" />Countries left</ButtonLink></>} />
         <div class="mb-6 grid grid-cols-2 gap-4 md:grid-cols-3">
           <Stat big label="Countries" value={n(rows().filter((r: any) => r.checkins).length)} hint={`${n(rows().length)} with saved places`} />
           <Stat big label="Places visited" value={n(rows().reduce((a: number, r: any) => a + (r.places_visited || 0), 0))} hint="open a country for its regions" />
@@ -151,7 +157,8 @@ export default function Atlas() {
             : <>boundaries: {d().source ?? "geoBoundaries"}</>}</>}
           actions={<>
             <ExploreLink near={nearOf(search().region, search().macro, d().country)} />
-            <ExportLinks href={exportHref} />
+            <ExportLinks href={exportHref} name={["Atlas", d().country, search().macro, search().region].filter(Boolean).join(" - ")}
+              view={viewOf(areas().filter((a: any) => a.lat != null), search().region || search().macro || d().country)} />
             <ButtonLink size="sm" href={exportHref("csv", "unvisited")}><Download class="h-3.5 w-3.5" />Left to visit</ButtonLink></>} />
 
         <div class="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">

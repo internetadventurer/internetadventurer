@@ -1,5 +1,6 @@
 import { GmapsLink } from "~/components/GmapsLink";
 import { ExportLinks, viewOf } from "~/components/ExportLinks";
+import { revealSoon } from "~/components/Reveal";
 import { Flag } from "~/components/Flag";
 import { keepPreviousData, useQuery } from "@tanstack/solid-query";
 import { nearOf } from "~/lib/fsq";
@@ -45,8 +46,11 @@ export function BestTabs(props: { view: "best" | "leaderboard" }) {
 function BestOf() {
   const search = useSearch({ from: "/best" }) as () => S;
   const navigate = useNavigate();
-  const go = (p: S, replace = false) =>
-    navigate({ to: "/best", search: (prev: any) => Object.fromEntries(Object.entries(replace ? p : { ...prev, ...p }).filter(([, v]) => v)) as any });
+  // a drill changes the whole view: bring its header into sight and highlight it
+  const go = (p: S, replace = false) => {
+    void navigate({ to: "/best", search: (prev: any) => Object.fromEntries(Object.entries(replace ? p : { ...prev, ...p }).filter(([, v]) => v)) as any });
+    revealSoon("main header.poster", 250);
+  };
 
   const sum = useQuery(() => ({ queryKey: ["best"], queryFn: () => get("/api/v1/best"), staleTime: 60_000 }));
   const places = useQuery(() => ({ queryKey: ["best-places", search()], queryFn: () => get("/api/v1/best/places", search()), placeholderData: keepPreviousData }));

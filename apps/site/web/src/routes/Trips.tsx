@@ -1,5 +1,6 @@
 import { ExportLinks, viewOf } from "~/components/ExportLinks";
 import { GoogleMapsShare } from "~/components/GoogleMapsShare";
+import { revealSoon } from "~/components/Reveal";
 import { HomesTimeline } from "~/components/Homes";
 import { Flag } from "~/components/Flag";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
@@ -31,10 +32,7 @@ export default function Trips() {
   /** Open a trip: select it and bring its full-width detail into view. */
   const open = (id: string) => {
     go({ id });
-    let tries = 0;   // the detail mounts after the route update (and its view transition): wait for it, then scroll
-    const scroll = () => { const el = document.getElementById("trip-detail");
-      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); else if (++tries < 40) setTimeout(scroll, 50); };
-    setTimeout(scroll, 50);
+    revealSoon("#trip-detail");   // the detail mounts after the route update: then scroll to it and highlight it
   };
   const q = useQuery(() => ({ queryKey: ["trips"], queryFn: () => get("/api/v1/trips") }));
   const [showHidden, setShowHidden] = createSignal(false);
@@ -130,7 +128,7 @@ export default function Trips() {
             <CardContent><MapView data={overview() as any} mode="checkins" height={560} fitOnData onPick={(id) => open(id)} /></CardContent></Card>
         </div>
         <Show when={search().id}>{(id) => (
-          <section id="trip-detail" class="mt-6 scroll-mt-4">
+          <section id="trip-detail" class="reveal-target mt-6 scroll-mt-4">
             <div class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-full border bg-card px-2 py-1 text-sm">
               <Button size="sm" variant="ghost" disabled={!neighbours().prev} onClick={() => open(neighbours().prev?.id)}><ChevronLeft class="h-4 w-4" />{neighbours().prev?.name ?? "Previous"}</Button>
               <Button size="sm" variant="ghost" onClick={() => { go({ id: undefined }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Back to all trips</Button>

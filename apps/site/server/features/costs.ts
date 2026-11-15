@@ -59,6 +59,7 @@ export function count(metric: "requests" | "cpu_ms" | "emails" | "firecrawl_cred
   if (Date.now() - lastFlush > 30_000) void flush();
 }
 export async function flush() {
+  void import("./analytics.js").then((a) => a.flush()).catch(() => {});   // the page-view counters ride the same 30 s flush
   if (!pending.size) return;
   lastFlush = Date.now();
   const rows = [...pending].map(([metric, n]) => ({ metric, n: Math.round(n) }));

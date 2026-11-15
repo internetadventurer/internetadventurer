@@ -12,6 +12,8 @@ import * as research from "../features/research.js";
 import * as security from "../features/security.js";
 import * as costs from "../features/costs.js";
 import * as basemap from "../features/basemap.js";
+import * as analytics from "../features/analytics.js";
+import * as vercel from "../features/vercel.js";
 import * as audit from "../features/storage-audit.js";
 import * as archiveFx from "../features/archive.js";
 import * as settings from "../features/settings.js";
@@ -77,6 +79,9 @@ export function adminRoutes() {
     try { return c.json({ job: await archiveFx.control(a as any, c.get("user")?.name ?? null) }); }
     catch (e: any) { return c.json({ detail: e.message }, e.status ?? 400); }
   });
+  // analytics (anonymous page views and flows, members, sign-ups, errors) and the deployment side from Vercel
+  app.get("/api/v1/admin/analytics", async (c) => c.json(await analytics.report(Number(c.req.query("days")) || 30)));
+  app.get("/api/v1/admin/vercel", async (c) => c.json(await vercel.overview(c.req.query("force") === "1")));
   const mapView = async () => ({ provider: await basemap.chosen(), available: basemap.available(), providers: basemap.PROVIDERS });
   app.get("/api/v1/admin/map", async (c) => c.json(await mapView()));
   app.post("/api/v1/admin/map", async (c) => {

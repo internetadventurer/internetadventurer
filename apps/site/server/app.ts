@@ -31,13 +31,14 @@ import { gmapsRoutes } from "./routes/gmaps.js";
 import { exportRoutes } from "./routes/exports.js";
 import { gameRoutes } from "./routes/games.js";
 import * as security from "./features/security.js";
+import * as analytics from "./features/analytics.js";
 import * as costs from "./features/costs.js";
 import { funRoutes } from "./routes/fun.js";
 import { archiveRoutes } from "./routes/archive.js";
 import type { Env } from "./routes/types.js";
 
 const PUBLIC_API = ["/api/v1/session", "/api/v1/public/", "/api/v1/community", "/api/v1/vercel/cron/", "/api/v1/system/places/", "/api/v1/search", "/api/v1/health", "/api/authentication/", SWARM_PATH + "/"];
-const PROTECTED = ["/api/", "/checkins/export", "/top/export", "/best/export", "/atlas/export", "/trips/export", "/lists/export", "/collections/export", "/journeys/export", "/story/export", "/tripplaces/export"];
+const PROTECTED = ["/api/", "/checkins/export", "/top/export", "/best/export", "/atlas/export", "/trips/export", "/lists/export", "/collections/export", "/journeys/export", "/story/export", "/tripplaces/export", "/tastes/export"];
 const SELF_SERVICE = ["/api/v1/account"];   // your own account (export), even while pending
 const starts = (p: string, xs: string[]) => xs.some((x) => p.startsWith(x));
 
@@ -89,7 +90,11 @@ export function createApp() {
   app.use("*", async (c, next) => {
     const t0 = performance.now();
     void costs.mode().catch(() => {});
-    try { await next(); } finally { costs.count("requests"); costs.count("cpu_ms", (performance.now() - t0) * 0.4); }
+    try { await next(); } finally {
+      const ms = performance.now() - t0;
+      costs.count("requests"); costs.count("cpu_ms", ms * 0.4);
+      analytics.request(c.req.path, c.res?.status ?? 500, ms);   // 5xx and slow API routes, by route pattern
+    }
   });
   // request bodies stay small (the largest legitimate one, a Foursquare push, is a few kB)
   app.use("/api/*", bodyLimit({ maxSize: 512 * 1024, onError: (c) => c.json({ detail: "Request too large" }, 413) }));

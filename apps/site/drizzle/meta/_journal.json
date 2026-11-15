@@ -141,6 +141,13 @@
       "when": 1794769909328,
       "tag": "0019_place_facts_grant",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1794776296823,
+      "tag": "0020_ui_analytics",
+      "breakpoints": true
     }
   ]
 }

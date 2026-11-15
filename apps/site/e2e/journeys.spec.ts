@@ -168,7 +168,7 @@ test("a new sign-up waits for approval", async ({ page }) => {
 
 test("the administrator denies with a reason, then approves", async ({ page }) => {
   await signIn(page, "owner");
-  await page.goto("/admin");
+  await page.goto("/admin/members");
   let row = page.getByTestId("admin-user-eve-explorer");
   await expect(row).toContainText("eve@example.com");
   await row.getByRole("button", { name: "Deny" }).click();
@@ -197,7 +197,7 @@ test("the administrator denies with a reason, then approves", async ({ page }) =
 
 test("admin: search-engine switches and the weekly research panel", async ({ page }) => {
   await signIn(page, "owner");
-  await page.goto("/admin");
+  await page.goto("/admin/operations");
   const box = page.getByTestId("admin-search");
   const site = box.getByRole("switch", { name: "Allow search engines" });
   await expect(site).toHaveAttribute("aria-checked", "false");
@@ -325,7 +325,7 @@ test("a rate-limit pause is explained", async ({ page }) => {
   await expect(notice).toContainText("Profile & checkins");
   await expect(notice).toContainText("Resumes");
   await expect(page.getByTestId("rate-stats")).toHaveCount(0);   // members get the plain view
-  await page.goto("/admin");
+  await page.goto("/admin/operations");
   const fleet = page.getByTestId("ops-fleet");
   await expect(fleet).toContainText("users ·");                   // the limited group, with time to free
   await fleet.locator("tbody tr").first().click();
@@ -345,7 +345,7 @@ test("a failed sync step is shown to the administrator", async ({ page }) => {
   expect((await page.request.post(`/api/v1/admin/users/${maxId}/status`, { data: { status: "approved", notify: false } })).ok()).toBe(true);
   await settled(page, `/api/v1/admin/users/${maxId}/progress`, (p) => p.state === "finished");   // approval starts their sync
   await page.request.post("/_fake/sync-error", { data: { uid: maxId, message: "Neon unreachable" } });
-  await page.goto("/admin");
+  await page.goto("/admin/members");
   await page.getByRole("button", { name: "approved" }).first().click();
   await page.getByTestId("admin-user-max-mapper").getByRole("button", { name: "Manage" }).click();
   const err = page.getByTestId(`progress-${maxId}`).getByTestId("sync-error");
@@ -367,7 +367,7 @@ test("your story: proposed lists, eras, and comparing with an explorer", async (
   await expect(st).toContainText("4 stickers unlocked");
   await st.getByRole("tab", { name: "Rarest" }).click();
   await expect(st).toContainText("Couch Surfer");
-  const csvLink = page.getByRole("link", { name: "CSV", exact: true }).first();
+  const csvLink = page.getByRole("link", { name: "CSV", exact: true }).nth(1);   // [0] = the whole-story export in the header
   await expect(csvLink).toHaveAttribute("href", "/story/export.csv?list=top100");
   const res = await page.request.get("/story/export.csv?list=top100");
   expect(res.headers()["content-disposition"]).toContain("My_Top_100_Places.csv");
@@ -531,8 +531,9 @@ test("resilience and security: email sign-in, admin backups and security, your a
   await ctx.close();
 
   await signIn(page, "owner");
-  await page.goto("/admin");
+  await page.goto("/admin/security");
   await expect(page.getByTestId("admin-security")).toContainText("Security");
+  await page.goto("/admin/backups");
   await expect(page.getByTestId("admin-archive")).toContainText("Object storage isn't set up");
   await page.getByRole("switch", { name: "Show email sign-in on the login page" }).click();
   await expect(page.getByRole("switch", { name: "Show email sign-in on the login page" })).toHaveAttribute("aria-checked", "true");
@@ -597,16 +598,17 @@ test("scenarios: O2 browse offline, O3 remove the copy, J16 sign out clears it, 
   await page.getByTestId("offline").getByRole("button", { name: "Remove the offline copy" }).click();
   await expect.poll(has).toBe(false);
   // C: the administrator switches modes
-  await page.goto("/admin");
+  await page.goto("/admin/costs");
   const panel = page.getByTestId("admin-costs");
   await expect(panel.getByTestId("cost-mode")).toHaveText(/normal/i);
   await panel.getByLabel("Cost mode").selectOption("light");
   await expect(panel.getByTestId("cost-mode")).toHaveText(/light/i);
   expect((await (await page.request.get("/api/v1/public/config")).json()).mode).toBe("light");
   await panel.getByLabel("Cost mode").selectOption("auto");
+  await expect(panel.getByTestId("cost-mode")).toHaveText(/normal/i);
+  await page.goto("/admin/operations");
   await expect(page.getByTestId("admin-map").getByRole("radio", { name: /OpenFreeMap/ })).toHaveAttribute("aria-checked", "true");
   await expect(page.getByTestId("admin-map").getByRole("radio", { name: /Protomaps/ })).toBeDisabled();
-  await expect(panel.getByTestId("cost-mode")).toHaveText(/normal/i);
 });
 
 test("rewire: hubs, mission-control search, mobile tab bar, features and use cases", async ({ page, browser }) => {
@@ -661,11 +663,10 @@ test("rewire: hubs, mission-control search, mobile tab bar, features and use cas
 
 test("admin: storage & budget, map tiles, backup controls", async ({ page }) => {
   await signIn(page, "owner");
-  await page.goto("/admin");
+  await page.goto("/admin/costs");
   const st = page.getByTestId("admin-storage");
   await expect(st).toContainText("Neon Postgres");
   await expect(st.getByTestId("savings")).toContainText("/mo to save");
-  await expect(page.getByTestId("admin-map").getByRole("radio", { name: /OpenFreeMap/ })).toHaveAttribute("aria-checked", "true");
   // the clear-out asks twice before deleting anything
   const box = st.getByRole("checkbox").first();
   if (await box.count()) {
@@ -694,4 +695,64 @@ test("use cases: a visitor goes from use cases to features to sign-in; a phone v
   // deploy-time prerender of the marketing pages (when the snapshot step ran)
   const html = await (await request.get("/features.html")).text();
   if (html.includes('class="prerender"')) expect(html).toContain("it's all free");
+});
+
+test("admin overview: a jump-off point with quick approve, cost mode, alerts and tabs; analytics count page flows", async ({ page, browser }) => {
+  // a visitor walks a little flow, so analytics has something to show
+  const ctx = await browser.newContext();
+  const v = await ctx.newPage();
+  for (const p of ["/", "/features", "/use-cases", "/games"]) { await v.goto(p); await v.waitForTimeout(150); }
+  await ctx.close();
+  // a new sign-up request waits on the overview
+  const asker = await browser.newContext();
+  const ap = await asker.newPage();
+  await signIn(ap, "max");
+  await asker.close();
+  await signIn(page, "owner");
+  await page.goto("/admin");
+  const ov = page.getByTestId("admin-overview");
+  await expect(ov).toBeVisible();
+  await expect(page.getByTestId("admin-tabs").getByRole("link")).toHaveCount(7);
+  await expect(page.getByTestId("admin-alerts")).toBeVisible();
+  const quick = page.getByTestId("quick-approve");
+  const row = quick.locator('[data-testid^="quick-"]').first();
+  if (await row.count()) {
+    const before = await quick.locator('[data-testid^="quick-"]').count();
+    await row.getByRole("button", { name: "Approve" }).click();
+    await expect(quick.locator('[data-testid^="quick-"]')).toHaveCount(before - 1);
+  }
+  // cost mode in one tap, and back
+  const cost = page.getByTestId("quick-cost");
+  await cost.getByRole("radio", { name: "light" }).click();
+  await expect(cost).toContainText(/Now light/i);
+  await cost.getByRole("radio", { name: "Automatic" }).click();
+  await expect(cost).toContainText(/Now normal/i);
+  // analytics: pages and flows from the visitor above (counted anonymously)
+  await page.getByTestId("admin-tabs").getByRole("link", { name: "Analytics" }).click();
+  await expect(page).toHaveURL(/\/admin\/analytics$/);
+  await expect(page.getByTestId("top-pages")).toContainText("/features", { timeout: 20_000 });
+  await expect(page.getByTestId("top-flows")).toContainText("/features");
+  // operations: builds, domains and environments say what to set when Vercel isn't connected
+  await page.getByTestId("admin-tabs").getByRole("link", { name: "Operations" }).click();
+  await expect(page.getByTestId("admin-vercel")).toContainText("VERCEL_API_TOKEN");
+  await expect(page.getByTestId("ops-fleet")).toBeVisible();
+});
+
+test("reveal: picking a collection takes you to its table and highlights it; Tastes groups sit side by side; exports everywhere", async ({ page }) => {
+  await signIn(page, "owner");
+  await page.setViewportSize({ width: 1400, height: 800 });
+  await page.goto("/tastes");
+  // Stay & play, Eat and Drinks share the first row
+  const tops = await Promise.all(["Stay & play", "Eat", "Drinks"].map(async (g) => (await page.getByTestId(`group-${g}`).boundingBox())!.y));
+  expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(4);
+  await page.getByRole("button", { name: /Party Streets/ }).click();
+  const detail = page.getByTestId("collection-detail");
+  await expect(detail).toHaveClass(/revealed/);
+  await expect(detail).toBeInViewport({ ratio: 0.2 });
+  const local = await (await page.request.get("/api/v1/tastes/local?taste=party")).json();
+  if (local.cities.length) await expect(page.getByTestId("tastes-local").getByTestId("earth-menu")).toBeVisible();   // export menu on the local panel
+  await page.goto("/atlas");
+  await expect(page.getByTestId("export-links").first()).toBeVisible();                       // world-level export
+  await page.goto("/story");
+  await expect(page.getByTestId("export-links").first()).toBeVisible();
 });
