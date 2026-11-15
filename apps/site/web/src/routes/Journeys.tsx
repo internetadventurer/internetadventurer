@@ -1,0 +1,127 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
+import { Link, useNavigate, useSearch } from "@tanstack/solid-router";
+import { createMemo, createSignal, For, Show } from "solid-js";
+import { BedDouble, Compass, ExternalLink, Plane, Utensils } from "@lucide/solid";
+import { get, post } from "~/lib/api";
+import { cn, n } from "~/lib/utils";
+import { Card, CardContent, CardHeader } from "~/components/ui/card";
+import { Button } from "~/components/ui/button";
+import { Badge } from "~/components/ui/badge";
+import { Skeleton } from "~/components/ui/skeleton";
+import { PageHeader } from "~/components/Stat";
+import { MapView } from "~/components/MapView";
+
+const LABEL: Record<string, string> = { top50: "Greatest wonder", wonders: "Wonder of the world", nature_regions: "Nature region",
+  us_national_parks: "US national park", us_state_parks: "State park", world_national_parks: "National park", unesco: "UNESCO",
+  monuments: "Monument", art_museums: "Art museum", gardens: "Garden", wd_museums: "Art museum", wd_gardens: "Garden", wd_monuments: "Landmark" };
+const errText = (e: any) => String(e?.message ?? "").replace(/^\d+ /, "").replace(/^\{"detail":"|"\}$/g, "");
+
+/** Next journeys: regions ranked by what's left to explore, each with a route of must-sees and places to eat and stay. */
+export default function Journeys() {
+  const search = useSearch({ from: "/journeys" }) as () => { id?: string };
+  const navigate = useNavigate();
+  const q = useQuery(() => ({ queryKey: ["journeys"], queryFn: () => get("/api/v1/journeys") }));
+  const regions = () => q.data?.regions ?? [];
+  const cur = createMemo(() => regions().find((r: any) => r.id === search().id) ?? regions()[0]);
+  return (
+    <Show when={q.data} fallback={<Skeleton class="h-96" />}>
+      <PageHeader title={<>Next <span class="vibrant-text">journeys</span></>}
+        subtitle="Where to go next: the world's wonders, monuments, museums, gardens and parks you haven't seen, grouped into trip-sized regions and ranked by what's left, the places you saved, what other explorers love, and distance from home"
+        actions={<Link to="/wonders" class="text-sm font-medium text-primary">All wonders →</Link>} />
+      <Show when={regions().length} fallback={<Card class="p-10 text-center text-sm text-muted-foreground">Recommendations appear once the Wonders collections have loaded.</Card>}>
+        <div class="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <Card><CardHeader title="Ranked regions" subtitle="Click one for the plan" />
+            <CardContent class="max-h-[80vh] divide-y overflow-auto p-0">
+              <For each={regions()}>{(r: any) => (
+                <button onClick={() => navigate({ to: "/journeys", search: { id: r.id } as any })}
+                  class={cn("flex w-full items-start gap-3 px-5 py-3 text-left hover:bg-muted/50", cur()?.id === r.id && "bg-primary/5 shadow-[inset_3px_0_0_var(--emerald)]")}>
+                  <span class={cn("grid h-8 w-8 shrink-0 place-items-center rounded-lg text-sm font-bold", r.rank <= 3 ? "vibrant text-white" : "bg-muted text-muted-foreground")}>{r.rank}</span>
+                  <div class="min-w-0 flex-1">
+                    <div class="truncate font-medium">{r.where}</div>
+                    <div class="truncate text-xs text-muted-foreground">{r.stops.slice(0, 3).map((s: any) => s.name).join(" · ")}</div>
+                    <div class="mt-1 flex flex-wrap gap-1 text-[11px] text-muted-foreground">
+                      <span>{r.left} to see</span><span>· {r.days} days</span>
+                      <Show when={r.distance_km != null}><span>· {n(r.distance_km)} km away</span></Show>
+                      <Show when={r.saved}><span>· {n(r.saved)} saved</span></Show>
+                      <Show when={r.long_haul}><Badge variant="outline">long-haul</Badge></Show>
+                      <Show when={r.plan?.selected}><Badge variant="ok">saved list</Badge></Show>
+                    </div>
+                  </div>
+                  <span class="text-sm font-semibold tabular-nums text-primary">{r.score}</span>
+                </button>)}</For>
+            </CardContent></Card>
+          <Show when={cur()}>{(r) => <Plan r={r()} />}</Show>
+        </div>
+      </Show>
+    </Show>
+  );
+}
+
+function Plan(props: { r: any }) {
+  const qc = useQueryClient();
+  const [note, setNote] = createSignal("");
+  const act = useMutation(() => ({
+    mutationFn: (on: boolean) => on ? post(`/api/v1/journeys/${props.r.id}/publish`)
+      : fetch(`/api/v1/journeys/${props.r.id}/publish`, { method: "DELETE" }).then((x) => x.json()),
+    onSuccess: (_d, on) => { setNote(on ? "Saving — the must-sees are matched to Foursquare and added over the next few minutes." : "Stopped updating; the list stays on Foursquare.");
+      qc.invalidateQueries({ queryKey: ["journeys"] }); },
+    onError: (e: any) => setNote(errText(e)),
+  }));
+  const geo = () => ({ type: "FeatureCollection", features: [
+    ...props.r.stops.map((s: any) => ({ type: "Feature", geometry: { type: "Point", coordinates: [s.lng, s.lat] },
+      properties: { id: `${s.order}`, name: `${s.order}. ${s.name}`, category: LABEL[s.collections[0].collection] ?? "", city: s.state ?? s.country ?? "",
+        visited: false, rank: s.order, rating: "", ratings: 0 } })),
+    ...[...props.r.eat, ...props.r.stay].map((x: any) => ({ type: "Feature", geometry: { type: "Point", coordinates: [x.lng, x.lat] },
+      properties: { id: x.id, name: x.name, category: x.category ?? "", city: x.city ?? "", visited: true, rating: "", ratings: 0 } })),
+  ] });
+  return (
+    <Card><CardContent class="space-y-4 pt-5">
+      <div class="flex flex-wrap items-start gap-3">
+        <div class="min-w-0 flex-1">
+          <div class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">#{props.r.rank} · {props.r.where}</div>
+          <h2 class="font-display text-2xl font-semibold">{props.r.name.split(": ")[1] ?? props.r.name}</h2>
+          <p class="text-sm text-muted-foreground">{props.r.days} days · {props.r.left} places to see · {n(props.r.route_km)} km route
+            {props.r.distance_km != null ? ` · ${n(props.r.distance_km)} km from home` : ""} · you've seen {props.r.seen} wonders here ({props.r.seen_pct}%)</p>
+        </div>
+        <Show when={props.r.plan?.url}><a href={props.r.plan.url} target="_blank" rel="noopener" class="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs ring-1 ring-border hover:bg-muted">
+          <ExternalLink class="h-3.5 w-3.5" />On Foursquare · {n(props.r.plan.published)}</a></Show>
+        <Show when={props.r.plan?.selected} fallback={<Button size="sm" disabled={act.isPending} onClick={() => act.mutate(true)}><Compass class="h-4 w-4" />Save as Foursquare list</Button>}>
+          <Button size="sm" variant="ghost" disabled={act.isPending} onClick={() => act.mutate(false)}>Stop updating</Button></Show>
+      </div>
+      <Show when={note()}><p role="status" class="text-xs text-muted-foreground">{note()} <Show when={/Turn on/.test(note())}><Link to="/account" class="text-primary underline">Account</Link></Show></p></Show>
+      <MapView data={geo() as any} mode="places" height={360} ranked fitOnData />
+      <div>
+        <div class="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Route · must-sees in order</div>
+        <ol class="space-y-1.5">
+          <For each={props.r.stops}>{(s: any) => (
+            <li class="flex items-center gap-3 rounded-xl border p-2.5 text-sm">
+              <span class="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-muted text-xs font-bold tabular-nums">{s.order}</span>
+              <div class="min-w-0 flex-1"><div class="truncate font-medium">{s.name}</div>
+                <div class="flex flex-wrap gap-1 text-[11px] text-muted-foreground">
+                  <For each={[...new Set(s.collections.map((c: any) => LABEL[c.collection] ?? c.collection))]}>{(l) => <span class="rounded-full bg-muted px-1.5">{String(l)}</span>}</For>
+                  <span>{s.state ? `${s.state}, ` : ""}{s.country}</span></div></div>
+              <span class="shrink-0 text-xs text-muted-foreground">{s.days} day{s.days === 1 ? "" : "s"}</span>
+            </li>)}</For>
+        </ol>
+      </div>
+      <div class="grid gap-4 md:grid-cols-2">
+        <Spots title="Where to eat" icon={<Utensils class="h-3.5 w-3.5" />} rows={props.r.eat} empty="Save restaurants here on Foursquare and they'll show up." />
+        <Spots title="Where to stay" icon={<BedDouble class="h-3.5 w-3.5" />} rows={props.r.stay} empty="No saved hotels near these stops yet." />
+      </div>
+      <p class="flex items-center gap-1.5 text-xs text-muted-foreground"><Plane class="h-3.5 w-3.5" />Ranked by the wonders left here (greatest wonders count most), {n(props.r.saved)} places you saved, {n(props.r.community)} community favourites, and distance from home.</p>
+    </CardContent></Card>
+  );
+}
+
+function Spots(props: { title: string; icon: any; rows: any[]; empty: string }) {
+  return (
+    <div class="rounded-xl bg-muted/50 p-3">
+      <div class="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{props.icon}{props.title}</div>
+      <Show when={props.rows.length} fallback={<div class="text-xs text-muted-foreground">{props.empty}</div>}>
+        <ul class="space-y-1 text-sm"><For each={props.rows}>{(x: any) => (
+          <li class="flex items-baseline justify-between gap-2"><a href={`https://foursquare.com/v/${x.id}`} target="_blank" rel="noopener" class="truncate font-medium hover:text-primary">{x.name}</a>
+            <span class="shrink-0 text-[11px] text-muted-foreground">{x.why === "saved" ? "you saved" : "explorers love"}</span></li>)}</For></ul>
+      </Show>
+    </div>
+  );
+}

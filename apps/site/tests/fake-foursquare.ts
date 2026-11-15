@@ -124,6 +124,8 @@ export class FakeFoursquare {
       this.refCalls++;
       const q = String(c.req.query("query"));
       const b = (o: Record<string, string>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }]));
+      if (/sitelinks/.test(q)) return c.json({ results: { bindings: /Q207694/.test(q)
+        ? [b({ item: "http://www.wikidata.org/entity/Q20", itemLabel: "Museo Uno", coord: "Point(-2.9 40.02)", iso: "ES", links: "60" })] : [] } });
       return c.json({ results: { bindings: /P757/.test(q) ? [
         b({ item: "http://www.wikidata.org/entity/Q1", itemLabel: "Old Town of Venue One", whs: "999", coord: "Point(-2.9 40.02)", iso: "ES" }),
         b({ item: "http://www.wikidata.org/entity/Q2", itemLabel: "Far Temple", whs: "998", coord: "Point(35.44 30.33)", iso: "JO" }),

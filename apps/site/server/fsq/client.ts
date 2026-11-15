@@ -154,9 +154,10 @@ export class FsqClient {
 
   /** Places search, best rated first, Pro fields only (no rating/stats: those are Premium and billed). The list order is
    * the signal. Returns v2-shaped venues in rank order. */
-  async searchPlaces(params: { ll: string; radius?: number; categories?: string; limit?: number }): Promise<any[]> {
-    const p = await this.places("places/search", { ll: params.ll, radius: String(params.radius ?? 15000), sort: "RATING",
-      limit: String(params.limit ?? 50), fields: PRO_FIELDS, ...(params.categories ? { fsq_category_ids: params.categories } : {}) });
+  async searchPlaces(params: { ll: string; radius?: number; categories?: string; limit?: number; query?: string }): Promise<any[]> {
+    const p = await this.places("places/search", { ll: params.ll, radius: String(params.radius ?? 15000), sort: params.query ? "RELEVANCE" : "RATING",
+      limit: String(params.limit ?? 50), fields: PRO_FIELDS, ...(params.categories ? { fsq_category_ids: params.categories } : {}),
+      ...(params.query ? { query: params.query } : {}) });
     return (p?.results ?? []).map(fromPlace).filter((v: any) => v.id);
   }
 

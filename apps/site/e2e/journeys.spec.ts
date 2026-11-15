@@ -298,7 +298,7 @@ test("your story: proposed lists, eras, and comparing with an explorer", async (
   await expect(page.getByText("No public explorer called @nobody-here")).toBeVisible();
 });
 
-test("wonders & parks: collections, drill into a country and a state", async ({ page }) => {
+test("wonders: collections, drill into a country and a state", async ({ page }) => {
   await signIn(page, "owner");
   await page.goto("/wonders");
   await expect(page.getByRole("button", { name: /US National Parks/ })).toBeVisible();
@@ -310,4 +310,16 @@ test("wonders & parks: collections, drill into a country and a state", async ({ 
   await page.getByRole("button", { name: /California/ }).first().click();
   await expect(page).toHaveURL(/state=California/);
   await expect(page.getByText("Example State Park").first()).toBeVisible();
+});
+
+test("next journeys: ranked regions, a plan, and the link from Trips", async ({ page }) => {
+  await signIn(page, "owner");
+  await page.goto("/trips");
+  await page.getByRole("link", { name: "Plan your next trip" }).click();
+  await expect(page).toHaveURL(/\/journeys/);
+  await expect(page.getByText("Ranked regions")).toBeVisible();
+  await expect(page.getByText("Route · must-sees in order")).toBeVisible();
+  await page.getByRole("button", { name: /^2 / }).first().click();
+  await expect(page).toHaveURL(/id=/);
+  await expect(page.getByRole("button", { name: "Save as Foursquare list" })).toBeVisible();
 });

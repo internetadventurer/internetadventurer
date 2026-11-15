@@ -5,6 +5,8 @@
  *  - approved: their own dashboard; every query runs as that member (withMember + row-level security)
  *  - administrator (first account): also /api/v1/admin/*
  */
+import * as collections from "./features/collections.js";
+import * as journeys from "./features/journeys.js";
 import * as story from "./features/story.js";
 import { and, asc, count, desc, eq, gt, sql, sum } from "drizzle-orm";
 import { Hono, type Context } from "hono";
@@ -26,7 +28,7 @@ import { proxyPhoto, sharedTrip } from "./routes/shared.js";
 import type { Env } from "./routes/types.js";
 import { STAGE_LABELS } from "./sync/engine.js";
 import * as publish from "./sync/publish.js";
-import { listsSynced } from "./sync/tasks.js";
+import { enqueue, listsSynced } from "./sync/tasks.js";
 import { wake } from "./sync/queue.js";
 import { recordSyncError, reindexLists, restartSync, schedule, syncWrites } from "./sync/worker.js";
 
@@ -175,6 +177,19 @@ export function createApp() {
       role: user.role, banned: user.banned }).from(user).where(eq(user.handle, handle)).limit(1);
     if (!o || !isApproved(o as any) || (!o.isPublic && o.id !== uid)) throw new HTTPException(404, { message: "No public explorer by that name" });
     return c.json(await communityCached(`compare:${uid}:${o.id}`, () => story.compare(uid, { id: o.id, handle: o.handle!, name: o.name, image: o.image }), 900));
+  });
+  app.post("/api/v1/journeys/:id/publish", async (c) => {
+    const u = await getUser(c.get("user").id);
+    if (!u?.allowWrites) throw new HTTPException(403, { message: "Turn on 'Save & publish on my Foursquare account' first." });
+    return c.json(await publishJourney(c.get("user").id, c.req.param("id")));
+  });
+  app.delete("/api/v1/journeys/:id/publish", async (c) => {
+    const uid = c.get("user").id, key = `journey:${c.req.param("id")}`;
+    await withMember(uid, async (tx) => {
+      const cur = await kvGet<publish.Selection>(tx, "publish_selection");
+      if (Array.isArray(cur)) await kvSet(tx, "publish_selection", cur.filter((k) => k !== key));
+    });
+    return c.json({ ok: true, note: "The list stays on Foursquare; it just won't be updated any more." });
   });
   app.post("/api/v1/story/lists/:key/publish", async (c) => c.json(await publishStoryList(c.get("user").id, c.req.param("key"))));
   app.delete("/api/v1/story/lists/:key/publish", async (c) => {
@@ -425,7 +440,7 @@ async function dispatchLists(uid: string, body: any) {
     if (!(await listsReady(tx))) throw new HTTPException(409, { message: "Your first sync hasn't finished reading your lists yet. Try again once it has." });
     // story lists are picked one by one on Your story: keep them when the best-of selection changes
     const prev = await kvGet<publish.Selection>(tx, "publish_selection");
-    const keep = Array.isArray(prev) ? prev.filter((k) => k.startsWith("story:")) : [];
+    const keep = Array.isArray(prev) ? prev.filter((k) => k.startsWith("story:") || k.startsWith("journey:")) : [];
     const picked = scopes === "all" ? ["all"] : scopes.map(String);
     const merged = [...new Set([...picked, ...keep])].sort();
     const sel: publish.Selection = merged.length === 1 && merged[0] === "all" ? "all" : merged;
@@ -439,6 +454,29 @@ async function dispatchLists(uid: string, body: any) {
   await db().update(user).set({ syncState: "running", syncMessage: `${out.queued.toLocaleString("en-US")} list updates queued` }).where(eq(user.id, uid));
   await wake(uid);
   return out;
+}
+
+/** Save a recommended journey as a Foursquare list: remember the plan, match its must-sees to Foursquare venues
+ * (Places search, shared budget), and publish it like the other opt-in lists. */
+async function publishJourney(uid: string, id: string) {
+  const plan = await withMember(uid, async (tx) => {
+    const regions = await journeys.recommend(tx, uid, await collections.visits(tx));
+    const r = regions.find((x) => x.id === id);
+    if (!r) throw new HTTPException(404, { message: "That journey isn't in your recommendations any more" });
+    const plans = (await kvGet<Record<string, any>>(tx, "journey_plans")) ?? {};
+    plans[id] = { title: `Next journey: ${r.where}`.slice(0, 80),
+      description: `${r.days} days · ${r.stops.map((s: any) => s.name).slice(0, 8).join(" → ")}${r.stops.length > 8 ? " …" : ""}.`,
+      sites: r.stops.map((s: any) => s.collections[0]), venues: [...r.eat, ...r.stay].map((x: any) => x.id) };
+    await kvSet(tx, "journey_plans", plans);
+    const known = new Set((await tx.execute(sql`select collection || '|' || site_id k from site_venues`)).rows.map((x: any) => x.k));
+    for (const s of r.stops) { const c0 = s.collections[0];
+      if (!known.has(`${c0.collection}|${c0.id}`)) await enqueue(tx, "site_resolve", `${c0.collection}|${c0.id}`,
+        { collection: c0.collection, id: c0.id, name: s.name, lat: s.lat, lng: s.lng, r: 2 }); }
+    return plans[id];
+  });
+  const cur = await withMember(uid, (tx) => kvGet<publish.Selection>(tx, "publish_selection"));
+  const scopes = cur === "all" ? ["all", `journey:${id}`] : [...new Set([...(cur ?? []), `journey:${id}`])];
+  return { ...(await dispatchLists(uid, { scopes })), plan };
 }
 
 /** One-click publish of a proposed story list: add it to the member's selection (keeping everything else) and plan. */

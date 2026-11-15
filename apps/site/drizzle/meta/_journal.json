@@ -71,6 +71,13 @@
       "when": 1794725977567,
       "tag": "0009_collections",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1794728923715,
+      "tag": "0010_site_venues",
+      "breakpoints": true
     }
   ]
 }

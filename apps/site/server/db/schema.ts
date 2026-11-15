@@ -133,6 +133,11 @@ export const siteSources = pgTable("site_sources", {
   source: text().primaryKey(), status: text().notNull(), at: epoch().notNull(), count: integer(), detail: text(),
 });
 
+/** A collection site matched to its Foursquare venue (for publishing journey plans as lists); venue_id null = not found. */
+export const siteVenues = pgTable("site_venues", {
+  collection: text().notNull(), siteId: text().notNull(), venueId: text(), at: epoch().notNull(),
+}, (t) => [primaryKey({ columns: [t.collection, t.siteId] })]);
+
 /** Which collection sites each approved member has been to (community counts and leaderboards). */
 export const userSites = pgTable("user_sites", {
   userId: text().notNull().references(() => user.id, { onDelete: "cascade" }),

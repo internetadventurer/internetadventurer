@@ -15,10 +15,10 @@ import * as collections from "../features/collections.js";
 import * as publish from "./publish.js";
 
 const PRIO: Record<string, number> = { profile: 100, categories: 90, atlas_country: 85, lists_index: 80,
-  list_page: 70, checkins_page: 70, ml_delete: 49, ml_ensure: 48, ml_remove: 47, save_venue: 40, ml_add: 30, venue_details: 20, collection: 60, discover: 25, collection_ref: 84 };
+  list_page: 70, checkins_page: 70, ml_delete: 49, ml_ensure: 48, ml_remove: 47, save_venue: 40, ml_add: 30, venue_details: 20, collection: 60, discover: 25, collection_ref: 15, site_resolve: 26 };
 export const GROUP: Record<string, string> = { profile: "users", lists_index: "users", checkins_page: "users",
   list_page: "lists", save_venue: "lists", categories: "venues", venue_details: "venues", collection: "users", atlas_country: "geo", ml_delete: "lists",
-  ml_ensure: "lists", ml_remove: "lists", ml_add: "lists", discover: "places", collection_ref: "geo" };
+  ml_ensure: "lists", ml_remove: "lists", ml_add: "lists", discover: "places", collection_ref: "geo", site_resolve: "places" };
 const SAVED = SAVED_LIST, LIKED = LIKED_LIST;
 /** The only tasks that change a member's Foursquare account. */
 export const WRITE_KINDS = ["save_venue", "ml_delete", "ml_ensure", "ml_add", "ml_remove"];
@@ -246,6 +246,20 @@ async function planDiscovery(tx: Tx): Promise<void> {
   await kvSet(tx, "discover_month", m);
 }
 
+/** Find a collection site's Foursquare venue (one Places search by name near it, from the shared monthly budget). */
+const hSiteResolve: Handler = async ({ client }, tx, p) => {
+  if ((await tx.execute(sql`select 1 from site_venues where collection = ${p.collection} and site_id = ${p.id}`)).rows.length) return;
+  const got = await tx.execute(sql`insert into service_quota(name, period, used) values ('places_search', ${month()}, 1)
+    on conflict (name, period) do update set used = service_quota.used + 1 where service_quota.used < ${fsq.discoveryMonthly()} returning used`);
+  if (!got.rows.length) throw new ApiError(0, "budget", "monthly Places budget used; retrying later", true);
+  const [v] = await client.searchPlaces({ ll: `${Number(p.lat).toFixed(4)},${Number(p.lng).toFixed(4)}`, query: p.name,
+    radius: Math.min(50000, Math.max(2000, Math.round(Number(p.r ?? 2) * 1000))), limit: 1 });
+  const vid = v ? await upsertVenue(tx, v) : null;
+  await tx.execute(sql`insert into site_venues(collection, site_id, venue_id, at) values (${p.collection}, ${p.id}, ${vid}, ${nowInt()})
+    on conflict (collection, site_id) do update set venue_id = excluded.venue_id, at = excluded.at`);
+  await tx.execute(sql`update kv set v = '0' where k = 'last_plan_at'`);   // plan the journey list again with this venue
+};
+
 /** One rating-sorted Places search around a city; the result order becomes a "discovered" list (rank = item_id). */
 const hDiscover: Handler = async ({ client }, tx, p) => {
   const cap = fsq.discoveryMonthly(), m = month();
@@ -401,7 +415,7 @@ async function planCollectionsRef(tx: Tx): Promise<void> {
 }
 
 export const HANDLERS: Record<string, Handler> = {
-  profile: hProfile, categories: hCategories, checkins_page: hCheckinsPage, lists_index: hListsIndex, discover: hDiscover, collection_ref: hCollectionRef,
+  profile: hProfile, categories: hCategories, checkins_page: hCheckinsPage, lists_index: hListsIndex, discover: hDiscover, collection_ref: hCollectionRef, site_resolve: hSiteResolve,
   list_page: hListPage, save_venue: hSaveVenue, venue_details: hVenueDetails, collection: hCollection, atlas_country: hAtlasCountry,
   ml_delete: publish.hDelete, ml_ensure: publish.hEnsure, ml_add: publish.hAdd, ml_remove: publish.hRemove,
 };

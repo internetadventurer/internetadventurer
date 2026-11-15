@@ -1,5 +1,5 @@
 {
-"version": 1,
+"version": 2,
 "collections": [
 {
 "key": "us_national_parks",
@@ -709,350 +709,400 @@
 "cc": "PE",
 "lat": -13.163,
 "lng": -72.545,
-"r": 3.0
+"r": 3.0,
+"rank": 1
 },
 {
 "name": "Great Wall of China (Mutianyu & Badaling)",
 "cc": "CN",
 "lat": 40.4,
 "lng": 116.4,
-"r": 30.0
+"r": 30.0,
+"rank": 2
 },
 {
 "name": "Petra",
 "cc": "JO",
 "lat": 30.329,
 "lng": 35.444,
-"r": 4.0
+"r": 4.0,
+"rank": 3
 },
 {
 "name": "Taj Mahal",
 "cc": "IN",
 "lat": 27.175,
 "lng": 78.042,
-"r": 1.5
+"r": 1.5,
+"rank": 4
 },
 {
 "name": "Colosseum",
 "cc": "IT",
 "lat": 41.89,
 "lng": 12.492,
-"r": 1.0
+"r": 1.0,
+"rank": 5
 },
 {
 "name": "Chichén Itzá",
 "cc": "MX",
 "lat": 20.684,
 "lng": -88.568,
-"r": 3.0
+"r": 3.0,
+"rank": 6
 },
 {
 "name": "Christ the Redeemer",
 "cc": "BR",
 "lat": -22.952,
 "lng": -43.211,
-"r": 2.0
+"r": 2.0,
+"rank": 7
 },
 {
 "name": "Pyramids of Giza",
 "cc": "EG",
 "lat": 29.979,
 "lng": 31.134,
-"r": 3.0
+"r": 3.0,
+"rank": 8
 },
 {
 "name": "Angkor Wat",
 "cc": "KH",
 "lat": 13.412,
 "lng": 103.867,
-"r": 10.0
+"r": 10.0,
+"rank": 9
 },
 {
 "name": "Grand Canyon",
 "cc": "US",
 "lat": 36.06,
 "lng": -112.14,
-"r": 45.0
+"r": 45.0,
+"rank": 10
 },
 {
 "name": "Victoria Falls",
 "cc": "ZM",
 "lat": -17.925,
 "lng": 25.857,
-"r": 5.0
+"r": 5.0,
+"rank": 11
 },
 {
 "name": "Iguazu Falls",
 "cc": "AR",
 "lat": -25.695,
 "lng": -54.437,
-"r": 10.0
+"r": 10.0,
+"rank": 12
 },
 {
 "name": "Niagara Falls",
 "cc": "CA",
 "lat": 43.079,
 "lng": -79.075,
-"r": 3.0
+"r": 3.0,
+"rank": 13
 },
 {
 "name": "Mount Everest",
 "cc": "NP",
 "lat": 27.988,
 "lng": 86.925,
-"r": 40.0
+"r": 40.0,
+"rank": 14
 },
 {
 "name": "Great Barrier Reef",
 "cc": "AU",
 "lat": -16.6,
 "lng": 146.0,
-"r": 80.0
+"r": 80.0,
+"rank": 15
 },
 {
 "name": "Ha Long Bay",
 "cc": "VN",
 "lat": 20.91,
 "lng": 107.18,
-"r": 25.0
+"r": 25.0,
+"rank": 16
 },
 {
 "name": "Santorini",
 "cc": "GR",
 "lat": 36.4,
 "lng": 25.46,
-"r": 12.0
+"r": 12.0,
+"rank": 17
 },
 {
 "name": "Eiffel Tower",
 "cc": "FR",
 "lat": 48.858,
 "lng": 2.294,
-"r": 1.0
+"r": 1.0,
+"rank": 18
 },
 {
 "name": "Sagrada Família",
 "cc": "ES",
 "lat": 41.404,
 "lng": 2.174,
-"r": 1.0
+"r": 1.0,
+"rank": 19
 },
 {
 "name": "Acropolis of Athens",
 "cc": "GR",
 "lat": 37.972,
 "lng": 23.726,
-"r": 1.0
+"r": 1.0,
+"rank": 20
 },
 {
 "name": "Stonehenge",
 "cc": "GB",
 "lat": 51.179,
 "lng": -1.826,
-"r": 2.0
+"r": 2.0,
+"rank": 21
 },
 {
 "name": "Alhambra",
 "cc": "ES",
 "lat": 37.176,
 "lng": -3.588,
-"r": 1.5
+"r": 1.5,
+"rank": 22
 },
 {
 "name": "Neuschwanstein Castle",
 "cc": "DE",
 "lat": 47.558,
 "lng": 10.75,
-"r": 3.0
+"r": 3.0,
+"rank": 23
 },
 {
 "name": "Mont-Saint-Michel",
 "cc": "FR",
 "lat": 48.636,
 "lng": -1.511,
-"r": 3.0
+"r": 3.0,
+"rank": 24
 },
 {
 "name": "Venice",
 "cc": "IT",
 "lat": 45.437,
 "lng": 12.334,
-"r": 4.0
+"r": 4.0,
+"rank": 25
 },
 {
 "name": "Burj Khalifa",
 "cc": "AE",
 "lat": 25.197,
 "lng": 55.274,
-"r": 1.0
+"r": 1.0,
+"rank": 26
 },
 {
 "name": "Sydney Opera House",
 "cc": "AU",
 "lat": -33.857,
 "lng": 151.215,
-"r": 1.0
+"r": 1.0,
+"rank": 27
 },
 {
 "name": "Golden Gate Bridge",
 "cc": "US",
 "lat": 37.82,
 "lng": -122.478,
-"r": 2.0
+"r": 2.0,
+"rank": 28
 },
 {
 "name": "Statue of Liberty",
 "cc": "US",
 "lat": 40.689,
 "lng": -74.045,
-"r": 1.5
+"r": 1.5,
+"rank": 29
 },
 {
 "name": "Yellowstone",
 "cc": "US",
 "lat": 44.6,
 "lng": -110.5,
-"r": 55.0
+"r": 55.0,
+"rank": 30
 },
 {
 "name": "Yosemite Valley",
 "cc": "US",
 "lat": 37.745,
 "lng": -119.59,
-"r": 12.0
+"r": 12.0,
+"rank": 31
 },
 {
 "name": "Moraine Lake & Lake Louise",
 "cc": "CA",
 "lat": 51.36,
 "lng": -116.2,
-"r": 15.0
+"r": 15.0,
+"rank": 32
 },
 {
 "name": "Galápagos Islands",
 "cc": "EC",
 "lat": -0.6,
 "lng": -90.5,
-"r": 120.0
+"r": 120.0,
+"rank": 33
 },
 {
 "name": "Uluru",
 "cc": "AU",
 "lat": -25.345,
 "lng": 131.036,
-"r": 15.0
+"r": 15.0,
+"rank": 34
 },
 {
 "name": "Milford Sound",
 "cc": "NZ",
 "lat": -44.64,
 "lng": 167.9,
-"r": 15.0
+"r": 15.0,
+"rank": 35
 },
 {
 "name": "Bagan",
 "cc": "MM",
 "lat": 21.17,
 "lng": 94.86,
-"r": 10.0
+"r": 10.0,
+"rank": 36
 },
 {
 "name": "Borobudur",
 "cc": "ID",
 "lat": -7.608,
 "lng": 110.204,
-"r": 3.0
+"r": 3.0,
+"rank": 37
 },
 {
 "name": "Forbidden City",
 "cc": "CN",
 "lat": 39.916,
 "lng": 116.397,
-"r": 1.5
+"r": 1.5,
+"rank": 38
 },
 {
 "name": "Fushimi Inari Taisha",
 "cc": "JP",
 "lat": 34.967,
 "lng": 135.773,
-"r": 1.5
+"r": 1.5,
+"rank": 39
 },
 {
 "name": "Mount Fuji",
 "cc": "JP",
 "lat": 35.361,
 "lng": 138.727,
-"r": 25.0
+"r": 25.0,
+"rank": 40
 },
 {
 "name": "Hagia Sophia",
 "cc": "TR",
 "lat": 41.008,
 "lng": 28.98,
-"r": 1.0
+"r": 1.0,
+"rank": 41
 },
 {
 "name": "Cappadocia",
 "cc": "TR",
 "lat": 38.643,
 "lng": 34.83,
-"r": 20.0
+"r": 20.0,
+"rank": 42
 },
 {
 "name": "Pamukkale",
 "cc": "TR",
 "lat": 37.92,
 "lng": 29.12,
-"r": 5.0
+"r": 5.0,
+"rank": 43
 },
 {
 "name": "Salar de Uyuni",
 "cc": "BO",
 "lat": -20.13,
 "lng": -67.49,
-"r": 60.0
+"r": 60.0,
+"rank": 44
 },
 {
 "name": "Torres del Paine",
 "cc": "CL",
 "lat": -50.94,
 "lng": -73.41,
-"r": 40.0
+"r": 40.0,
+"rank": 45
 },
 {
 "name": "Perito Moreno Glacier",
 "cc": "AR",
 "lat": -50.48,
 "lng": -73.05,
-"r": 15.0
+"r": 15.0,
+"rank": 46
 },
 {
 "name": "Antelope Canyon",
 "cc": "US",
 "lat": 36.862,
 "lng": -111.374,
-"r": 5.0
+"r": 5.0,
+"rank": 47
 },
 {
 "name": "Zhangjiajie",
 "cc": "CN",
 "lat": 29.32,
 "lng": 110.43,
-"r": 20.0
+"r": 20.0,
+"rank": 48
 },
 {
 "name": "Plitvice Lakes",
 "cc": "HR",
 "lat": 44.88,
 "lng": 15.62,
-"r": 8.0
+"r": 8.0,
+"rank": 49
 },
 {
 "name": "Matterhorn",
 "cc": "CH",
 "lat": 45.976,
 "lng": 7.658,
-"r": 12.0
+"r": 12.0,
+"rank": 50
 }
 ]
 },
@@ -1327,6 +1377,2430 @@
 "lat": 35.68,
 "lng": -83.53,
 "r": 50.0
+}
+]
+},
+{
+"key": "gardens",
+"title": "World's Best Gardens",
+"group": "Culture",
+"source": "Curated by Internet Adventurer (ranked top 100)",
+"sites": [
+{
+"name": "Royal Botanic Gardens, Kew",
+"cc": "GB",
+"lat": 51.478,
+"lng": -0.295,
+"r": 1.5,
+"rank": 1
+},
+{
+"name": "Keukenhof",
+"cc": "NL",
+"lat": 52.27,
+"lng": 4.546,
+"r": 1.5,
+"rank": 2
+},
+{
+"name": "Butchart Gardens",
+"cc": "CA",
+"lat": 48.564,
+"lng": -123.469,
+"r": 1.0,
+"rank": 3
+},
+{
+"name": "Gardens by the Bay",
+"cc": "SG",
+"lat": 1.282,
+"lng": 103.864,
+"r": 1.0,
+"rank": 4
+},
+{
+"name": "Kirstenbosch National Botanical Garden",
+"cc": "ZA",
+"lat": -33.988,
+"lng": 18.433,
+"r": 1.0,
+"rank": 5
+},
+{
+"name": "Monet's Garden, Giverny",
+"cc": "FR",
+"lat": 49.075,
+"lng": 1.534,
+"r": 1.0,
+"rank": 6
+},
+{
+"name": "Gardens of Versailles",
+"cc": "FR",
+"lat": 48.806,
+"lng": 2.115,
+"r": 2,
+"rank": 7
+},
+{
+"name": "Villa d'Este, Tivoli",
+"cc": "IT",
+"lat": 41.963,
+"lng": 12.796,
+"r": 1.0,
+"rank": 8
+},
+{
+"name": "Generalife Gardens",
+"cc": "ES",
+"lat": 37.177,
+"lng": -3.584,
+"r": 1.0,
+"rank": 9
+},
+{
+"name": "Longwood Gardens",
+"cc": "US",
+"lat": 39.871,
+"lng": -75.674,
+"r": 1.5,
+"rank": 10
+},
+{
+"name": "Jardin Majorelle",
+"cc": "MA",
+"lat": 31.642,
+"lng": -8.003,
+"r": 1.0,
+"rank": 11
+},
+{
+"name": "Kenroku-en",
+"cc": "JP",
+"lat": 36.562,
+"lng": 136.663,
+"r": 1.0,
+"rank": 12
+},
+{
+"name": "Katsura Imperial Villa",
+"cc": "JP",
+"lat": 34.984,
+"lng": 135.709,
+"r": 1.0,
+"rank": 13
+},
+{
+"name": "Singapore Botanic Gardens",
+"cc": "SG",
+"lat": 1.315,
+"lng": 103.816,
+"r": 1.0,
+"rank": 14
+},
+{
+"name": "Royal Botanic Garden Sydney",
+"cc": "AU",
+"lat": -33.864,
+"lng": 151.217,
+"r": 1.0,
+"rank": 15
+},
+{
+"name": "Jardim Botânico do Rio de Janeiro",
+"cc": "BR",
+"lat": -22.968,
+"lng": -43.224,
+"r": 1.0,
+"rank": 16
+},
+{
+"name": "Boboli Gardens",
+"cc": "IT",
+"lat": 43.763,
+"lng": 11.248,
+"r": 1.0,
+"rank": 17
+},
+{
+"name": "Château de Villandry Gardens",
+"cc": "FR",
+"lat": 47.34,
+"lng": 0.515,
+"r": 1.0,
+"rank": 18
+},
+{
+"name": "Sissinghurst Castle Garden",
+"cc": "GB",
+"lat": 51.115,
+"lng": 0.582,
+"r": 1.0,
+"rank": 19
+},
+{
+"name": "Stourhead",
+"cc": "GB",
+"lat": 51.105,
+"lng": -2.318,
+"r": 1.0,
+"rank": 20
+},
+{
+"name": "Huntington Botanical Gardens",
+"cc": "US",
+"lat": 34.129,
+"lng": -118.114,
+"r": 1.0,
+"rank": 21
+},
+{
+"name": "New York Botanical Garden",
+"cc": "US",
+"lat": 40.862,
+"lng": -73.88,
+"r": 1.0,
+"rank": 22
+},
+{
+"name": "Brooklyn Botanic Garden",
+"cc": "US",
+"lat": 40.669,
+"lng": -73.962,
+"r": 1.0,
+"rank": 23
+},
+{
+"name": "Missouri Botanical Garden",
+"cc": "US",
+"lat": 38.613,
+"lng": -90.259,
+"r": 1.0,
+"rank": 24
+},
+{
+"name": "Chicago Botanic Garden",
+"cc": "US",
+"lat": 42.149,
+"lng": -87.789,
+"r": 1.0,
+"rank": 25
+},
+{
+"name": "Desert Botanical Garden",
+"cc": "US",
+"lat": 33.462,
+"lng": -111.944,
+"r": 1.0,
+"rank": 26
+},
+{
+"name": "Atlanta Botanical Garden",
+"cc": "US",
+"lat": 33.79,
+"lng": -84.373,
+"r": 1.0,
+"rank": 27
+},
+{
+"name": "Portland Japanese Garden",
+"cc": "US",
+"lat": 45.519,
+"lng": -122.708,
+"r": 1.0,
+"rank": 28
+},
+{
+"name": "Japanese Tea Garden, San Francisco",
+"cc": "US",
+"lat": 37.77,
+"lng": -122.47,
+"r": 1.0,
+"rank": 29
+},
+{
+"name": "Royal Botanic Garden Edinburgh",
+"cc": "GB",
+"lat": 55.965,
+"lng": -3.209,
+"r": 1.0,
+"rank": 30
+},
+{
+"name": "Eden Project",
+"cc": "GB",
+"lat": 50.362,
+"lng": -4.745,
+"r": 1.0,
+"rank": 31
+},
+{
+"name": "Bodnant Garden",
+"cc": "GB",
+"lat": 53.217,
+"lng": -3.802,
+"r": 1.0,
+"rank": 32
+},
+{
+"name": "Powerscourt Gardens",
+"cc": "IE",
+"lat": 53.184,
+"lng": -6.187,
+"r": 1.0,
+"rank": 33
+},
+{
+"name": "Hidcote Manor Garden",
+"cc": "GB",
+"lat": 52.083,
+"lng": -1.743,
+"r": 1.0,
+"rank": 34
+},
+{
+"name": "Lost Gardens of Heligan",
+"cc": "GB",
+"lat": 50.287,
+"lng": -4.812,
+"r": 1.0,
+"rank": 35
+},
+{
+"name": "Jardin du Luxembourg",
+"cc": "FR",
+"lat": 48.846,
+"lng": 2.337,
+"r": 1.0,
+"rank": 36
+},
+{
+"name": "Jardin des Tuileries",
+"cc": "FR",
+"lat": 48.863,
+"lng": 2.327,
+"r": 1.0,
+"rank": 37
+},
+{
+"name": "Jardin des Plantes",
+"cc": "FR",
+"lat": 48.844,
+"lng": 2.359,
+"r": 1.0,
+"rank": 38
+},
+{
+"name": "Schönbrunn Palace Gardens",
+"cc": "AT",
+"lat": 48.185,
+"lng": 16.312,
+"r": 1.0,
+"rank": 39
+},
+{
+"name": "Sanssouci Park",
+"cc": "DE",
+"lat": 52.403,
+"lng": 13.04,
+"r": 1.0,
+"rank": 40
+},
+{
+"name": "Herrenhausen Gardens",
+"cc": "DE",
+"lat": 52.392,
+"lng": 9.698,
+"r": 1.0,
+"rank": 41
+},
+{
+"name": "Mainau Island",
+"cc": "DE",
+"lat": 47.705,
+"lng": 9.195,
+"r": 1.5,
+"rank": 42
+},
+{
+"name": "Peterhof Gardens",
+"cc": "RU",
+"lat": 59.885,
+"lng": 29.909,
+"r": 1.0,
+"rank": 43
+},
+{
+"name": "Real Jardín Botánico de Madrid",
+"cc": "ES",
+"lat": 40.411,
+"lng": -3.691,
+"r": 1.0,
+"rank": 44
+},
+{
+"name": "Park Güell",
+"cc": "ES",
+"lat": 41.414,
+"lng": 2.153,
+"r": 1.0,
+"rank": 45
+},
+{
+"name": "Real Alcázar Gardens",
+"cc": "ES",
+"lat": 37.383,
+"lng": -5.991,
+"r": 1.0,
+"rank": 46
+},
+{
+"name": "Quinta da Regaleira",
+"cc": "PT",
+"lat": 38.796,
+"lng": -9.396,
+"r": 1.0,
+"rank": 47
+},
+{
+"name": "Monserrate Palace Gardens",
+"cc": "PT",
+"lat": 38.794,
+"lng": -9.42,
+"r": 1.0,
+"rank": 48
+},
+{
+"name": "Isola Bella",
+"cc": "IT",
+"lat": 45.896,
+"lng": 8.528,
+"r": 1.0,
+"rank": 49
+},
+{
+"name": "Villa Carlotta",
+"cc": "IT",
+"lat": 45.985,
+"lng": 9.231,
+"r": 1.0,
+"rank": 50
+},
+{
+"name": "La Mortella",
+"cc": "IT",
+"lat": 40.751,
+"lng": 13.861,
+"r": 1.0,
+"rank": 51
+},
+{
+"name": "Garden of Ninfa",
+"cc": "IT",
+"lat": 41.584,
+"lng": 12.952,
+"r": 1.0,
+"rank": 52
+},
+{
+"name": "Hortus Botanicus Leiden",
+"cc": "NL",
+"lat": 52.157,
+"lng": 4.486,
+"r": 1.0,
+"rank": 53
+},
+{
+"name": "Botanical Garden Berlin-Dahlem",
+"cc": "DE",
+"lat": 52.455,
+"lng": 13.305,
+"r": 1.0,
+"rank": 54
+},
+{
+"name": "RHS Garden Wisley",
+"cc": "GB",
+"lat": 51.315,
+"lng": -0.475,
+"r": 1.0,
+"rank": 55
+},
+{
+"name": "Chatsworth Gardens",
+"cc": "GB",
+"lat": 53.227,
+"lng": -1.611,
+"r": 1.0,
+"rank": 56
+},
+{
+"name": "Jardim Botânico de Curitiba",
+"cc": "BR",
+"lat": -25.443,
+"lng": -49.24,
+"r": 1.0,
+"rank": 57
+},
+{
+"name": "Inhotim",
+"cc": "BR",
+"lat": -20.124,
+"lng": -44.223,
+"r": 2,
+"rank": 58
+},
+{
+"name": "Montreal Botanical Garden",
+"cc": "CA",
+"lat": 45.56,
+"lng": -73.563,
+"r": 1.0,
+"rank": 59
+},
+{
+"name": "VanDusen Botanical Garden",
+"cc": "CA",
+"lat": 49.239,
+"lng": -123.13,
+"r": 1.0,
+"rank": 60
+},
+{
+"name": "Royal Botanical Gardens, Ontario",
+"cc": "CA",
+"lat": 43.29,
+"lng": -79.876,
+"r": 1.0,
+"rank": 61
+},
+{
+"name": "Fairchild Tropical Botanic Garden",
+"cc": "US",
+"lat": 25.677,
+"lng": -80.273,
+"r": 1.0,
+"rank": 62
+},
+{
+"name": "Filoli",
+"cc": "US",
+"lat": 37.47,
+"lng": -122.311,
+"r": 1.0,
+"rank": 63
+},
+{
+"name": "Magnolia Plantation and Gardens",
+"cc": "US",
+"lat": 32.876,
+"lng": -80.083,
+"r": 1.0,
+"rank": 64
+},
+{
+"name": "Biltmore Gardens",
+"cc": "US",
+"lat": 35.541,
+"lng": -82.552,
+"r": 1.0,
+"rank": 65
+},
+{
+"name": "Dumbarton Oaks Gardens",
+"cc": "US",
+"lat": 38.915,
+"lng": -77.064,
+"r": 1.0,
+"rank": 66
+},
+{
+"name": "United States Botanic Garden",
+"cc": "US",
+"lat": 38.888,
+"lng": -77.013,
+"r": 1.0,
+"rank": 67
+},
+{
+"name": "Denver Botanic Gardens",
+"cc": "US",
+"lat": 39.732,
+"lng": -104.96,
+"r": 1.0,
+"rank": 68
+},
+{
+"name": "Allerton Garden",
+"cc": "US",
+"lat": 21.884,
+"lng": -159.497,
+"r": 1.0,
+"rank": 69
+},
+{
+"name": "Lan Su Chinese Garden",
+"cc": "US",
+"lat": 45.525,
+"lng": -122.673,
+"r": 1.0,
+"rank": 70
+},
+{
+"name": "Humble Administrator's Garden",
+"cc": "CN",
+"lat": 31.324,
+"lng": 120.627,
+"r": 1.0,
+"rank": 71
+},
+{
+"name": "Lingering Garden",
+"cc": "CN",
+"lat": 31.317,
+"lng": 120.59,
+"r": 1.0,
+"rank": 72
+},
+{
+"name": "Yu Garden",
+"cc": "CN",
+"lat": 31.227,
+"lng": 121.492,
+"r": 1.0,
+"rank": 73
+},
+{
+"name": "Summer Palace",
+"cc": "CN",
+"lat": 39.999,
+"lng": 116.275,
+"r": 2,
+"rank": 74
+},
+{
+"name": "Adachi Museum of Art Garden",
+"cc": "JP",
+"lat": 35.38,
+"lng": 133.193,
+"r": 1.0,
+"rank": 75
+},
+{
+"name": "Kōraku-en",
+"cc": "JP",
+"lat": 34.668,
+"lng": 133.936,
+"r": 1.0,
+"rank": 76
+},
+{
+"name": "Ritsurin Garden",
+"cc": "JP",
+"lat": 34.329,
+"lng": 134.043,
+"r": 1.0,
+"rank": 77
+},
+{
+"name": "Kairaku-en",
+"cc": "JP",
+"lat": 36.374,
+"lng": 140.453,
+"r": 1.0,
+"rank": 78
+},
+{
+"name": "Shinjuku Gyoen",
+"cc": "JP",
+"lat": 35.685,
+"lng": 139.71,
+"r": 1.0,
+"rank": 79
+},
+{
+"name": "Saihō-ji (Moss Temple)",
+"cc": "JP",
+"lat": 34.992,
+"lng": 135.685,
+"r": 1.0,
+"rank": 80
+},
+{
+"name": "Nong Nooch Tropical Garden",
+"cc": "TH",
+"lat": 12.765,
+"lng": 100.933,
+"r": 1.0,
+"rank": 81
+},
+{
+"name": "Perdana Botanical Garden",
+"cc": "MY",
+"lat": 3.143,
+"lng": 101.685,
+"r": 1.0,
+"rank": 82
+},
+{
+"name": "Royal Botanic Gardens, Peradeniya",
+"cc": "LK",
+"lat": 7.272,
+"lng": 80.596,
+"r": 1.0,
+"rank": 83
+},
+{
+"name": "Shalimar Bagh, Srinagar",
+"cc": "IN",
+"lat": 34.144,
+"lng": 74.875,
+"r": 1.0,
+"rank": 84
+},
+{
+"name": "Lalbagh Botanical Garden",
+"cc": "IN",
+"lat": 12.95,
+"lng": 77.585,
+"r": 1.0,
+"rank": 85
+},
+{
+"name": "Bahá'í Gardens, Haifa",
+"cc": "IL",
+"lat": 32.815,
+"lng": 34.987,
+"r": 1.0,
+"rank": 86
+},
+{
+"name": "Dubai Miracle Garden",
+"cc": "AE",
+"lat": 25.06,
+"lng": 55.244,
+"r": 1.0,
+"rank": 87
+},
+{
+"name": "Al-Azhar Park",
+"cc": "EG",
+"lat": 30.04,
+"lng": 31.265,
+"r": 1.0,
+"rank": 88
+},
+{
+"name": "Royal Botanic Gardens Melbourne",
+"cc": "AU",
+"lat": -37.83,
+"lng": 144.98,
+"r": 1.0,
+"rank": 89
+},
+{
+"name": "Hamilton Gardens",
+"cc": "NZ",
+"lat": -37.806,
+"lng": 175.305,
+"r": 1.0,
+"rank": 90
+},
+{
+"name": "Christchurch Botanic Gardens",
+"cc": "NZ",
+"lat": -43.53,
+"lng": 172.621,
+"r": 1.0,
+"rank": 91
+},
+{
+"name": "Kings Park and Botanic Garden",
+"cc": "AU",
+"lat": -31.961,
+"lng": 115.835,
+"r": 1.5,
+"rank": 92
+},
+{
+"name": "Japanese Garden of Buenos Aires",
+"cc": "AR",
+"lat": -34.577,
+"lng": -58.41,
+"r": 1.0,
+"rank": 93
+},
+{
+"name": "Las Pozas",
+"cc": "MX",
+"lat": 21.397,
+"lng": -98.996,
+"r": 1.0,
+"rank": 94
+},
+{
+"name": "Halifax Public Gardens",
+"cc": "CA",
+"lat": 44.643,
+"lng": -63.58,
+"r": 1.0,
+"rank": 95
+},
+{
+"name": "Meise Botanic Garden",
+"cc": "BE",
+"lat": 50.928,
+"lng": 4.329,
+"r": 1.0,
+"rank": 96
+},
+{
+"name": "Gardens of Trauttmansdorff Castle",
+"cc": "IT",
+"lat": 46.662,
+"lng": 11.191,
+"r": 1.0,
+"rank": 97
+},
+{
+"name": "Villa Lante",
+"cc": "IT",
+"lat": 42.418,
+"lng": 12.152,
+"r": 1.0,
+"rank": 98
+},
+{
+"name": "Jardin Exotique de Monaco",
+"cc": "MC",
+"lat": 43.731,
+"lng": 7.411,
+"r": 1.0,
+"rank": 99
+},
+{
+"name": "Gardens of Marqueyssac",
+"cc": "FR",
+"lat": 44.82,
+"lng": 1.168,
+"r": 1.0,
+"rank": 100
+}
+]
+},
+{
+"key": "art_museums",
+"title": "Great Art Museums",
+"group": "Culture",
+"source": "Curated by Internet Adventurer (ranked top 100)",
+"sites": [
+{
+"name": "Louvre",
+"cc": "FR",
+"lat": 48.861,
+"lng": 2.336,
+"r": 0.6,
+"rank": 1
+},
+{
+"name": "Metropolitan Museum of Art",
+"cc": "US",
+"lat": 40.779,
+"lng": -73.963,
+"r": 0.6,
+"rank": 2
+},
+{
+"name": "Museo del Prado",
+"cc": "ES",
+"lat": 40.414,
+"lng": -3.692,
+"r": 0.6,
+"rank": 3
+},
+{
+"name": "Uffizi Gallery",
+"cc": "IT",
+"lat": 43.768,
+"lng": 11.255,
+"r": 0.6,
+"rank": 4
+},
+{
+"name": "Vatican Museums",
+"cc": "VA",
+"lat": 41.906,
+"lng": 12.454,
+"r": 0.6,
+"rank": 5
+},
+{
+"name": "State Hermitage Museum",
+"cc": "RU",
+"lat": 59.94,
+"lng": 30.315,
+"r": 0.6,
+"rank": 6
+},
+{
+"name": "Rijksmuseum",
+"cc": "NL",
+"lat": 52.36,
+"lng": 4.885,
+"r": 0.6,
+"rank": 7
+},
+{
+"name": "National Gallery, London",
+"cc": "GB",
+"lat": 51.509,
+"lng": -0.128,
+"r": 0.6,
+"rank": 8
+},
+{
+"name": "Musée d'Orsay",
+"cc": "FR",
+"lat": 48.86,
+"lng": 2.327,
+"r": 0.6,
+"rank": 9
+},
+{
+"name": "Museum of Modern Art (MoMA)",
+"cc": "US",
+"lat": 40.761,
+"lng": -73.978,
+"r": 0.6,
+"rank": 10
+},
+{
+"name": "British Museum",
+"cc": "GB",
+"lat": 51.519,
+"lng": -0.127,
+"r": 0.6,
+"rank": 11
+},
+{
+"name": "Art Institute of Chicago",
+"cc": "US",
+"lat": 41.88,
+"lng": -87.624,
+"r": 0.6,
+"rank": 12
+},
+{
+"name": "Tate Modern",
+"cc": "GB",
+"lat": 51.508,
+"lng": -0.099,
+"r": 0.6,
+"rank": 13
+},
+{
+"name": "Van Gogh Museum",
+"cc": "NL",
+"lat": 52.358,
+"lng": 4.881,
+"r": 0.6,
+"rank": 14
+},
+{
+"name": "Kunsthistorisches Museum",
+"cc": "AT",
+"lat": 48.204,
+"lng": 16.361,
+"r": 0.6,
+"rank": 15
+},
+{
+"name": "Guggenheim Museum Bilbao",
+"cc": "ES",
+"lat": 43.269,
+"lng": -2.934,
+"r": 0.6,
+"rank": 16
+},
+{
+"name": "Solomon R. Guggenheim Museum",
+"cc": "US",
+"lat": 40.783,
+"lng": -73.959,
+"r": 0.6,
+"rank": 17
+},
+{
+"name": "Museo Reina Sofía",
+"cc": "ES",
+"lat": 40.408,
+"lng": -3.694,
+"r": 0.6,
+"rank": 18
+},
+{
+"name": "Thyssen-Bornemisza Museum",
+"cc": "ES",
+"lat": 40.416,
+"lng": -3.695,
+"r": 0.6,
+"rank": 19
+},
+{
+"name": "Getty Center",
+"cc": "US",
+"lat": 34.078,
+"lng": -118.474,
+"r": 1,
+"rank": 20
+},
+{
+"name": "Centre Pompidou",
+"cc": "FR",
+"lat": 48.861,
+"lng": 2.352,
+"r": 0.6,
+"rank": 21
+},
+{
+"name": "Musée de l'Orangerie",
+"cc": "FR",
+"lat": 48.864,
+"lng": 2.323,
+"r": 0.6,
+"rank": 22
+},
+{
+"name": "Musée Rodin",
+"cc": "FR",
+"lat": 48.855,
+"lng": 2.316,
+"r": 0.6,
+"rank": 23
+},
+{
+"name": "National Gallery of Art",
+"cc": "US",
+"lat": 38.891,
+"lng": -77.02,
+"r": 0.6,
+"rank": 24
+},
+{
+"name": "Museum Island (Pergamon & Neues Museum)",
+"cc": "DE",
+"lat": 52.521,
+"lng": 13.397,
+"r": 0.8,
+"rank": 25
+},
+{
+"name": "Alte Pinakothek",
+"cc": "DE",
+"lat": 48.148,
+"lng": 11.57,
+"r": 0.6,
+"rank": 26
+},
+{
+"name": "Gemäldegalerie Berlin",
+"cc": "DE",
+"lat": 52.508,
+"lng": 13.365,
+"r": 0.6,
+"rank": 27
+},
+{
+"name": "Belvedere",
+"cc": "AT",
+"lat": 48.191,
+"lng": 16.381,
+"r": 0.6,
+"rank": 28
+},
+{
+"name": "Albertina",
+"cc": "AT",
+"lat": 48.205,
+"lng": 16.369,
+"r": 0.6,
+"rank": 29
+},
+{
+"name": "Mauritshuis",
+"cc": "NL",
+"lat": 52.08,
+"lng": 4.314,
+"r": 0.6,
+"rank": 30
+},
+{
+"name": "Kröller-Müller Museum",
+"cc": "NL",
+"lat": 52.096,
+"lng": 5.817,
+"r": 2,
+"rank": 31
+},
+{
+"name": "Galleria dell'Accademia, Florence",
+"cc": "IT",
+"lat": 43.777,
+"lng": 11.259,
+"r": 0.6,
+"rank": 32
+},
+{
+"name": "Galleria Borghese",
+"cc": "IT",
+"lat": 41.914,
+"lng": 12.492,
+"r": 0.6,
+"rank": 33
+},
+{
+"name": "Peggy Guggenheim Collection",
+"cc": "IT",
+"lat": 45.431,
+"lng": 12.332,
+"r": 0.6,
+"rank": 34
+},
+{
+"name": "Gallerie dell'Accademia, Venice",
+"cc": "IT",
+"lat": 45.431,
+"lng": 12.328,
+"r": 0.6,
+"rank": 35
+},
+{
+"name": "Pinacoteca di Brera",
+"cc": "IT",
+"lat": 45.472,
+"lng": 9.188,
+"r": 0.6,
+"rank": 36
+},
+{
+"name": "Grand Egyptian Museum",
+"cc": "EG",
+"lat": 29.995,
+"lng": 31.118,
+"r": 0.6,
+"rank": 37
+},
+{
+"name": "Acropolis Museum",
+"cc": "GR",
+"lat": 37.968,
+"lng": 23.729,
+"r": 0.6,
+"rank": 38
+},
+{
+"name": "National Archaeological Museum, Athens",
+"cc": "GR",
+"lat": 37.989,
+"lng": 23.732,
+"r": 0.6,
+"rank": 39
+},
+{
+"name": "Louvre Abu Dhabi",
+"cc": "AE",
+"lat": 24.534,
+"lng": 54.398,
+"r": 0.6,
+"rank": 40
+},
+{
+"name": "Museum of Islamic Art, Doha",
+"cc": "QA",
+"lat": 25.295,
+"lng": 51.539,
+"r": 0.6,
+"rank": 41
+},
+{
+"name": "Tokyo National Museum",
+"cc": "JP",
+"lat": 35.719,
+"lng": 139.776,
+"r": 0.6,
+"rank": 42
+},
+{
+"name": "Mori Art Museum",
+"cc": "JP",
+"lat": 35.66,
+"lng": 139.729,
+"r": 0.6,
+"rank": 43
+},
+{
+"name": "teamLab Planets",
+"cc": "JP",
+"lat": 35.649,
+"lng": 139.789,
+"r": 0.6,
+"rank": 44
+},
+{
+"name": "Chichu Art Museum, Naoshima",
+"cc": "JP",
+"lat": 34.459,
+"lng": 133.991,
+"r": 0.6,
+"rank": 45
+},
+{
+"name": "National Palace Museum, Taipei",
+"cc": "TW",
+"lat": 25.102,
+"lng": 121.548,
+"r": 0.6,
+"rank": 46
+},
+{
+"name": "M+ Hong Kong",
+"cc": "HK",
+"lat": 22.302,
+"lng": 114.16,
+"r": 0.6,
+"rank": 47
+},
+{
+"name": "National Museum of Korea",
+"cc": "KR",
+"lat": 37.524,
+"lng": 126.98,
+"r": 0.6,
+"rank": 48
+},
+{
+"name": "Leeum Museum of Art",
+"cc": "KR",
+"lat": 37.538,
+"lng": 126.999,
+"r": 0.6,
+"rank": 49
+},
+{
+"name": "MONA, Hobart",
+"cc": "AU",
+"lat": -42.812,
+"lng": 147.261,
+"r": 0.6,
+"rank": 50
+},
+{
+"name": "Art Gallery of New South Wales",
+"cc": "AU",
+"lat": -33.869,
+"lng": 151.217,
+"r": 0.6,
+"rank": 51
+},
+{
+"name": "National Gallery of Victoria",
+"cc": "AU",
+"lat": -37.823,
+"lng": 144.969,
+"r": 0.6,
+"rank": 52
+},
+{
+"name": "Te Papa Tongarewa",
+"cc": "NZ",
+"lat": -41.29,
+"lng": 174.782,
+"r": 0.6,
+"rank": 53
+},
+{
+"name": "MASP São Paulo",
+"cc": "BR",
+"lat": -23.561,
+"lng": -46.656,
+"r": 0.6,
+"rank": 54
+},
+{
+"name": "Museo Nacional de Antropología",
+"cc": "MX",
+"lat": 19.426,
+"lng": -99.186,
+"r": 0.6,
+"rank": 55
+},
+{
+"name": "Frida Kahlo Museum",
+"cc": "MX",
+"lat": 19.355,
+"lng": -99.162,
+"r": 0.6,
+"rank": 56
+},
+{
+"name": "Museo Soumaya",
+"cc": "MX",
+"lat": 19.441,
+"lng": -99.205,
+"r": 0.6,
+"rank": 57
+},
+{
+"name": "MALBA Buenos Aires",
+"cc": "AR",
+"lat": -34.577,
+"lng": -58.403,
+"r": 0.6,
+"rank": 58
+},
+{
+"name": "Museo Larco",
+"cc": "PE",
+"lat": -12.073,
+"lng": -77.071,
+"r": 0.6,
+"rank": 59
+},
+{
+"name": "National Gallery of Canada",
+"cc": "CA",
+"lat": 45.43,
+"lng": -75.699,
+"r": 0.6,
+"rank": 60
+},
+{
+"name": "Art Gallery of Ontario",
+"cc": "CA",
+"lat": 43.654,
+"lng": -79.393,
+"r": 0.6,
+"rank": 61
+},
+{
+"name": "Montreal Museum of Fine Arts",
+"cc": "CA",
+"lat": 45.499,
+"lng": -73.58,
+"r": 0.6,
+"rank": 62
+},
+{
+"name": "Museum of Fine Arts, Boston",
+"cc": "US",
+"lat": 42.339,
+"lng": -71.094,
+"r": 0.6,
+"rank": 63
+},
+{
+"name": "Isabella Stewart Gardner Museum",
+"cc": "US",
+"lat": 42.338,
+"lng": -71.099,
+"r": 0.6,
+"rank": 64
+},
+{
+"name": "Philadelphia Museum of Art",
+"cc": "US",
+"lat": 39.966,
+"lng": -75.181,
+"r": 0.6,
+"rank": 65
+},
+{
+"name": "Barnes Foundation",
+"cc": "US",
+"lat": 39.961,
+"lng": -75.173,
+"r": 0.6,
+"rank": 66
+},
+{
+"name": "The Broad",
+"cc": "US",
+"lat": 34.054,
+"lng": -118.25,
+"r": 0.6,
+"rank": 67
+},
+{
+"name": "LACMA",
+"cc": "US",
+"lat": 34.064,
+"lng": -118.359,
+"r": 0.6,
+"rank": 68
+},
+{
+"name": "SFMOMA",
+"cc": "US",
+"lat": 37.786,
+"lng": -122.401,
+"r": 0.6,
+"rank": 69
+},
+{
+"name": "de Young Museum",
+"cc": "US",
+"lat": 37.771,
+"lng": -122.469,
+"r": 0.6,
+"rank": 70
+},
+{
+"name": "Legion of Honor",
+"cc": "US",
+"lat": 37.785,
+"lng": -122.501,
+"r": 0.6,
+"rank": 71
+},
+{
+"name": "Whitney Museum of American Art",
+"cc": "US",
+"lat": 40.74,
+"lng": -74.009,
+"r": 0.6,
+"rank": 72
+},
+{
+"name": "The Frick Collection",
+"cc": "US",
+"lat": 40.771,
+"lng": -73.967,
+"r": 0.6,
+"rank": 73
+},
+{
+"name": "Cleveland Museum of Art",
+"cc": "US",
+"lat": 41.509,
+"lng": -81.612,
+"r": 0.6,
+"rank": 74
+},
+{
+"name": "Detroit Institute of Arts",
+"cc": "US",
+"lat": 42.359,
+"lng": -83.065,
+"r": 0.6,
+"rank": 75
+},
+{
+"name": "Nelson-Atkins Museum of Art",
+"cc": "US",
+"lat": 39.045,
+"lng": -94.581,
+"r": 0.6,
+"rank": 76
+},
+{
+"name": "Crystal Bridges Museum of American Art",
+"cc": "US",
+"lat": 36.382,
+"lng": -94.202,
+"r": 1,
+"rank": 77
+},
+{
+"name": "The Dalí Museum, St. Petersburg",
+"cc": "US",
+"lat": 27.766,
+"lng": -82.631,
+"r": 0.6,
+"rank": 78
+},
+{
+"name": "Norton Simon Museum",
+"cc": "US",
+"lat": 34.146,
+"lng": -118.159,
+"r": 0.6,
+"rank": 79
+},
+{
+"name": "Kimbell Art Museum",
+"cc": "US",
+"lat": 32.749,
+"lng": -97.365,
+"r": 0.6,
+"rank": 80
+},
+{
+"name": "The Menil Collection",
+"cc": "US",
+"lat": 29.737,
+"lng": -95.398,
+"r": 0.6,
+"rank": 81
+},
+{
+"name": "Victoria and Albert Museum",
+"cc": "GB",
+"lat": 51.497,
+"lng": -0.172,
+"r": 0.6,
+"rank": 82
+},
+{
+"name": "Tate Britain",
+"cc": "GB",
+"lat": 51.491,
+"lng": -0.127,
+"r": 0.6,
+"rank": 83
+},
+{
+"name": "Scottish National Gallery",
+"cc": "GB",
+"lat": 55.951,
+"lng": -3.196,
+"r": 0.6,
+"rank": 84
+},
+{
+"name": "Musée Picasso Paris",
+"cc": "FR",
+"lat": 48.86,
+"lng": 2.362,
+"r": 0.6,
+"rank": 85
+},
+{
+"name": "Fondation Louis Vuitton",
+"cc": "FR",
+"lat": 48.877,
+"lng": 2.263,
+"r": 0.6,
+"rank": 86
+},
+{
+"name": "Musée Matisse, Nice",
+"cc": "FR",
+"lat": 43.719,
+"lng": 7.276,
+"r": 0.6,
+"rank": 87
+},
+{
+"name": "Fondation Maeght",
+"cc": "FR",
+"lat": 43.701,
+"lng": 7.117,
+"r": 0.6,
+"rank": 88
+},
+{
+"name": "Dalí Theatre-Museum",
+"cc": "ES",
+"lat": 42.268,
+"lng": 2.959,
+"r": 0.6,
+"rank": 89
+},
+{
+"name": "Museu Picasso, Barcelona",
+"cc": "ES",
+"lat": 41.385,
+"lng": 2.181,
+"r": 0.6,
+"rank": 90
+},
+{
+"name": "Museu Nacional d'Art de Catalunya",
+"cc": "ES",
+"lat": 41.368,
+"lng": 2.153,
+"r": 0.6,
+"rank": 91
+},
+{
+"name": "Calouste Gulbenkian Museum",
+"cc": "PT",
+"lat": 38.737,
+"lng": -9.155,
+"r": 0.6,
+"rank": 92
+},
+{
+"name": "Munch Museum",
+"cc": "NO",
+"lat": 59.906,
+"lng": 10.755,
+"r": 0.6,
+"rank": 93
+},
+{
+"name": "Louisiana Museum of Modern Art",
+"cc": "DK",
+"lat": 55.969,
+"lng": 12.543,
+"r": 1,
+"rank": 94
+},
+{
+"name": "Moderna Museet",
+"cc": "SE",
+"lat": 59.326,
+"lng": 18.084,
+"r": 0.6,
+"rank": 95
+},
+{
+"name": "Fondation Beyeler",
+"cc": "CH",
+"lat": 47.587,
+"lng": 7.652,
+"r": 0.6,
+"rank": 96
+},
+{
+"name": "Kunsthaus Zürich",
+"cc": "CH",
+"lat": 47.37,
+"lng": 8.548,
+"r": 0.6,
+"rank": 97
+},
+{
+"name": "Tretyakov Gallery",
+"cc": "RU",
+"lat": 55.741,
+"lng": 37.621,
+"r": 0.6,
+"rank": 98
+},
+{
+"name": "Zeitz MOCAA",
+"cc": "ZA",
+"lat": -33.908,
+"lng": 18.423,
+"r": 0.6,
+"rank": 99
+},
+{
+"name": "National Museum of Qatar",
+"cc": "QA",
+"lat": 25.288,
+"lng": 51.548,
+"r": 0.6,
+"rank": 100
+}
+]
+},
+{
+"key": "monuments",
+"title": "Global Monuments",
+"group": "Heritage",
+"source": "Curated by Internet Adventurer (ranked top 100)",
+"sites": [
+{
+"name": "Eiffel Tower",
+"cc": "FR",
+"lat": 48.858,
+"lng": 2.294,
+"r": 1.0,
+"rank": 1
+},
+{
+"name": "Colosseum",
+"cc": "IT",
+"lat": 41.89,
+"lng": 12.492,
+"r": 1.0,
+"rank": 2
+},
+{
+"name": "Taj Mahal",
+"cc": "IN",
+"lat": 27.175,
+"lng": 78.042,
+"r": 1.0,
+"rank": 3
+},
+{
+"name": "Statue of Liberty",
+"cc": "US",
+"lat": 40.689,
+"lng": -74.045,
+"r": 1.0,
+"rank": 4
+},
+{
+"name": "Great Wall of China",
+"cc": "CN",
+"lat": 40.4,
+"lng": 116.4,
+"r": 30,
+"rank": 5
+},
+{
+"name": "Machu Picchu",
+"cc": "PE",
+"lat": -13.163,
+"lng": -72.545,
+"r": 3,
+"rank": 6
+},
+{
+"name": "Pyramids of Giza",
+"cc": "EG",
+"lat": 29.979,
+"lng": 31.134,
+"r": 3,
+"rank": 7
+},
+{
+"name": "Petra",
+"cc": "JO",
+"lat": 30.329,
+"lng": 35.444,
+"r": 4,
+"rank": 8
+},
+{
+"name": "Christ the Redeemer",
+"cc": "BR",
+"lat": -22.952,
+"lng": -43.211,
+"r": 2,
+"rank": 9
+},
+{
+"name": "Chichén Itzá",
+"cc": "MX",
+"lat": 20.684,
+"lng": -88.568,
+"r": 3,
+"rank": 10
+},
+{
+"name": "Angkor Wat",
+"cc": "KH",
+"lat": 13.412,
+"lng": 103.867,
+"r": 10,
+"rank": 11
+},
+{
+"name": "Acropolis of Athens",
+"cc": "GR",
+"lat": 37.972,
+"lng": 23.726,
+"r": 1.0,
+"rank": 12
+},
+{
+"name": "Sagrada Família",
+"cc": "ES",
+"lat": 41.404,
+"lng": 2.174,
+"r": 1.0,
+"rank": 13
+},
+{
+"name": "Alhambra",
+"cc": "ES",
+"lat": 37.176,
+"lng": -3.588,
+"r": 1.0,
+"rank": 14
+},
+{
+"name": "Forbidden City",
+"cc": "CN",
+"lat": 39.916,
+"lng": 116.397,
+"r": 1.0,
+"rank": 15
+},
+{
+"name": "Hagia Sophia",
+"cc": "TR",
+"lat": 41.008,
+"lng": 28.98,
+"r": 1.0,
+"rank": 16
+},
+{
+"name": "St. Peter's Basilica",
+"cc": "VA",
+"lat": 41.902,
+"lng": 12.454,
+"r": 1.0,
+"rank": 17
+},
+{
+"name": "Sydney Opera House",
+"cc": "AU",
+"lat": -33.857,
+"lng": 151.215,
+"r": 1.0,
+"rank": 18
+},
+{
+"name": "Stonehenge",
+"cc": "GB",
+"lat": 51.179,
+"lng": -1.826,
+"r": 2,
+"rank": 19
+},
+{
+"name": "Mont-Saint-Michel",
+"cc": "FR",
+"lat": 48.636,
+"lng": -1.511,
+"r": 3,
+"rank": 20
+},
+{
+"name": "Neuschwanstein Castle",
+"cc": "DE",
+"lat": 47.558,
+"lng": 10.75,
+"r": 3,
+"rank": 21
+},
+{
+"name": "Palace of Westminster & Big Ben",
+"cc": "GB",
+"lat": 51.5,
+"lng": -0.125,
+"r": 1.0,
+"rank": 22
+},
+{
+"name": "Tower of London",
+"cc": "GB",
+"lat": 51.508,
+"lng": -0.076,
+"r": 1.0,
+"rank": 23
+},
+{
+"name": "Tower Bridge",
+"cc": "GB",
+"lat": 51.506,
+"lng": -0.075,
+"r": 1.0,
+"rank": 24
+},
+{
+"name": "Buckingham Palace",
+"cc": "GB",
+"lat": 51.501,
+"lng": -0.142,
+"r": 1.0,
+"rank": 25
+},
+{
+"name": "Arc de Triomphe",
+"cc": "FR",
+"lat": 48.874,
+"lng": 2.295,
+"r": 1.0,
+"rank": 26
+},
+{
+"name": "Notre-Dame de Paris",
+"cc": "FR",
+"lat": 48.853,
+"lng": 2.35,
+"r": 1.0,
+"rank": 27
+},
+{
+"name": "Sacré-Cœur",
+"cc": "FR",
+"lat": 48.887,
+"lng": 2.343,
+"r": 1.0,
+"rank": 28
+},
+{
+"name": "Palace of Versailles",
+"cc": "FR",
+"lat": 48.805,
+"lng": 2.12,
+"r": 2,
+"rank": 29
+},
+{
+"name": "Château de Chambord",
+"cc": "FR",
+"lat": 47.616,
+"lng": 1.517,
+"r": 3,
+"rank": 30
+},
+{
+"name": "Brandenburg Gate",
+"cc": "DE",
+"lat": 52.516,
+"lng": 13.378,
+"r": 1.0,
+"rank": 31
+},
+{
+"name": "Cologne Cathedral",
+"cc": "DE",
+"lat": 50.941,
+"lng": 6.958,
+"r": 1.0,
+"rank": 32
+},
+{
+"name": "Leaning Tower of Pisa",
+"cc": "IT",
+"lat": 43.723,
+"lng": 10.397,
+"r": 1.0,
+"rank": 33
+},
+{
+"name": "Florence Cathedral",
+"cc": "IT",
+"lat": 43.773,
+"lng": 11.256,
+"r": 1.0,
+"rank": 34
+},
+{
+"name": "St Mark's Basilica",
+"cc": "IT",
+"lat": 45.435,
+"lng": 12.34,
+"r": 1.0,
+"rank": 35
+},
+{
+"name": "Doge's Palace",
+"cc": "IT",
+"lat": 45.434,
+"lng": 12.34,
+"r": 1.0,
+"rank": 36
+},
+{
+"name": "Trevi Fountain",
+"cc": "IT",
+"lat": 41.901,
+"lng": 12.483,
+"r": 1.0,
+"rank": 37
+},
+{
+"name": "Pantheon, Rome",
+"cc": "IT",
+"lat": 41.899,
+"lng": 12.477,
+"r": 1.0,
+"rank": 38
+},
+{
+"name": "Milan Cathedral",
+"cc": "IT",
+"lat": 45.464,
+"lng": 9.191,
+"r": 1.0,
+"rank": 39
+},
+{
+"name": "Pompeii",
+"cc": "IT",
+"lat": 40.749,
+"lng": 14.485,
+"r": 2,
+"rank": 40
+},
+{
+"name": "Mezquita of Córdoba",
+"cc": "ES",
+"lat": 37.879,
+"lng": -4.78,
+"r": 1.0,
+"rank": 41
+},
+{
+"name": "Belém Tower",
+"cc": "PT",
+"lat": 38.692,
+"lng": -9.216,
+"r": 1.0,
+"rank": 42
+},
+{
+"name": "Charles Bridge",
+"cc": "CZ",
+"lat": 50.086,
+"lng": 14.411,
+"r": 1.0,
+"rank": 43
+},
+{
+"name": "Prague Castle",
+"cc": "CZ",
+"lat": 50.09,
+"lng": 14.4,
+"r": 1.0,
+"rank": 44
+},
+{
+"name": "Schönbrunn Palace",
+"cc": "AT",
+"lat": 48.185,
+"lng": 16.312,
+"r": 1.0,
+"rank": 45
+},
+{
+"name": "St. Stephen's Cathedral, Vienna",
+"cc": "AT",
+"lat": 48.208,
+"lng": 16.373,
+"r": 1.0,
+"rank": 46
+},
+{
+"name": "Hungarian Parliament Building",
+"cc": "HU",
+"lat": 47.507,
+"lng": 19.046,
+"r": 1.0,
+"rank": 47
+},
+{
+"name": "Wawel Castle",
+"cc": "PL",
+"lat": 50.054,
+"lng": 19.935,
+"r": 1.0,
+"rank": 48
+},
+{
+"name": "Red Square & St. Basil's Cathedral",
+"cc": "RU",
+"lat": 55.753,
+"lng": 37.621,
+"r": 1.2,
+"rank": 49
+},
+{
+"name": "Edinburgh Castle",
+"cc": "GB",
+"lat": 55.949,
+"lng": -3.201,
+"r": 1.0,
+"rank": 50
+},
+{
+"name": "Atomium",
+"cc": "BE",
+"lat": 50.895,
+"lng": 4.341,
+"r": 1.0,
+"rank": 51
+},
+{
+"name": "Grand-Place, Brussels",
+"cc": "BE",
+"lat": 50.847,
+"lng": 4.352,
+"r": 1.0,
+"rank": 52
+},
+{
+"name": "Blue Mosque",
+"cc": "TR",
+"lat": 41.005,
+"lng": 28.977,
+"r": 1.0,
+"rank": 53
+},
+{
+"name": "Ephesus",
+"cc": "TR",
+"lat": 37.939,
+"lng": 27.341,
+"r": 2,
+"rank": 54
+},
+{
+"name": "Delphi",
+"cc": "GR",
+"lat": 38.482,
+"lng": 22.501,
+"r": 2,
+"rank": 55
+},
+{
+"name": "Meteora",
+"cc": "GR",
+"lat": 39.721,
+"lng": 21.631,
+"r": 5,
+"rank": 56
+},
+{
+"name": "Bran Castle",
+"cc": "RO",
+"lat": 45.515,
+"lng": 25.367,
+"r": 2,
+"rank": 57
+},
+{
+"name": "Old City of Jerusalem",
+"cc": "IL",
+"lat": 31.777,
+"lng": 35.234,
+"r": 1.5,
+"rank": 58
+},
+{
+"name": "Baalbek",
+"cc": "LB",
+"lat": 34.007,
+"lng": 36.204,
+"r": 2,
+"rank": 59
+},
+{
+"name": "Abu Simbel",
+"cc": "EG",
+"lat": 22.337,
+"lng": 31.626,
+"r": 2,
+"rank": 60
+},
+{
+"name": "Karnak Temple",
+"cc": "EG",
+"lat": 25.719,
+"lng": 32.657,
+"r": 1.0,
+"rank": 61
+},
+{
+"name": "Valley of the Kings",
+"cc": "EG",
+"lat": 25.74,
+"lng": 32.601,
+"r": 3,
+"rank": 62
+},
+{
+"name": "Persepolis",
+"cc": "IR",
+"lat": 29.935,
+"lng": 52.891,
+"r": 2,
+"rank": 63
+},
+{
+"name": "Registan, Samarkand",
+"cc": "UZ",
+"lat": 39.655,
+"lng": 66.976,
+"r": 1.0,
+"rank": 64
+},
+{
+"name": "Burj Khalifa",
+"cc": "AE",
+"lat": 25.197,
+"lng": 55.274,
+"r": 1.0,
+"rank": 65
+},
+{
+"name": "Sheikh Zayed Grand Mosque",
+"cc": "AE",
+"lat": 24.413,
+"lng": 54.475,
+"r": 1.0,
+"rank": 66
+},
+{
+"name": "Terracotta Army",
+"cc": "CN",
+"lat": 34.385,
+"lng": 109.279,
+"r": 2,
+"rank": 67
+},
+{
+"name": "Temple of Heaven",
+"cc": "CN",
+"lat": 39.882,
+"lng": 116.407,
+"r": 1.0,
+"rank": 68
+},
+{
+"name": "Potala Palace",
+"cc": "CN",
+"lat": 29.656,
+"lng": 91.117,
+"r": 1.0,
+"rank": 69
+},
+{
+"name": "Senso-ji",
+"cc": "JP",
+"lat": 35.715,
+"lng": 139.797,
+"r": 1.0,
+"rank": 70
+},
+{
+"name": "Kinkaku-ji",
+"cc": "JP",
+"lat": 35.039,
+"lng": 135.729,
+"r": 1.0,
+"rank": 71
+},
+{
+"name": "Itsukushima Shrine",
+"cc": "JP",
+"lat": 34.296,
+"lng": 132.32,
+"r": 1.0,
+"rank": 72
+},
+{
+"name": "Himeji Castle",
+"cc": "JP",
+"lat": 34.839,
+"lng": 134.694,
+"r": 1.0,
+"rank": 73
+},
+{
+"name": "Grand Palace, Bangkok",
+"cc": "TH",
+"lat": 13.75,
+"lng": 100.492,
+"r": 1.0,
+"rank": 74
+},
+{
+"name": "Shwedagon Pagoda",
+"cc": "MM",
+"lat": 16.798,
+"lng": 96.149,
+"r": 1.0,
+"rank": 75
+},
+{
+"name": "Borobudur",
+"cc": "ID",
+"lat": -7.608,
+"lng": 110.204,
+"r": 3,
+"rank": 76
+},
+{
+"name": "Petronas Towers",
+"cc": "MY",
+"lat": 3.158,
+"lng": 101.712,
+"r": 1.0,
+"rank": 77
+},
+{
+"name": "Marina Bay Sands",
+"cc": "SG",
+"lat": 1.284,
+"lng": 103.861,
+"r": 1.0,
+"rank": 78
+},
+{
+"name": "Golden Temple, Amritsar",
+"cc": "IN",
+"lat": 31.62,
+"lng": 74.876,
+"r": 1.0,
+"rank": 79
+},
+{
+"name": "Gateway of India",
+"cc": "IN",
+"lat": 18.922,
+"lng": 72.835,
+"r": 1.0,
+"rank": 80
+},
+{
+"name": "Hawa Mahal",
+"cc": "IN",
+"lat": 26.924,
+"lng": 75.827,
+"r": 1.0,
+"rank": 81
+},
+{
+"name": "Qutub Minar",
+"cc": "IN",
+"lat": 28.524,
+"lng": 77.185,
+"r": 1.0,
+"rank": 82
+},
+{
+"name": "Sigiriya",
+"cc": "LK",
+"lat": 7.957,
+"lng": 80.76,
+"r": 2,
+"rank": 83
+},
+{
+"name": "Golden Gate Bridge",
+"cc": "US",
+"lat": 37.82,
+"lng": -122.478,
+"r": 1.0,
+"rank": 84
+},
+{
+"name": "Mount Rushmore",
+"cc": "US",
+"lat": 43.879,
+"lng": -103.459,
+"r": 3,
+"rank": 85
+},
+{
+"name": "Lincoln Memorial",
+"cc": "US",
+"lat": 38.889,
+"lng": -77.05,
+"r": 1.0,
+"rank": 86
+},
+{
+"name": "Washington Monument",
+"cc": "US",
+"lat": 38.889,
+"lng": -77.035,
+"r": 1.0,
+"rank": 87
+},
+{
+"name": "United States Capitol",
+"cc": "US",
+"lat": 38.89,
+"lng": -77.009,
+"r": 1.0,
+"rank": 88
+},
+{
+"name": "Empire State Building",
+"cc": "US",
+"lat": 40.748,
+"lng": -73.986,
+"r": 1.0,
+"rank": 89
+},
+{
+"name": "Gateway Arch",
+"cc": "US",
+"lat": 38.625,
+"lng": -90.185,
+"r": 1.0,
+"rank": 90
+},
+{
+"name": "Space Needle",
+"cc": "US",
+"lat": 47.62,
+"lng": -122.349,
+"r": 1.0,
+"rank": 91
+},
+{
+"name": "Hollywood Sign",
+"cc": "US",
+"lat": 34.134,
+"lng": -118.322,
+"r": 3,
+"rank": 92
+},
+{
+"name": "The Alamo",
+"cc": "US",
+"lat": 29.426,
+"lng": -98.486,
+"r": 1.0,
+"rank": 93
+},
+{
+"name": "Independence Hall",
+"cc": "US",
+"lat": 39.949,
+"lng": -75.15,
+"r": 1.0,
+"rank": 94
+},
+{
+"name": "CN Tower",
+"cc": "CA",
+"lat": 43.643,
+"lng": -79.387,
+"r": 1.0,
+"rank": 95
+},
+{
+"name": "Château Frontenac",
+"cc": "CA",
+"lat": 46.812,
+"lng": -71.205,
+"r": 1.0,
+"rank": 96
+},
+{
+"name": "Teotihuacan",
+"cc": "MX",
+"lat": 19.692,
+"lng": -98.844,
+"r": 3,
+"rank": 97
+},
+{
+"name": "Moai of Easter Island",
+"cc": "CL",
+"lat": -27.125,
+"lng": -109.277,
+"r": 15,
+"rank": 98
+},
+{
+"name": "Sydney Harbour Bridge",
+"cc": "AU",
+"lat": -33.852,
+"lng": 151.211,
+"r": 1.0,
+"rank": 99
+},
+{
+"name": "Galata Tower",
+"cc": "TR",
+"lat": 41.026,
+"lng": 28.974,
+"r": 1.0,
+"rank": 100
 }
 ]
 }

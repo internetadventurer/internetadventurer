@@ -1,6 +1,7 @@
 /** A member's own data API (checkins, places, best-of, atlas, lists, trips, photos) and its downloads. Every
  * handler runs in withMember, so it can only ever read the signed-in member's rows. */
 import * as collections from "../features/collections.js";
+import * as journeys from "../features/journeys.js";
 import { memberCached } from "../features/cache.js";
 import * as social from "../features/social.js";
 import { SAVED_OR_LIKED } from "../fsq/lists.js";
@@ -389,7 +390,8 @@ export function dataRoutes() {
     const key = c.req.param("key");
     if (!collections.COLLECTIONS.some((x) => x.key === key)) throw new HTTPException(404, { message: "No such collection" });
     const q = c.req.query(), cc = (q.cc ?? "").toUpperCase() || undefined, state = q.state || undefined;
-    const d = collections.detail(await collectionVisits(c, tx), key, { cc, state });
+    const top = Number(q.top) > 0 ? Number(q.top) : undefined;
+    const d = collections.detail(await collectionVisits(c, tx), key, { cc, state, top });
     // how many explorers have been to each place (approved members, aggregates only)
     const ids = d.places.map((p) => p.id);
     const counts = ids.length ? new Map(((await db().execute(sql`select us.site_id, count(*)::int n from user_sites us
@@ -397,6 +399,25 @@ export function dataRoutes() {
           and u.role in ('admin', 'member') and coalesce(u.banned, false) = false group by us.site_id`)).rows as any[])
       .map((r) => [r.site_id, r.n])) : new Map();
     return c.json({ ...d, places: d.places.map((p) => ({ ...p, explorers: counts.get(p.id) ?? 0 })) });
+  }));
+
+  // Next journeys: unseen wonders grouped into regions, ranked, with a route and places to eat and stay
+  const journeyMemo = new Map<string, Promise<any>>();
+  app.get("/api/v1/journeys", (c) => member(c, async (tx) => {
+    const v = await collectionVisits(c, tx), uid = c.get("user").id;
+    const k = await queryOne(tx, sql`select (select v from kv where k = 'data_version') dv, (select coalesce(max(at), 0) from site_sources) sat,
+      (select v from kv where k = 'journey_plans') jp`);
+    const key = `${uid}:${k.dv}:${k.sat}`;
+    if (!journeyMemo.has(key)) { if (journeyMemo.size > 50) journeyMemo.clear(); journeyMemo.set(key, journeys.recommend(tx, uid, v)); }
+    let regions: any[];
+    try { regions = await journeyMemo.get(key)!; } catch (e) { journeyMemo.delete(key); throw e; }
+    const plans = k.jp ? JSON.parse(k.jp) : {};
+    const sel = await kvGet<any>(tx, "publish_selection");
+    const lists = new Map((await queryRows(tx, sql`select m.key, m.list_id, m.item_count, l.url from managed_lists m left join lists l on l.id = m.list_id
+      where m.key like 'journey:%'`)).map((r) => [r.key, r]));
+    return c.json({ regions: regions.map((r) => { const l: any = lists.get(`journey:${r.id}`);
+      return { ...r, plan: plans[r.id] ? { selected: Array.isArray(sel) && sel.includes(`journey:${r.id}`), url: l?.url ?? null,
+        published: l?.item_count ?? 0 } : null }; }) });
   }));
 
   // Discovery: the best-rated places around your cities (Places search, rating order), with what you've done there.

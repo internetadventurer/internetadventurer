@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
 import { StoryTeaser } from "~/components/StoryTeaser";
-import { useNavigate, useSearch } from "@tanstack/solid-router";
+import { Link, useNavigate, useSearch } from "@tanstack/solid-router";
 import { createMemo, createSignal, For, Show } from "solid-js";
-import { Camera, ChevronLeft, ChevronRight, Download, EyeOff, Eye, Home, Link2, Merge, Pencil, Plane, Scissors, Search, SlidersHorizontal, X } from "@lucide/solid";
+import { Camera, ChevronLeft, Compass, ChevronRight, Download, EyeOff, Eye, Home, Link2, Merge, Pencil, Plane, Scissors, Search, SlidersHorizontal, X } from "@lucide/solid";
 import { get, post } from "~/lib/api";
 import { n } from "~/lib/utils";
 import { startJob } from "~/lib/jobs";
@@ -54,6 +54,7 @@ export default function Trips() {
       <PageHeader title={<><Plane class="mr-2 inline h-7 w-7 text-primary" />Trips</>}
         subtitle="Inferred from your checkins: time away from home, with nearby cities grouped together. Only you see these; your public profile shows just how many trips and days away."
         actions={<div class="flex gap-2">
+          <Link to="/journeys" class="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium vibrant text-white"><Compass class="h-4 w-4" />Plan your next trip</Link>
           <Button variant="outline" onClick={() => setShowSettings(!showSettings())}><SlidersHorizontal class="h-4 w-4" />Detection</Button>
           <a href="/trips/export.kml" class="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium ring-1 ring-border hover:bg-muted"><Download class="h-4 w-4" />All trips (KML)</a>
         </div>} />

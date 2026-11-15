@@ -27,6 +27,13 @@ describe("wonders & parks", () => {
     expect(by.unesco).toMatchObject({ total: 2, visited: 1, status: "ok" });
     expect(by.world_national_parks).toMatchObject({ total: 1, visited: 1 });
     expect(by.us_state_parks).toMatchObject({ total: 1, visited: 0, status: "ok" });
+    expect(by.gardens).toMatchObject({ total: 100, top20: { total: 20 } });
+    expect(by.art_museums.total).toBe(100);
+    expect(by.monuments.total).toBe(100);
+    expect(by.wd_museums).toMatchObject({ total: 1, visited: 1, status: "ok" });
+    const top = await h.client.json("/api/v1/collections/monuments?top=20");
+    expect(top.places.length).toBe(20);
+    expect(top.places[0].rank).toBe(1);
 
     const u = await h.client.json("/api/v1/collections/unesco");
     expect(u.level).toBe("country");
@@ -55,5 +62,36 @@ describe("wonders & parks", () => {
     expect((await h.client.json("/api/v1/collections/unesco")).places[0].explorers).toBe(1);
     const board = await h.client.json("/api/v1/community/leaderboard?by=unesco");
     expect(board.rows[0].unesco).toBe(1);
+  });
+
+  it("ranks next journeys and saves one as a Foursquare list", async () => {
+    await h.signIn("owner");
+    await h.client.post("/api/v1/sync/restart");
+    await h.drain();
+    const j = await h.client.json("/api/v1/journeys");
+    expect(j.regions.length).toBeGreaterThan(5);
+    expect(j.regions.map((r: any) => r.score)).toEqual([...j.regions.map((r: any) => r.score)].sort((a, b) => b - a));
+    const r = j.regions[0];
+    expect(r.rank).toBe(1);
+    expect(r.stops.length).toBe(r.left);
+    expect(r.days).toBeGreaterThanOrEqual(2);
+    for (const s of r.stops) expect(s.collections.length).toBeGreaterThan(0);
+    // nothing you've been to is recommended
+    const all = j.regions.flatMap((x: any) => x.stops.map((s: any) => s.name));
+    expect(all).not.toContain("Old Town of Venue One");
+    expect((await h.client.post(`/api/v1/journeys/${r.id}/publish`)).status).toBe(403);
+    await h.client.post("/api/authentication/update-user", { allowWrites: true });
+    expect((await h.client.post("/api/v1/journeys/nope/publish")).status).toBe(404);
+    const p = await h.client.json(`/api/v1/journeys/${r.id}/publish`, { method: "POST" });
+    expect(p.selection).toContain(`journey:${r.id}`);
+    expect(p.plan.title).toMatch(/^Next journey: /);
+    await h.drain();
+    const after = (await h.client.json("/api/v1/journeys")).regions.find((x: any) => x.id === r.id);
+    expect(after.plan.selected).toBe(true);
+    const { db } = await import("../server/db/client.js");
+    const { sql } = await import("drizzle-orm");
+    const resolved = (await db().execute(sql`select count(*)::int n from site_venues`)).rows[0] as any;
+    expect(resolved.n).toBe(r.stops.length);
+    expect((await h.client.json(`/api/v1/journeys/${r.id}/publish`, { method: "DELETE" })).ok).toBe(true);
   });
 });

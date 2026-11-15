@@ -89,6 +89,18 @@ async function desired(tx: Tx): Promise<{ want: Map<string, Want>; frozen: Set<s
   for (const [k, meta] of Object.entries(story.STORY_LISTS) as [story.StoryListKey, { title: string; description: string }][])
     want.set(`story:${k}`, { title: meta.title, description: `${meta.description} ${CREDIT}`, kind: "story", cc: null, region: null,
       province: null, venues: st.lists[k].map((p) => p.id) });
+  // journey plans picked on Next journeys: must-sees (as soon as each is matched to a Foursquare venue), then eat & stay
+  const plans = (await kvGet<Record<string, any>>(tx, "journey_plans")) ?? {};
+  if (Object.keys(plans).length) {
+    const resolved = new Map((await queryRows(tx, sql`select collection || '|' || site_id k, venue_id from site_venues where venue_id is not null`))
+      .map((r) => [r.k, r.venue_id as string]));
+    for (const [id, p] of Object.entries(plans)) {
+      const venues = [...new Set([...(p.sites as any[]).map((s) => resolved.get(`${s.collection}|${s.id}`)).filter(Boolean) as string[],
+        ...(p.venues as string[])])].slice(0, LIST_CAP);
+      want.set(`journey:${id}`, { title: p.title, description: `${p.description} ${CREDIT}`, kind: "journey", cc: null, region: null,
+        province: null, venues });
+    }
+  }
   await kvSet(tx, "ml_splits", [...splits].sort());
   return { want, frozen };
 }
@@ -139,8 +151,9 @@ function scopeOf(key: string, w: Want): Set<string> {
 
 /** "all" (alone or inside a list) means every best-of list; proposed story lists are only ever picked by key. */
 const everything = (selection: Selection) => selection === "all" || (Array.isArray(selection) && selection.includes("all"));
+const OPT_IN = new Set(["story", "journey"]);
 const selected = (selection: Selection, key: string, w: Want) =>
-  (everything(selection) && w.kind !== "story") || (Array.isArray(selection) && [...scopeOf(key, w)].some((s) => selection.includes(s)));
+  (everything(selection) && !OPT_IN.has(w.kind)) || (Array.isArray(selection) && [...scopeOf(key, w)].some((s) => selection.includes(s)));
 
 /** Every list the member could publish, with what's published and queued so far (Account page). */
 export async function candidates(tx: Tx, selection: Selection = null) {
@@ -199,7 +212,7 @@ export async function plan(tx: Tx, selection: Selection = "all"): Promise<void> 
   }
   // lists nobody wants any more (rare): empty them; they stay on Foursquare as empty lists
   if (everything(selection)) for (const [key, row] of rows) {
-    if (want.has(key) || !row.list_id || row.kind === "story") continue;
+    if (want.has(key) || !row.list_id || OPT_IN.has(row.kind)) continue;
     for (const [vid, itemId] of await members(tx, row.list_id))
       if (!frozen.has(vid)) await put("ml_remove", `${run}|${row.list_id}|${vid}`,
         { list_id: row.list_id, venue_id: vid, item_id: itemId });

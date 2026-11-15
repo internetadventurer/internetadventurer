@@ -12,7 +12,7 @@ export function CollectionsTeaser(props: { class?: string }) {
   const q = useQuery(() => ({ queryKey: ["collections"], queryFn: () => get("/api/v1/collections"), staleTime: 600_000 }));
   return (
     <Show when={q.data?.collections?.length}>
-      <Card class={props.class}><CardHeader title={<span class="flex items-center gap-2"><Mountain class="h-4 w-4 text-primary" />Wonders & parks</span>}
+      <Card class={props.class}><CardHeader title={<span class="flex items-center gap-2"><Mountain class="h-4 w-4 text-primary" />Wonders</span>}
           action={<Link to="/wonders" class="flex items-center text-xs font-medium text-primary">All collections<ChevronRight class="h-3.5 w-3.5" /></Link>} />
         <CardContent class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <For each={q.data.collections.filter((c: any) => c.total)}>{(c: any) => (
