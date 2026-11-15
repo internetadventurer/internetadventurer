@@ -1,4 +1,6 @@
 /** The scheduler (Vercel Cron) and shared trip journals (unlisted links). */
+import * as security from "../features/security.js";
+import * as archive from "../features/archive.js";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { safeEqual } from "../auth.js";
@@ -20,8 +22,11 @@ export function systemRoutes() {
     if (!secret || !safeEqual(c.req.header("authorization") ?? "", `Bearer ${secret}`)) throw new HTTPException(401, { message: "bad cron secret" });
     const woke = await schedule();
     // weekly Firecrawl research (one job per tick, within budget); never fails the scheduler
-    const r = await research.tick(35_000).catch((e) => ({ ran: [], error: String(e?.message ?? e).slice(0, 200) }));
-    return c.json({ ...woke, research: r });
+    const r = await research.tick(20_000).catch((e) => ({ ran: [], error: String(e?.message ?? e).slice(0, 200) }));
+    await security.sweep().catch(() => {});
+    // backups on schedule, the daily master copy and media archive, and the Foursquare health probe
+    const a = await archive.tick(25_000).catch((e) => ({ error: String(e?.message ?? e).slice(0, 200) }));
+    return c.json({ ...woke, research: r, archive: a });
   });
 
   /** The shared trip behind a token, read as its owner (row-level security). */

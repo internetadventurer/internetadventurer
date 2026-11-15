@@ -16,7 +16,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { symmetricDecrypt } from "better-auth/crypto";
-import { admin, genericOAuth } from "better-auth/plugins";
+import { admin, genericOAuth, magicLink } from "better-auth/plugins";
 import { createAccessControl } from "better-auth/plugins/access";
 import { adminAc, defaultStatements, userAc } from "better-auth/plugins/admin/access";
 import { and, asc, count, eq, inArray, ne } from "drizzle-orm";
@@ -138,6 +138,18 @@ export const auth = betterAuth({
     }),
   },
   plugins: [
+    // email sign-in: only for existing accounts with a real address (Foursquare stays the way to join)
+    magicLink({
+      // links sent with the archive email last a day; a link you ask for yourself lasts 15 minutes
+      disableSignUp: true, expiresIn: 24 * 3600,
+      async sendMagicLink({ email, url, token, metadata }) {
+        const u = (await db().select({ name: user.name, email: user.email }).from(user).where(eq(user.email, email)).limit(1))[0];
+        if (!u || email.endsWith(`@${PLACEHOLDER_DOMAIN}`)) return;   // no account: say nothing, send nothing
+        if (metadata?.purpose !== "archive")
+          await db().update(verification).set({ expiresAt: new Date(Date.now() + 15 * 60_000) }).where(eq(verification.identifier, `magic-link:${token}`));
+        await mailer.magicLink(u.name, email, url, metadata?.purpose);
+      },
+    }),
     admin({ ac, roles: ROLES, defaultRole: "pending", adminRoles: ["admin"],
       bannedUserMessage: "Your beta request wasn't approved. Check your email for the reason." }),
     genericOAuth({

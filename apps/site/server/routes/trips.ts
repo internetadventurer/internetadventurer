@@ -1,4 +1,5 @@
 /** Trips: list, settings, details, edits (rename, hide, merge, share), KML, and the photo library. */
+import * as archive from "../features/archive.js";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { Tx } from "../db/client.js";
@@ -69,9 +70,13 @@ export function tripRoutes() {
       total: [...by.values()].reduce((a, b) => a + b, 0) });
   }));
   app.get("/api/v1/photos/:id", async (c) => {
-    const p = await member(c, (tx) => trips.photoById(tx, c.req.param("id"), c.req.query("c") || undefined));
+    const id = c.req.param("id"), uid = c.get("user").id;
+    // the archived original first (it outlives Foursquare's CDN), then Foursquare, then the archive again for thumbnails
+    if (!c.req.query("thumb")) { const a = await archive.archived("photo", id, uid); if (a) return a; }
+    const p = await member(c, (tx) => trips.photoById(tx, id, c.req.query("c") || undefined));
     if (!p) throw new HTTPException(404);
-    return proxyPhoto(c.req.query("thumb") ? p.thumb : p.src);
+    try { return await proxyPhoto(c.req.query("thumb") ? p.thumb : p.src); }
+    catch (e) { const a = await archive.archived("photo", id, uid); if (a) return a; throw e; }
   });
 
   return app;

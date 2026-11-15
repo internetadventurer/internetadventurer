@@ -138,6 +138,82 @@ export const siteSources = pgTable("site_sources", {
  * place_id "" means looked up and not found; looked up again after a while. */
 export const gmapsPlaces = pgTable("gmaps_places", { venueId: text().primaryKey(), placeId: text().notNull(), at: epoch().notNull() });
 
+// ------------------------------------------------------------------------------------------------ Games ---
+// Shared tables written only by the server (owner connection). Anyone can play; members' scores, rooms and
+// challenges are kept. Answers never leave the server before a guess.
+
+/** Wikimedia Commons photo (Wikidata P18) of a Wikidata place; url "" means it has none. */
+export const siteImages = pgTable("site_images", { qid: text().primaryKey(), url: text().notNull(), at: epoch().notNull() });
+
+/** Today's rounds of each daily game, fixed the first time anyone asks (the same for everyone). */
+export const gameDays = pgTable("game_days", { day: text().notNull(), game: text().notNull(), rounds: jsonb().notNull() },
+  (t) => [primaryKey({ columns: [t.day, t.game] })]);
+
+/** A member's result in a daily game (first finished play counts) or best run of the day (higher or lower). */
+export const gameScores = pgTable("game_scores", {
+  userId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
+  game: text().notNull(), day: text().notNull(), score: integer().notNull(), detail: jsonb(), at: epoch().notNull(),
+}, (t) => [primaryKey({ columns: [t.userId, t.game, t.day] }), index().on(t.game, t.day, t.score)]);
+
+/** Rounds in progress: daily guesses already made, and higher-or-lower runs (the server holds the answers). */
+export const gameRuns = pgTable("game_runs", {
+  id: text().primaryKey(), userId: text().references(() => user.id, { onDelete: "cascade" }), game: text().notNull(),
+  state: jsonb().notNull(), at: epoch().notNull(),
+}, (t) => [index().on(t.at)]);
+
+/** Live race rooms: everyone plays the same rounds at once; the round moves on when all have answered or time is up. */
+export const gameRooms = pgTable("game_rooms", {
+  code: text().primaryKey(), hostId: text().notNull().references(() => user.id, { onDelete: "cascade" }), game: text().notNull(),
+  rounds: jsonb().notNull(), state: text().notNull(), round: integer().notNull().default(0), roundAt: epoch(),
+  roundMs: integer().notNull(), createdAt: epoch().notNull(),
+}, (t) => [index().on(t.createdAt)]);
+
+export const gamePlayers = pgTable("game_players", {
+  code: text().notNull().references(() => gameRooms.code, { onDelete: "cascade" }),
+  userId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
+  score: integer().notNull().default(0), answers: jsonb().notNull().default(sql`'{}'::jsonb`), joinedAt: epoch().notNull(), seenAt: epoch().notNull(),
+}, (t) => [primaryKey({ columns: [t.code, t.userId] })]);
+
+/** Who has the games open right now (for the "live now" lobby) and race invitations between them. */
+export const gamePresence = pgTable("game_presence", {
+  userId: text().primaryKey().references(() => user.id, { onDelete: "cascade" }), at: epoch().notNull(), room: text(),
+});
+export const gameInvites = pgTable("game_invites", {
+  code: text().notNull().references(() => gameRooms.code, { onDelete: "cascade" }),
+  toId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
+  fromId: text().notNull().references(() => user.id, { onDelete: "cascade" }), at: epoch().notNull(),
+}, (t) => [primaryKey({ columns: [t.code, t.toId] })]);
+
+/** Async challenges: the exact rounds a member played, for a friend to play later and compare. */
+export const gameChallenges = pgTable("game_challenges", {
+  id: text().primaryKey(), fromId: text().notNull().references(() => user.id, { onDelete: "cascade" }), game: text().notNull(),
+  rounds: jsonb().notNull(), score: integer().notNull(), detail: jsonb(), createdAt: epoch().notNull(),
+});
+export const gameChallengePlays = pgTable("game_challenge_plays", {
+  id: text().notNull().references(() => gameChallenges.id, { onDelete: "cascade" }),
+  userId: text().notNull().references(() => user.id, { onDelete: "cascade" }), score: integer().notNull(), detail: jsonb(), at: epoch().notNull(),
+}, (t) => [primaryKey({ columns: [t.id, t.userId] })]);
+
+// --------------------------------------------------------------------------------------------- Security ---
+/** Fixed-window request counters per limiter key (ip:… or user:…), swept as windows age out. */
+export const rateHits = pgTable("rate_hits", { k: text().notNull(), win: bigint({ mode: "number" }).notNull(), n: integer().notNull() },
+  (t) => [primaryKey({ columns: [t.k, t.win] }), index().on(t.win)]);
+/** Temporary or permanent blocks on an IP address or an account; auto blocks escalate on repeat offences. */
+export const securityBlocks = pgTable("security_blocks", {
+  kind: text().notNull(), value: text().notNull(), until: epoch(), reason: text().notNull(), auto: boolean().notNull().default(true),
+  createdAt: epoch().notNull(), by: text(),
+}, (t) => [primaryKey({ columns: [t.kind, t.value] })]);
+/** What tripped: rate limits, failed sign-ins, blocked requests, scripted play. Kept 30 days. */
+export const securityEvents = pgTable("security_events", {
+  id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity(), at: epoch().notNull(), kind: text().notNull(),
+  ip: text(), userId: text(), path: text(), detail: text(),
+}, (t) => [index().on(t.at), index().on(t.ip, t.at)]);
+
+/** What's been copied into the media archive (object storage): a key per photo or sticker image. */
+export const mediaArchive = pgTable("media_archive", {
+  key: text().primaryKey(), userId: text(), kind: text().notNull(), ref: text().notNull(), bytes: integer(), type: text(), at: epoch().notNull(),
+}, (t) => [index().on(t.kind, t.ref)]);
+
 /** App-wide settings and job state (search indexing, weekly research). Owner-written only. */
 export const appState = pgTable("app_state", { k: text().primaryKey(), v: jsonb(), at: epoch() });
 

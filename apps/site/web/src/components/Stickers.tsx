@@ -11,11 +11,14 @@ const rarityLabel = (holders: number, collectors: number) => {
   return holders <= 1 ? "Only you" : p <= 0.1 ? "Ultra rare" : p <= 0.25 ? "Rare" : p <= 0.5 ? "Uncommon" : "Common";
 };
 
-function StickerImg(props: { image?: string | null; name: string; size?: number }) {
+/** A sticker image; if Foursquare's CDN fails, the archived copy (kept for resilience) takes over. */
+function StickerImg(props: { image?: string | null; name: string; size?: number; id?: string }) {
   const s = () => props.size ?? 48;
+  const fallback = (e: Event) => { const img = e.currentTarget as HTMLImageElement;
+    if (props.id && !img.dataset.archived) { img.dataset.archived = "1"; img.src = `/api/v1/public/media/sticker/${encodeURIComponent(props.id)}`; } };
   return (
     <Show when={props.image} fallback={<div class="grid place-items-center rounded-full bg-muted text-xs" style={{ width: `${s()}px`, height: `${s()}px` }}>{props.name.slice(0, 2)}</div>}>
-      <img src={props.image!} alt={props.name} title={props.name} loading="lazy" referrerpolicy="no-referrer"
+      <img src={props.image!} alt={props.name} title={props.name} loading="lazy" referrerpolicy="no-referrer" onError={fallback}
         style={{ width: `${s()}px`, height: `${s()}px` }} class="object-contain drop-shadow" />
     </Show>
   );
@@ -48,7 +51,7 @@ export function MyStickers() {
               <For each={rows()} fallback={<p class="col-span-full text-sm text-muted-foreground">Nothing here yet.</p>}>{(s: any) => (
                 <div class={`flex flex-col items-center rounded-2xl border p-3 text-center ${view() === "missing" ? "opacity-60 grayscale" : ""}`}
                   title={(view() === "missing" ? s.tease : s.unlock) ?? s.name}>
-                  <StickerImg image={s.image} name={s.name} size={56} />
+                  <StickerImg id={s.id} image={s.image} name={s.name} size={56} />
                   <div class="mt-2 line-clamp-1 text-xs font-semibold">{s.name}</div>
                   <Show when={view() !== "missing"} fallback={<div class="line-clamp-2 text-[10px] text-muted-foreground">{s.tease ?? `${s.holders} explorers`}</div>}>
                     <div class="text-[10px] text-muted-foreground">{s.uses ? `${n(s.uses)}× · since ${date(s.first_at)}` : "unlocked · never used"}</div>
@@ -84,7 +87,7 @@ export function CommunityStickers() {
         <div class="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           <For each={view() === "rarest" ? q.data!.rarest : q.data!.popular}>{(s: any) => (
             <div class="flex items-center gap-3 rounded-2xl border px-3 py-2.5">
-              <StickerImg image={s.image} name={s.name} size={44} />
+              <StickerImg id={s.id} image={s.image} name={s.name} size={44} />
               <div class="min-w-0 flex-1">
                 <div class="truncate text-sm font-semibold">{s.name}</div>
                 <div class="text-xs text-muted-foreground">{n(s.holders)} explorer{s.holders === 1 ? "" : "s"} ({s.pct}%) · used {n(s.uses)}×</div>
@@ -116,7 +119,7 @@ export function ProfileStickers(props: { s: { total: number; used?: number; unlo
         <div class="mt-2 flex flex-wrap gap-3">
           <For each={props.s!.rarest}>{(x: any) => (
             <div class="flex flex-col items-center text-center" title={`${x.name} · ${x.holders} explorer${x.holders === 1 ? "" : "s"}`}>
-              <StickerImg image={x.image} name={x.name} size={52} />
+              <StickerImg id={x.id} image={x.image} name={x.name} size={52} />
               <span class="mt-1 max-w-[5rem] truncate text-[10px]">{x.name}</span>
             </div>
           )}</For>
@@ -124,14 +127,14 @@ export function ProfileStickers(props: { s: { total: number; used?: number; unlo
         <Show when={(props.s!.unlocked ?? []).length}>
           <div class="mt-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Unlocked</div>
           <div class="mt-2 flex flex-wrap gap-2" data-testid="explorer-unlocked">
-            <For each={props.s!.unlocked}>{(x: any) => <StickerImg image={x.image} name={x.name} size={36} />}</For>
+            <For each={props.s!.unlocked}>{(x: any) => <StickerImg id={x.id} image={x.image} name={x.name} size={36} />}</For>
           </div>
         </Show>
         <div class="mt-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Favourites</div>
         <div class="mt-2 flex flex-wrap gap-2">
           <For each={props.s!.favourites}>{(x: any) => (
             <div class="relative" title={`${x.name} · used ${x.uses}×`}>
-              <StickerImg image={x.image} name={x.name} size={40} />
+              <StickerImg id={x.id} image={x.image} name={x.name} size={40} />
               <span class="absolute -bottom-1 -right-1 rounded-full bg-card px-1 text-[9px] font-bold ring-1 ring-border">{x.uses}</span>
             </div>
           )}</For>

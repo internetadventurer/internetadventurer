@@ -3,6 +3,7 @@ import { Flag } from "~/components/Flag";
 import { useQuery } from "@tanstack/solid-query";
 import { venueUrl } from "~/lib/fsq";
 import { StoryTeaser } from "~/components/StoryTeaser";
+import { PlaceOfTheDay, SpinTheGlobe } from "~/components/Play";
 import { MyHomes } from "~/components/Homes";
 import { Link, useNavigate } from "@tanstack/solid-router";
 import { createMemo, createSignal, For, Show } from "solid-js";
@@ -53,7 +54,19 @@ function PublicHome() {
       <Show when={q.data?.featured && q.data?.headline?.reach} fallback={<Welcome />}>
         <Headline h={q.data.headline} name={q.data.featured.name} globe={q.data.globe} public />
       </Show>
+      <PlayStrip />
     </>
+  );
+}
+
+/** A taste of Play on Home: today's mystery place and the globe to spin. */
+function PlayStrip() {
+  return (
+    <div class="my-6 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" data-testid="play-strip">
+      <div class="space-y-3"><PlaceOfTheDay />
+        <Link to="/games" class="block rounded-2xl border p-4 text-sm hover:bg-muted"><b>More games →</b> Guess where, Higher or lower, and live races with friends.</Link></div>
+      <SpinTheGlobe compact />
+    </div>
   );
 }
 
@@ -177,6 +190,7 @@ function Dashboard() {
       <Show when={t().checkins} fallback={<Card class="p-10 text-center"><p class="text-lg font-semibold">No checkins yet</p><p class="text-muted-foreground">Your first sync is running; follow it on your <Link to="/account" class="text-primary">Account</Link> page.</p></Card>}>
         <Show when={q.data?.headline?.reach}><Headline h={q.data.headline} name={ses.data?.user?.name} /></Show>
         <MyHomes class="mt-6" />
+        <PlayStrip />
 
         <Card><CardHeader title="Every day, every year" subtitle="Daily checkins (local time). Pick a year; click a day to explore that year." />
           <CardContent><CalendarHeatmap data={g().calendar} onDay={(d) => go({ year: d.slice(0, 4) })} /></CardContent></Card>

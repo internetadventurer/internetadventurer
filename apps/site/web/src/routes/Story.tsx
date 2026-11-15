@@ -6,6 +6,7 @@ import { exploreUrl, nearOf } from "~/lib/fsq";
 import { venueUrl } from "~/lib/fsq";
 import { CollectionsTeaser } from "~/components/CollectionsTeaser";
 import { MyStickers } from "~/components/Stickers";
+import { Personality } from "~/components/Personality";
 import { Link, useNavigate } from "@tanstack/solid-router";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { BookOpen, Download, ExternalLink, Heart, Home, MapPin, Meh, Plane, Repeat, Sparkles, Users } from "@lucide/solid";
@@ -51,6 +52,7 @@ export default function Story() {
         <Stat label="Trips" value={n(d().totals.trips)} />
       </div>
       <Lived lived={d().lived} />
+      <Personality />
       <ProposedLists lists={d().lists} writes={d().writes} />
       <CollectionsTeaser class="mb-6" />
       <Eras eras={d().eras} years={d().years} />

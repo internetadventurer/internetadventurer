@@ -48,3 +48,15 @@ export function verifyEmail(name: string | null, to: string, url: string) {
     + `account by opening the link below (it expires in an hour):\n\n${url}\n\nIf you didn't ask for this, ignore this email; `
     + `nothing changes.\n\nInternet Adventurer\n${siteUrl()}`);
 }
+
+/** A one-time sign-in link (Foursquare-free), or the "your archive is ready" note that carries one. */
+export function magicLink(name: string | null, to: string, url: string, purpose?: string) {
+  const first = (name || "there").split(" ")[0];
+  if (purpose === "archive")
+    return send(to, "Your Internet Adventurer archive", `Hi ${first},\n\nYour complete Internet Adventurer record is ready for you to keep: `
+      + "every checkin, place, list, trip and photo index as tidy JSON files, a PDF of your life on Foursquare, and the community roll-up.\n\n"
+      + `Sign in with this link (it works for 24 hours, once) and choose "Download my archive" on your Account page:\n\n${url}\n\n`
+      + `You don't need Foursquare to sign in with it.\n\nInternet Adventurer\n${siteUrl()}`);
+  return send(to, "Sign in to Internet Adventurer", `Hi ${first},\n\nHere's your sign-in link. It works once and expires in 15 minutes:\n\n${url}\n\n`
+    + `If you didn't ask for it, ignore this email; nobody can sign in without the link.\n\nInternet Adventurer\n${siteUrl()}`);
+}

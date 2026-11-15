@@ -9,6 +9,8 @@ import { compact, date, n } from "~/lib/utils";
 import { Avatar } from "./Community";
 import { ProfileStickers } from "~/components/Stickers";
 
+const CONT_ORDER = ["NA", "SA", "EU", "AF", "AS", "OC", "AN"];   // the Americas side by side
+const rank = (c: string) => { const i = CONT_ORDER.indexOf(c); return i >= 0 ? i : CONT_ORDER.findIndex((k) => CONTINENT_NAMES[k] === c); };
 const CONTINENT_NAMES: Record<string, string> = { AF: "Africa", AN: "Antarctica", AS: "Asia", EU: "Europe", NA: "North America", OC: "Oceania", SA: "South America" };
 
 /** A public explorer profile: summary stats, ranks and their globe of countries (aggregates only). */
@@ -29,7 +31,7 @@ export default function Explorer() {
           {(d) => {
             const e = () => d().explorer;
             const reach = () => d().headline?.reach ?? {};
-            const continents = () => (reach().continents ?? []) as string[];
+            const continents = () => [...((reach().continents ?? []) as string[])].sort((a, b) => rank(a) - rank(b));
             return (
               <>
                 <section class="night topo star-field relative grid overflow-hidden rounded-[28px] text-white ring-1 ring-white/10 lg:grid-cols-[1fr_1.1fr]">

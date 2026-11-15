@@ -186,8 +186,10 @@ export async function graphs(tx: Tx): Promise<any> {
   return out;
 }
 
-const CONTINENTS: Record<string, string> = { AF: "Africa", AN: "Antarctica", AS: "Asia", EU: "Europe", NA: "North America",
-  OC: "Oceania", SA: "South America" };
+// in display order: the Americas side by side, then east across the globe
+const CONTINENTS: Record<string, string> = { NA: "North America", SA: "South America", EU: "Europe", AF: "Africa", AS: "Asia",
+  OC: "Oceania", AN: "Antarctica" };
+const CONT_ORDER = Object.values(CONTINENTS);
 
 /** The landing page's four headline groups: reach, activity, bucket list, records & firsts. */
 export async function headline(tx: Tx, stats: any, g: any): Promise<any> {
@@ -195,7 +197,7 @@ export async function headline(tx: Tx, stats: any, g: any): Promise<any> {
   if (!t.checkins) return {};
   const meta = countries();
   const ccs = (await q(tx, `select distinct v.cc from checkins k join venues v on v.id = k.venue_id where v.cc is not null`)).map((r) => r.cc);
-  const continents = [...new Set(ccs.map((cc) => CONTINENTS[meta[cc]?.continentcode ?? ""] ?? "").filter(Boolean))].sort();
+  const continents = [...new Set(ccs.map((cc) => CONTINENTS[meta[cc]?.continentcode ?? ""] ?? "").filter(Boolean))].sort((a, b) => CONT_ORDER.indexOf(a) - CONT_ORDER.indexOf(b));
   const been = await one(tx, `select count(distinct va.cc || '|' || va.region) regions,
       count(distinct va.cc || '|' || va.region || '|' || va.province) provinces
     from venue_areas va where va.venue_id in (select venue_id from checkins)`);

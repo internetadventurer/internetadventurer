@@ -427,3 +427,115 @@ test("next journeys: ranked regions, a plan, and the link from Trips", async ({ 
   await expect(trip.getByText("Add as a layer in My Maps")).toBeVisible();
   await expect(trip.locator('a[href^="https://www.google.com/maps/dir/"]').first()).toBeVisible();
 });
+
+test("games: a visitor spins and plays today's Guess where; explorers race live", async ({ page, browser }) => {
+  // a visitor (no account)
+  await page.goto("/games");
+  await expect(page.getByRole("heading", { name: /Play the/ })).toBeVisible();
+  await page.getByTestId("spin").getByRole("button", { name: "Spin!" }).click();
+  await expect(page.getByTestId("spin-result")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId("spin-result").getByRole("link", { name: "Fly there" })).toHaveAttribute("href", /earth\.google\.com/);
+  await page.goto("/games/guess?ctx=guess");
+  for (let i = 0; i < 5; i++) {
+    await page.getByLabel("Guess a country").selectOption({ index: 1 + i * 7 });
+    await page.getByTestId("guess-submit").click();
+    await expect(page.getByTestId("guess-score")).toBeVisible();
+    if (i < 4) await page.getByRole("button", { name: "Next place" }).click();
+  }
+  await expect(page.getByTestId("guess-summary")).toContainText("Final score");
+  await expect(page.getByTestId("guess-summary")).toContainText("Sign in");
+  await page.reload();   // a visitor's progress survives a reload
+  await expect(page.getByTestId("guess-summary")).toBeVisible();
+  await page.goto("/games/higher-lower");
+  await page.getByTestId("hl-start").click();
+  await expect(page.getByTestId("hl-a")).not.toContainText("?");
+  await expect(page.getByTestId("hl-b")).toContainText("?");
+
+  // two explorers race
+  await signIn(page, "owner");
+  await page.goto("/games");
+  await page.getByTestId("room-create").click();
+  await expect(page).toHaveURL(/\/games\/room\/[A-Z0-9]{5}$/);
+  const url = page.url();
+  const ctx = await browser.newContext();
+  const eve = await ctx.newPage();
+  await signIn(eve, "eve");   // Eve deleted her account earlier: she signs up again and the administrator approves her
+  const ev = (await (await page.request.get("/api/v1/admin/users")).json()).users.find((u: any) => u.handle?.startsWith("eve"));
+  if (ev.status !== "approved") await page.request.post(`/api/v1/admin/users/${ev.id}/status`, { data: { status: "approved" }, headers: { origin: new URL(page.url()).origin } });
+  await signIn(eve, "eve");
+  await eve.goto(url);
+  await eve.getByTestId("room-join").click();
+  await expect(page.getByTestId("room-players")).toContainText("Eve");
+  await page.getByTestId("room-start").click();
+  for (const p of [page, eve]) {
+    await expect(p.getByTestId("room")).toHaveAttribute("data-state", "question");
+    await p.getByLabel("Guess a country").selectOption({ index: 10 });
+    await p.getByTestId("room-answer").click();
+  }
+  await expect(page.getByTestId("room")).toHaveAttribute("data-state", "reveal", { timeout: 10_000 });
+  await expect(eve.getByTestId("room")).toHaveAttribute("data-state", /reveal|question/, { timeout: 10_000 });
+  await ctx.close();
+});
+
+test("passport, year in review, time machine, bingo, labs and your travel personality", async ({ page }) => {
+  await signIn(page, "owner");
+  await page.goto("/passport");
+  await expect(page.getByTestId("passport-cover")).toContainText("PASSPORT");
+  await expect(page.getByTestId("stamps").locator("> div").first()).toBeVisible();
+  await page.goto("/year");
+  await expect(page.getByTestId("wrapped")).toContainText("checkins on");
+  const years = page.getByRole("tablist", { name: "Year" }).getByRole("tab");
+  if (await years.count() > 1) { await years.last().click(); await expect(page).toHaveURL(/year=\d{4}/); }
+  await page.goto("/time-machine");
+  await expect(page.getByTestId("tm-date")).not.toHaveText("—");
+  await page.getByTestId("tm-play").click();
+  await page.getByLabel("Speed").selectOption("365");
+  await page.getByLabel("Date").fill("0").catch(() => {});
+  await page.goto("/bingo");
+  await expect(page.getByTestId("bingo-card").locator("> div")).toHaveCount(25);
+  await expect(page.getByTestId("bingo-card").locator("[data-done=yes]").first()).toBeVisible();
+  await page.goto("/labs");
+  await expect(page.getByTestId("lab-twin")).toBeVisible();
+  await expect(page.getByTestId("lab-extremes")).toContainText("Northernmost");
+  const [png] = await Promise.all([page.waitForEvent("download"), page.getByTestId("lab-postcard").getByRole("button", { name: "Download PNG" }).click()]);
+  expect(png.suggestedFilename()).toMatch(/\.png$/);
+  await page.goto("/story");
+  await expect(page.getByTestId("personality")).toContainText("The ");
+  await page.goto("/");
+  await expect(page.getByTestId("play-strip")).toBeVisible();
+});
+
+test("resilience and security: email sign-in, admin backups and security, your archive and offline copy", async ({ page, browser }) => {
+  // a visitor: Foursquare first; the email link is always at ?method=email
+  const ctx = await browser.newContext();
+  const v = await ctx.newPage();
+  await v.goto("/authentication/login");
+  await expect(v.getByTestId("email-signin")).toHaveCount(0);
+  await v.goto("/authentication/login?method=email");
+  await v.getByLabel("Email address").fill("nobody@example.com");
+  await v.getByRole("button", { name: "Email me a link" }).click();
+  await expect(v.getByRole("status")).toContainText("Check your inbox");
+  await v.goto("/authentication/login?error=rate_limited");
+  await expect(v.getByRole("alert")).toContainText("Too many sign-in attempts");
+  await ctx.close();
+
+  await signIn(page, "owner");
+  await page.goto("/admin");
+  await expect(page.getByTestId("admin-security")).toContainText("Security");
+  await expect(page.getByTestId("admin-archive")).toContainText("Object storage isn't set up");
+  await page.getByRole("switch", { name: "Show email sign-in on the login page" }).click();
+  await expect(page.getByRole("switch", { name: "Show email sign-in on the login page" })).toHaveAttribute("aria-checked", "true");
+  const anon = await browser.newContext();
+  const a = await anon.newPage();
+  await a.goto("/authentication/login");
+  await expect(a.getByTestId("email-signin")).toBeVisible();
+  await anon.close();
+  await page.getByRole("switch", { name: "Show email sign-in on the login page" }).click();
+
+  await page.goto("/account?archive=1");
+  await expect(page.getByTestId("my-archive")).toContainText("permanent record");
+  const pdf = await page.request.get("/api/v1/account/life.pdf");
+  expect(pdf.headers()["content-type"]).toBe("application/pdf");
+  await page.getByTestId("offline").getByRole("button", { name: "Save for offline" }).click();
+  await expect(page.getByTestId("offline").getByRole("status")).toContainText("Saved", { timeout: 60_000 });
+});

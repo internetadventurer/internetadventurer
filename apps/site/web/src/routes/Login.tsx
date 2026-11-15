@@ -1,6 +1,7 @@
 import { Link, useSearch } from "@tanstack/solid-router";
-import { Show } from "solid-js";
-import { LogIn, ShieldCheck } from "@lucide/solid";
+import { createSignal, Show } from "solid-js";
+import { useQuery } from "@tanstack/solid-query";
+import { LogIn, Mail, ShieldCheck } from "@lucide/solid";
 import { FOURSQUARE, useSession } from "~/lib/session";
 import { Logo } from "~/components/Logo";
 
@@ -16,6 +17,9 @@ const REASONS: Record<string, string> = {
   token_error: "Foursquare didn't accept the sign-in. Please try again.",
   signin_error: "We couldn't finish signing you in. Please try again.",
   banned_user: "Your beta request wasn't approved. Check your email for the reason.",
+  INVALID_TOKEN: "That sign-in link has expired or was already used. Ask for a new one below.",
+  new_user_signup_disabled: "There's no account with that email yet. New explorers join with Foursquare.",
+  rate_limited: "Too many sign-in attempts from your connection. Wait a few minutes and try again.",
   not_configured: "Sign-in isn't set up on this server yet (Foursquare app id and secret).",
 };
 
@@ -39,6 +43,7 @@ export default function Login() {
           <LogIn class="h-4 w-4" />Continue with Foursquare</a>
         <p class="mt-5 flex items-center justify-center gap-1.5 text-xs text-white/60"><ShieldCheck class="h-3.5 w-3.5" />
           Read access only. We never see your Foursquare password.</p>
+        <EmailSignIn forced={search().method === "email"} />
       </>}>
         <p class="mt-3 text-sm text-white/70">You're signed in as <b>{ses.data!.user.name}</b>.</p>
         <Link to="/" class="aurora mt-6 inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold">Go to your atlas</Link>
@@ -46,5 +51,38 @@ export default function Login() {
       <p class="mt-6 text-xs text-white/60">By continuing you agree to the <Link to="/terms-of-use" class="text-mint hover:underline">Terms of Use</Link> and{" "}
         <Link to="/privacy-policy" class="text-mint hover:underline">Privacy Policy</Link>.</p>
     </div>
+  );
+}
+
+/** Sign in with a one-time email link: always at /authentication/login?method=email; shown to everyone when the
+ * administrator turns it on or Foursquare is down. Only existing accounts get a link. */
+function EmailSignIn(props: { forced: boolean }) {
+  const opts = useQuery(() => ({ queryKey: ["auth-options"], queryFn: () => fetch("/api/v1/public/auth-options").then((r) => r.json()), staleTime: 60_000 }));
+  const [email, setEmail] = createSignal("");
+  const [state, setState] = createSignal<"idle" | "sending" | "sent" | "error">("idle");
+  const [msg, setMsg] = createSignal("");
+  const send = async (e: Event) => {
+    e.preventDefault(); setState("sending");
+    const r = await fetch("/api/authentication/sign-in/magic-link", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email().trim(), callbackURL: "/", errorCallbackURL: "/authentication/login?method=email" }) }).catch(() => null);
+    if (r?.ok) { setState("sent"); return; }
+    setState("error"); setMsg(r?.status === 429 ? "Too many requests. Wait a few minutes and try again." : "Couldn't send the link. Try again in a moment.");
+  };
+  return (
+    <Show when={props.forced || opts.data?.email}>
+      <div class="mt-6 border-t border-white/10 pt-5 text-left" data-testid="email-signin">
+        <Show when={opts.data?.foursquare_down}><p class="mb-3 rounded-xl bg-white/10 px-3 py-2 text-xs">Foursquare isn't answering right now. You can still sign in with your email.</p></Show>
+        <Show when={state() !== "sent"} fallback={<p role="status" class="text-sm">Check your inbox: we sent a sign-in link to <b>{email()}</b> (if there's an account with that address). It works once and expires in 15 minutes.</p>}>
+          <form onSubmit={send} class="flex flex-wrap items-end gap-2">
+            <label class="min-w-0 flex-1 text-xs text-white/70">Or sign in with your email
+              <input type="email" required autocomplete="email" aria-label="Email address" value={email()} onInput={(e) => setEmail(e.currentTarget.value)}
+                class="mt-1 block w-full rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm text-white placeholder:text-white/40" placeholder="you@example.com" /></label>
+            <button type="submit" disabled={state() === "sending"} class="inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-sm font-semibold hover:bg-white/25 disabled:opacity-60">
+              <Mail class="h-4 w-4" />{state() === "sending" ? "Sending…" : "Email me a link"}</button>
+          </form>
+          <Show when={state() === "error"}><p role="alert" class="mt-2 text-xs text-glow">{msg()}</p></Show>
+        </Show>
+      </div>
+    </Show>
   );
 }

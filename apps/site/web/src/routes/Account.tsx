@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
 import { historyUrl, userUrl } from "~/lib/fsq";
-import { Link } from "@tanstack/solid-router";
-import { createSignal, For, Show } from "solid-js";
+import { Link, useRouter } from "@tanstack/solid-router";
+import { createSignal, For, onSettled, Show } from "solid-js";
+import { clearOffline } from "~/components/Layout";
 import { Activity, Camera, Download, Globe2, ListPlus, Lock, Mail, Monitor, ShieldCheck, Trash2, UserRound } from "@lucide/solid";
 import { AuthError, authApi } from "~/lib/auth";
 import { job, startJob } from "~/lib/jobs";
@@ -27,6 +28,8 @@ export function Toggle(props: { on: boolean; onChange: (v: boolean) => void; lab
 /** Account page. Profile, email, sessions and deletion go through Better Auth (/api/authentication/*); the administrator can't be deleted. */
 export default function Account() {
   const ses = useSession();
+  // arriving from the "your archive" email: go straight to the download
+  onSettled(() => { if (location.search.includes("archive=1")) setTimeout(() => document.getElementById("archive")?.scrollIntoView({ behavior: "smooth" }), 600); });
   const qc = useQueryClient();
   const u = () => ses.data?.user;
   const settings = useMutation(() => ({ mutationFn: (b: Parameters<typeof authApi.updateProfile>[0]) => authApi.updateProfile(b),
@@ -86,18 +89,23 @@ export default function Account() {
 
         <Show when={u().status === "approved"}><PhotoHistory /></Show>
 
-        <Card><CardHeader title="Back up everything" subtitle="All your content, as a ZIP built in the background" />
+        <Card id="archive" data-testid="my-archive"><CardHeader title="Your archive: download your permanent record" subtitle="Everything you've synced, yours to keep forever, even if Foursquare goes away" />
           <CardContent class="space-y-3 text-sm">
             <p class="text-muted-foreground">Every synced table as JSON Lines (including the raw Foursquare responses: checkins, lists, friends,
               tips, mayorships, photo library), your stats, friends and habits, trips, and your checkins and saved places as GeoJSON and
-              KML for maps. With photos, every photo is included as the original file. It's built in the background: keep using the
-              site while it runs (progress shows in the corner); keep this tab open until it downloads.</p>
+              KML for maps, plus a plain-JSON <b>record/</b> folder (checkins, places, lists, passport, collections, stickers, every year),
+              the community roll-up and a PDF of your life on Foursquare. With photos, every photo is included as the original file.
+              It's built in the background: keep using the site while it runs (progress shows in the corner); keep this tab open until it downloads.</p>
             <div class="flex flex-wrap items-center gap-3">
               <Button disabled={busy()} onClick={() => exp.mutate(true)}><Download class="h-4 w-4" />Full backup with photos</Button>
               <Button variant="outline" disabled={busy()} onClick={() => exp.mutate(false)}><Download class="h-4 w-4" />Data only (smaller)</Button>
+              <a href="/api/v1/account/life.pdf" class="inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm ring-1 ring-border hover:bg-muted"><Download class="h-4 w-4" />Life on Foursquare (PDF)</a>
+              <a href="/api/v1/public/archive/community.json" download="internet-adventurer-community.json" class="inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm ring-1 ring-border hover:bg-muted"><Download class="h-4 w-4" />Community roll-up (JSON)</a>
               <Show when={exp.isError}><span class="text-bad">Backup failed: {String(exp.error?.message ?? "").slice(0, 120)}</span></Show>
             </div>
           </CardContent></Card>
+
+        <Show when={u().status === "approved"}><OfflineSave /></Show>
 
         <Show when={u().is_owner}>
           <Card><CardHeader title={<><ShieldCheck class="mr-1.5 inline h-4 w-4" />Administrator</>} subtitle="You were the first to sign in" />
@@ -236,6 +244,41 @@ function SessionsCard() {
           <Show when={list.data!.length > 1}>
             <Button size="sm" variant="outline" disabled={others.isPending} onClick={() => others.mutate()}>Sign out all other devices</Button>
           </Show>
+        </Show>
+      </CardContent></Card>
+  );
+}
+
+/** Keep a copy of your pages and data on this device, so the app opens and browses with no connection. */
+const OFFLINE_DATA = ["/api/v1/session", "/api/v1/status", "/api/v1/overview", "/api/v1/story", "/api/v1/story/personality", "/api/v1/trips", "/api/v1/passport",
+  "/api/v1/wrapped", "/api/v1/timemachine", "/api/v1/bingo", "/api/v1/collections", "/api/v1/stickers", "/api/v1/journeys", "/api/v1/friends", "/api/v1/lists",
+  "/api/v1/atlas", "/api/v1/best", "/api/v1/places/breakdown", "/api/v1/public/home", "/api/v1/community"];
+const OFFLINE_PAGES = ["/", "/story", "/trips", "/passport", "/year", "/time-machine", "/checkins", "/friends", "/habits", "/explore", "/best", "/atlas",
+  "/wonders", "/tastes", "/journeys", "/lists", "/bingo", "/labs", "/community", "/account"];
+function OfflineSave() {
+  const router = useRouter();
+  const [state, setState] = createSignal<{ done: number; total: number; failed: number } | null>(null);
+  const supported = typeof navigator !== "undefined" && "serviceWorker" in navigator && typeof caches !== "undefined";
+  const save = async () => {
+    const total = OFFLINE_DATA.length + OFFLINE_PAGES.length; let done = 0, failed = 0;
+    setState({ done, total, failed });
+    await navigator.serviceWorker.ready.catch(() => null);
+    for (const path of OFFLINE_PAGES) { try { await router.preloadRoute({ to: path } as any); } catch { failed++; } setState({ done: ++done, total, failed }); }
+    for (const url of OFFLINE_DATA) { try { const r = await fetch(url); if (!r.ok) failed++; } catch { failed++; } setState({ done: ++done, total, failed }); }
+    try { localStorage.setItem("ia-offline-at", new Date().toISOString()); } catch { /* private mode */ }
+  };
+  const saved = () => { try { return localStorage.getItem("ia-offline-at"); } catch { return null; } };
+  return (
+    <Card data-testid="offline"><CardHeader title="Use it offline" subtitle="Browse your atlas with no connection: on a plane, abroad, or if the site is ever down" />
+      <CardContent class="space-y-3 text-sm">
+        <p class="text-muted-foreground">Saves every page and your data in this browser (it stays up to date as you browse). Signing out removes it.
+          {saved() ? ` Last saved ${new Date(saved()!).toLocaleString()}.` : ""}</p>
+        <Show when={supported} fallback={<p class="text-muted-foreground">This browser can't keep an offline copy.</p>}>
+          <div class="flex flex-wrap items-center gap-3">
+            <Button variant="outline" onClick={save} disabled={Boolean(state() && state()!.done < state()!.total)}><Download class="h-4 w-4" />Save for offline</Button>
+            <Show when={state()}>{(st) => <span role="status" class="text-xs text-muted-foreground">{st().done < st().total ? `Saving ${st().done}/${st().total}…` : `Saved${st().failed ? ` (${st().failed} not available)` : ""}.`}</span>}</Show>
+            <button class="text-xs underline" onClick={async () => { await clearOffline(); try { localStorage.removeItem("ia-offline-at"); } catch { /* */ } setState(null); }}>Remove the offline copy</button>
+          </div>
         </Show>
       </CardContent></Card>
   );

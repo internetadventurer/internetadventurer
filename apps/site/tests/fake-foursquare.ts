@@ -95,6 +95,7 @@ export class FakeFoursquare {
       width: 800, height: 600, venue: this.venues.v3 }];
   }
 
+  s3 = new Map<string, { body: Uint8Array; type: string }>();
   app() {
     const app = new Hono();
     const h = () => ({ "X-RateLimit-Limit": String(this.rateLimit), "X-RateLimit-Remaining": String(Math.max(0, this.rateLimit - this.calls)) });
@@ -132,6 +133,9 @@ export class FakeFoursquare {
       const q = String(c.req.query("query"));
       const b = (o: Record<string, string>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }]));
       // open-data sets: class labels (castle's id has "moved", so it's looked up by name), lookups, and two sets
+      // game photos (Wikimedia Commons via P18): only the tallest tower has one
+      if (/wdt:P18 \?img/.test(q)) return c.json({ results: { bindings: /wd:Q501\b/.test(q)
+        ? [b({ item: "http://www.wikidata.org/entity/Q501", img: "http://commons.wikimedia.org/wiki/Special:FilePath/Venue%20One%20Tower.jpg" })] : [] } });
       if (/rdfs:label \?l\. FILTER/.test(q)) return c.json({ results: { bindings: [
         b({ c: "http://www.wikidata.org/entity/Q11303", l: "skyscraper" }), b({ c: "http://www.wikidata.org/entity/Q23413", l: "something else" }),
         b({ c: "http://www.wikidata.org/entity/Q16560", l: "palace" }), b({ c: "http://www.wikidata.org/entity/Q39715", l: "lighthouse" })] } });
@@ -294,6 +298,29 @@ export class FakeFoursquare {
       return ok(c, { list: { id: lid, listItems: { count: ids.length, items: ids.slice(off, off + lim).map((x) => ({ id: `i${x}`, venue: this.venues[x] })) } } });
     });
     app.all("/v2/*", (c) => err(c, 404, "not_found", c.req.path));
+    // S3-compatible object storage (path style: /s3/<bucket>/<key>), enough for backups and the media archive
+    const s3 = this.s3;
+    app.get("/img/:name", (c) => new Response(new Uint8Array([137, 80, 78, 71, 1, 2, 3]), { headers: { "Content-Type": "image/png" } }));
+    app.get("/s3/:bucket", (c) => {
+      const prefix = c.req.query("prefix") ?? "";
+      const keys = [...s3.keys()].filter((k) => k.startsWith(prefix)).sort();
+      const xe = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+      return c.text(`<?xml version="1.0"?><ListBucketResult><IsTruncated>false</IsTruncated>${keys.map((k) => `<Contents><Key>${xe(k)}</Key><Size>${s3.get(k)!.body.length}</Size></Contents>`).join("")}</ListBucketResult>`,
+        200, { "Content-Type": "application/xml" });
+    });
+    app.on(["PUT", "GET", "HEAD", "DELETE"], "/s3/:bucket/*", async (c) => {
+      const key = decodeURIComponent(c.req.path.replace(/^\/s3\/[^/]+\//, ""));
+      if (c.req.method === "PUT") {
+        const src = c.req.header("x-amz-copy-source");
+        if (src) { const from = decodeURIComponent(src.replace(/^\/[^/]+\//, "")); const o = s3.get(from); if (!o) return c.text("NoSuchKey", 404); s3.set(key, o); return c.text("<CopyObjectResult/>"); }
+        s3.set(key, { body: new Uint8Array(await c.req.arrayBuffer()), type: c.req.header("content-type") ?? "application/octet-stream" });
+        return c.body(null, 200);
+      }
+      const o = s3.get(key);
+      if (c.req.method === "DELETE") { s3.delete(key); return c.body(null, 204); }
+      if (!o) return c.text("NoSuchKey", 404);
+      return c.req.method === "HEAD" ? c.body(null, 200) : new Response(o.body as BodyInit, { headers: { "Content-Type": o.type } });
+    });
     return app;
   }
 

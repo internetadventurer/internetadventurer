@@ -26,6 +26,16 @@ const Trips = page(() => import("./routes/Trips"));
 const SharedJournal = page(() => import("./routes/SharedJournal"));
 const Friends = page(() => import("./routes/Friends"));
 const Habits = page(() => import("./routes/Habits"));
+const Games = page(() => import("./routes/Games"));
+const Passport = page(() => import("./routes/Fun"));
+const YearInReview = page(() => import("./routes/Fun"), "YearInReview");
+const TimeMachine = page(() => import("./routes/Fun"), "TimeMachine");
+const Bingo = page(() => import("./routes/Fun"), "Bingo");
+const Labs = page(() => import("./routes/Fun"), "Labs");
+const GuessPage = page(() => import("./routes/Games"), "GuessPage");
+const RoomPage = page(() => import("./routes/Games"), "RoomPage");
+const ChallengePage = page(() => import("./routes/Games"), "ChallengePage");
+const HigherLowerPage = page(() => import("./routes/Games"), "HigherLowerPage");
 
 const strings = (s: Record<string, unknown>) =>
   Object.fromEntries(Object.entries(s).filter(([, v]) => v !== undefined && v !== null && v !== "").map(([k, v]) => [k, String(v)])) as Record<string, string>;
@@ -63,10 +73,22 @@ const routes = {
   tastes: r("/tastes", Tastes, true),
   journeys: r("/journeys", Journeys, true),
   storyCompare: r("/story/compare/$handle", StoryCompare),
+  games: r("/games", Games),
+  guess: r("/games/guess", GuessPage, true),
+  room: r("/games/room/$code", RoomPage),
+  challenge: r("/games/challenge/$id", ChallengePage),
+  higherLower: r("/games/higher-lower", HigherLowerPage),
+  passport: r("/passport", Passport),
+  year: r("/year", YearInReview, true),
+  timeMachine: r("/time-machine", TimeMachine),
+  bingo: r("/bingo", Bingo),
+  labs: r("/labs", Labs),
 };
 
 const routeTree = root.addChildren([routes.overview, routes.explore, routes.checkins, routes.places, routes.atlas, routes.best, routes.top, routes.lists,
-  routes.list, routes.account, routes.privacy, routes.terms, routes.builtWith, routes.community, routes.explorer, routes.admin, routes.login, routes.trips, routes.journal, routes.friends, routes.habits, routes.story, routes.storyCompare, routes.wonders, routes.tastes, routes.journeys]);
+  routes.list, routes.account, routes.privacy, routes.terms, routes.builtWith, routes.community, routes.explorer, routes.admin, routes.login, routes.trips, routes.journal, routes.friends, routes.habits, routes.story, routes.storyCompare, routes.wonders, routes.tastes, routes.journeys,
+  routes.games, routes.guess, routes.room, routes.challenge, routes.higherLower,
+  routes.passport, routes.year, routes.timeMachine, routes.bingo, routes.labs]);
 function ErrorView(props: { error: Error; reset: () => void }) {
   return (
     <div class="mx-auto mt-24 max-w-md rounded-xl border bg-card p-8 text-center glow">

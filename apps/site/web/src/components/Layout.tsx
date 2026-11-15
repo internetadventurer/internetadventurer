@@ -3,7 +3,7 @@ import { authApi } from "~/lib/auth";
 import { cancelJob, dismissJob, job } from "~/lib/jobs";
 import { useQuery, useQueryClient } from "@tanstack/solid-query";
 import { createEffect, createSignal, For, Show } from "solid-js";
-import { Wine, Wrench } from "@lucide/solid";
+import { CalendarHeart, Dices, FlaskConical, Grid3x3, History, Stamp, Wine, Wrench } from "@lucide/solid";
 import { Award, BarChart3, HeartHandshake, Repeat, Compass, FileText, Globe2, List, LogIn, LogOut, Map as MapIcon, Moon, Plane, Settings, Shield,
   ShieldCheck, Sun, Users, BookOpen, Mountain, Navigation } from "@lucide/solid";
 import { approved, LOGIN, useSession } from "~/lib/session";
@@ -19,6 +19,9 @@ const NAV = [
   { to: "/", label: "Home", icon: BarChart3, section: "You" },
   { to: "/story", label: "Your story", icon: BookOpen },
   { to: "/trips", label: "Trips", icon: Plane },
+  { to: "/passport", label: "Passport", icon: Stamp },
+  { to: "/year", label: "Year in review", icon: CalendarHeart },
+  { to: "/time-machine", label: "Time machine", icon: History },
   { to: "/checkins", label: "Checkins", icon: Globe2 },
   { to: "/friends", label: "Friends", icon: HeartHandshake },
   { to: "/habits", label: "Habits", icon: Repeat },
@@ -29,6 +32,9 @@ const NAV = [
   { to: "/tastes", label: "Tastes", icon: Wine },
   { to: "/journeys", label: "Next journeys", icon: Navigation },
   { to: "/lists", label: "Lists", icon: List },
+  { to: "/games", label: "Games", icon: Dices, section: "Play" },
+  { to: "/bingo", label: "Bingo & quests", icon: Grid3x3 },
+  { to: "/labs", label: "Labs", icon: FlaskConical },
   { to: "/community", label: "Community", icon: Users, section: "Together" },
   { to: "/account", label: "Account", icon: Settings },
 ] as { to: string; label: string; icon: any; section?: string }[];
@@ -42,11 +48,12 @@ function useStatus() {
     refetchInterval: (q: any) => (q.state.data?.engine?.state === "running" ? 10_000 : 60_000) }));
 }
 
-const PUBLIC_PATHS = new Set(["/", "/community", "/privacy-policy", "/terms-of-use", "/built-with", "/authentication/login"]);  // plus /u/<handle>; the rest needs an approved account
-const isPublic = (path: string) => PUBLIC_PATHS.has(path) || path.startsWith("/u/") || path.startsWith("/j/");
+const PUBLIC_PATHS = new Set(["/", "/community", "/games", "/games/guess", "/games/higher-lower", "/privacy-policy", "/terms-of-use", "/built-with", "/authentication/login"]);  // plus /u/<handle>; the rest needs an approved account
+const isPublic = (path: string) => PUBLIC_PATHS.has(path) || path.startsWith("/u/") || path.startsWith("/j/") || path.startsWith("/games/");
 const VISITOR_NAV = [
   { to: "/", label: "Home", icon: BarChart3 },
   { to: "/community", label: "Community", icon: Users },
+  { to: "/games", label: "Games", icon: Dices },
   { to: "/privacy-policy", label: "Privacy Policy", icon: Shield },
   { to: "/terms-of-use", label: "Terms of Use", icon: FileText },
   { to: "/built-with", label: "Built with", icon: Wrench },
@@ -116,6 +123,8 @@ function useSyncRefresh() {
   });
 }
 
+export const clearOffline = () => (typeof caches !== "undefined" ? caches.delete("ia-api").catch(() => false) : Promise.resolve(false));
+
 export function Layout() {
   const status = useStatus();
   const ses = useSession();
@@ -123,7 +132,14 @@ export function Layout() {
   useRobotsMeta();
   const nav = () => !approved(ses.data) ? (ses.data?.user ? [...VISITOR_NAV, ACCOUNT] : VISITOR_NAV)
     : [...NAV, ...(ses.data?.user?.is_owner ? [ADMIN] : [])];
-  const logout = async () => { await authApi.signOut().catch(() => {}); location.href = "/"; };
+  const logout = async () => { await authApi.signOut().catch(() => {}); await clearOffline(); location.href = "/"; };
+  // your saved offline copy belongs to you: a different account on this device starts clean
+  createEffect(() => ses.data?.user?.id, (id) => {
+    if (!ses.data) return;
+    try { const was = localStorage.getItem("ia-uid"); if (was !== (id ?? "")) { void clearOffline(); localStorage.setItem("ia-uid", id ?? ""); } } catch { /* private mode */ }
+  });
+  const [online, setOnline] = createSignal(typeof navigator === "undefined" ? true : navigator.onLine);
+  addEventListener("online", () => setOnline(true)); addEventListener("offline", () => setOnline(false));
   const loc = useLocation();
   const [dark, setDark] = createSignal(document.documentElement.classList.contains("dark"));
   const toggle = () => {
@@ -186,6 +202,7 @@ export function Layout() {
         </div>
       </aside>
       <main class="flex min-h-screen min-w-0 flex-1 flex-col" data-section={sectionOf(loc().pathname)}>
+        <Show when={!online()}><div role="status" class="sticky top-0 z-30 bg-warn px-4 py-1.5 text-center text-xs font-semibold text-white">You're offline: showing the copy saved on this device.</div></Show>
         <div class="sticky top-0 z-20 flex items-center gap-1 overflow-x-auto border-b bg-card/80 px-3 py-2 backdrop-blur md:hidden">
           <Logo class="mr-1 h-7 w-7 shrink-0 rounded-lg" />
           <Show when={ses.data && !ses.data.user}><a href={LOGIN} class="aurora ml-auto order-last whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold">Sign in</a></Show>

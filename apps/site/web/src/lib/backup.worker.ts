@@ -113,8 +113,27 @@ async function backup(withPhotos: boolean): Promise<Msg> {
     ["trips/trips.kml", async () => { const r = await fetch("/trips/export.kml"); if (!r.ok) throw new Error(); return r.text(); }],
     ["friends.json", async () => JSON.stringify(await get("/api/v1/friends"), null, 1)],
     ["habits.json", async () => JSON.stringify(await get("/api/v1/places/breakdown"), null, 1)],
+    // your permanent record, simplified: plain JSON anyone (or any tool) can read without knowing Foursquare's format
+    ["record/checkins.json", async () => JSON.stringify(checkins.map(({ c, v }) => ({ at: iso(c.created_at), place: v.name, place_id: v.id, category: v.category,
+      city: v.city, country: v.country, lat: v.lat, lng: v.lng, shout: c.shout ?? null })), null, 1)],
+    ["record/places.json", async () => { const by = new Map<string, { n: number; first: number; last: number }>();
+      for (const c of data.checkins ?? []) { const x = by.get(c.venue_id) ?? { n: 0, first: c.created_at, last: c.created_at }; x.n++; x.first = Math.min(x.first, c.created_at); x.last = Math.max(x.last, c.created_at); by.set(c.venue_id, x); }
+      return JSON.stringify([...venues.values()].map((v) => ({ id: v.id, name: v.name, category: v.category, address: v.address, city: v.city, state: v.state,
+        country: v.country, lat: v.lat, lng: v.lng, rating: v.rating, checkins: by.get(v.id)?.n ?? 0, first: by.get(v.id) ? iso(by.get(v.id)!.first) : null,
+        last: by.get(v.id) ? iso(by.get(v.id)!.last) : null })).sort((a, b) => b.checkins - a.checkins), null, 1); }],
+    ["record/lists.json", async () => JSON.stringify([...lists.values()].map((l) => ({ id: l.id, name: l.name, items: (data.list_items ?? []).filter((i) => i.list_id === l.id)
+      .map((i) => ({ place: venues.get(i.venue_id)?.name ?? null, place_id: i.venue_id, note: i.note ?? null })) })), null, 1)],
+    ["record/passport.json", async () => JSON.stringify(await get("/api/v1/passport"), null, 1)],
+    ["record/collections.json", async () => JSON.stringify(await get("/api/v1/collections"), null, 1)],
+    ["record/stickers.json", async () => JSON.stringify(await get("/api/v1/stickers"), null, 1)],
+    ["record/story.json", async () => JSON.stringify(await get("/api/v1/story"), null, 1)],
+    ["record/years.json", async () => { const first = await get("/api/v1/wrapped"); const out = [first];
+      for (const y of (first.years ?? []).slice(1)) out.push(await get("/api/v1/wrapped", { year: y }));
+      return JSON.stringify(out, null, 1); }],
+    ["community/community.json", async () => JSON.stringify(await get("/api/v1/public/archive/community.json"))],
   ];
   for (const [name, f] of extra) { try { z.text(name, await f()); } catch { /* optional */ } }
+  try { const r = await fetch("/api/v1/account/life.pdf", { credentials: "same-origin" }); if (r.ok) z.bytes("life-on-foursquare.pdf", new Uint8Array(await r.arrayBuffer())); } catch { /* optional */ }
 
   let failed = 0;
   if (withPhotos) {
@@ -130,6 +149,9 @@ async function backup(withPhotos: boolean): Promise<Msg> {
     "geo/*.geojson|kml    checkins and saved places, for maps (QGIS, Google Earth, geojson.io)\n" +
     "trips/               your inferred trips (trips.json) and each trip's route and checkins (trips.kml)\n" +
     "friends.json         companions, interactions and friends · habits.json: loyalty, regulars, firsts, routines\n" +
+    "record/              your permanent record in plain JSON: checkins, places, lists, passport, collections, stickers, your story, every year\n" +
+    "community/           the community roll-up (public aggregates and reference places) as of today\n" +
+    "life-on-foursquare.pdf   the highlights, as a PDF to keep\n" +
     (withPhotos ? "photos/              every photo as the original file, named by date and place, with index.csv\n" : "") +
     "\nVenue and checkin data comes from Foursquare and is subject to Foursquare's terms. This backup is for your personal use.\n");
   post({ type: "progress", phase: "Compressing", done: 1, total: 1 });

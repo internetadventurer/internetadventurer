@@ -8,10 +8,13 @@
  * community (public) and data (the member's dashboards).
  */
 import { sql } from "drizzle-orm";
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { HTTPException } from "hono/http-exception";
+import { bodyLimit } from "hono/body-limit";
 import { auth, isAdmin, isApproved, PROVIDER, statusOf, type Member } from "./auth.js";
 import { db } from "./db/client.js";
+import { user, verification } from "./db/schema.js";
+import { and, eq } from "drizzle-orm";
 import { fsq, LOGIN_PATH, SWARM_PATH } from "./env.js";
 import { accountRoutes } from "./routes/account.js";
 import { adminRoutes } from "./routes/admin.js";
@@ -26,12 +29,44 @@ import { systemRoutes } from "./routes/system.js";
 import { tripRoutes } from "./routes/trips.js";
 import { gmapsRoutes } from "./routes/gmaps.js";
 import { exportRoutes } from "./routes/exports.js";
+import { gameRoutes } from "./routes/games.js";
+import * as security from "./features/security.js";
+import { funRoutes } from "./routes/fun.js";
+import { archiveRoutes } from "./routes/archive.js";
 import type { Env } from "./routes/types.js";
 
 const PUBLIC_API = ["/api/v1/session", "/api/v1/public/", "/api/v1/community", "/api/v1/vercel/cron/", "/api/v1/health", "/api/authentication/", SWARM_PATH + "/"];
 const PROTECTED = ["/api/", "/checkins/export", "/top/export", "/best/export", "/atlas/export", "/trips/export", "/lists/export", "/collections/export", "/journeys/export", "/story/export", "/tripplaces/export"];
 const SELF_SERVICE = ["/api/v1/account"];   // your own account (export), even while pending
 const starts = (p: string, xs: string[]) => xs.some((x) => p.startsWith(x));
+
+/** Blocks and rate limits for one request (administrators are never blocked, so a mistake can always be undone). */
+async function guard(c: Context<Env>, path: string, u: Member | null) {
+  const ip = security.ipOf((n) => c.req.header(n));
+  c.set("ip", ip);
+  if (u && isAdmin(u)) return null;
+  const b = await security.blocked(ip, u?.id ?? null);
+  const hit = b ? { retry: b.retry, why: "blocked" } : await security.check(c.req.method, path, ip, u?.id ?? null).then((h) => h && { retry: h.retry, why: h.rule });
+  if (!hit) return null;
+  const retry = String(hit.retry ?? 3600);
+  if (c.req.method === "GET" && path.startsWith("/api/authentication/") && (c.req.header("accept") ?? "").includes("text/html"))
+    return c.redirect(`${LOGIN_PATH}?error=rate_limited`, 303);
+  c.header("Retry-After", retry);
+  return c.json({ detail: hit.why === "blocked" ? "This address is blocked for a while after unusual activity. Try again later."
+    : "Too many requests. Slow down and try again in a moment.", retry_after: Number(retry) }, 429);
+}
+
+/** Opening a valid sign-in link proves the address, so it's marked verified first: otherwise Better Auth treats the
+ * account as unproven and unlinks its Foursquare connection (and its sync token) on this first email sign-in. */
+async function provenByLink(token?: string) {
+  if (!token || !/^[A-Za-z0-9]{16,64}$/.test(token)) return;
+  const v = (await db().select().from(verification).where(eq(verification.identifier, `magic-link:${token}`)).limit(1))[0];
+  if (!v || v.expiresAt < new Date()) return;
+  try {
+    const email = JSON.parse(v.value)?.email;
+    if (email) await db().update(user).set({ emailVerified: true }).where(and(eq(user.email, email), eq(user.emailVerified, false)));
+  } catch { /* not a magic-link record */ }
+}
 
 export function createApp() {
   const app = new Hono<Env>();
@@ -43,6 +78,25 @@ export function createApp() {
   });
 
   // ------------------------------------------------------------------------------------------- auth + access
+  // request bodies stay small (the largest legitimate one, a Foursquare push, is a few kB)
+  app.use("/api/*", bodyLimit({ maxSize: 512 * 1024, onError: (c) => c.json({ detail: "Request too large" }, 413) }));
+  // cross-site writes are refused outright (the session cookie is SameSite=Lax too; this is defence in depth).
+  // Foursquare's push webhook is the one cross-site POST we accept, and it's signed.
+  app.use("/api/*", async (c, next) => {
+    const origin = c.req.header("origin");
+    if (origin && !["GET", "HEAD", "OPTIONS"].includes(c.req.method) && !c.req.path.startsWith(SWARM_PATH)) {
+      let ok = false;
+      try { ok = new URL(origin).host === new URL(c.req.url).host || new URL(origin).host === (c.req.header("x-forwarded-host") ?? c.req.header("host")); } catch { ok = false; }
+      if (!ok) {
+        await security.event("cross_site_write", security.ipOf((n) => c.req.header(n)), null, c.req.path, origin);
+        return c.json({ detail: "Cross-site request refused" }, 403);
+      }
+    }
+    await next();
+  });
+  // sign-in paths are limited by address before anything else runs (the session isn't needed for that)
+  app.use("/api/authentication/*", async (c, next) => { const stop = await guard(c, c.req.path, null); if (stop) return stop; await next(); });
+
   // Foursquare OAuth callback + push webhook (both registered with the Foursquare app).
   app.route("/", swarmRoutes());
 
@@ -61,7 +115,14 @@ export function createApp() {
     return c.redirect(s && isApproved(s.user as Member) ? "/" : "/?beta=pending", 303);
   });
   // Everything else under /api/authentication is Better Auth (registered after the two routes above).
-  app.on(["GET", "POST"], "/api/authentication/*", (c) => auth.handler(c.req.raw));
+  app.on(["GET", "POST"], "/api/authentication/*", async (c) => {
+    if (c.req.path === "/api/authentication/magic-link/verify") await provenByLink(c.req.query("token"));
+    const res = await auth.handler(c.req.raw);
+    const loc = res.headers.get("location") ?? "";
+    if ((res.status >= 300 && res.status < 400 && loc.includes(`${LOGIN_PATH}?error=`)) || res.status === 401)
+      await security.failedSignIn(security.ipOf((n) => c.req.header(n)), c.req.path, loc.split("error=")[1]?.slice(0, 80) ?? String(res.status));
+    return res;
+  });
 
   app.use("*", async (c, next) => {
     const path = c.req.path;
@@ -70,6 +131,7 @@ export function createApp() {
       ? await auth.api.getSession({ headers: c.req.raw.headers }).catch(() => null) : null;
     const u = (s?.user as Member | undefined) ?? null;
     c.set("maybeUser", u);
+    if (!path.startsWith("/api/authentication/")) { const stop = await guard(c, path, u); if (stop) return stop; }
     if (starts(path, PROTECTED) && !starts(path, PUBLIC_API)) {
       if (!u) return c.json({ detail: "Sign in with Foursquare first." }, 401);
       if (!isApproved(u) && !starts(path, SELF_SERVICE))
@@ -97,6 +159,9 @@ export function createApp() {
   app.route("/", communityRoutes());
   app.route("/", gmapsRoutes());
   app.route("/", exportRoutes());
+  app.route("/", gameRoutes());
+  app.route("/", funRoutes());
+  app.route("/", archiveRoutes());
   app.route("/", tripRoutes());
   app.route("/", dataRoutes());
   app.notFound((c) => c.json({ detail: "Not Found" }, 404));

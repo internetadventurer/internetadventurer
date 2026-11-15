@@ -9,6 +9,7 @@ import { user } from "../db/schema.js";
 import * as mailer from "../features/mailer.js";
 import * as ops from "../features/ops.js";
 import * as research from "../features/research.js";
+import * as security from "../features/security.js";
 import * as settings from "../features/settings.js";
 import { wake } from "../sync/queue.js";
 import { progress, startSync } from "./account.js";
@@ -54,6 +55,26 @@ export function adminRoutes() {
     return c.json({ indexing: next });
   });
   app.get("/api/v1/admin/research", async (c) => c.json(await research.status()));
+
+  // security: events, blocks, block / unblock an address or an account
+  app.get("/api/v1/admin/security", async (c) => c.json({ ...(await security.overview()), rules: security.RULES.map(({ name, limit, window, by }) => ({ name, limit, window, by })) }));
+  app.post("/api/v1/admin/security/block", async (c) => {
+    const b = await c.req.json().catch(() => ({}));
+    const kind = b.kind === "user" ? "user" : b.kind === "ip" ? "ip" : null;
+    const value = String(b.value ?? "").trim().slice(0, 64);
+    if (!kind || !value) throw new HTTPException(400, { message: "kind (ip or user) and value are required" });
+    if (kind === "ip" && !/^[0-9a-fA-F:.]{2,64}$/.test(value)) throw new HTTPException(400, { message: "That doesn't look like an IP address" });
+    if (kind === "user" && value === c.get("user").id) throw new HTTPException(400, { message: "You can't block yourself" });
+    const minutes = b.minutes == null || b.minutes === "" ? null : Math.max(1, Math.min(525600, Number(b.minutes) || 60));
+    await security.block(kind, value, minutes, String(b.reason ?? "Blocked by the administrator").slice(0, 200), c.get("user").id);
+    return c.json(await security.overview());
+  });
+  app.post("/api/v1/admin/security/unblock", async (c) => {
+    const b = await c.req.json().catch(() => ({}));
+    if (b.kind !== "ip" && b.kind !== "user") throw new HTTPException(400, { message: "kind is ip or user" });
+    await security.unblock(b.kind, String(b.value ?? ""), c.get("user").id);
+    return c.json(await security.overview());
+  });
   // start a fresh run now (this week's budget still applies) and work on it for a while
   app.post("/api/v1/admin/research/run", async (c) => c.json({ ...(await research.tick(40_000, true)), ...(await research.status()) }));
 

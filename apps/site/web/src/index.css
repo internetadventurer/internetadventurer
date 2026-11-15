@@ -129,6 +129,7 @@ h1.font-display, h2.font-display { letter-spacing: -0.03em; }
    Page headers, bands and accents read them, so every section is recognisable at a glance. */
 :root { --sec-a: #FF8A5B; --sec-b: #FFC46B; --sec-ink: #3A1406; }
 [data-section="places"] { --sec-a: #18A999; --sec-b: #ACE1AF; --sec-ink: #032B27; }
+[data-section="play"] { --sec-a: #E8458B; --sec-b: #FFD36E; --sec-ink: #3B0A22; }
 [data-section="together"] { --sec-a: #7A6CFF; --sec-b: #A9CCFF; --sec-ink: #160F4A; }
 [data-section="info"] { --sec-a: #5FB3E8; --sec-b: #ACE1AF; --sec-ink: #0B1F4D; }
 .poster { position: relative; isolation: isolate; overflow: hidden; color: #fff;

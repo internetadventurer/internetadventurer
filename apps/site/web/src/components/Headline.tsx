@@ -9,7 +9,8 @@ import { cn, compact, date, n } from "~/lib/utils";
 import { CountUp } from "./CountUp";
 import { Globe } from "./Globe";
 
-const ALL_CONTINENTS = ["Africa", "Antarctica", "Asia", "Europe", "North America", "Oceania", "South America"];
+// the Americas side by side, then east across the globe
+const ALL_CONTINENTS = ["North America", "South America", "Europe", "Africa", "Asia", "Oceania", "Antarctica"];
 
 /** Ring progress (0–100) drawn in SVG; green when done, blue otherwise. */
 function Ring(props: { pct: number; size?: number; stroke?: number; label?: JSX.Element; tone?: "ok" | "blue" }) {

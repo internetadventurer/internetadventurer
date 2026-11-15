@@ -62,6 +62,8 @@ function AdminPanel() {
         <SearchEngines />
         <Research />
       </div>
+      <SecurityPanel />
+      <ArchivePanel />
       <Show when={note()}>{(n) => (
         <div role="status" class={`mb-4 rounded-xl px-4 py-2.5 text-sm ${n().ok ? "bg-ok/10 text-ok" : "bg-warn/10 text-warn"}`}>{n().text}</div>
       )}</Show>
@@ -211,3 +213,151 @@ function Research() {
     </Card>
   );
 }
+
+/** Security: what tripped the limits, who's blocked, and manual blocks (by address or account). */
+function SecurityPanel() {
+  const qc = useQueryClient();
+  const q = useQuery(() => ({ queryKey: ["admin-security"], queryFn: () => get("/api/v1/admin/security"), refetchInterval: 30_000 }));
+  const [ip, setIp] = createSignal("");
+  const [mins, setMins] = createSignal("60");
+  const [err, setErr] = createSignal("");
+  const act = async (path: string, body: any) => { setErr(""); try { qc.setQueryData(["admin-security"], { ...(q.data ?? {}), ...(await post(`/api/v1/admin/security/${path}`, body)) }); } catch (e: any) { setErr(e.message.replace(/^\d+ /, "")); } };
+  const when = (t: number) => new Date(t * 1000).toLocaleString();
+  return (
+    <Card class="mb-6" data-testid="admin-security"><CardHeader title={<><ShieldCheck class="mr-1.5 inline h-4 w-4" />Security</>}
+      subtitle="Rate limits answer 429; five hits in an hour or ten failed sign-ins in 15 minutes block an address for 15 minutes, doubling on repeats. Administrators are never blocked. Edge rules live in Vercel Firewall." />
+      <CardContent class="space-y-4">
+        <Show when={q.data}>{(d) => <>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <For each={d().last_24h} fallback={<span class="text-muted-foreground">Nothing in the last 24 hours.</span>}>{(k: any) => <Badge>{k.kind.replace(/_/g, " ")} · {k.n}</Badge>}</For>
+          </div>
+          <div class="grid gap-4 lg:grid-cols-2">
+            <div>
+              <div class="mb-1 text-sm font-semibold">Blocked now</div>
+              <For each={d().blocks} fallback={<p class="text-xs text-muted-foreground">No one is blocked.</p>}>{(b: any) => (
+                <div class="flex items-center justify-between gap-2 border-b py-1.5 text-xs">
+                  <span><b>{b.kind === "user" ? b.name ?? b.value : b.value}</b> · {b.reason} · {b.until ? `until ${when(b.until)}` : "until lifted"}{b.auto ? " · auto" : ""}</span>
+                  <Button size="sm" variant="outline" onClick={() => act("unblock", { kind: b.kind, value: b.value })}>Unblock</Button>
+                </div>)}</For>
+              <form class="mt-3 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); act("block", { kind: "ip", value: ip(), minutes: mins() || null, reason: "Blocked by the administrator" }); }}>
+                <label class="text-xs">Block an address<input aria-label="IP address to block" value={ip()} onInput={(e) => setIp(e.currentTarget.value)} placeholder="203.0.113.7" class="mt-1 block rounded-full border bg-card px-3 py-1.5 text-xs" /></label>
+                <label class="text-xs">Minutes (empty = until lifted)<input aria-label="Minutes" value={mins()} onInput={(e) => setMins(e.currentTarget.value)} class="mt-1 block w-24 rounded-full border bg-card px-3 py-1.5 text-xs" /></label>
+                <Button size="sm" type="submit">Block</Button>
+              </form>
+              <Show when={err()}><p role="alert" class="mt-1 text-xs text-bad">{err()}</p></Show>
+              <div class="mt-3 text-sm font-semibold">Busiest addresses (24 h)</div>
+              <For each={d().top_ips}>{(t: any) => <div class="flex justify-between text-xs"><span class="font-mono">{t.ip}</span><span>{t.n} events · {when(t.last)}
+                <button class="ml-2 underline" onClick={() => act("block", { kind: "ip", value: t.ip, minutes: 60, reason: "Blocked by the administrator" })}>block 1 h</button></span></div>}</For>
+            </div>
+            <div>
+              <div class="mb-1 text-sm font-semibold">Recent events</div>
+              <div class="max-h-80 overflow-auto text-xs">
+                <For each={d().events} fallback={<p class="text-muted-foreground">No events yet.</p>}>{(e: any) => (
+                  <div class="border-b py-1"><span class="text-muted-foreground">{when(e.at)}</span> · <b>{e.kind.replace(/_/g, " ")}</b>
+                    {e.ip ? <> · <span class="font-mono">{e.ip}</span></> : null}{e.name ? ` · ${e.name}` : ""}{e.path ? ` · ${e.path}` : ""}{e.detail ? ` · ${e.detail}` : ""}</div>)}</For>
+              </div>
+              <details class="mt-3 text-xs"><summary class="cursor-pointer font-semibold">Limits</summary>
+                <For each={d().rules}>{(r: any) => <div>{r.name}: {r.limit} per {r.window >= 3600 ? `${r.window / 3600} h` : r.window >= 60 ? `${r.window / 60} min` : `${r.window} s`} per {r.by === "ip" ? "address" : "account or address"}</div>}</For></details>
+            </div>
+          </div>
+        </>}</Show>
+      </CardContent></Card>
+  );
+}
+
+/** Backups (R2), restore, the master copy, media archive and the emergency email sign-in. */
+function ArchivePanel() {
+  const qc = useQueryClient();
+  const q = useQuery(() => ({ queryKey: ["admin-archive"], queryFn: () => get("/api/v1/admin/archive"), refetchInterval: 60_000 }));
+  const [err, setErr] = createSignal("");
+  const [confirm, setConfirm] = createSignal<{ id: string; text: string } | null>(null);
+  const [mailConfirm, setMailConfirm] = createSignal("");
+  const [mailed, setMailed] = createSignal<any>(null);
+  const set = (d: any) => qc.setQueryData(["admin-archive"], d);
+  const act = async (path: string, body?: any) => { setErr(""); try { const d = await post(`/api/v1/admin/archive/${path}`, body); set(d); return d; } catch (e: any) { setErr(e.message.replace(/^\d+ /, "").replace(/^\{"detail":"|"\}$/g, "")); } };
+  // while a job runs, keep it moving (each call does ~40 s of work)
+  let driving = false;
+  const drive = async () => { if (driving) return; driving = true; try { for (let i = 0; i < 200; i++) { const d = await act("step"); if (!d?.job || d.job.done || d.job.error) break; } } finally { driving = false; } };
+  const running = () => q.data?.job && !q.data.job.done && !q.data.job.error;
+  const mb = (b: number) => (b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.round(b / 1e3)} kB`);
+  const when = (t: number) => new Date(t * 1000).toLocaleString();
+  return (
+    <Card class="mb-6" data-testid="admin-archive"><CardHeader title="Backups & archive"
+      subtitle="Everything needed to run without Foursquare: full database backups to object storage (R2), the daily master copy, an archive of your photos and every sticker image, and email sign-in for emergencies." />
+      <CardContent class="space-y-5">
+        <Show when={q.data}>{(d) => <>
+          <Show when={!d().configured}><p class="rounded-xl bg-warn/10 p-3 text-sm text-warn">Object storage isn't set up. Add <code>S3_ENDPOINT</code> (https://&lt;account&gt;.r2.cloudflarestorage.com), <code>S3_BUCKET</code>, <code>AWS_ACCESS_KEY_ID</code> and <code>AWS_SECRET_ACCESS_KEY</code> in Vercel (an R2 API token with Object Read &amp; Write on that bucket).</p></Show>
+          <div class="grid gap-5 lg:grid-cols-3">
+            <div class="space-y-2 text-sm">
+              <div class="font-semibold">Schedule</div>
+              <div class="flex flex-wrap gap-2 text-xs">
+                <select aria-label="Backup schedule" class="rounded-full border bg-card px-2 py-1" value={d().settings.schedule} onChange={(e) => act("settings", { schedule: e.currentTarget.value })}>
+                  <option value="daily">Daily</option><option value="weekly">Weekly</option><option value="off">Off (on demand only)</option></select>
+                <select aria-label="Backup hour (UTC)" class="rounded-full border bg-card px-2 py-1" value={d().settings.hour} onChange={(e) => act("settings", { hour: Number(e.currentTarget.value) })}>
+                  <For each={Array.from({ length: 24 }, (_, i) => i)}>{(h) => <option value={h}>{String(h).padStart(2, "0")}:00 UTC</option>}</For></select>
+                <Show when={d().settings.schedule === "weekly"}><select aria-label="Backup weekday" class="rounded-full border bg-card px-2 py-1" value={d().settings.weekday} onChange={(e) => act("settings", { weekday: Number(e.currentTarget.value) })}>
+                  <For each={["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]}>{(w, i) => <option value={i()}>{w}</option>}</For></select></Show>
+                <select aria-label="Backup scope" class="rounded-full border bg-card px-2 py-1" value={d().settings.scope} onChange={(e) => act("settings", { scope: e.currentTarget.value })}>
+                  <option value="data+app">Data + app</option><option value="app">App only</option></select>
+              </div>
+              <p class="text-xs text-muted-foreground">Keeps 7 daily, 8 weekly and 12 monthly backups; on-demand ones stay until you delete them. The master copy (community roll-up) is saved every day and never pruned.</p>
+              <div class="flex flex-wrap gap-2">
+                <Button size="sm" disabled={!d().configured || Boolean(running())} onClick={async () => { await act("backup", { scope: "data+app" }); drive(); }} data-testid="backup-now">Back up now</Button>
+                <Button size="sm" variant="outline" disabled={!d().configured || Boolean(running())} onClick={async () => { await act("backup", { scope: "app" }); drive(); }}>App only</Button>
+                <a href="/api/v1/admin/archive/master.json.gz" class="inline-flex h-8 items-center rounded-full px-3 text-xs ring-1 ring-border hover:bg-muted">Master JSON</a>
+                <a href="/api/v1/public/archive/community.json" target="_blank" class="inline-flex h-8 items-center rounded-full px-3 text-xs ring-1 ring-border hover:bg-muted">Community JSON</a>
+              </div>
+              <Show when={d().job}>{(j) => (
+                <div role="status" class="rounded-xl bg-muted p-3 text-xs" data-testid="backup-job">
+                  <b>{j().kind === "restore" ? "Restore" : "Backup"} {j().id}</b>: {j().error ? `failed: ${j().error}` : j().done ? `done · ${n2(j().rows)} rows · ${mb(j().bytes)}` : `${j().progress}% · ${n2(j().rows)} rows`}
+                  <Show when={!j().done && !j().error}> <button class="underline" onClick={drive}>keep going</button></Show>
+                  <Show when={j().then}><div>A restore of {j().then} starts when this safety backup is done.</div></Show>
+                </div>)}</Show>
+            </div>
+            <div class="space-y-2 text-sm lg:col-span-2">
+              <div class="font-semibold">Backups ({d().backups.length})</div>
+              <div class="max-h-64 overflow-auto">
+                <For each={d().backups} fallback={<p class="text-xs text-muted-foreground">No backups yet.</p>}>{(b: any) => (
+                  <div class="flex flex-wrap items-center justify-between gap-2 border-b py-1.5 text-xs">
+                    <span><b class="font-mono">{b.id}</b> · {when(b.at)} · {b.scope} · {b.tags.join(", ")} · {n2(b.rows)} rows · {mb(b.bytes)}{b.commit ? ` · ${b.commit.slice(0, 7)}` : ""}</span>
+                    <span class="flex gap-2">
+                      <a class="underline" href={`/api/v1/admin/archive/backups/${b.id}/manifest.json`}>manifest</a>
+                      <Show when={b.scope !== "app"}><button class="underline" onClick={() => setConfirm({ id: b.id, text: "" })}>restore…</button></Show>
+                      <button class="underline" onClick={() => { if (confirm()?.id !== `del:${b.id}`) setConfirm({ id: `del:${b.id}`, text: "" }); else act("delete", { id: b.id }); }}>{confirm()?.id === `del:${b.id}` ? "really delete?" : "delete"}</button>
+                    </span>
+                  </div>)}</For>
+              </div>
+              <Show when={confirm()?.id.startsWith("del:") ? null : confirm()}>{(c) => (
+                <form class="rounded-xl border border-bad/40 p-3 text-xs" onSubmit={async (e) => { e.preventDefault(); await act("restore", { id: c().id, confirm: c().text }); setConfirm(null); drive(); }}>
+                  <p>Restoring replaces <b>every table</b> with backup <b class="font-mono">{c().id}</b>. A safety backup is taken first; signed-in sessions are kept. Type <code>RESTORE {c().id}</code>:</p>
+                  <input aria-label="Restore confirmation" class="mt-2 w-full rounded-full border bg-card px-3 py-1.5 font-mono" value={c().text} onInput={(e) => setConfirm({ id: c().id, text: e.currentTarget.value })} />
+                  <div class="mt-2 flex gap-2"><Button size="sm" variant="destructive" type="submit" disabled={c().text !== `RESTORE ${c().id}`}>Restore</Button><Button size="sm" variant="outline" type="button" onClick={() => setConfirm(null)}>Cancel</Button></div>
+                </form>)}</Show>
+              <Show when={d().last_restore}><p class="text-xs text-muted-foreground">Last restore: {d().last_restore.from} at {when(d().last_restore.at)}.</p></Show>
+            </div>
+          </div>
+          <div class="grid gap-5 lg:grid-cols-2">
+            <div class="space-y-2 text-sm">
+              <div class="font-semibold">Media archive</div>
+              <p class="text-xs text-muted-foreground">Your photos (administrators') and every sticker image, copied once and served from storage when Foursquare's CDN can't.
+                {" "}{(d().media ?? []).map((m: any) => `${m.kind}s: ${n2(m.n)} (${mb(Number(m.bytes))})`).join(" · ") || "Nothing archived yet."}</p>
+              <Button size="sm" variant="outline" disabled={!d().configured} onClick={() => act("media")}>Archive more now</Button>
+            </div>
+            <div class="space-y-2 text-sm">
+              <div class="font-semibold">Email sign-in</div>
+              <p class="text-xs text-muted-foreground">Foursquare is {d().foursquare.down ? <b class="text-bad">down (since {when(d().foursquare.since)})</b> : "answering"}. Email links always work at <code>/authentication/login?method=email</code>; the switch (or Foursquare being down) shows them to everyone.</p>
+              <Toggle label="Show email sign-in on the login page" on={Boolean(d().email_signin)} onChange={(on: boolean) => act("email-signin", { on })} />
+              <form class="flex flex-wrap items-center gap-2 text-xs" onSubmit={async (e) => { e.preventDefault(); setErr(""); try { setMailed(await post("/api/v1/admin/archive/email-all", { confirm: mailConfirm() })); } catch (x: any) { setErr(x.message); } }}>
+                <span>Email every explorer a sign-in link to their archive. Type <code>EMAIL EVERYONE</code>:</span>
+                <input aria-label="Email everyone confirmation" class="rounded-full border bg-card px-3 py-1" value={mailConfirm()} onInput={(e) => setMailConfirm(e.currentTarget.value)} />
+                <Button size="sm" type="submit" disabled={mailConfirm() !== "EMAIL EVERYONE" || !d().mail}>Send</Button>
+              </form>
+              <Show when={mailed()}><p role="status" class="text-xs">Sent {mailed().sent}, skipped {mailed().skipped} (no email or not approved).</p></Show>
+            </div>
+          </div>
+          <Show when={err()}><p role="alert" class="text-sm text-bad">{err()}</p></Show>
+        </>}</Show>
+      </CardContent></Card>
+  );
+}
+const n2 = (x: number) => new Intl.NumberFormat().format(x ?? 0);
