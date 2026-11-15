@@ -14,7 +14,7 @@ import * as trips from "./trips.js";
 const HOME_KM = 40;            // a place within this distance of the home of its era counts as "at home"
 const ERA_MIN_MONTHS = 3;      // shorter stays are stints, folded into the era around them
 /** Places you pass through rather than choose (airports, stations, bridges, roads): kept in stats, left out of lists. */
-const TRANSIT = /airport|terminal|\bgate\b|bridge|highway|^road$|intersection|train station|rail station|metro station|subway|bus (station|stop|line)|tram|platform|ferry|toll|parking|gas station|fuel|transportation|baggage|lounge|rest area|^plane$/i;
+const TRANSIT = /airport|terminal|\bgate\b|bridge|highway|^road$|intersection|train station|rail station|metro station|subway|bus (station|stop|line)|tram|platform|ferry|toll|parking|gas station|fuel|transportation|baggage|lounge|rest area|^plane$|rental car|^(city|town|village|neighborhood|state|country|county|island)$/i;
 const LIST_SIZES = { top20: 20, top100: 100, home: 50, away: 100, liked: 100 } as const;
 export type StoryListKey = keyof typeof LIST_SIZES;
 
@@ -92,7 +92,7 @@ export async function compute(tx: Tx) {
     top100: byScore.slice(0, LIST_SIZES.top100).map(place),
     home: listable.filter((v) => current && v.n >= 3 && km(current.lat, current.lng, v.lat, v.lng) <= HOME_KM)
       .sort((a, b) => b.n * b.years.size - a.n * a.years.size).slice(0, LIST_SIZES.home).map(place),
-    away: listable.filter((v) => v.trips.size >= 2).sort((a, b) => b.trips.size - a.trips.size || b.n - a.n)
+    away: listable.filter((v) => v.trips.size >= 2 && v.away > v.home).sort((a, b) => b.trips.size - a.trips.size || b.n - a.n)
       .slice(0, LIST_SIZES.away).map(place),
     liked: listable.filter((v) => v.liked && v.n >= 2).sort((a, b) => b.n - a.n).slice(0, LIST_SIZES.liked).map(place),
   };
@@ -144,9 +144,9 @@ export type Story = Awaited<ReturnType<typeof compute>>;
 export async function cached(tx: Tx): Promise<Story> {
   const ver = await kvGet(tx, "data_version", 0);
   const snap = await kvGet<any>(tx, "snap_story");
-  if (snap?.ver === ver && snap.v === 2) return snap.data;
+  if (snap?.ver === ver && snap.v === 3) return snap.data;
   const data = await compute(tx);
-  await tx.execute(sql`insert into kv(k, v) values ('snap_story', ${JSON.stringify({ ver, v: 2, data })})
+  await tx.execute(sql`insert into kv(k, v) values ('snap_story', ${JSON.stringify({ ver, v: 3, data })})
     on conflict (user_id, k) do update set v = excluded.v`);
   return data;
 }
