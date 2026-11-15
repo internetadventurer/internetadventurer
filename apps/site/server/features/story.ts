@@ -12,6 +12,9 @@ import { countryName } from "../geo/taxonomy.js";
 import * as trips from "./trips.js";
 
 const HOME_KM = 40;            // a place within this distance of the home of its era counts as "at home"
+const ERA_MIN_MONTHS = 3;      // shorter stays are stints, folded into the era around them
+/** Places you pass through rather than choose (airports, stations, bridges, roads): kept in stats, left out of lists. */
+const TRANSIT = /airport|terminal|\bgate\b|bridge|highway|^road$|intersection|train station|rail station|metro station|subway|bus (station|stop|line)|tram|platform|ferry|toll|parking|gas station|fuel|transportation|baggage|lounge|rest area|^plane$/i;
 const LIST_SIZES = { top20: 20, top100: 100, home: 50, away: 100, liked: 100 } as const;
 export type StoryListKey = keyof typeof LIST_SIZES;
 
@@ -34,7 +37,7 @@ const personal = (v: Venue) => 2 * Math.log(1 + v.n) + v.years.size + 1.5 * Math
 
 export async function compute(tx: Tx) {
   const t = await trips.cached(tx);
-  const homes = t.homes as { from: string; to: string; name: string; cc: string | null; country: string | null; lat: number; lng: number }[];
+  const homes = eraCut(t.homes as any[]) as { from: string; to: string; name: string; cc: string | null; country: string | null; lat: number; lng: number }[];
   const windows = t.trips.filter((x: any) => !x.hidden).map((x: any) => ({ id: x.id as string, s: x.start_ts as number, e: x.end_ts as number }))
     .sort((a, b) => a.s - b.s);
   const rows = await queryRows(tx, sql`select k.venue_id, k.created_at, v.name, v.lat, v.lng, v.cc, v.city, v.category,
@@ -60,7 +63,7 @@ export async function compute(tx: Tx) {
     const atHome = !trip && !!h && km(h.lat, h.lng, r.lat, r.lng) <= HOME_KM;
     const v = venues.get(r.venue_id) ?? { id: r.venue_id, name: r.name, cc: r.cc, city: r.city, region: r.region, category: r.category,
       lat: r.lat, lng: r.lng, n: 0, home: 0, away: 0, years: new Set(), trips: new Set(), first: r.created_at, last: 0,
-      liked: liked.has(r.venue_id), listable: !r.is_private && !r.closed };
+      liked: liked.has(r.venue_id), listable: !r.is_private && !r.closed && !TRANSIT.test(r.category ?? "") };
     v.n++; v.years.add(year(r.created_at)); v.last = r.created_at;
     if (atHome) v.home++; else v.away++;
     if (trip) v.trips.add(trip);
@@ -114,6 +117,22 @@ export async function compute(tx: Tx) {
       trips: windows.length, eras: homes.length, liked_frequented: lists.liked.length } };
 }
 
+/** Coarse eras from the month-by-month homes: stays shorter than ERA_MIN_MONTHS fold into the era before (or after),
+ * then neighbouring eras with the same home merge. */
+function eraCut(homes: any[]) {
+  const out: any[] = [];
+  for (const h of homes) {
+    const short = monthsBetween(h.from, h.to) < ERA_MIN_MONTHS;
+    const last = out.at(-1);
+    if (last && (short || last.name === h.name)) { last.to = h.to; continue; }
+    out.push({ ...h });
+  }
+  // a short first stay joins the next era
+  if (out.length > 1 && monthsBetween(out[0].from, out[0].to) < ERA_MIN_MONTHS) { out[1].from = out[0].from; out.shift(); }
+  for (let i = out.length - 1; i > 0; i--) if (out[i].name === out[i - 1].name) { out[i - 1].to = out[i].to; out.splice(i, 1); }
+  return out;
+}
+
 function monthsBetween(a: string, b: string) {
   const [ya, ma] = a.split("-").map(Number), [yb, mb] = b.split("-").map(Number);
   return (yb - ya) * 12 + (mb - ma) + 1;
@@ -125,9 +144,9 @@ export type Story = Awaited<ReturnType<typeof compute>>;
 export async function cached(tx: Tx): Promise<Story> {
   const ver = await kvGet(tx, "data_version", 0);
   const snap = await kvGet<any>(tx, "snap_story");
-  if (snap?.ver === ver && snap.v === 1) return snap.data;
+  if (snap?.ver === ver && snap.v === 2) return snap.data;
   const data = await compute(tx);
-  await tx.execute(sql`insert into kv(k, v) values ('snap_story', ${JSON.stringify({ ver, v: 1, data })})
+  await tx.execute(sql`insert into kv(k, v) values ('snap_story', ${JSON.stringify({ ver, v: 2, data })})
     on conflict (user_id, k) do update set v = excluded.v`);
   return data;
 }
