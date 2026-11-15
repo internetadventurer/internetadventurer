@@ -171,8 +171,10 @@ export const filterBest = (rs: any[], f: BestFilter) => rs.filter((r) => (!f.reg
   && (!f.status || r.Status === f.status));
 
 export function renderBest(rs: any[], fmt: string, title: string): [string, string] {
-  if (fmt === "csv") return [toCsv(rs, BEST_COLS), "text/csv"];
-  if (fmt === "json") return [JSON.stringify(rs.map((r) => Object.fromEntries(BEST_COLS.map((k) => [k, r[k] ?? null]))), null, 1), "application/json"];
+  const cols = rs.some((r) => r["Google Maps"]) ? [...BEST_COLS, "Google Maps"] : BEST_COLS;
+  if (fmt === "csv") return [toCsv(rs, cols), "text/csv"];
+  if (fmt === "json") return [JSON.stringify(rs.map((r) => Object.fromEntries(cols.map((k) => [k, r[k] ?? null]))), null, 1), "application/json"];
+  if (fmt === "geojson") return [toGeojson(rs.map((r) => Object.fromEntries(["Latitude", "Longitude", ...cols].map((k) => [k, r[k] ?? null]))), title), "application/geo+json"];
   if (fmt === "kml") return [KML_HEAD(title) + rs.map((r) => kmlPlacemark({ ...r, Name: `#${r.Rank} ${r.Name}`, "On lists": r.List },
     r.Status === "Visited" ? "visited" : "togo")).join("") + "</Document></kml>", "application/vnd.google-earth.kml+xml"];
   throw new Error(fmt);
@@ -274,4 +276,21 @@ export function checkinsFilename(f: Filters): string {
   const slug = [f.region, f.cc ? countryName(f.cc) : "", f.state, f.city, f.year, f.group, f.category, f.chain, f.q]
     .filter((b) => b && b !== "(none)").join("-") || "all";
   return `checkins-${slug.replace(/[^\p{L}\p{N}_-]/gu, "_").slice(0, 120)}`;
+}
+
+// ---------------------------------------------------------------------------------------------- GeoJSON ---
+/** Rows as a GeoJSON FeatureCollection: a Point per row (rows without coordinates are left out), the rest as properties. */
+export function toGeojson(rows: Record<string, any>[], name: string, lat = "Latitude", lng = "Longitude"): string {
+  const features = rows.filter((r) => r[lat] != null && r[lng] != null).map((r) => {
+    const { [lat]: y, [lng]: x, ...props } = r;
+    return { type: "Feature", geometry: { type: "Point", coordinates: [Number(x), Number(y)] }, properties: props };
+  });
+  return JSON.stringify({ type: "FeatureCollection", name, features }, null, 1);
+}
+
+/** Add a "Google Maps" link to each place row (exact place when resolved, else a search near the place). */
+export async function withGmaps<T extends Record<string, any>>(rows: T[], idKey: string, nameKey: string, lat: string, lng: string) {
+  const { knownIds, mapsUrl } = await import("./gmaps.js");
+  const ids = await knownIds([...new Set(rows.map((r) => r[idKey]).filter(Boolean))]);
+  return rows.map((r) => ({ ...r, "Google Maps": mapsUrl(String(r[nameKey] ?? ""), r[lat], r[lng], ids.get(r[idKey])) }));
 }

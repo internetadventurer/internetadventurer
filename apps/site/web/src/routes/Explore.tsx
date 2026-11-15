@@ -1,3 +1,4 @@
+import { GmapsLink } from "~/components/GmapsLink";
 import { useQuery } from "@tanstack/solid-query";
 import { nearOf } from "~/lib/fsq";
 import { ExploreLink } from "~/components/FsqLink";
@@ -74,7 +75,7 @@ export default function Explore() {
   });
 
   const cols: Col[] = [
-    { accessorKey: "name", header: "Place", cell: (c) => <div><a href={venueUrl(c.row.original.id)} target="_blank" rel="noopener" class="font-medium hover:text-primary" onClick={(e) => e.stopPropagation()}>{c.getValue()}</a>
+    { accessorKey: "name", header: "Place", cell: (c) => <div><GmapsLink id={c.row.original.id} name={c.row.original.name} class="mr-1 align-[-2px]" /><a href={venueUrl(c.row.original.id)} target="_blank" rel="noopener" class="font-medium hover:text-primary" onClick={(e) => e.stopPropagation()}>{c.getValue()}</a>
       <div class="text-xs text-muted-foreground">{c.row.original.category} · {c.row.original.group}</div></div> },
     { accessorKey: "city", header: "Where", cell: (c) => <div>{c.getValue()}<div class="text-xs text-muted-foreground">{c.row.original.country}</div></div> },
     { accessorKey: "rating", header: "Rating", cell: (c) => c.getValue() ? <span class="inline-flex items-center gap-1 font-semibold"><Star class="h-3.5 w-3.5 fill-primary text-primary" />{c.getValue()}</span> : "—" },

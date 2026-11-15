@@ -93,6 +93,30 @@ test("member pages load without content-security-policy violations", async ({ pa
   expect(bad).toEqual([]);
 });
 
+test("exports: GeoJSON next to Google Earth and Drive, and places open in Google Maps", async ({ page, context }) => {
+  await signIn(page, "owner");
+  await page.goto("/best");
+  const ex = page.getByTestId("export-links").first();
+  const geo = ex.getByRole("link", { name: "GeoJSON" });
+  const g = await (await page.request.get((await geo.getAttribute("href"))!)).json();
+  expect(g.type).toBe("FeatureCollection");
+  // Earth: downloads the GeoJSON and opens Google Earth with the import steps
+  await context.route("https://earth.google.com/**", (r) => r.fulfill({ body: "Google Earth", contentType: "text/html" }));
+  const [download, popup] = await Promise.all([page.waitForEvent("download"), context.waitForEvent("page"),
+    ex.getByRole("button", { name: "Open in Google Earth" }).click()]);
+  expect(download.suggestedFilename()).toMatch(/\.geojson$/);
+  expect(popup.url()).toMatch(/earth\.google\.com/);
+  await popup.close();
+  await expect(ex).toContainText("Import file");
+  // Drive needs the site's Google client id; without one it says so
+  await ex.getByRole("button", { name: "Save to Google Drive" }).click();
+  await expect(ex).toContainText("Google Drive isn't set up");
+  // a place row opens in Google Maps through the app
+  await page.goto("/checkins");
+  const maps = page.getByRole("link", { name: /in Google Maps$/ }).first();
+  expect(await maps.getAttribute("href")).toMatch(/^\/api\/v1\/gmaps\//);
+});
+
 test("Account shows progress and runs a full re-sync", async ({ page }) => {
   await signIn(page, "owner");
   await page.goto("/account");

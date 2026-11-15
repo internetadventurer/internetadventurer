@@ -6,6 +6,8 @@ import { db } from "../db/client.js";
 import { user, userCountries, userStats } from "../db/schema.js";
 import { communityCached } from "../features/cache.js";
 import * as settings from "../features/settings.js";
+import * as gmaps from "../features/gmaps.js";
+import { env } from "../env.js";
 import * as stickers from "../features/stickers.js";
 import { countries, countryName } from "../geo/taxonomy.js";
 import { BOARD_METRICS, cdn, epoch, PUBLIC_MEMBER, statCols } from "./helpers.js";
@@ -25,6 +27,12 @@ export function communityRoutes() {
   app.get("/api/v1/public/indexing", async (c) => {
     c.header("Cache-Control", "no-cache, max-age=0");
     return c.json({ ...(await settings.indexing()), ...settings.PATHS });
+  });
+
+  // what the app can hand off to Google (the OAuth client ID is public by design)
+  app.get("/api/v1/public/config", async (c) => {
+    c.header("Cache-Control", "public, max-age=300");
+    return c.json({ google_client_id: env("GOOGLE_CLIENT_ID") ?? null, gmaps_exact: gmaps.enabled() });
   });
 
   // the site in numbers (aggregates of public explorers only, plus reference data): for Built with

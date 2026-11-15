@@ -1,3 +1,4 @@
+import { ExportLinks } from "~/components/ExportLinks";
 import { Flag } from "~/components/Flag";
 import { homesOf } from "~/components/Homes";
 import { keepPreviousData, useQuery } from "@tanstack/solid-query";
@@ -150,7 +151,7 @@ export default function Atlas() {
             : <>boundaries: {d().source ?? "geoBoundaries"}</>}</>}
           actions={<>
             <ExploreLink near={nearOf(search().region, search().macro, d().country)} />
-            <For each={["csv", "json", "geojson", "kml"]}>{(f) => <ButtonLink variant="outline" size="sm" href={exportHref(f)}><Download class="h-3.5 w-3.5" />{f.toUpperCase()}</ButtonLink>}</For>
+            <ExportLinks href={exportHref} />
             <ButtonLink size="sm" href={exportHref("csv", "unvisited")}><Download class="h-3.5 w-3.5" />Left to visit</ButtonLink></>} />
 
         <div class="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">

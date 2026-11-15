@@ -42,6 +42,7 @@ export class FakeFoursquare {
   venues: Record<string, any> = {};
   checkins: any[] = [];
   firecrawlCalls: string[] = [];
+  gplacesCalls: { q: string; mask?: string; key?: string }[] = [];
   lists: Record<string, string[]>;
   meta: Record<string, [string, string]> = { L1: ["followed", "Great bars"], L2: ["followed", "Best beaches"] };
   calls = 0; failEvery = 0; rateLimit = 100000; nextList = 0;
@@ -203,6 +204,13 @@ export class FakeFoursquare {
       image: { prefix: "https://fastly.4sqi.net/img/sticker/", sizes: [60, 94], name: `/${id}.png` }, teaseText: `Unlock ${name}`, ...extra });
     app.get("/v2/users/self/stickers", (c) => ok(c, { stickers: { count: 4, items: [st("st_sunny", "Sunny"), st("st_outdoors", "The Great Outdoors"),
       st("st_shelf", "Shelf Life"), st("st_locked", "Mile High", { locked: true })] } }));
+    // Google Places API (New) Text Search, IDs only: finds a place when the query names a venue we know
+    app.post("/gplaces/v1/*", async (c) => {
+      const b = await c.req.json(), key = c.req.header("x-goog-api-key"), mask = c.req.header("x-goog-fieldmask");
+      this.gplacesCalls.push({ q: b.textQuery, mask, key });
+      if (key !== "G-KEY") return c.json({ error: { code: 403 } }, 403);
+      return c.json(/Nowhere/.test(b.textQuery) ? {} : { places: [{ id: `ChIJ-${String(b.textQuery).split(",")[0].replace(/\W+/g, "")}` }] });
+    });
     // Firecrawl (weekly research)
     app.post("/firecrawl/v2/search", async (c) => {
       const q = String((await c.req.json()).query);
@@ -289,7 +297,7 @@ export class FakeFoursquare {
   env(): Record<string, string> {
     return { FOURSQUARE_API_BASE: `${this.url}/v2`, FOURSQUARE_AUTH_URL: `${this.url}/oauth2/authenticate`,
       FOURSQUARE_TOKEN_URL: `${this.url}/oauth2/access_token`, BOUNDARIES_META_URL: `${this.url}/gb/{iso3}/ALL/`, OSM_SEARCH_URL: `${this.url}/osm/search`, WIKIDATA_SPARQL_URL: `${this.url}/wikidata/sparql`,
-      OVERPASS_URL: `${this.url}/overpass`, FIRECRAWL_URL: `${this.url}/firecrawl`,
+      OVERPASS_URL: `${this.url}/overpass`, FIRECRAWL_URL: `${this.url}/firecrawl`, GOOGLE_PLACES_URL: `${this.url}/gplaces`,
       FOURSQUARE_CLIENT_ID: "CID", FOURSQUARE_CLIENT_SECRET: "CSEC" };
   }
 }

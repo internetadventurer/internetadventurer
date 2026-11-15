@@ -149,10 +149,11 @@ export function dataRoutes() {
     return c.json({ format: "places-v1", categories: [...cats.m.keys()], cities: [...cities.m.keys()], rows });
   }));
 
-  app.get(exportRoute("checkins", "csv|json|kml"), (c) => member(c, async (tx) => {
+  app.get(exportRoute("checkins", "csv|json|geojson|kml"), (c) => member(c, async (tx) => {
     const f = ex.filters(c.req.query()), fmt = fmtOf(c), name = ex.checkinsFilename(f);
-    const rs = await ex.checkinRows(tx, f);
-    const [body, type] = fmt === "csv" ? [ex.toCsv(rs, ex.EXPORT_COLS), "text/csv"] : fmt === "json" ? [ex.checkinsJson(rs, f), "application/json"]
+    const rs = await ex.withGmaps(await ex.checkinRows(tx, f), "venue_id", "venue", "lat", "lng");
+    const [body, type] = fmt === "csv" ? [ex.toCsv(rs, [...ex.EXPORT_COLS, "Google Maps"]), "text/csv"] : fmt === "json" ? [ex.checkinsJson(rs, f), "application/json"]
+      : fmt === "geojson" ? [ex.toGeojson(rs, name, "lat", "lng"), "application/geo+json"]
       : [ex.checkinsKml(rs, name), "application/vnd.google-earth.kml+xml"];
     return download(c, body, type, `${name}.${fmt}`);
   }));
@@ -241,13 +242,14 @@ export function dataRoutes() {
       facets: { region: tally(all.map((r) => r.Region)), country: tally(all.map((r) => r.Country)), group: tally(all.map((r) => r.Group)) } });
   }));
 
-  app.get(exportRoute("top", "csv|json|kml"), (c) => member(c, async (tx) => {
+  app.get(exportRoute("top", "csv|json|geojson|kml"), (c) => member(c, async (tx) => {
     const { region = "", country = "", group = "" } = c.req.query();
     const fmt = fmtOf(c);
-    const rs = await ex.topSavedRows(tx, { region, country, group });
+    const rs = await ex.withGmaps(await ex.topSavedRows(tx, { region, country, group }), "fsq_id", "Name", "Latitude", "Longitude");
     const name = `top-saved-places${[region, country, group].filter(Boolean).map((x) => `-${x}`).join("")}`.replace(/ /g, "_");
     const [body, type] = fmt === "csv" ? [ex.toCsv(rs, rs.length ? Object.keys(rs[0]) : ["Rank"]), "text/csv"]
       : fmt === "json" ? [JSON.stringify(rs, null, 1), "application/json"]
+      : fmt === "geojson" ? [ex.toGeojson(rs, name), "application/geo+json"]
       : [ex.KML_HEAD("Top saved places worldwide") + rs.map((r) => ex.kmlPlacemark({ ...r, Name: `#${r.Rank} ${r.Name}` },
           r.Status === "Visited" ? "visited" : "togo")).join("") + "</Document></kml>", "application/vnd.google-earth.kml+xml"];
     return download(c, body, type, `${name}.${fmt}`);
@@ -292,9 +294,9 @@ export function dataRoutes() {
         province: f.state ? facet("Province", ex.filterBest(inCc, { macro: f.macro, state: f.state })) : [], group: facet("Group", base) } });
   }));
 
-  app.get(exportRoute("best", "csv|json|kml"), (c) => member(c, async (tx) => {
+  app.get(exportRoute("best", "csv|json|geojson|kml"), (c) => member(c, async (tx) => {
     const f = bestFilter(c.req.query());
-    const rs = ex.filterBest(await ex.bestRows(tx), f);
+    const rs = await ex.withGmaps(ex.filterBest(await ex.bestRows(tx), f), "fsq_id", "Name", "Latitude", "Longitude");
     const label = f.cc ? countryName(f.cc) : f.region || "World";
     const name = `best-of-${[label, f.macro, f.state, f.province, f.city, f.group, f.status].filter(Boolean).join("-")}`.replace(/[ /]/g, "_");
     const [body, type] = ex.renderBest(rs, fmtOf(c), `Best of ${label}`);
@@ -438,6 +440,25 @@ export function dataRoutes() {
       limit: g.limit, wait: g.wait, paused_until: g.paused_until }));
     return c.json({ lists, kinds: await queryRows(tx, sql`select kind, count(*) n, sum(item_count) items from lists group by kind`), best,
       sync: { ...sync, reindex_at: await kvGet(tx, "lists_reindex_at"), scored_run: await kvGet(tx, "scored_run") }, rate });
+  }));
+  // one list as a file: /lists/export.geojson?id=… (also csv, json, kml)
+  app.get(exportRoute("lists", "csv|json|geojson|kml"), (c) => member(c, async (tx) => {
+    const id = c.req.query("id") ?? "", fmt = fmtOf(c);
+    const lst = await queryOne(tx, sql`select id, name from lists where id = ${id}`);
+    if (!lst) throw new HTTPException(404, { message: "No such list" });
+    const rs = await ex.withGmaps((await queryRows(tx, sql`select v.id, v.name, v.category, v.address, v.city, v.cc, v.rating, v.lat, v.lng,
+        exists(select 1 from checkins k where k.venue_id = v.id) visited
+      from list_items li join venues v on v.id = li.venue_id where li.list_id = ${id} and v.lat is not null
+      order by v.score desc nulls last, v.rating desc nulls last limit 5000`)).map((r, i) => ({ Rank: i + 1, Name: r.name, Category: r.category ?? "",
+        Address: r.address ?? "", City: r.city ?? "", Country: countryName(r.cc), Rating: r.rating ?? "", Status: r.visited ? "Visited" : "To go",
+        Latitude: r.lat, Longitude: r.lng, Foursquare: `https://app.foursquare.com/v/${r.id}`, fsq_id: r.id })), "fsq_id", "Name", "Latitude", "Longitude");
+    const name = String(lst.name).replace(/[^\w\- ]+/g, "").trim().replace(/ +/g, "_") || "list";
+    const [body, type] = fmt === "csv" ? [ex.toCsv(rs, rs.length ? Object.keys(rs[0]) : ["Rank"]), "text/csv"]
+      : fmt === "json" ? [JSON.stringify({ list: lst.name, places: rs }, null, 1), "application/json"]
+      : fmt === "geojson" ? [ex.toGeojson(rs, lst.name), "application/geo+json"]
+      : [ex.KML_HEAD(lst.name) + rs.map((r) => ex.kmlPlacemark(r, r.Status === "Visited" ? "visited" : "togo")).join("") + "</Document></kml>",
+        "application/vnd.google-earth.kml+xml"];
+    return download(c, body, type, `${name}.${fmt}`);
   }));
   app.get("/api/v1/lists/:id{.+}", (c) => member(c, async (tx) => {
     const id = c.req.param("id");

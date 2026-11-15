@@ -1,3 +1,5 @@
+import { GmapsLink } from "~/components/GmapsLink";
+import { ExportLinks } from "~/components/ExportLinks";
 import { keepPreviousData, useQuery } from "@tanstack/solid-query";
 import { nearOf } from "~/lib/fsq";
 import { ExploreLink } from "~/components/FsqLink";
@@ -68,6 +70,7 @@ export default function Checkins() {
   const venueCols: Col[] = [
     { accessorKey: "name", header: "Place", cell: (c) => <div><button class="font-medium hover:text-primary" onClick={() => set({ venue: c.row.original.id })}>{c.getValue()}</button>
       <a href={venueUrl(c.row.original.id)} target="_blank" rel="noopener" class="ml-1 text-muted-foreground hover:text-primary">↗</a>
+      <GmapsLink id={c.row.original.id} name={c.row.original.name} class="ml-1 align-[-2px]" />
       <div class="text-xs text-muted-foreground">{c.row.original.category} · {c.row.original.city}, {c.row.original.country}</div></div> },
     { accessorKey: "rating", header: "★", meta: { class: "text-right tabular-nums" } },
     { id: "span", header: "First → last", accessorFn: (r) => `${date(r.first, 7)} → ${date(r.last, 7)}`, meta: { class: "text-muted-foreground tabular-nums" } },
@@ -92,7 +95,7 @@ export default function Checkins() {
         actions={<>
           <ExploreLink near={d().crumbs.length > 1 ? nearOf(...d().crumbs.slice(1).map((c: any) => c.name).reverse().slice(0, 3)) : null} q={search().category || null} />
           <span class="mr-1 text-xs text-muted-foreground">Export</span>
-          <For each={["csv", "json", "kml"]}>{(f) => <ButtonLink variant="outline" size="sm" href={exportHref(f)}><Download class="h-3.5 w-3.5" />{f.toUpperCase()}</ButtonLink>}</For>
+          <ExportLinks href={exportHref} />
         </>} />
 
       <Card class="mb-6 p-4">

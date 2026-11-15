@@ -1,3 +1,4 @@
+import { GmapsLink } from "~/components/GmapsLink";
 import { Flag } from "~/components/Flag";
 import { useQuery } from "@tanstack/solid-query";
 import { venueUrl } from "~/lib/fsq";
@@ -18,7 +19,7 @@ export default function Habits() {
   const q = useQuery(() => ({ queryKey: ["breakdown"], queryFn: () => get("/api/v1/places/breakdown") }));
   const d = () => q.data;
   const venueCols = (extra: Col[]): Col[] => [
-    { accessorKey: "name", header: "Place", cell: (c) => <a href={venueUrl(c.row.original.id)} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a> },
+    { accessorKey: "name", header: "Place", cell: (c) => <><GmapsLink id={c.row.original.id} name={c.row.original.name} class="mr-1 align-[-2px]" /><a href={venueUrl(c.row.original.id)} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a></> },
     { accessorKey: "city", header: "City", cell: (c) => <span>{c.getValue() ?? ""}{c.row.original.cc ? ` · ${c.row.original.cc}` : ""}</span> },
     { accessorKey: "category", header: "Category" },
     { accessorKey: "visits", header: "Visits", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },

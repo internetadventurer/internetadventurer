@@ -9,7 +9,7 @@ export default defineConfig({
     // `npm run dev` at the repo root starts this on :8000 and the API on :8001.
     port: 8000,
     strictPort: true,
-    proxy: Object.fromEntries(["/api", "/checkins/export", "/top/export", "/best/export", "/atlas/export", "/trips/export"]
+    proxy: Object.fromEntries(["/api", "/checkins/export", "/top/export", "/best/export", "/atlas/export", "/trips/export", "/lists/export"]
       .map((p) => [p, `http://localhost:${process.env.API_PORT ?? 8001}`])),
   },
   // flags stay separate files, fetched only when one is on screen

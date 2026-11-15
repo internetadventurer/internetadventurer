@@ -38,7 +38,7 @@ test("well-known files, the app manifest and security headers @smoke", async ({ 
   expect(cp.headers()["location"]).toMatch(/\/account$/);
   const home = await request.get("/");
   expect(home.headers()["content-security-policy"]).toMatch(/default-src 'self'/);
-  expect(home.headers()["cross-origin-opener-policy"]).toBe("same-origin");
+  expect(home.headers()["cross-origin-opener-policy"]).toBe("same-origin-allow-popups");   // Google sign-in popups (Drive)
 });
 
 test("search engines are kept out unless the administrator allows them @smoke", async ({ request, page }) => {

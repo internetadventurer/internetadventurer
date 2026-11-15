@@ -134,6 +134,10 @@ export const siteSources = pgTable("site_sources", {
   source: text().primaryKey(), status: text().notNull(), at: epoch().notNull(), count: integer(), detail: text(),
 });
 
+/** Foursquare venue → Google Maps place ID (place IDs may be stored indefinitely under Google's terms). Shared.
+ * place_id "" means looked up and not found; looked up again after a while. */
+export const gmapsPlaces = pgTable("gmaps_places", { venueId: text().primaryKey(), placeId: text().notNull(), at: epoch().notNull() });
+
 /** App-wide settings and job state (search indexing, weekly research). Owner-written only. */
 export const appState = pgTable("app_state", { k: text().primaryKey(), v: jsonb(), at: epoch() });
 

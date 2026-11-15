@@ -110,6 +110,45 @@ describe("data API and downloads", () => {
     expect(es.rows.every((r: any) => r.cc === "ES")).toBe(true);
   });
 
+  it("GeoJSON exports for places and lists, with Google Maps links resolved to exact places", async () => {
+    // without a key: links search Google Maps by name near the place
+    const g = await c().json("/best/export.geojson");
+    expect(g.type).toBe("FeatureCollection");
+    const f0 = g.features[0];
+    expect(f0.geometry.type).toBe("Point");
+    expect(f0.geometry.coordinates).toHaveLength(2);
+    expect(f0.properties.Name).toBeTruthy();
+    expect(f0.properties.Latitude).toBeUndefined();   // coordinates live in the geometry
+    expect(f0.properties["Google Maps"]).toMatch(/^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=/);
+    expect((await c().json("/top/export.geojson")).features.length).toBeGreaterThan(0);
+    expect((await c().json("/checkins/export.geojson?cc=ES")).features[0].properties.venue).toBeTruthy();
+    // one list as a file, every format
+    const lists = (await c().json("/api/v1/lists")).lists;
+    const lst = lists.find((l: any) => l.item_count > 0);
+    const lg = await c().json(`/lists/export.geojson?id=${encodeURIComponent(lst.id)}`);
+    expect(lg.name).toBe(lst.name);
+    expect(lg.features.length).toBeGreaterThan(0);
+    expect(await (await c().get(`/lists/export.csv?id=${encodeURIComponent(lst.id)}`)).text()).toMatch(/^Rank,Name/);
+    expect((await c().get("/lists/export.geojson?id=nope")).status).toBe(404);
+    // with a key: "open in Google Maps" resolves the venue once (IDs only, inside a box around it) and redirects there
+    process.env.GOOGLE_MAPS_API_KEY = "G-KEY";
+    try {
+      expect((await c().json("/api/v1/public/config")).gmaps_exact).toBe(true);
+      const vid = f0.properties.fsq_id;
+      const r = await c().get(`/api/v1/gmaps/${vid}`);
+      expect(r.status).toBe(302);
+      expect(r.headers.get("location")).toMatch(/query_place_id=ChIJ-/);
+      const call = h.fake.gplacesCalls.at(-1)!;
+      expect(call.mask).toBe("places.id");   // the no-charge SKU
+      await c().get(`/api/v1/gmaps/${vid}`);
+      expect(h.fake.gplacesCalls.filter((x) => x === call || x.q === call.q)).toHaveLength(1);   // stored, not asked again
+      // exports now carry the exact place
+      const again = await c().json("/best/export.geojson");
+      expect(again.features.find((x: any) => x.properties.fsq_id === vid).properties["Google Maps"]).toMatch(/query_place_id=ChIJ-/);
+      expect((await c().get("/api/v1/gmaps/not%20a%20venue")).status).toBe(400);
+    } finally { delete process.env.GOOGLE_MAPS_API_KEY; }
+  });
+
   it("atlas", async () => {
     const es = (await c().json("/api/v1/atlas")).countries.find((x: any) => x.cc === "ES");
     expect(es.atlas).toBe("ok");

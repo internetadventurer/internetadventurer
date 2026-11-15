@@ -1,3 +1,4 @@
+import { GmapsLink } from "~/components/GmapsLink";
 import { Flag } from "~/components/Flag";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
 import { exploreUrl } from "~/lib/fsq";
@@ -130,6 +131,7 @@ function Plan(props: { r: any }) {
                 <div class="flex flex-wrap gap-1 text-[11px] text-muted-foreground">
                   <For each={[...new Set(s.collections.map((c: any) => LABEL[c.collection] ?? c.collection))]}>{(l) => <span class="rounded-full bg-muted px-1.5">{String(l)}</span>}</For>
                   <span class="inline-flex items-center gap-1"><Flag cc={s.cc} country={s.country} />{s.state ? `${s.state}, ` : ""}{s.country}</span></div></div>
+              <GmapsLink name={s.name} lat={s.lat} lng={s.lng} />
               <ExploreLink compact ll={[s.lat, s.lng]} label="Nearby" />
               <span class="shrink-0 text-xs text-muted-foreground">{s.days} day{s.days === 1 ? "" : "s"}</span>
             </li>)}</For>
@@ -152,7 +154,7 @@ function Spots(props: { title: string; icon: any; rows: any[]; empty: string; mo
       <div class="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{props.icon}{props.title}</div>
       <Show when={props.rows.length} fallback={<div class="text-xs text-muted-foreground">{props.empty}</div>}>
         <ul class="space-y-1 text-sm"><For each={props.rows}>{(x: any) => (
-          <li class="flex items-baseline justify-between gap-2"><a href={venueUrl(x.id)} target="_blank" rel="noopener" class="truncate font-medium hover:text-primary">{x.name}</a>
+          <li class="flex items-baseline justify-between gap-2"><GmapsLink id={x.id} name={x.name} /><a href={venueUrl(x.id)} target="_blank" rel="noopener" class="min-w-0 flex-1 truncate font-medium hover:text-primary">{x.name}</a>
             <span class="shrink-0 text-[11px] text-muted-foreground">{x.why === "saved" ? "you saved" : "explorers love"}</span></li>)}</For></ul>
       </Show>
       <Show when={props.more}><a href={props.more} target="_blank" rel="noopener" class="mt-2 inline-block text-xs text-primary hover:underline">Find more on Foursquare ↗</a></Show>

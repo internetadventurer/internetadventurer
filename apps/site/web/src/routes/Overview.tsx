@@ -1,3 +1,4 @@
+import { GmapsLink } from "~/components/GmapsLink";
 import { Flag } from "~/components/Flag";
 import { useQuery } from "@tanstack/solid-query";
 import { venueUrl } from "~/lib/fsq";
@@ -25,7 +26,8 @@ import { approved, LOGIN, useSession } from "~/lib/session";
 import { ArrowRight, Compass as CompassIcon } from "@lucide/solid";
 
 const venueLink = (id: string, name: string) => <span><Link to="/checkins" search={{ venue: id }} class="font-medium hover:text-primary">{name}</Link>
-  <a href={venueUrl(id)} target="_blank" rel="noopener" class="ml-1 text-xs text-muted-foreground hover:text-primary" title="Open on Foursquare">↗</a></span>;
+  <a href={venueUrl(id)} target="_blank" rel="noopener" class="ml-1 text-xs text-muted-foreground hover:text-primary" title="Open on Foursquare">↗</a>
+  <GmapsLink id={id} class="ml-1 align-[-2px]" /></span>;
 
 export default function Overview() {
   const ses = useSession();

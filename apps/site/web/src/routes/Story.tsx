@@ -1,3 +1,4 @@
+import { GmapsLink } from "~/components/GmapsLink";
 import { Flag } from "~/components/Flag";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
 import { exploreUrl, nearOf } from "~/lib/fsq";
@@ -95,7 +96,7 @@ function ProposedLists(props: { lists: any[]; writes: boolean }) {
       visited: true, rank: i + 1 } })) });
   const cols: Col[] = [
     { id: "rank", header: "#", cell: (c) => <span class="tabular-nums text-muted-foreground">{c.row.index + 1}</span> },
-    { accessorKey: "name", header: "Place", cell: (c) => <div><a href={venueUrl(c.row.original.id)} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a>
+    { accessorKey: "name", header: "Place", cell: (c) => <div><GmapsLink id={c.row.original.id} name={c.row.original.name} class="mr-1 align-[-2px]" /><a href={venueUrl(c.row.original.id)} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a>
       <div class="text-xs text-muted-foreground">{c.row.original.category}</div></div> },
     { accessorKey: "city", header: "Where", cell: (c) => <div>{c.getValue() ?? "—"}<div class="flex items-center gap-1 text-xs text-muted-foreground"><Flag cc={c.row.original.cc} country={c.row.original.country} />{c.row.original.country}</div></div> },
     { accessorKey: "checkins", header: "Checkins", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
@@ -310,7 +311,7 @@ function LovedCities(props: { rows: any[] }) {
 
 function Unloved(props: { rows: any[]; synced: boolean }) {
   const cols: Col[] = [
-    { accessorKey: "name", header: "Place", cell: (c) => <div><a href={venueUrl(c.row.original.id)} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a>
+    { accessorKey: "name", header: "Place", cell: (c) => <div><GmapsLink id={c.row.original.id} name={c.row.original.name} class="mr-1 align-[-2px]" /><a href={venueUrl(c.row.original.id)} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a>
       <div class="text-xs text-muted-foreground">{c.row.original.category}{c.row.original.city ? ` · ${c.row.original.city}` : ""}</div></div> },
     { accessorKey: "checkins", header: "Checkins", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
     { accessorKey: "years", header: "Years", meta: { class: "text-right tabular-nums" } },

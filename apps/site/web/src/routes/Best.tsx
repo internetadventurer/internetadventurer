@@ -1,3 +1,5 @@
+import { GmapsLink } from "~/components/GmapsLink";
+import { ExportLinks } from "~/components/ExportLinks";
 import { Flag } from "~/components/Flag";
 import { keepPreviousData, useQuery } from "@tanstack/solid-query";
 import { nearOf } from "~/lib/fsq";
@@ -20,7 +22,6 @@ import { TopCards, rankedGeo } from "~/components/TopCards";
 import Leaderboard from "./Leaderboard";
 
 type S = Record<string, string>;
-const FMT = ["csv", "json", "kml"] as const;
 
 /** Best-of lists, aggregated: World → Region → Country → State → City, map + table + export at every level. */
 /** Best of (by place, drill-down) and the ranked leaderboard, as two views of one page. */
@@ -91,7 +92,7 @@ function BestOf() {
 
   const placeCols: Col[] = [
     { accessorKey: "Rank", header: "#", cell: (c) => <span class={cn("grid h-7 w-7 place-items-center rounded-lg text-xs font-bold tabular-nums", c.getValue() <= 10 ? "vibrant text-white" : "bg-muted text-muted-foreground")}>{c.getValue()}</span> },
-    { accessorKey: "Name", header: "Place", cell: (c) => <div><a href={c.row.original.Foursquare} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a><div class="text-xs text-muted-foreground">{c.row.original.Category} · {c.row.original.Group}</div></div> },
+    { accessorKey: "Name", header: "Place", cell: (c) => <div><GmapsLink id={c.row.original.fsq_id} name={c.row.original.Name} lat={c.row.original.Latitude} lng={c.row.original.Longitude} class="mr-1 align-[-2px]" /><a href={c.row.original.Foursquare} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a><div class="text-xs text-muted-foreground">{c.row.original.Category} · {c.row.original.Group}</div></div> },
     { accessorKey: "City", header: "Where", cell: (c) => <div>{c.getValue() || "—"}<div class="text-xs text-muted-foreground">{c.row.original.State ? `${c.row.original.State} · ` : ""}{c.row.original.Country}</div></div> },
     { accessorKey: "Score", header: "Score", cell: (c) => <span class="inline-flex items-center gap-1 font-semibold tabular-nums" title="Favorites score: curated-list endorsements, your likes and visits, popularity, and rating when known"><Star class="h-3.5 w-3.5 fill-primary text-primary" />{c.getValue() ?? "—"}</span> },
     { accessorKey: "Rating", header: "Rating", cell: (c) => c.getValue() ? <span class="tabular-nums">{c.getValue()} <span class="text-xs text-muted-foreground">({compact(c.row.original.Ratings)})</span></span> : <span class="text-xs text-muted-foreground">—</span>, meta: { class: "text-right" } },
@@ -151,7 +152,7 @@ function BestOf() {
         title={<>Best of <span class="vibrant-text">{title()}</span></>}
         subtitle={<>The places truly worth your time: rated ★{s().rule.min_rating}+ ({s().rule.min_ratings}+ ratings), or backed by the expert lists you follow, your likes and repeat visits. The same picks power your “Best of &lt;Country&gt;” lists on Foursquare ({s().rule.list_cap} per list).</>}
         actions={<><ExploreLink near={level() === "world" ? null : nearOf(search().city, search().province, search().state, country()?.country ?? search().region)} q={search().group || null} />
-          <For each={FMT}>{(f) => <ButtonLink variant="outline" size="sm" href={exportHref(f)}><Download class="h-3.5 w-3.5" />{f.toUpperCase()}</ButtonLink>}</For></>} />
+          <ExportLinks href={exportHref} /></>} />
 
       <Show when={scopeAgg()}>{(a) => (
         <div class="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">

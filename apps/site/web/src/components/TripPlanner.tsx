@@ -1,3 +1,4 @@
+import { GmapsLink } from "~/components/GmapsLink";
 /** Plan a trip of 1 week to 6 months through your Next journeys: a route with every leg and stop explained, saved plans,
  * and hand-offs to Google Maps and Foursquare. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
@@ -127,6 +128,7 @@ function TripView(props: { plan: any; id?: string; list?: any; onSave: () => voi
                 <For each={l.stops}>{(s: any, j) => (
                   <li class="flex gap-2 text-sm"><span class="w-6 shrink-0 text-right text-xs tabular-nums text-muted-foreground">{offset(i()) + j() + 1}.</span>
                     <div class="min-w-0"><a href={exploreUrl({ ll: [s.lat, s.lng], q: s.name })} target="_blank" rel="noopener" class="font-medium hover:text-primary">{s.name}</a>
+                      <GmapsLink name={s.name} lat={s.lat} lng={s.lng} class="ml-1 align-[-2px]" />
                       <span class="text-xs text-muted-foreground"> · {s.why.join("; ")}</span></div></li>)}</For>
               </ol>
               <Show when={l.eat.length || l.stay.length}>

@@ -1,3 +1,5 @@
+import { GmapsLink } from "~/components/GmapsLink";
+import { ExportLinks } from "~/components/ExportLinks";
 import { keepPreviousData, useQuery } from "@tanstack/solid-query";
 import { useNavigate, useSearch } from "@tanstack/solid-router";
 import { createMemo, createSignal, For, Show } from "solid-js";
@@ -34,7 +36,7 @@ export default function Leaderboard() {
 
   const cols: Col[] = [
     { accessorKey: "Rank", header: "#", cell: (c) => <span class={cn("grid h-7 w-7 place-items-center rounded-lg text-xs font-bold tabular-nums", c.getValue() <= 3 ? "vibrant text-white" : c.getValue() <= 10 ? "bg-navy text-white dark:bg-primary/70" : "bg-muted text-muted-foreground")}>{c.getValue()}</span> },
-    { accessorKey: "Name", header: "Place", cell: (c) => <div><a href={c.row.original.Foursquare} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a><div class="text-xs text-muted-foreground">{c.row.original.Category} · {c.row.original.Group}</div></div> },
+    { accessorKey: "Name", header: "Place", cell: (c) => <div><GmapsLink id={c.row.original.fsq_id} name={c.row.original.Name} lat={c.row.original.Latitude} lng={c.row.original.Longitude} class="mr-1 align-[-2px]" /><a href={c.row.original.Foursquare} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a><div class="text-xs text-muted-foreground">{c.row.original.Category} · {c.row.original.Group}</div></div> },
     { accessorKey: "City", header: "Where", cell: (c) => <div>{c.getValue() || "—"}<div class="text-xs text-muted-foreground">{[c.row.original.Province, c.row.original.State, c.row.original.Country].filter(Boolean).join(" · ")}</div></div> },
     { accessorKey: "Rating", header: "Rating", cell: (c) => <span class="inline-flex items-center gap-1 font-semibold tabular-nums"><Star class="h-3.5 w-3.5 fill-primary text-primary" />{c.getValue()}</span> },
     { accessorKey: "Ratings", header: "Ratings", cell: (c) => compact(c.getValue()), meta: { class: "text-right tabular-nums" } },
@@ -49,7 +51,7 @@ export default function Leaderboard() {
       <PageHeader title={<>Top places in <span class="vibrant-text">{where()}</span></>}
         subtitle={<>{scope() === "saved" ? "Your saved & liked top places, ranked by favorites score" : "Every best place, ranked by favorites score (rating when known)"}</>}
         crumbs={<BestTabs view="leaderboard" />}
-        actions={<For each={["csv", "json", "kml"]}>{(f) => <ButtonLink variant="outline" size="sm" href={exportHref(f)}><Download class="h-3.5 w-3.5" />{f.toUpperCase()}</ButtonLink>}</For>} />
+        actions={<ExportLinks href={exportHref} />} />
 
       <div class="mb-4 flex flex-wrap items-center gap-2">
         <div class="inline-flex rounded-full bg-muted p-1 text-xs">
