@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
+import { StoryTeaser } from "~/components/StoryTeaser";
 import { useNavigate, useSearch } from "@tanstack/solid-router";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { Camera, ChevronLeft, ChevronRight, Download, EyeOff, Eye, Home, Link2, Merge, Pencil, Plane, Scissors, Search, SlidersHorizontal, X } from "@lucide/solid";
@@ -58,6 +59,7 @@ export default function Trips() {
         </div>} />
       <Show when={q.data} fallback={<Skeleton class="h-96" />}>
         <Show when={showSettings()}><Settings data={q.data} /></Show>
+        <StoryTeaser show="cities" class="mb-6" />
         <Show when={q.data.homes.length}>
           <p class="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground"><Home class="h-4 w-4" />Home:
             <For each={q.data.homes}>{(h: any, i) => <span><b class="text-foreground">{h.name}</b> ({h.from} → {i() === q.data.homes.length - 1 ? "now" : h.to})</span>}</For>

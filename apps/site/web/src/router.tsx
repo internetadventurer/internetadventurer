@@ -8,6 +8,8 @@ const Checkins = page(() => import("./routes/Checkins"));
 const Best = page(() => import("./routes/Best"));
 const Atlas = page(() => import("./routes/Atlas"));
 const Lists = page(() => import("./routes/Lists"));
+const Story = page(() => import("./routes/Story"));
+const StoryCompare = page(() => import("./routes/StoryCompare"));
 const ListDetail = page(() => import("./routes/Lists"), "ListDetail");
 const Privacy = page(() => import("./routes/Privacy"));
 const Terms = page(() => import("./routes/Terms"));
@@ -51,10 +53,12 @@ const routes = {
   journal: r("/j/$token", SharedJournal),
   friends: r("/friends", Friends),
   habits: r("/habits", Habits),
+  story: r("/story", Story),
+  storyCompare: r("/story/compare/$handle", StoryCompare),
 };
 
 const routeTree = root.addChildren([routes.overview, routes.explore, routes.checkins, routes.places, routes.atlas, routes.best, routes.top, routes.lists,
-  routes.list, routes.account, routes.privacy, routes.terms, routes.community, routes.explorer, routes.admin, routes.login, routes.trips, routes.journal, routes.friends, routes.habits]);
+  routes.list, routes.account, routes.privacy, routes.terms, routes.community, routes.explorer, routes.admin, routes.login, routes.trips, routes.journal, routes.friends, routes.habits, routes.story, routes.storyCompare]);
 function ErrorView(props: { error: Error; reset: () => void }) {
   return (
     <div class="mx-auto mt-24 max-w-md rounded-xl border bg-card p-8 text-center glow">

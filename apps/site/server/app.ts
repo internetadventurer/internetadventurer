@@ -5,6 +5,7 @@
  *  - approved: their own dashboard; every query runs as that member (withMember + row-level security)
  *  - administrator (first account): also /api/v1/admin/*
  */
+import * as story from "./features/story.js";
 import { and, asc, count, desc, eq, gt, sql, sum } from "drizzle-orm";
 import { Hono, type Context } from "hono";
 import { HTTPException } from "hono/http-exception";
@@ -147,6 +148,43 @@ export function createApp() {
   // ------------------------------------------------------------------------ best-of lists on your account
   app.get("/api/v1/lists/publish", async (c) => c.json(await listCandidates(c.get("user").id)));
   app.post("/api/v1/lists/publish", async (c) => c.json(await dispatchLists(c.get("user").id, await c.req.json())));
+  // ------------------------------------------------------------------------------------------ your story
+  app.get("/api/v1/story", async (c) => {
+    const uid = c.get("user").id, u = await getUser(uid);
+    return c.json(await withMember(uid, async (tx) => {
+      const s = await story.cached(tx);
+      const sel = await kvGet<publish.Selection>(tx, "publish_selection");
+      const published = new Map((await tx.execute(sql`select m.key, m.list_id, m.item_count, l.url from managed_lists m
+        left join lists l on l.id = m.list_id where m.key like 'story:%'`)).rows.map((r: any) => [r.key, r]));
+      const lists = Object.entries(story.STORY_LISTS).map(([k, meta]) => {
+        const p: any = published.get(`story:${k}`) ?? {};
+        return { key: k, ...meta, places: s.lists[k as story.StoryListKey],
+          selected: Array.isArray(sel) && sel.includes(`story:${k}`), list_id: p.list_id ?? null, url: p.url ?? null, published: p.item_count ?? 0 };
+      });
+      return { ...s, lists, writes: Boolean(u?.allowWrites) };
+    }));
+  });
+  app.get("/api/v1/story/community", async (c) => {
+    const uid = c.get("user").id;
+    const s = await withMember(uid, (tx) => story.cached(tx));
+    return c.json(await communityCached(`story:${uid}`, () => story.community(uid, s), 900));
+  });
+  app.get("/api/v1/story/compare/:handle", async (c) => {
+    const uid = c.get("user").id, handle = c.req.param("handle");
+    const [o] = await db().select({ id: user.id, handle: user.handle, name: user.name, image: user.image, isPublic: user.isPublic,
+      role: user.role, banned: user.banned }).from(user).where(eq(user.handle, handle)).limit(1);
+    if (!o || !isApproved(o as any) || (!o.isPublic && o.id !== uid)) throw new HTTPException(404, { message: "No public explorer by that name" });
+    return c.json(await communityCached(`compare:${uid}:${o.id}`, () => story.compare(uid, { id: o.id, handle: o.handle!, name: o.name, image: o.image }), 900));
+  });
+  app.post("/api/v1/story/lists/:key/publish", async (c) => c.json(await publishStoryList(c.get("user").id, c.req.param("key"))));
+  app.delete("/api/v1/story/lists/:key/publish", async (c) => {
+    const uid = c.get("user").id, key = `story:${c.req.param("key")}`;
+    await withMember(uid, async (tx) => {
+      const cur = await kvGet<publish.Selection>(tx, "publish_selection");
+      if (Array.isArray(cur)) await kvSet(tx, "publish_selection", cur.filter((k) => k !== key));
+    });
+    return c.json({ ok: true, note: "The list stays on Foursquare; it just won't be updated any more." });
+  });
   app.post("/api/v1/lists/recreate", async (c) => c.json(await recreateLists(c.get("user").id)));
   // re-read every followed/created/saved/liked list from Foursquare and re-score favorites once they land
   app.post("/api/v1/lists/reindex", async (c) => c.json(await reindexLists(c.get("user").id)));
@@ -384,7 +422,12 @@ async function dispatchLists(uid: string, body: any) {
   const out = await withMember(uid, async (tx) => {
     await syncWrites(tx, true);
     if (!(await listsReady(tx))) throw new HTTPException(409, { message: "Your first sync hasn't finished reading your lists yet. Try again once it has." });
-    const sel: publish.Selection = scopes === "all" ? "all" : [...new Set(scopes.map(String))].sort() as string[];
+    // story lists are picked one by one on Your story: keep them when the best-of selection changes
+    const prev = await kvGet<publish.Selection>(tx, "publish_selection");
+    const keep = Array.isArray(prev) ? prev.filter((k) => k.startsWith("story:")) : [];
+    const picked = scopes === "all" ? ["all"] : scopes.map(String);
+    const merged = [...new Set([...picked, ...keep])].sort();
+    const sel: publish.Selection = merged.length === 1 && merged[0] === "all" ? "all" : merged;
     const selection = sel === "all" || sel.length ? sel : null;
     await kvSet(tx, "publish_selection", selection);
     if (selection) await publish.plan(tx, selection);
@@ -395,6 +438,14 @@ async function dispatchLists(uid: string, body: any) {
   await db().update(user).set({ syncState: "running", syncMessage: `${out.queued.toLocaleString("en-US")} list updates queued` }).where(eq(user.id, uid));
   await wake(uid);
   return out;
+}
+
+/** One-click publish of a proposed story list: add it to the member's selection (keeping everything else) and plan. */
+async function publishStoryList(uid: string, key: string) {
+  if (!(key in story.STORY_LISTS)) throw new HTTPException(404, { message: "No such list" });
+  const cur = await withMember(uid, (tx) => kvGet<publish.Selection>(tx, "publish_selection"));
+  const scopes = cur === "all" ? ["all", `story:${key}`] : [...new Set([...(cur ?? []), `story:${key}`])];
+  return dispatchLists(uid, { scopes });
 }
 
 /** Delete the app's best-of lists on the member's account and rebuild their selection from scratch. */

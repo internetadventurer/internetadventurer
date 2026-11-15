@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/solid-query";
+import { StoryTeaser } from "~/components/StoryTeaser";
 import { Link, useNavigate } from "@tanstack/solid-router";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { CalendarDays, Clock, Compass, Flame, Globe2, MapPin, Plane, Repeat, Sparkles, Star } from "@lucide/solid";
@@ -229,6 +230,11 @@ function Dashboard() {
               { value: "chains", label: "Chains", content: () => <DataTable data={s().top_chains} columns={chainCols} maxHeight={520} search={false} /> },
             ]} />
           </CardContent></Card>
+
+        <div class="mt-6 grid gap-6 lg:grid-cols-2">
+          <StoryTeaser show="places" />
+          <StoryTeaser show="cities" />
+        </div>
 
         <div class="mt-6 grid gap-6 lg:grid-cols-3">
           <Card class="lg:col-span-2"><CardHeader title="Best saved places you haven't been to" subtitle="Saved or liked · top favorites" action={<Link to="/best" search={{ view: "leaderboard", scope: "saved" } as any} class="text-xs font-medium text-primary">All top saved →</Link>} />

@@ -3,7 +3,7 @@ import { Link, useParams } from "@tanstack/solid-router";
 import { For, Show } from "solid-js";
 import { ArrowLeft, Award, MapPin } from "@lucide/solid";
 import { get } from "~/lib/api";
-import { LOGIN, useSession } from "~/lib/session";
+import { approved, LOGIN, useSession } from "~/lib/session";
 import { Globe } from "~/components/Globe";
 import { compact, date, n } from "~/lib/utils";
 import { Avatar } from "./Community";
@@ -87,6 +87,13 @@ export default function Explorer() {
                   </section>
                 </Show>
 
+                <Show when={approved(ses.data) && ses.data?.user?.handle !== e().handle}>
+                  <Link to="/story/compare/$handle" params={{ handle: e().handle }} class="flex items-center justify-between gap-3 rounded-[24px] border bg-card p-5 transition hover:border-primary/40">
+                    <div><div class="font-semibold">Compare with {e().name ?? e().handle}</div>
+                      <div class="text-sm text-muted-foreground">Countries and cities in common, favourites you share, and your stats side by side.</div></div>
+                    <span class="text-sm font-medium text-primary">Compare →</span>
+                  </Link>
+                </Show>
                 <Show when={!ses.data?.user}>
                   <div class="flex flex-wrap items-center justify-between gap-3 rounded-[24px] border bg-card p-5">
                     <div><div class="font-semibold">Map your own travels</div>

@@ -113,6 +113,13 @@ export const serviceQuota = pgTable("service_quota", {
   name: text().notNull(), period: text().notNull(), used: integer().notNull().default(0),
 }, (t) => [primaryKey({ columns: [t.name, t.period] })]);
 
+/** Checkins and places per city, per approved member: comparisons with the community (served only as aggregates,
+ * or as cities shared with a public explorer). */
+export const userCities = pgTable("user_cities", {
+  userId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
+  cc: text().notNull(), city: text().notNull(), checkins: integer(), places: integer(), firstAt: epoch(), lastAt: epoch(),
+}, (t) => [primaryKey({ columns: [t.userId, t.cc, t.city] }), index().on(t.cc, t.city)]);
+
 export const journalShares = pgTable("journal_shares", {   // one trip journal shared at an unlisted link
   token: text().primaryKey(),
   userId: text().notNull().references(() => user.id, { onDelete: "cascade" }),

@@ -3,7 +3,7 @@ import { Link } from "@tanstack/solid-router";
 import { createSignal, For, Show } from "solid-js";
 import { ArrowRight, Check, Compass, Globe2, Lock, LogIn, Map as MapIcon, Trophy, Users } from "@lucide/solid";
 import { get } from "~/lib/api";
-import { LOGIN, useSession } from "~/lib/session";
+import { approved, LOGIN, useSession } from "~/lib/session";
 import { Globe } from "~/components/Globe";
 import { compact, n } from "~/lib/utils";
 
@@ -123,6 +123,13 @@ export default function Community() {
         </Show>
       </section>
 
+      <Show when={approved(ses.data)}>
+        <Link to="/story" class="flex items-center justify-between gap-3 rounded-[24px] border bg-card p-5 transition hover:border-primary/40">
+          <div><div class="font-semibold">How do you compare?</div>
+            <div class="text-sm text-muted-foreground">Your percentile on every board, your cities through the community's eyes, and explorers who share them.</div></div>
+          <span class="text-sm font-medium text-primary">Your story →</span>
+        </Link>
+      </Show>
       <CommunityBest />
 
       <Show when={(globe.data?.countries ?? []).length}>

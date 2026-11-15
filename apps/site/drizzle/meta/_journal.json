@@ -57,6 +57,13 @@
       "when": 1794718321887,
       "tag": "0007_checkin_people",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1794722210972,
+      "tag": "0008_user_cities",
+      "breakpoints": true
     }
   ]
 }

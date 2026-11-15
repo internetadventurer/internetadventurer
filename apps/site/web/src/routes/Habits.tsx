@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/solid-query";
+import { StoryTeaser } from "~/components/StoryTeaser";
 import { For, Show } from "solid-js";
 import { Crown } from "@lucide/solid";
 import { get } from "~/lib/api";
@@ -26,6 +27,10 @@ export default function Habits() {
   return (
     <Show when={d()} fallback={<Skeleton class="h-96" />}>
       <PageHeader title="Habits" subtitle="How you use places: loyalty, regulars, firsts and routines" />
+      <div class="mb-6 grid gap-6 lg:grid-cols-2">
+        <StoryTeaser show="places" title="Your favourite places, all-time" />
+        <StoryTeaser show="eras" />
+      </div>
       <div class="grid gap-6 lg:grid-cols-2">
         <Card><CardHeader title="Loyalty" subtitle="Places by how often you've been back" />
           <CardContent class="space-y-2 text-sm">

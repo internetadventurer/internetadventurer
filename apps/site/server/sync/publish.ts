@@ -18,6 +18,7 @@ import { ApiError } from "../fsq/client.js";
 import { BEST_MIN_RATING, BEST_MIN_SIGNALS, LIST_CAP, MIN_RATING_SIGNALS, TOP_LIST_NAME, TOP_LIST_SIZE, TOP_MIN_RATING,
   WORLD_LIST_NAME, WORLD_LIST_SIZE } from "../env.js";
 import * as atlas from "../features/atlas.js";
+import * as story from "../features/story.js";
 import { countryName } from "../geo/taxonomy.js";
 import { currentRun, enqueue, logWrite, TOP_SQL, type Ctx } from "./tasks.js";
 
@@ -83,6 +84,11 @@ async function desired(tx: Tx): Promise<{ want: Map<string, Want>; frozen: Set<s
     description: `My most popular saved places worldwide: rating ${TOP_MIN_RATING}+ with more than ${MIN_RATING_SIGNALS} `
       + `ratings, most-rated first. ${CREDIT}`,
     venues: (await queryRows(tx, sql.raw(`${TOP_SQL} limit ${TOP_LIST_SIZE}`))).map((r) => r.id) });
+  // proposed personal lists (Your story): published only when picked one by one, never by "all"
+  const st = await story.cached(tx);
+  for (const [k, meta] of Object.entries(story.STORY_LISTS) as [story.StoryListKey, { title: string; description: string }][])
+    want.set(`story:${k}`, { title: meta.title, description: `${meta.description} ${CREDIT}`, kind: "story", cc: null, region: null,
+      province: null, venues: st.lists[k].map((p) => p.id) });
   await kvSet(tx, "ml_splits", [...splits].sort());
   return { want, frozen };
 }
@@ -131,8 +137,10 @@ function scopeOf(key: string, w: Want): Set<string> {
   return out;
 }
 
+/** "all" (alone or inside a list) means every best-of list; proposed story lists are only ever picked by key. */
+const everything = (selection: Selection) => selection === "all" || (Array.isArray(selection) && selection.includes("all"));
 const selected = (selection: Selection, key: string, w: Want) =>
-  selection === "all" || [...scopeOf(key, w)].some((s) => (selection ?? []).includes(s));
+  (everything(selection) && w.kind !== "story") || (Array.isArray(selection) && [...scopeOf(key, w)].some((s) => selection.includes(s)));
 
 /** Every list the member could publish, with what's published and queued so far (Account page). */
 export async function candidates(tx: Tx, selection: Selection = null) {
@@ -190,8 +198,8 @@ export async function plan(tx: Tx, selection: Selection = "all"): Promise<void> 
       if (!current.has(vid)) await put("ml_add", `${run}|${key}|${vid}`, { key, venue_id: vid }, 30 - Math.floor(Math.min(i, 199) / 50));
   }
   // lists nobody wants any more (rare): empty them; they stay on Foursquare as empty lists
-  if (selection === "all") for (const [key, row] of rows) {
-    if (want.has(key) || !row.list_id) continue;
+  if (everything(selection)) for (const [key, row] of rows) {
+    if (want.has(key) || !row.list_id || row.kind === "story") continue;
     for (const [vid, itemId] of await members(tx, row.list_id))
       if (!frozen.has(vid)) await put("ml_remove", `${run}|${row.list_id}|${vid}`,
         { list_id: row.list_id, venue_id: vid, item_id: itemId });

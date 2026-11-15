@@ -4,7 +4,7 @@ import { cancelJob, dismissJob, job } from "~/lib/jobs";
 import { useQuery, useQueryClient } from "@tanstack/solid-query";
 import { createEffect, createSignal, For, Show } from "solid-js";
 import { Award, BarChart3, HeartHandshake, Repeat, Compass, FileText, Globe2, List, LogIn, LogOut, Map as MapIcon, Moon, Plane, Settings, Shield,
-  ShieldCheck, Sun, Users } from "@lucide/solid";
+  ShieldCheck, Sun, Users, BookOpen } from "@lucide/solid";
 import { approved, LOGIN, useSession } from "~/lib/session";
 import { get } from "~/lib/api";
 import { AUTHOR, Logo, Wordmark } from "~/components/Logo";
@@ -15,6 +15,7 @@ import { activePause, resumes } from "~/components/SyncPanel";
 /** Member navigation, grouped: your story, places to go, and your data. Section is the label shown above a group. */
 const NAV = [
   { to: "/", label: "Home", icon: BarChart3, section: "You" },
+  { to: "/story", label: "Your story", icon: BookOpen },
   { to: "/trips", label: "Trips", icon: Plane },
   { to: "/checkins", label: "Checkins", icon: Globe2 },
   { to: "/friends", label: "Friends", icon: HeartHandshake },

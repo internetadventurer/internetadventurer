@@ -279,3 +279,21 @@ test("a failed sync step is shown to the administrator", async ({ page }) => {
   await expect(err).toContainText("The last sync step failed");
   await expect(err).toContainText("Neon unreachable");
 });
+
+test("your story: proposed lists, eras, and comparing with an explorer", async ({ page }) => {
+  await signIn(page, "owner");
+  await page.goto("/story");
+  await expect(page.getByText("Lists we'd make for you")).toBeVisible();
+  await expect(page.getByText("My Top 20 Places")).toBeVisible();
+  await page.getByRole("button", { name: /Top 100/ }).click();
+  await expect(page.getByText("My Top 100 Places")).toBeVisible();
+  await expect(page.getByText("Eras of your story").first()).toBeVisible();
+  const [csv] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "CSV" }).click()]);
+  expect(csv.suggestedFilename()).toBe("My Top 100 Places.csv");
+  const handle = (await session(page)).handle;
+  await page.getByLabel("Compare with explorer").fill(handle);
+  await page.getByRole("button", { name: "Compare" }).click();
+  await expect(page.getByText("Side by side")).toBeVisible();
+  await page.goto("/story/compare/nobody-here");
+  await expect(page.getByText("No public explorer called @nobody-here")).toBeVisible();
+});
