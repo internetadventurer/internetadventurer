@@ -105,7 +105,9 @@ export async function compute(tx: Tx) {
     liked: listable.filter((v) => v.liked && v.n >= 2).sort((a, b) => b.n - a.n).slice(0, LIST_SIZES.liked).map(place),
   };
   // places you go a lot but never liked, saved, or found on a list you follow (necessities included; private homes not)
-  const unloved = [...venues.values()].filter((v) => v.n >= 5 && !kept.has(v.id) && !v.private)
+  // (only once your likes and saves have synced: before that every regular would look "unloved")
+  const likesSynced = anyLiked || (await queryRows(tx, sql`select 1 x from lists where kind in ('liked', 'saved') and synced_at is not null limit 1`)).length > 0;
+  const unloved = !likesSynced ? [] : [...venues.values()].filter((v) => v.n >= 5 && !kept.has(v.id) && !v.private)
     .sort((a, b) => b.n - a.n).slice(0, 50).map(place);
 
   const placeRow = (p: Place) => ({ key: p.key, name: p.name, cc: p.cc, country: p.cc ? countryName(p.cc) : null, checkins: p.n,
@@ -137,7 +139,7 @@ export async function compute(tx: Tx) {
     .sort((a, b) => b.love - a.love).slice(0, 30);
 
   return { lists, eras, years, cities: recurring(cities), regions: recurring(regions),
-    lived: [...lived.values()].sort((a, b) => b.months - a.months), loved_cities: lovedCities, unloved,
+    lived: [...lived.values()].sort((a, b) => b.months - a.months), loved_cities: lovedCities, unloved, likes_synced: likesSynced,
     all_cities: [...cities.values()].sort((a, b) => b.n - a.n).slice(0, 200).map(placeRow),
     totals: { places: venues.size, home_places: listable.filter((v) => v.home > v.away).length,
       away_places: listable.filter((v) => v.away >= v.home).length, cities: cities.size, regions: regions.size,
@@ -162,8 +164,10 @@ function stayDays(h: any, rows: any[]): number {
  * then neighbouring eras with the same home merge. */
 function eraCut(homes: any[]) {
   const out: any[] = [];
+  const now = ym(Date.now() / 1000);
   for (const h of homes) {
-    const short = (h.days ?? 0) < ERA_MIN_DAYS;
+    // the home you're in now is still going: never fold it, however short so far
+    const short = (h.days ?? 0) < ERA_MIN_DAYS && h.to < now;
     const last = out.at(-1);
     if (last && (short || last.name === h.name)) { last.to = h.to; continue; }
     out.push({ ...h });
@@ -185,9 +189,9 @@ export type Story = Awaited<ReturnType<typeof compute>>;
 export async function cached(tx: Tx): Promise<Story> {
   const ver = await kvGet(tx, "data_version", 0);
   const snap = await kvGet<any>(tx, "snap_story");
-  if (snap?.ver === ver && snap.v === 4) return snap.data;
+  if (snap?.ver === ver && snap.v === 5) return snap.data;
   const data = await compute(tx);
-  await tx.execute(sql`insert into kv(k, v) values ('snap_story', ${JSON.stringify({ ver, v: 4, data })})
+  await tx.execute(sql`insert into kv(k, v) values ('snap_story', ${JSON.stringify({ ver, v: 5, data })})
     on conflict (user_id, k) do update set v = excluded.v`);
   return data;
 }

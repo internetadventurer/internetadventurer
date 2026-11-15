@@ -49,7 +49,7 @@ export default function Story() {
       <Eras eras={d().eras} years={d().years} />
       <div class="mb-6 grid gap-6 lg:grid-cols-2">
         <LovedCities rows={d().loved_cities} />
-        <Unloved rows={d().unloved} />
+        <Unloved rows={d().unloved} synced={d().likes_synced} />
       </div>
       <Recurring cities={d().cities} regions={d().regions} community={cm.data} />
       <Show when={cm.data}>{(c) => <VsCommunity c={c()} />}</Show>
@@ -291,7 +291,7 @@ function LovedCities(props: { rows: any[] }) {
   );
 }
 
-function Unloved(props: { rows: any[] }) {
+function Unloved(props: { rows: any[]; synced: boolean }) {
   const cols: Col[] = [
     { accessorKey: "name", header: "Place", cell: (c) => <div><a href={`https://foursquare.com/v/${c.row.original.id}`} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a>
       <div class="text-xs text-muted-foreground">{c.row.original.category}{c.row.original.city ? ` · ${c.row.original.city}` : ""}</div></div> },
@@ -301,6 +301,7 @@ function Unloved(props: { rows: any[] }) {
   return (
     <Card><CardHeader title={<span class="flex items-center gap-2"><Meh class="h-4 w-4 text-primary" />Places you go a lot but never loved</span>}
         subtitle="5+ visits, never liked or saved, on no list you follow — the necessities and the habits" />
-      <CardContent><DataTable data={props.rows} columns={cols} maxHeight={420} search={false} /></CardContent></Card>
+      <CardContent><Show when={props.synced} fallback={<p class="py-6 text-center text-sm text-muted-foreground">Waiting for your likes and saves to sync — until then every regular would look unloved.</p>}>
+        <DataTable data={props.rows} columns={cols} maxHeight={420} search={false} /></Show></CardContent></Card>
   );
 }
