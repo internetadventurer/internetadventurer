@@ -1,3 +1,4 @@
+import { ExportLinks, viewOf } from "~/components/ExportLinks";
 import { GmapsLink } from "~/components/GmapsLink";
 /** Plan a trip of 1 week to 6 months through your Next journeys: a route with every leg and stop explained, saved plans,
  * and hand-offs to Google Maps and Foursquare. */
@@ -98,6 +99,8 @@ function TripView(props: { plan: any; id?: string; list?: any; onSave: () => voi
           <p class="text-sm text-muted-foreground">{p().days} days · {p().stops} must-sees · {p().legs.length} regions · ~{n(p().km)} km
             <span class="ml-2 inline-flex gap-0.5 align-middle">{p().countries.map((c: string) => <Flag cc={c} />)}</span></p>
         </div>
+        <Show when={props.id}><ExportLinks href={(f) => `/journeys/export.${f}?plan=${props.id}`} name={p().title}
+          view={viewOf(p().legs.flatMap((l: any) => l.stops))} /></Show>
         <GoogleMapsShare name={p().title} groups={p().legs.map((l: any) => ({ name: l.where,
           points: l.stops.map((s: any) => ({ name: s.name, lat: s.lat, lng: s.lng, note: s.why.join("; ") })) }))} />
         <Show when={props.id} fallback={<Button size="sm" variant="outline" disabled={props.saving} onClick={props.onSave}><Bookmark class="h-4 w-4" />Save plan</Button>}>

@@ -20,6 +20,7 @@ import { categoryGroup, countryName, regionOf } from "../geo/taxonomy.js";
 import { BEST_SQL, TOP_SQL } from "../sync/tasks.js";
 import { proxyPhoto, shareToken, setShare, shares } from "./shared.js";
 import type { Env } from "./types.js";
+import * as tastes from "../features/tastes.js";
 import { member, visitsFor } from "./helpers.js";
 import { download, exportRoute, fmtOf } from "./downloads.js";
 
@@ -388,6 +389,13 @@ export function dataRoutes() {
           and u.role in ('admin', 'member') and coalesce(u.banned, false) = false group by us.site_id`)).rows as any[])
       .map((r) => [r.site_id, r.n])) : new Map();
     return c.json({ ...d, places: d.places.map((p) => ({ ...p, explorers: counts.get(p.id) ?? 0 })) });
+  }));
+
+  // Tastes around your own cities (hotels, restaurants, bars …) from what the sync already knows
+  app.get("/api/v1/tastes/local", (c) => member(c, async (tx) => {
+    const out = await tastes.local(tx, c.req.query("taste") ?? "");
+    if (!out) throw new HTTPException(404, { message: "No such taste" });
+    return c.json(out);
   }));
 
   // Discovery: the best-rated places around your cities (Places search, rating order), with what you've done there.

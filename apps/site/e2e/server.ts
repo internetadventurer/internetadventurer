@@ -70,7 +70,7 @@ const api = createApp();
 const toApi = (c: any) => api.fetch(c.req.raw);
 app.all("/api/*", toApi);
 app.get("/robots.txt", toApi);   // mirrors the Vercel rewrite
-app.get("/:section{(checkins|top|best|atlas|trips|lists)}/:file{export\\..+}", toApi);
+app.get("/:section{(checkins|top|best|atlas|trips|lists|collections|journeys|story|community|tripplaces)}/:file{export\\..+}", toApi);
 app.use("/*", serveStatic({ root: "./web/dist", dotfiles: true } as any));
 const index = readFileSync("web/dist/index.html", "utf8");
 app.get("*", (c) => c.html(index));   // SPA routes

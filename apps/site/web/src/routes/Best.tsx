@@ -1,5 +1,5 @@
 import { GmapsLink } from "~/components/GmapsLink";
-import { ExportLinks } from "~/components/ExportLinks";
+import { ExportLinks, viewOf } from "~/components/ExportLinks";
 import { Flag } from "~/components/Flag";
 import { keepPreviousData, useQuery } from "@tanstack/solid-query";
 import { nearOf } from "~/lib/fsq";
@@ -152,7 +152,7 @@ function BestOf() {
         title={<>Best of <span class="vibrant-text">{title()}</span></>}
         subtitle={<>The places truly worth your time: rated ★{s().rule.min_rating}+ ({s().rule.min_ratings}+ ratings), or backed by the expert lists you follow, your likes and repeat visits. The same picks power your “Best of &lt;Country&gt;” lists on Foursquare ({s().rule.list_cap} per list).</>}
         actions={<><ExploreLink near={level() === "world" ? null : nearOf(search().city, search().province, search().state, country()?.country ?? search().region)} q={search().group || null} />
-          <ExportLinks href={exportHref} /></>} />
+          <ExportLinks href={exportHref} view={viewOf((places.data?.rows ?? []).map((r: any) => ({ lat: r.Latitude, lng: r.Longitude })))} /></>} />
 
       <Show when={scopeAgg()}>{(a) => (
         <div class="mb-6 grid grid-cols-2 gap-4 md:grid-cols-4">

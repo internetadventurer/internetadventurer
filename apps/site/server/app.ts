@@ -25,10 +25,11 @@ import { swarmRoutes } from "./routes/swarm.js";
 import { systemRoutes } from "./routes/system.js";
 import { tripRoutes } from "./routes/trips.js";
 import { gmapsRoutes } from "./routes/gmaps.js";
+import { exportRoutes } from "./routes/exports.js";
 import type { Env } from "./routes/types.js";
 
 const PUBLIC_API = ["/api/v1/session", "/api/v1/public/", "/api/v1/community", "/api/v1/vercel/cron/", "/api/v1/health", "/api/authentication/", SWARM_PATH + "/"];
-const PROTECTED = ["/api/", "/checkins/export", "/top/export", "/best/export", "/atlas/export", "/trips/export", "/lists/export"];
+const PROTECTED = ["/api/", "/checkins/export", "/top/export", "/best/export", "/atlas/export", "/trips/export", "/lists/export", "/collections/export", "/journeys/export", "/story/export", "/tripplaces/export"];
 const SELF_SERVICE = ["/api/v1/account"];   // your own account (export), even while pending
 const starts = (p: string, xs: string[]) => xs.some((x) => p.startsWith(x));
 
@@ -95,6 +96,7 @@ export function createApp() {
   app.route("/", systemRoutes());
   app.route("/", communityRoutes());
   app.route("/", gmapsRoutes());
+  app.route("/", exportRoutes());
   app.route("/", tripRoutes());
   app.route("/", dataRoutes());
   app.notFound((c) => c.json({ detail: "Not Found" }, 404));

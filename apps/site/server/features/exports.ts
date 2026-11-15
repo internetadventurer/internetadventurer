@@ -294,3 +294,13 @@ export async function withGmaps<T extends Record<string, any>>(rows: T[], idKey:
   const ids = await knownIds([...new Set(rows.map((r) => r[idKey]).filter(Boolean))]);
   return rows.map((r) => ({ ...r, "Google Maps": mapsUrl(String(r[nameKey] ?? ""), r[lat], r[lng], ids.get(r[idKey])) }));
 }
+
+/** Any list of places (rows with Name, Latitude, Longitude…) in any format; "Visited" rows get the green pin in KML. */
+export function renderPlaces(rows: Record<string, any>[], fmt: string, title: string): [string, string] {
+  if (fmt === "csv") return [toCsv(rows, rows.length ? Object.keys(rows[0]) : ["Name"]), "text/csv"];
+  if (fmt === "json") return [JSON.stringify({ title, count: rows.length, places: rows }, null, 1), "application/json"];
+  if (fmt === "geojson") return [toGeojson(rows, title), "application/geo+json"];
+  if (fmt === "kml") return [KML_HEAD(title) + rows.filter((r) => r.Latitude != null).map((r) => kmlPlacemark(r, r.Status === "Visited" ? "visited" : "togo")).join("")
+    + "</Document></kml>", "application/vnd.google-earth.kml+xml"];
+  throw new Error(fmt);
+}

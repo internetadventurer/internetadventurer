@@ -1,4 +1,4 @@
-import { ExportLinks } from "~/components/ExportLinks";
+import { ExportLinks, viewOf } from "~/components/ExportLinks";
 import { GmapsLink } from "~/components/GmapsLink";
 import { Flag } from "~/components/Flag";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
@@ -110,7 +110,7 @@ export function ListDetail() {
     type: "Feature", geometry: { type: "Point", coordinates: [r.lng, r.lat] },
     properties: { id: r.id, name: r.name, rating: r.rating ?? "", ratings: r.rating_signals ?? 0, category: r.category ?? "", city: r.city ?? "", visited: r.visited } })) });
   const cols: Col[] = [
-    { accessorKey: "name", header: "Place", cell: (c) => <div><GmapsLink id={c.row.original.id} name={c.row.original.name} class="mr-1 align-[-2px]" /><a href={venueUrl(c.row.original.id)} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a><div class="text-xs text-muted-foreground">{c.row.original.category}</div></div> },
+    { accessorKey: "name", header: "Place", cell: (c) => <div><GmapsLink id={c.row.original.id} name={c.row.original.name} lat={c.row.original.lat} lng={c.row.original.lng} class="mr-1 align-[-2px]" /><a href={venueUrl(c.row.original.id)} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a><div class="text-xs text-muted-foreground">{c.row.original.category}</div></div> },
     { accessorKey: "city", header: "City" }, { accessorKey: "country", header: "Country" },
     { accessorKey: "rating", header: "★", meta: { class: "text-right tabular-nums" } },
     { accessorKey: "rating_signals", header: "Ratings", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
@@ -120,7 +120,7 @@ export function ListDetail() {
     <Show when={d()} fallback={<Skeleton class="h-96" />}>
       <PageHeader crumbs={<Link to="/lists" class="mb-2 block text-sm text-muted-foreground hover:text-primary">← Lists</Link>}
         title={d().list.name} subtitle={d().list.description} actions={<><Badge variant={KIND_VARIANT[d().list.kind] ?? "outline"}>{d().list.kind}</Badge>
-          <ExportLinks href={(f) => `/lists/export.${f}?id=${encodeURIComponent(d().list.id)}`} name={d().list.name} /></>} />
+          <ExportLinks href={(f) => `/lists/export.${f}?id=${encodeURIComponent(d().list.id)}`} name={d().list.name} view={viewOf(d().items)} /></>} />
       <div class="mb-6 grid grid-cols-3 gap-4">
         <Stat label="Places" value={n(d().items.length)} />
         <Stat label="Visited" value={n(d().items.filter((i: any) => i.visited).length)} />

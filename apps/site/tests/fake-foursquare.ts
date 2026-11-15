@@ -42,6 +42,7 @@ export class FakeFoursquare {
   venues: Record<string, any> = {};
   checkins: any[] = [];
   firecrawlCalls: string[] = [];
+  castleLookups = 0;
   gplacesCalls: { q: string; mask?: string; key?: string }[] = [];
   lists: Record<string, string[]>;
   meta: Record<string, [string, string]> = { L1: ["followed", "Great bars"], L2: ["followed", "Best beaches"] };
@@ -130,6 +131,17 @@ export class FakeFoursquare {
       this.refCalls++;
       const q = String(c.req.query("query"));
       const b = (o: Record<string, string>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }]));
+      // open-data sets: class labels (castle's id has "moved", so it's looked up by name), lookups, and two sets
+      if (/rdfs:label \?l\. FILTER/.test(q)) return c.json({ results: { bindings: [
+        b({ c: "http://www.wikidata.org/entity/Q11303", l: "skyscraper" }), b({ c: "http://www.wikidata.org/entity/Q23413", l: "something else" }),
+        b({ c: "http://www.wikidata.org/entity/Q16560", l: "palace" }), b({ c: "http://www.wikidata.org/entity/Q39715", l: "lighthouse" })] } });
+      if (/wdt:P279 \?sup/.test(q)) return c.json({ results: { bindings: /"castle"@en/.test(q) ? [b({ c: "http://www.wikidata.org/entity/Q9999", s: "120" })] : [] } });
+      if (/wd:Q11303/.test(q)) return c.json({ results: { bindings: [
+        b({ item: "http://www.wikidata.org/entity/Q501", itemLabel: "Venue One Tower", coord: "Point(-2.9 40.02)", iso: "ES", links: "40", v: "828" }),
+        b({ item: "http://www.wikidata.org/entity/Q502", itemLabel: "Far Tower", coord: "Point(55.27 25.19)", iso: "AE", links: "90", v: "600" })] } });
+      if (/wd:Q9999/.test(q)) this.castleLookups++;
+      if (/wdt:P36/.test(q)) return c.json({ results: { bindings: [
+        b({ item: "http://www.wikidata.org/entity/Q2807", itemLabel: "Madrid", coord: "Point(-3.7 40.42)", iso: "ES", links: "300" })] } });
       if (/sitelinks/.test(q)) return c.json({ results: { bindings: /Q207694/.test(q)
         ? [b({ item: "http://www.wikidata.org/entity/Q20", itemLabel: "Museo Uno", coord: "Point(-2.9 40.02)", iso: "ES", links: "60" })] : [] } });
       return c.json({ results: { bindings: /P757/.test(q) ? [

@@ -1,6 +1,6 @@
 /** Which part of the app a page belongs to: it picks the page's colours and the label on its header. */
 export type Section = "you" | "places" | "together" | "info";
-const PLACES = ["/explore", "/best", "/atlas", "/wonders", "/journeys", "/lists", "/checkins"];
+const PLACES = ["/explore", "/best", "/atlas", "/wonders", "/tastes", "/journeys", "/lists", "/checkins"];
 const TOGETHER = ["/community", "/u/", "/story/compare", "/friends", "/j/"];
 const INFO = ["/privacy-policy", "/terms-of-use", "/built-with", "/account", "/admin", "/authentication"];
 export function sectionOf(path: string): Section {

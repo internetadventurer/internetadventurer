@@ -1,3 +1,4 @@
+import { ExportLinks, viewOf } from "~/components/ExportLinks";
 import { GmapsLink } from "~/components/GmapsLink";
 import { Flag } from "~/components/Flag";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
@@ -119,7 +120,7 @@ function ProposedLists(props: { lists: any[]; writes: boolean }) {
         <Show when={cur()}>{(l) => <>
           <div class="mb-3 flex flex-wrap items-center gap-2">
             <div class="min-w-0 flex-1"><div class="font-semibold">{l().title}</div><div class="text-xs text-muted-foreground">{l().description}</div></div>
-            <Button size="sm" variant="outline" disabled={!l().places.length} onClick={() => download(`${l().title}.csv`, csv(l().places))}><Download class="h-4 w-4" />CSV</Button>
+            <ExportLinks href={(f) => `/story/export.${f}?list=${l().key}`} name={l().title} view={viewOf(l().places)} />
             <Show when={l().url}><a href={l().url} target="_blank" rel="noopener" class="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs ring-1 ring-border hover:bg-muted">
               <ExternalLink class="h-3.5 w-3.5" />On Foursquare · {n(l().published)}</a></Show>
             <Show when={props.writes} fallback={<Link to="/account" class="text-xs text-primary underline">Turn on publishing in Account</Link>}>

@@ -1,3 +1,4 @@
+import { ExportLinks, viewOf } from "~/components/ExportLinks";
 import { GmapsLink } from "~/components/GmapsLink";
 import { Flag } from "~/components/Flag";
 import { CommunityStickers } from "~/components/Stickers";
@@ -226,6 +227,8 @@ function CommunityBest() {
       <div class="flex flex-wrap items-end justify-between gap-3">
         <div><div class="eyebrow text-glow">Community favorites</div>
           <h2 class="font-display mt-1 text-3xl font-semibold">Best places in {title()}</h2>
+          <div class="mt-2"><ExportLinks href={(f) => `/community/export.${f}?${new URLSearchParams(Object.entries({ cc: scope().cc, state: scope().state }).filter(([, v]) => v != null && v !== "").map(([k, v]) => [k, String(v)])).toString()}`}
+            name={`Community best - ${title()}`} view={viewOf(q.data?.rows ?? [])} /></div>
           <p class="mt-1 text-xs text-muted-foreground">Pooled from every explorer's likes, the curated lists they follow and the places they return to.</p></div>
         <div class="flex flex-wrap items-center gap-1.5 text-xs">
           <button class="rounded-full px-3 py-1.5 ring-1 ring-border hover:bg-muted" onClick={() => setScope({})}>World</button>

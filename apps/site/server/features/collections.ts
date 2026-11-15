@@ -13,6 +13,7 @@ import { OVERPASS, WIKIDATA_SPARQL } from "../env.js";
 import type { FsqClient } from "../fsq/client.js";
 import { US_CODES } from "../geo/admin1.js";
 import { countryName } from "../geo/taxonomy.js";
+import { labelsQ, lookupQ, setQuery, WD_SET, WD_SETS } from "./wdsets.js";
 
 type Curated = { version: number; collections: { key: string; title: string; group: string; source: string; drill?: string;
   sites: { name: string; cc: string; state?: string; lat: number; lng: number; r: number; group?: string; rank?: number }[] }[] };
@@ -21,7 +22,7 @@ const curated = (): Curated => (curatedData ??= JSON.parse(readFileSync(new URL(
 
 /** Every collection, in display order. `sources` are what build it (one per US state for state parks). */
 export const COLLECTIONS: { key: string; title: string; group: string; source: string; drill: "country" | "state"; remote?: string[];
-  park?: RegExp }[] = [
+  park?: RegExp; section?: "wonders" | "tastes"; rankLabel?: string; unit?: string }[] = [
   { key: "us_national_parks", title: "US National Parks", group: "Parks", source: "National Park Service (63 parks)", drill: "state" },
   { key: "us_state_parks", title: "US State Parks", group: "Parks", source: "OpenStreetMap", drill: "state",
     remote: Object.keys(US_CODES).map((c) => `us_sp:${c}`), park: /state\s*\/\s*provincial park|state park/i },
@@ -37,7 +38,11 @@ export const COLLECTIONS: { key: string; title: string; group: string; source: s
   { key: "wd_museums", title: "Art Museums of the World", group: "Culture", source: "Wikidata (most notable)", drill: "country", remote: ["wd_museums"] },
   { key: "wd_gardens", title: "Botanical Gardens of the World", group: "Culture", source: "Wikidata (most notable)", drill: "country", remote: ["wd_gardens"] },
   { key: "wd_monuments", title: "Landmarks of the World", group: "Heritage", source: "Wikidata (most notable)", drill: "country", remote: ["wd_monuments"] },
+  // open-data sets (wdsets.ts): more of the world's wonders, and the Tastes section
+  ...WD_SETS.map((w) => ({ key: w.key, title: w.title, group: w.group, source: w.source, drill: "country" as const, remote: [w.key],
+    section: w.section, rankLabel: w.rank?.label ?? (w.special === "megacities" ? "people" : w.special === "films" ? "films" : undefined), unit: w.rank?.unit })),
 ];
+const sectionOf = (key: string) => COLLECTIONS.find((c) => c.key === key)?.section ?? "wonders";
 const REFRESH_OK = 90 * 86400, RETRY_FAILED = 3600;
 const slug = (s: string) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
@@ -133,6 +138,8 @@ export async function build(client: FsqClient, tx: Tx, source: string): Promise<
           r: source === "unesco" ? 2 : radiusOf(Number(b.area?.value), 10), points: null, meta: source === "unesco" ? { whs: b.whs?.value } : null });
       }
       rows = [...by.values()];
+    } else if (WD_SET.has(source)) {
+      rows = await buildSet(client, tx, source);
     } else if (WD_CLASSES[source]) {
       const k = WD_CLASSES[source];
       const res = await client.fetchJson(`${WIKIDATA_SPARQL()}?format=json&query=${encodeURIComponent(notableQ(k.classes, k.minLinks, k.subclasses))}`);
@@ -170,6 +177,54 @@ export async function build(client: FsqClient, tx: Tx, source: string): Promise<
         as x(collection text, id text, name text, cc text, state text, lat float8, lng float8, r float8, points jsonb, meta jsonb)
       on conflict (collection, id) do nothing`);
   await saveSource(tx, source, "ok", rows.length, null);
+}
+
+/** A Wikidata set: check its classes still mean what we expect (else look them up by label), query, keep the top N. */
+async function buildSet(client: FsqClient, tx: Tx, source: string) {
+  const set = WD_SET.get(source)!;
+  const ask = async (query: string): Promise<any[]> => (await client.fetchJson(`${WIKIDATA_SPARQL()}?format=json&query=${encodeURIComponent(query)}`))?.results?.bindings ?? [];
+  const qid = (u?: string) => String(u ?? "").split("/").pop()!;
+  if (set.special === "off_path") return offPath(tx);
+  let classes: string[] = [];
+  if (set.classes?.length) {
+    const labels = new Map<string, string>((await ask(labelsQ(set.classes.map((c) => c.q)))).map((b: any) => [qid(b.c?.value), String(b.l?.value ?? "")] as [string, string]));
+    for (const c of set.classes) {
+      if (c.label.test(labels.get(c.q) ?? "")) { classes.push(c.q); continue; }
+      const hit = (await ask(lookupQ(c.lookup)))[0];   // the class moved or was merged: find it by name
+      if (hit) classes.push(qid(hit.c?.value));
+    }
+    classes = [...new Set(classes)];
+    if (!classes.length) throw new Error("no matching Wikidata classes");
+  }
+  const seen = new Set<string>(), out: any[] = [];
+  for (const b of await ask(setQuery(set, classes))) {
+    const p = point(b.coord?.value), id = qid(b.item?.value), name = b.itemLabel?.value ?? "";
+    if (!p || !id || seen.has(id) || !name || /^Q\d+$/.test(name)) continue;
+    seen.add(id);
+    const v = b.v?.value != null ? (set.rank?.prop === "P571" ? Number(String(b.v.value).slice(0, 5).replace(/^\+/, "")) : Number(b.v.value)) : null;
+    out.push({ collection: set.key, id, name, cc: b.iso?.value ?? null, state: null, lat: p[0], lng: p[1], r: set.r, points: null,
+      meta: { links: Number(b.links?.value) || 0, ...(v != null && Number.isFinite(v) ? { v } : {}) } });
+    if (out.length >= (set.limit ?? 300)) break;
+  }
+  if (!out.length) throw new Error("Wikidata returned nothing for this set");
+  return out.map((r, i) => ({ ...r, meta: { ...r.meta, rank: i + 1 } }));
+}
+
+/** Remarkable places at least 200 km from any capital or megacity (from sets already built). */
+async function offPath(tx: Tx) {
+  const hubs = await queryRows(tx, sql`select lat, lng from sites where collection in ('capitals', 'megacities')`);
+  if (hubs.length < 50) throw new Error("waiting for capitals and megacities");
+  const cands = await queryRows(tx, sql`select collection, id, name, cc, state, lat, lng, meta from sites
+    where collection in ('scenic_views', 'oddities', 'waterfalls_volcanoes', 'beaches_islands', 'castles_palaces', 'unesco', 'world_national_parks', 'nature_regions')`);
+  const far = cands.map((c) => ({ c, d: Math.min(...hubs.map((h) => km(c.lat, c.lng, h.lat, h.lng))) }))
+    .filter((x) => x.d >= 200 && (x.c.collection === "unesco" || x.c.collection === "nature_regions" || (x.c.meta?.links ?? 0) >= 8));
+  const by = new Map<string, any>();
+  for (const { c, d } of far.sort((a, b) => (b.c.meta?.links ?? 20) - (a.c.meta?.links ?? 20) || b.d - a.d)) {
+    const key = `${c.collection}:${c.id}`;
+    if (!by.has(key) && by.size < 300) by.set(key, { collection: "off_path", id: `${c.collection}-${c.id}`.slice(0, 80), name: c.name, cc: c.cc,
+      state: c.state, lat: c.lat, lng: c.lng, r: 3, points: null, meta: { from: c.collection, km_from_city: Math.round(d), links: c.meta?.links ?? null } });
+  }
+  return [...by.values()].map((r, i) => ({ ...r, meta: { ...r.meta, rank: i + 1 } }));
 }
 
 // ------------------------------------------------------------------------------------------------ matching ---
@@ -231,7 +286,7 @@ export async function summary(tx: Tx, v: Awaited<ReturnType<typeof visits>>) {
       : srcs.some((x: any) => x?.status === "error") ? "error" : "pending") : "ok";
     const ranked = v.sites.filter((s) => s.collection === c.key && s.meta?.rank && s.meta.rank <= 20);
     const top20 = ranked.length ? { total: ranked.length, visited: ranked.filter((s) => v.visits.get(c.key)?.has(s.id)).length } : null;
-    return { key: c.key, title: c.title, group: c.group, source: c.source, drill: c.drill, total, visited: seen, top20,
+    return { key: c.key, title: c.title, group: c.group, section: c.section ?? "wonders", source: c.source, drill: c.drill, total, visited: seen, top20,
       pct: total ? Math.round((1000 * seen) / total) / 10 : 0, extra: v.extra[c.key]?.length ?? 0, status,
       sources: { ok: srcs.filter((x: any) => x?.status === "ok").length, of: srcs.length } };
   });
@@ -247,7 +302,7 @@ export function detail(v: Awaited<ReturnType<typeof visits>>, key: string, scope
   const places = inScope.map((s) => {
     const x = seen.get(s.id);
     return { id: s.id, name: s.name, cc: s.cc, country: s.cc ? countryName(s.cc) : null, state: s.state, lat: s.lat, lng: s.lng, r: s.r,
-      group: s.meta?.group ?? null, rank: s.meta?.rank ?? null, visited: Boolean(x), checkins: x?.checkins ?? 0, first: x?.first ?? null, last: x?.last ?? null,
+      group: s.meta?.group ?? null, rank: s.meta?.rank ?? null, value: s.meta?.v ?? null, visited: Boolean(x), checkins: x?.checkins ?? 0, first: x?.first ?? null, last: x?.last ?? null,
       venue: x?.venue ?? null, venue_id: x?.venue_id ?? null };
   }).sort((a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9) || Number(b.visited) - Number(a.visited) || b.checkins - a.checkins || a.name.localeCompare(b.name));
   // one level down: countries (world), states (a US collection or the US), else nothing
@@ -261,7 +316,8 @@ export function detail(v: Awaited<ReturnType<typeof visits>>, key: string, scope
     groups.set(k, g);
   }
   const extra = (v.extra[key] ?? []).filter((e) => (!scope.cc || e.cc === scope.cc) && (!scope.state || e.state === scope.state));
-  return { key, title: c.title, source: c.source, drill: c.drill, scope, level,
+  return { key, title: c.title, source: c.source, drill: c.drill, scope, level, section: c.section ?? "wonders",
+    rank_label: c.rankLabel ?? null, unit: c.unit ?? null,
     total: places.length, visited: places.filter((p) => p.visited).length, places,
     breakdown: [...groups.values()].sort((a, b) => b.visited - a.visited || b.total - a.total || a.name.localeCompare(b.name)), extra };
 }

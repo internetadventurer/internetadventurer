@@ -1,5 +1,5 @@
 import { GmapsLink } from "~/components/GmapsLink";
-import { ExportLinks } from "~/components/ExportLinks";
+import { ExportLinks, viewOf } from "~/components/ExportLinks";
 import { keepPreviousData, useQuery } from "@tanstack/solid-query";
 import { useNavigate, useSearch } from "@tanstack/solid-router";
 import { createMemo, createSignal, For, Show } from "solid-js";
@@ -51,7 +51,7 @@ export default function Leaderboard() {
       <PageHeader title={<>Top places in <span class="vibrant-text">{where()}</span></>}
         subtitle={<>{scope() === "saved" ? "Your saved & liked top places, ranked by favorites score" : "Every best place, ranked by favorites score (rating when known)"}</>}
         crumbs={<BestTabs view="leaderboard" />}
-        actions={<ExportLinks href={exportHref} />} />
+        actions={<ExportLinks href={exportHref} view={viewOf((d()?.rows ?? []).map((r: any) => ({ lat: r.Latitude, lng: r.Longitude })))} />} />
 
       <div class="mb-4 flex flex-wrap items-center gap-2">
         <div class="inline-flex rounded-full bg-muted p-1 text-xs">

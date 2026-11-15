@@ -137,4 +137,52 @@ describe("wonders & parks", () => {
     expect((await h.client.json(`/api/v1/journeys/plans/${saved.id}`, { method: "DELETE" })).ok).toBe(true);
     expect((await h.client.json("/api/v1/journeys/plans")).plans).toEqual([]);
   });
+
+  it("builds open-data sets: ranked, checked against their class labels, and derived ones wait for their inputs", async () => {
+    await h.signIn("owner");
+    await h.client.post("/api/v1/sync/restart");
+    await h.drain();
+    const all = (await h.client.json("/api/v1/collections")).collections;
+    const sky = all.find((x: any) => x.key === "skylines");
+    expect(sky).toMatchObject({ section: "wonders", group: "Built world", status: "ok", total: 2, visited: 1 });
+    const d = await h.client.json("/api/v1/collections/skylines");
+    expect(d.places[0]).toMatchObject({ name: "Venue One Tower", rank: 1, value: 828, visited: true });
+    expect(d.rank_label).toBe("height");
+    expect(all.find((x: any) => x.key === "capitals")).toMatchObject({ status: "ok", total: 1 });
+    // castle's class id no longer means "castle": it was looked up by name and the new id used
+    expect(h.fake.castleLookups).toBeGreaterThan(0);
+    // off the beaten path needs the capitals and megacities first
+    expect(all.find((x: any) => x.key === "off_path").status).toBe("error");
+    // tastes are their own section, and never pull Next journeys
+    expect(all.filter((x: any) => x.section === "tastes").map((x: any) => x.group)).toEqual(expect.arrayContaining(["Stay", "Eat", "Drink"]));
+    const j = await h.client.json("/api/v1/journeys");
+    expect(j.regions.flatMap((r: any) => r.stops.flatMap((s: any) => s.collections.map((c: any) => c.collection)))).not.toContain("capitals");
+  });
+
+  it("exports every view: collections, journeys, saved plans, story lists, community and trips", async () => {
+    await h.signIn("owner");
+    await h.client.post("/api/v1/sync/restart");
+    await h.drain();
+    const c = h.client;
+    const g = await c.json("/collections/export.geojson?key=skylines");
+    expect(g.features[0].properties).toMatchObject({ Name: "Venue One Tower", Rank: 1, height: 828, Status: "Visited" });
+    expect(g.features[0].properties["Google Earth"]).toMatch(/^https:\/\/earth\.google\.com\/web\/search\//);
+    expect(await (await c.get("/collections/export.kml?key=unesco&cc=ES")).text()).toContain("<Placemark>");
+    expect((await c.get("/collections/export.csv?key=nope")).status).toBe(404);
+    const r = (await c.json("/api/v1/journeys")).regions[0];
+    expect((await c.json(`/journeys/export.geojson?id=${r.id}`)).features.length).toBeGreaterThanOrEqual(r.stops.length);
+    const plan = await (await c.post("/api/v1/journeys/plans", { days: 14 })).json();
+    expect(await (await c.get(`/journeys/export.csv?plan=${plan.id}`)).text()).toMatch(/^Name,Latitude,Longitude,Stop,Leg,/);
+    expect((await c.json("/story/export.json?list=top20")).places.length).toBeGreaterThan(0);
+    const trip = (await c.json("/api/v1/trips")).trips[0];
+    expect((await c.json(`/tripplaces/export.geojson?id=${trip.id}`)).features.length).toBe(trip.checkins);
+    const eat = await c.json("/api/v1/tastes/local?taste=eat");
+    expect(eat).toMatchObject({ taste: "eat", label: "Eat" });
+    expect(Array.isArray(eat.cities)).toBe(true);
+    expect((await c.get("/api/v1/tastes/local?taste=nope")).status).toBe(404);
+    // the community export is public
+    const { createApp } = await import("../server/app.js");
+    const anon = await createApp().request("http://ia.test/community/export.geojson");
+    expect(anon.status).toBe(200);
+  });
 });

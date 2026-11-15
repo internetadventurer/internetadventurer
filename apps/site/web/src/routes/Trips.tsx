@@ -1,3 +1,4 @@
+import { ExportLinks, viewOf } from "~/components/ExportLinks";
 import { GoogleMapsShare } from "~/components/GoogleMapsShare";
 import { HomesTimeline } from "~/components/Homes";
 import { Flag } from "~/components/Flag";
@@ -236,7 +237,8 @@ function TripDetail(props: { id: string; onGone: () => void }) {
                 <Button size="sm" variant="outline" onClick={() => edit.mutate({ action: "unmerge" })}><Merge class="h-4 w-4" />Unmerge</Button></Show>
               <Button size="sm" variant="outline" onClick={() => edit.mutate({ action: "share", body: { shared: !d().share } })}>
                 <Link2 class="h-4 w-4" />{d().share ? "Stop sharing" : "Share journal"}</Button>
-              <a href={`/trips/export.kml?id=${encodeURIComponent(props.id)}`} class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium ring-1 ring-border hover:bg-muted"><Download class="h-4 w-4" />KML</a>
+              <ExportLinks href={(f) => f === "kml" ? `/trips/export.kml?id=${encodeURIComponent(props.id)}` : `/tripplaces/export.${f}?id=${encodeURIComponent(props.id)}`}
+                name={`${d().trip.name} (${d().trip.start})`} view={viewOf(d().trip.stops ?? [])} />
               <GoogleMapsShare name={d().trip.name} kmlUrl={`/trips/export.kml?id=${encodeURIComponent(props.id)}`}
                 groups={[{ name: d().trip.name, points: (d().trip.stops ?? []).filter((x: any) => x.lat != null).map((x: any) => ({ name: x.name, lat: x.lat, lng: x.lng })) }]} />
               <Button size="sm" variant="outline" disabled={photos.isPending || !d().journal.photos} onClick={() => photos.mutate()}>

@@ -102,9 +102,11 @@ test("exports: GeoJSON next to Google Earth and Drive, and places open in Google
   expect(g.type).toBe("FeatureCollection");
   // Earth: downloads the GeoJSON and opens Google Earth with the import steps
   await context.route("https://earth.google.com/**", (r) => r.fulfill({ body: "Google Earth", contentType: "text/html" }));
+  await ex.getByRole("button", { name: "Google Earth" }).click();
+  await expect(page.getByTestId("earth-menu")).toContainText("Fly there in Google Earth");
   const [download, popup] = await Promise.all([page.waitForEvent("download"), context.waitForEvent("page"),
-    ex.getByRole("button", { name: "Open in Google Earth" }).click()]);
-  expect(download.suggestedFilename()).toMatch(/\.geojson$/);
+    page.getByText("Bring every place into Google Earth").click()]);
+  expect(download.suggestedFilename()).toMatch(/\.kml$/);
   expect(popup.url()).toMatch(/earth\.google\.com/);
   await popup.close();
   await expect(ex).toContainText("Import file");
@@ -220,6 +222,10 @@ test("a profile can go private", async ({ page, browser }) => {
   await expect(anon.getByTestId("explorer-stickers")).toContainText("4 Swarm stickers unlocked");
   await anon.goto(`${new URL(page.url()).origin}/community`);
   await expect(anon.getByTestId("community-stickers")).toContainText("Couch Surfer");
+  // public export links carry a real query string (regression: it was once the literal source text)
+  const csvHref = await anon.getByRole("link", { name: "CSV", exact: true }).first().getAttribute("href");
+  expect(csvHref).toMatch(/^\/community\/export\.csv\?(cc=[A-Z]{2}(&state=[^&]+)?)?$/);
+  expect((await anon.request.get(`${new URL(page.url()).origin}${csvHref}`)).status()).toBe(200);
   await page.goto("/account");
   const sw = page.getByRole("switch", { name: "Public profile" });
   await expect(sw).toHaveAttribute("aria-checked", "true");
@@ -271,7 +277,7 @@ test("trips: journal, rename, share by link, KML and a photo ZIP", async ({ page
   await expect(detail.getByRole("button", { name: "Split here" }).first()).toBeVisible();
   await detail.getByRole("button", { name: "Rename" }).click();
   await detail.getByLabel("Trip name").fill("Our big trip");
-  await detail.getByRole("button", { name: "Save" }).click();
+  await detail.getByRole("button", { name: "Save", exact: true }).click();
   await expect(detail.getByRole("heading", { name: "Our big trip" })).toBeVisible();
   await detail.getByRole("button", { name: "Share journal" }).click();
   const link = detail.getByLabel("Share link");
@@ -290,7 +296,7 @@ test("trips: journal, rename, share by link, KML and a photo ZIP", async ({ page
   const kml = await page.request.get(href!);
   expect(kml.ok()).toBe(true);
   expect(await kml.text()).toContain("<Folder>");
-  await page.getByTestId("gmaps-share").getByRole("button", { name: "Google Maps" }).click();
+  await page.getByTestId("gmaps-share").getByRole("button", { name: "Route in Google Maps" }).click();
   await expect(page.getByText("Add as a layer in My Maps")).toBeVisible();
   await expect(page.locator('[data-testid="gmaps-share"] a[href^="https://www.google.com/maps/"]').first()).toBeVisible();
 });
@@ -349,6 +355,8 @@ test("a failed sync step is shown to the administrator", async ({ page }) => {
 
 test("your story: proposed lists, eras, and comparing with an explorer", async ({ page }) => {
   await signIn(page, "owner");
+  // the unlocked-sticker list arrives in a later sync step: wait for it rather than depend on test order
+  await expect.poll(async () => (await (await page.request.get("/api/v1/stickers")).json()).unlocked_from, { timeout: 60_000 }).toBe("foursquare");
   await page.goto("/story");
   await expect(page.getByText("Lists we'd make for you")).toBeVisible();
   await expect(page.getByText("My Top 20 Places")).toBeVisible();
@@ -359,8 +367,12 @@ test("your story: proposed lists, eras, and comparing with an explorer", async (
   await expect(st).toContainText("4 stickers unlocked");
   await st.getByRole("tab", { name: "Rarest" }).click();
   await expect(st).toContainText("Couch Surfer");
-  const [csv] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "CSV" }).click()]);
-  expect(csv.suggestedFilename()).toBe("My Top 100 Places.csv");
+  const csvLink = page.getByRole("link", { name: "CSV", exact: true }).first();
+  await expect(csvLink).toHaveAttribute("href", "/story/export.csv?list=top100");
+  const res = await page.request.get("/story/export.csv?list=top100");
+  expect(res.headers()["content-disposition"]).toContain("My_Top_100_Places.csv");
+  const geo = await (await page.request.get("/story/export.geojson?list=top100")).json();
+  expect(geo.type).toBe("FeatureCollection");
   const handle = (await session(page)).handle;
   await page.getByLabel("Compare with explorer").fill(handle);
   await page.getByRole("button", { name: "Compare" }).click();
@@ -383,6 +395,15 @@ test("wonders: collections, drill into a country and a state", async ({ page }) 
   await expect(page.getByText("Example State Park").first()).toBeVisible();
 });
 
+test("tastes: the world's notable places by taste, and the best in your own cities", async ({ page }) => {
+  await signIn(page, "owner");
+  await page.goto("/tastes");
+  await expect(page.getByRole("heading", { name: /tastes/ })).toBeVisible();
+  await page.getByRole("button", { name: /Eat: Celebrated Restaurants/ }).click();
+  await expect(page.getByTestId("tastes-local")).toContainText("Best in your cities");
+});
+
+
 test("next journeys: ranked regions, a plan, and the link from Trips", async ({ page }) => {
   await signIn(page, "owner");
   await page.goto("/trips");
@@ -402,7 +423,7 @@ test("next journeys: ranked regions, a plan, and the link from Trips", async ({ 
   await expect(trip).toContainText("must-sees");
   await trip.getByRole("button", { name: "Save plan" }).click();
   await expect(planner).toContainText("Your plans");
-  await trip.getByRole("button", { name: "Google Maps" }).click();
+  await trip.getByRole("button", { name: "Route in Google Maps" }).click();
   await expect(trip.getByText("Add as a layer in My Maps")).toBeVisible();
   await expect(trip.locator('a[href^="https://www.google.com/maps/dir/"]').first()).toBeVisible();
 });

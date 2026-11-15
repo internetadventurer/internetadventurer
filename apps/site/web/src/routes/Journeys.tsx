@@ -1,3 +1,4 @@
+import { ExportLinks, viewOf } from "~/components/ExportLinks";
 import { GmapsLink } from "~/components/GmapsLink";
 import { Flag } from "~/components/Flag";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
@@ -104,6 +105,8 @@ function Plan(props: { r: any }) {
           <p class="text-sm text-muted-foreground">{props.r.days_range ? `${props.r.days_range[0]}–${props.r.days_range[1]}` : props.r.days} days · {props.r.left} places to see · {n(props.r.route_km)} km route
             {props.r.distance_km != null ? ` · ${n(props.r.distance_km)} km from home` : ""} · you've seen {props.r.seen} wonders here ({props.r.seen_pct}%)</p>
         </div>
+        <ExportLinks href={(f) => `/journeys/export.${f}?id=${encodeURIComponent(props.r.id)}`} name={`Next journey - ${props.r.where}`}
+          view={viewOf(props.r.stops)} />
         <GoogleMapsShare name={`Next journey ${props.r.where}`} groups={[{ name: props.r.where,
           points: props.r.stops.map((s: any) => ({ name: s.name, lat: s.lat, lng: s.lng, note: s.collections.map((c: any) => LABEL[c.collection]).filter(Boolean).join(", ") })) }]} />
         <Show when={props.r.plan?.url}><a href={props.r.plan.url} target="_blank" rel="noopener" class="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs ring-1 ring-border hover:bg-muted">

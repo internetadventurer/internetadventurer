@@ -3,7 +3,7 @@ import { authApi } from "~/lib/auth";
 import { cancelJob, dismissJob, job } from "~/lib/jobs";
 import { useQuery, useQueryClient } from "@tanstack/solid-query";
 import { createEffect, createSignal, For, Show } from "solid-js";
-import { Wrench } from "@lucide/solid";
+import { Wine, Wrench } from "@lucide/solid";
 import { Award, BarChart3, HeartHandshake, Repeat, Compass, FileText, Globe2, List, LogIn, LogOut, Map as MapIcon, Moon, Plane, Settings, Shield,
   ShieldCheck, Sun, Users, BookOpen, Mountain, Navigation } from "@lucide/solid";
 import { approved, LOGIN, useSession } from "~/lib/session";
@@ -26,6 +26,7 @@ const NAV = [
   { to: "/best", label: "Best of", icon: Award },
   { to: "/atlas", label: "Atlas", icon: MapIcon },
   { to: "/wonders", label: "Wonders", icon: Mountain },
+  { to: "/tastes", label: "Tastes", icon: Wine },
   { to: "/journeys", label: "Next journeys", icon: Navigation },
   { to: "/lists", label: "Lists", icon: List },
   { to: "/community", label: "Community", icon: Users, section: "Together" },

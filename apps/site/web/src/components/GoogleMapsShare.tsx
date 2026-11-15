@@ -18,7 +18,7 @@ export function GoogleMapsShare(props: { name: string; groups: { name: string; p
     <div class="relative inline-block" data-testid="gmaps-share">
       <button onClick={() => setOpen(!open())} aria-expanded={open() ? "true" : "false"}
         class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium ring-1 ring-border hover:bg-muted">
-        <MapIcon class="h-4 w-4" />Google Maps</button>
+        <MapIcon class="h-4 w-4" />Route in Google Maps</button>
       <Show when={open()}>
         <div class="absolute right-0 z-30 mt-2 w-80 rounded-2xl border bg-card p-3 text-sm shadow-xl">
           <button onClick={addLayer} class="flex w-full items-start gap-2 rounded-xl p-2 text-left hover:bg-muted">

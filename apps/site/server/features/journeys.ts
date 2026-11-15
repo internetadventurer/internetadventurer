@@ -9,6 +9,7 @@ import { sql } from "drizzle-orm";
 import { db, queryRows, type Tx } from "../db/client.js";
 import { SAVED_OR_LIKED } from "../fsq/lists.js";
 import { countries, countryName } from "../geo/taxonomy.js";
+import { WD_SET } from "./wdsets.js";
 import type { visits as visitsFn } from "./collections.js";
 import * as trips from "./trips.js";
 
@@ -27,6 +28,8 @@ const STAY = /hotel|hostel|resort|\binn\b|b&b|bed and breakfast|lodge|guest ?hou
 
 /** How much one unseen place is worth, by collection (and rank inside ranked top-100 lists). */
 function weight(collection: string, rank?: number | null): number {
+  const set = WD_SET.get(collection);
+  if (set) return set.section === "tastes" ? 0 : (set.weight ?? 1) * (rank != null && rank <= 20 ? 1.5 : 1);   // open-data sets
   const top = rank != null && rank <= 20;
   switch (collection) {
     case "top50": return 5;
@@ -65,6 +68,7 @@ export async function recommend(tx: Tx, uid: string, v: Visits) {
     const target = visited ? seenW : merged;
     const key = `${s.cc}|${norm(s.name)}`;
     const w = weight(s.collection, s.meta?.rank);
+    if (w <= 0) continue;   // capitals, megacities and tastes aren't reasons to travel on their own
     const ex = target.get(key) ?? (grid.get(cell(s.lat, s.lng)) ?? []).find((x) => x.cc === s.cc && target.has(x.key) && km(x.lat, x.lng, s.lat, s.lng) <= 1);
     if (ex) {
       ex.w = Math.max(ex.w, w) + 0.5 * Math.min(ex.w, w);
