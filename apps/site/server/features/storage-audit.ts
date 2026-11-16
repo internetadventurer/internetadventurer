@@ -62,6 +62,7 @@ const RULES = (): Rule[] => [
   { id: "game_rooms", label: "Finished race rooms over 30 days", what: "Live race rooms (and their players) older than 30 days; scores and boards stay.", table: "game_rooms", where: sql`created_at < ${now() - 30 * DAY}` },
   { id: "game_runs", label: "Abandoned game runs over 7 days", what: "Half-played higher-or-lower runs nobody came back to.", table: "game_runs", where: sql`at < ${now() - 7 * DAY}` },
   { id: "game_presence", label: "Stale lobby presence", what: "Who was in the lobby more than a day ago.", table: "game_presence", where: sql`at < ${now() - DAY}` },
+  { id: "usage_hourly", label: "Hourly meter over 14 days", what: "Hourly usage counters (the spike guard) older than two weeks.", table: "usage_hourly", where: sql`hour < ${new Date(Date.now() - 14 * DAY * 1000).toISOString().slice(0, 13)}` },
   { id: "usage_daily", label: "Cost meter over 13 months", what: "Daily usage counters older than 13 months.", table: "usage_daily", where: sql`day < ${new Date(Date.now() - 400 * DAY * 1000).toISOString().slice(0, 10)}` },
   { id: "gmaps_places", label: "Google place links over a year old", what: "Cached Google Maps place ids; looked up again on demand (paid extra).", table: "gmaps_places", where: sql`at < ${now() - 365 * DAY}` },
   { id: "site_images", label: "Landmark image links over 180 days", what: "Wikimedia image URLs for landmarks; looked up again on demand.", table: "site_images", where: sql`at < ${now() - 180 * DAY}` },
@@ -164,7 +165,7 @@ export async function optimize(ids: string[]) {
 }
 
 /** The items that are always safe to clear (logs, counters, expired tokens): run weekly by the scheduler. @public (tests) */
-export const SAFE = ["sessions", "verifications", "rate_hits", "security_events", "game_rooms", "game_runs", "game_presence", "usage_daily"];
+export const SAFE = ["sessions", "verifications", "rate_hits", "security_events", "game_rooms", "game_runs", "game_presence", "usage_daily", "usage_hourly"];
 export async function weekly(budgetMs = 25_000) {
   const { stateGet, stateSet } = await import("./settings.js");
   const last = await stateGet<{ at?: number }>("cleanup_weekly", {});

@@ -1,5 +1,5 @@
 {
-  "name": "internet-adventurer",
+  "name": "internetadventurer",
   "private": true,
   "type": "module",
   "engines": {
@@ -14,7 +14,9 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "unused": "knip",
-    "unused:prod": "knip --production --exclude files"
+    "unused:prod": "knip --production --exclude files",
+    "ia": "tsx bin/ia.ts",
+    "check": "tsx bin/ia.ts check"
   },
   "dependencies": {
     "@turf/area": "^7.4.0",
@@ -49,5 +51,8 @@
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0"
+  },
+  "bin": {
+    "ia": "bin/ia.ts"
   }
 }

@@ -158,7 +158,7 @@ async function backup(withPhotos: boolean): Promise<Msg> {
     "\nVenue and checkin data comes from Foursquare and is subject to Foursquare's terms. This backup is for your personal use.\n");
   post({ type: "progress", phase: "Compressing", done: 1, total: 1 });
   return { type: "done", blob: await z.end(), failed,
-    name: `internet-adventurer-${man.account.handle}-${new Date().toISOString().slice(0, 10)}${withPhotos ? "-with-photos" : ""}.zip` };
+    name: `internetadventurer-${man.account.handle}-${new Date().toISOString().slice(0, 10)}${withPhotos ? "-with-photos" : ""}.zip` };
 }
 
 async function photoZip(scope: { year?: number; trip?: string; all?: boolean }, name: string): Promise<Msg> {

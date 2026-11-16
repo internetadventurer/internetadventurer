@@ -240,6 +240,9 @@ export const uiDaily = pgTable("ui_daily", { day: text().notNull(), kind: text()
   n: bigint({ mode: "number" }).notNull() }, (t) => [primaryKey({ columns: [t.day, t.kind, t.a, t.b] })]);
 export const usageDaily = pgTable("usage_daily", { day: text().notNull(), metric: text().notNull(), n: bigint({ mode: "number" }).notNull() },
   (t) => [primaryKey({ columns: [t.day, t.metric] })]);
+/** The same meter by the hour (kept two weeks), for the traffic-spike guard. */
+export const usageHourly = pgTable("usage_hourly", { hour: text().notNull(), metric: text().notNull(), n: bigint({ mode: "number" }).notNull() },
+  (t) => [primaryKey({ columns: [t.hour, t.metric] })]);
 
 /** What's been copied into the media archive (object storage): a key per photo or sticker image. */
 export const mediaArchive = pgTable("media_archive", {

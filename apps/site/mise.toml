@@ -1,0 +1,25 @@
+# Internet Adventurer: the toolchain for this repository.
+# The operations-bootstrap developer role (node and python stacks) installs mise; `mise install` here then pins the
+# exact versions, and `mise run <task>` wraps the everyday commands.  https://github.com/dustinwhittle/operations-bootstrap
+[tools]
+node = "26"        # same as .node-version and package.json engines (Vercel reads engines)
+python = "3.14"    # scripts/places/enrich.py and refresh_admin1.py
+uv = "latest"
+"npm:vercel" = "latest"
+gh = "latest"
+
+[tasks.setup]
+description = "Install dependencies and the Playwright browser"
+run = ["npm ci", "cd web && npm ci", "npx playwright install chromium"]
+
+[tasks.dev]
+description = "Run the site locally (API :8000, web :5173)"
+run = "npm run dev"
+
+[tasks.check]
+description = "Every check that gates a deploy (types, unused code, build, unit and browser tests)"
+run = "npx tsx bin/ia.ts check"
+
+[tasks.ia]
+description = "The ops command line: mise run ia -- status"
+run = "npx tsx bin/ia.ts"

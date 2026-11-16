@@ -9,7 +9,7 @@
  * Gates, all checked before any paid call:
  *   1. the master switch "Allow paid Foursquare calls" (off by default: no paid calls at all, stored data still used)
  *   2. the feature's own switch (discovery, site matching, details when a member's own quota runs out)
- *   3. the cost mode (light and minimal mode make no paid calls)
+ *   3. the cost mode (low-cost and minimal modes make no paid calls)
  *   4. the monthly dollar cap (default $40), priced with Foursquare's published per-1,000 tiers
  * The data members sync with their own Foursquare login (checkins, venues, lists) is free and never goes through here.
  */
@@ -80,7 +80,7 @@ export async function blocked(feature: Feature): Promise<string | null> {
   if (!fsq.placesKey()) return "no Places API key";
   if (!s.enabled) return "paid calls are off";
   if (!s[feature]) return `${feature.replace("_", " ")} is off`;
-  if (!costs.effectsNow().paidExtras) return "cost mode is light or minimal";
+  if (!costs.effectsNow().paidExtras) return "cost mode is low-cost or minimal";
   return null;
 }
 

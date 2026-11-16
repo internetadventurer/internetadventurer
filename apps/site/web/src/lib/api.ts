@@ -1,3 +1,4 @@
+import { createSignal } from "solid-js";
 // Thin fetch layer; TanStack Query handles caching/polling.
 
 /** Public data has a copy made at deploy time (/snapshot/…): used when the API can't answer, and first in minimal mode. */
@@ -8,6 +9,10 @@ function snapshotFile(path: string, params: Record<string, unknown> = {}) {
   return `/snapshot${path}${q ? `__${q.replace(/[^A-Za-z0-9=&_.-]/g, "_")}` : ""}.json`;
 }
 let preferSnapshot = false;
+/** Server-side offline mode: when the database is down the server answers reads from its durable cache (saved at). */
+const [savedAt, setSavedAt] = createSignal<string | null>(null);
+export const serverOffline = savedAt;
+const note = (r: Response) => setSavedAt(r.headers.get("X-IA-Offline"));
 /** Minimal mode (from /api/v1/public/config): public pages read the snapshot first. */
 export const setPreferSnapshot = (on: boolean) => { preferSnapshot = on; };
 async function fromSnapshot<T>(path: string, params?: Record<string, unknown>): Promise<T | null> {
@@ -26,6 +31,7 @@ export async function get<T = any>(path: string, params?: Record<string, unknown
     if (isPublic && r.status >= 500) { const s = await fromSnapshot<T>(path, params); if (s) return s; }
     throw new Error(`${r.status} ${await r.text()}`);
   }
+  note(r);
   return r.json();
 }
 export async function post<T = any>(path: string, body?: unknown): Promise<T> {

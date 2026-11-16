@@ -8,14 +8,14 @@
 import { sql } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import { db, queryOne, queryRows } from "../db/client.js";
-import { WIKIDATA_SPARQL } from "../env.js";
+import { WIKIDATA_SPARQL, USER_AGENT } from "../env.js";
 import { countries, countryName, km } from "../geo/taxonomy.js";
 import { communityCached } from "./cache.js";
 import { effectsNow } from "./costs.js";
 import { COLLECTIONS, ensureCurated } from "./collections.js";
 import { CONTINENTS } from "./journeys.js";
 
-const UA = "InternetAdventurer/1.0 (+https://internetadventurer.com)";
+const UA = USER_AGENT;   // Wikimedia and OpenStreetMap ask for a descriptive agent with a contact
 export const GAMES = ["guess", "potd", "hl"] as const;
 export type Game = (typeof GAMES)[number];
 const ROUNDS = 5;
@@ -103,7 +103,7 @@ async function images(places: Place[]): Promise<Map<string, string>> {
   const have = await queryRows(db(), sql`select qid, url from site_images where qid = any(${sql.param(qids)})`);
   for (const h of have) out.set(h.qid, h.url);
   const missing = qids.filter((q) => !out.has(q));
-  if (missing.length && effectsNow().paidExtras) {   // light mode: only photos already looked up
+  if (missing.length && effectsNow().paidExtras) {   // low-cost mode: only photos already looked up
     try {
       const q = `SELECT ?item ?img WHERE { VALUES ?item { ${missing.map((m) => `wd:${m}`).join(" ")} } ?item wdt:P18 ?img }`;
       const res = await fetch(`${WIKIDATA_SPARQL()}?format=json&query=${encodeURIComponent(q)}`,

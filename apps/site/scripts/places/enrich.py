@@ -31,7 +31,7 @@ import duckdb, httpx
 
 SITE = os.environ.get("SITE_URL", "https://internetadventurer.com").rstrip("/")
 SECRET = os.environ.get("CRON_SECRET", "")
-UA = "InternetAdventurer/1.0 (+https://internetadventurer.com/built-with)"
+UA = "internetadventurer/1.0 (+https://internetadventurer.com/built-with; privacy@internetadventurer.com)"
 OVERTURE = os.environ.get("OVERTURE_PLACES")       # override, e.g. s3://overturemaps-us-west-2/release/2026-10-22.0/theme=places/type=place/*
 FSQ = os.environ.get("FSQ_PLACES", "hf://datasets/foursquare/fsq-os-places/release/dt=*/places/parquet/*.parquet")
 LANDMARK = re.compile(r"landmark|monument|museum|castle|historic|memorial|palace|cathedral|basilica|temple|shrine|"

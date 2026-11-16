@@ -7,7 +7,7 @@ import {  } from "@lucide/solid";
 import { LogIn, LogOut, Moon, Settings, ShieldCheck, Sun } from "@lucide/solid";
 import { approved, LOGIN, useSession } from "~/lib/session";
 import { sectionOf } from "~/lib/sections";
-import { get, setPreferSnapshot } from "~/lib/api";
+import { get, serverOffline, setPreferSnapshot } from "~/lib/api";
 import { setBasemap } from "~/lib/basemap";
 import { SearchButton, SearchOverlay } from "./SearchOverlay";
 import { HUBS, hubOf } from "~/lib/hubs";
@@ -205,6 +205,9 @@ export function Layout() {
       <SearchOverlay />
       <main class="flex min-h-screen min-w-0 flex-1 flex-col" data-section={sectionOf(loc().pathname)}>
         <Show when={!online()}><div role="status" class="sticky top-0 z-30 bg-warn px-4 py-1.5 text-center text-xs font-semibold text-white">You're offline: showing the copy saved on this device.</div></Show>
+        <Show when={online() && serverOffline()}>{(at) => (
+          <div role="status" data-testid="server-offline" class="sticky top-0 z-30 bg-warn px-4 py-1.5 text-center text-xs font-semibold text-white">
+            Internet Adventurer is in offline mode while a service recovers: showing data saved {new Date(at()).toLocaleString()}; changes are paused.</div>)}</Show>
         <div class="sticky top-0 z-20 flex items-center gap-2 border-b bg-card/85 px-3 py-2 backdrop-blur md:hidden">
           <Link to="/" aria-label="Home"><Logo class="h-8 w-8 shrink-0 rounded-lg" /></Link>
           <span class="min-w-0 flex-1 truncate font-display text-base font-semibold">{hub().label}</span>

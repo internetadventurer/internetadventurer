@@ -1,4 +1,4 @@
-# Internet Adventurer · Travel Insights
+# Internet Adventurer
 
 > A free, non-commercial web app that turns a person's Foursquare & Swarm checkin history into travel insights: a globe and atlas of everywhere they've been, the places they lived and loved, the world's wonders they've seen, trips found in their history, and planned next journeys. Members sign in with Foursquare; their data is private to them. Public pages show only aggregate, opt-in community stats.
 

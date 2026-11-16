@@ -243,7 +243,7 @@ test("Back up everything builds a ZIP in the background", async ({ page }) => {
   await signIn(page, "owner");
   await page.goto("/account");
   const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), page.getByRole("button", { name: "Data only (smaller)" }).click()]);
-  expect(dl.suggestedFilename()).toMatch(/^internet-adventurer-.+-\d{4}-\d\d-\d\d\.zip$/);
+  expect(dl.suggestedFilename()).toMatch(/^internetadventurer-.+-\d{4}-\d\d-\d\d\.zip$/);
   const z = unzipSync(readFileSync((await dl.path())!));
   for (const n of ["manifest.json", "summary.json", "README.txt", "tables/checkins.jsonl", "tables/venues.jsonl", "geo/checkins.geojson",
     "geo/checkins.kml", "geo/saved_places.geojson", "geo/saved_places.kml"]) expect(Object.keys(z)).toContain(n);
@@ -601,9 +601,11 @@ test("scenarios: O2 browse offline, O3 remove the copy, J16 sign out clears it, 
   await page.goto("/administration/costs");
   const panel = page.getByTestId("admin-costs");
   await expect(panel.getByTestId("cost-mode")).toHaveText(/normal/i);
-  await panel.getByLabel("Cost mode").selectOption("light");
-  await expect(panel.getByTestId("cost-mode")).toHaveText(/light/i);
-  expect((await (await page.request.get("/api/v1/public/config")).json()).mode).toBe("light");
+  await expect(panel.getByTestId("cost-providers")).toContainText("Neon Postgres");
+  await expect(panel.getByTestId("cost-forecast")).toContainText("next 12 months");
+  await panel.getByTestId("low-cost-now").click();
+  await expect(panel.getByTestId("cost-mode")).toHaveText(/low-cost/i);
+  expect((await (await page.request.get("/api/v1/public/config")).json()).mode).toBe("low");
   await panel.getByLabel("Cost mode").selectOption("auto");
   await expect(panel.getByTestId("cost-mode")).toHaveText(/normal/i);
   await page.goto("/administration/operations");
@@ -619,7 +621,18 @@ test("scenarios: O2 browse offline, O3 remove the copy, J16 sign out clears it, 
   await expect(map.getByTestId("mapbox-geocoding")).toContainText("MAPBOX_SERVER_TOKEN");
   await map.getByRole("radio", { name: /OpenFreeMap/ }).click();
   await expect(map.getByTestId("mapbox-styles")).toHaveCount(0);
-  // places: open data freshness, and paid Foursquare calls off by default with a $40 cap
+  // ops tokens for the ia command line: shown once
+  const tokens = page.getByTestId("admin-tokens");
+  await tokens.getByLabel("Token name").fill("e2e laptop");
+  await tokens.getByRole("button", { name: "Create token" }).click();
+  await expect(tokens.getByTestId("token-once")).toContainText("ia_");
+  await expect(tokens).toContainText("e2e laptop");
+  // data: everything we depend on, with freshness; open data and paid Foursquare calls (off by default, $40 cap)
+  await page.getByTestId("admin-tabs").getByRole("link", { name: "Data" }).click();
+  await expect(page.getByTestId("data-admin1")).toContainText("GeoNames");
+  await expect(page.getByTestId("data-offline")).toContainText("saved reads");
+  await page.getByTestId("data-wikidata").getByRole("button", { name: "Refresh all" }).click();
+  await expect(page.getByTestId("data-note")).toContainText("Marked");
   await expect(page.getByTestId("admin-open-data")).toContainText("OpenStreetMap Nominatim");
   const paid = page.getByTestId("admin-places");
   await expect(paid.getByTestId("paid-master")).not.toBeChecked();
@@ -735,7 +748,7 @@ test("admin overview: a jump-off point with quick approve, cost mode, alerts and
   await expect(page).toHaveURL(/\/administration$/);
   const ov = page.getByTestId("admin-overview");
   await expect(ov).toBeVisible();
-  await expect(page.getByTestId("admin-tabs").getByRole("link")).toHaveCount(7);
+  await expect(page.getByTestId("admin-tabs").getByRole("link")).toHaveCount(8);
   await expect(page.getByTestId("admin-alerts")).toBeVisible();
   const quick = page.getByTestId("quick-approve");
   const row = quick.locator('[data-testid^="quick-"]').first();
@@ -746,8 +759,8 @@ test("admin overview: a jump-off point with quick approve, cost mode, alerts and
   }
   // cost mode in one tap, and back
   const cost = page.getByTestId("quick-cost");
-  await cost.getByRole("radio", { name: "light" }).click();
-  await expect(cost).toContainText(/Now light/i);
+  await cost.getByRole("radio", { name: "Low cost" }).click();
+  await expect(cost).toContainText(/Now low-cost/i);
   await cost.getByRole("radio", { name: "Automatic" }).click();
   await expect(cost).toContainText(/Now normal/i);
   // analytics: pages and flows from the visitor above (counted anonymously)

@@ -10,7 +10,7 @@ import { count, effects } from "./costs.js";
 import { sql } from "drizzle-orm";
 import { db } from "../db/client.js";
 import { nowInt } from "../db/kv.js";
-import { env, OSM_SEARCH, OVERPASS, WIKIDATA_SPARQL, BOUNDARIES_META } from "../env.js";
+import { env, OSM_SEARCH, OVERPASS, WIKIDATA_SPARQL, BOUNDARIES_META, USER_AGENT } from "../env.js";
 import { US_CODES } from "../geo/admin1.js";
 import { invalidateCommunity } from "./cache.js";
 import { stateGet, stateSet } from "./settings.js";
@@ -18,7 +18,7 @@ import { stateGet, stateSet } from "./settings.js";
 const API = () => env("FIRECRAWL_URL") ?? "https://api.firecrawl.dev";
 const KEY = () => env("FIRECRAWL_API_KEY");
 const BUDGET = () => Number(env("FIRECRAWL_WEEKLY_CREDITS") ?? 240);
-const UA = "InternetAdventurer/1.0 (+https://internetadventurer.com)";
+const UA = USER_AGENT;   // Wikimedia and OpenStreetMap ask for a descriptive agent with a contact
 const WEEK = 7 * 86400;
 
 /** ISO week label, e.g. 2026-W46: the budget period. */
@@ -206,7 +206,7 @@ export async function status() {
 /** Called by the cron: start this week's run when due, then work through jobs for up to `ms`. */
 export async function tick(ms = 40_000, force = false): Promise<{ ran: string[]; paused?: string }> {
   const t0 = Date.now();
-  if (!force && !(await effects()).paidExtras) return { ran: [], paused: "paid extras are paused (light or minimal mode)" };
+  if (!force && !(await effects()).paidExtras) return { ran: [], paused: "paid extras are paused (low-cost or minimal mode)" };
   let run = await stateGet<Run | null>("research_run", null);
   if (force || !run || (run.finished && nowInt() - run.started >= WEEK)) {
     const jobs = await plan();

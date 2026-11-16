@@ -31,7 +31,8 @@ Symptoms first, then the likely cause and the fix. For running the service, see 
 | Tests flake on rate limits | Limits too tight for a fast suite | `RATE_LIMIT_SCALE` (50 in tests) |
 | Backups "already running" forever | A paused or stuck job holds the slot | Admin › Backups › Resume, or Stop (deletes its partial files) |
 | Backup files without a manifest in R2 | A stopped or crashed run | Admin › Storage & budget › Unfinished backups |
-| Bill rising | Bot traffic or a spike | Admin › Costs & modes (force Light/Minimal), Admin › Security (block) |
+| Bill rising | Bot traffic or a spike | `ia costs` / Admin › Costs (the spike guard switches to low cost on its own; force it with `ia costs mode low`), Admin › Security (block) |
+| Banner: "offline mode" | The database isn't answering | Nothing to do: reads come from the offline cache, writes resume when Neon is back. `ia offline`, Neon status page |
 | Protomaps map blank | R2 bucket missing CORS for `Range`, or not public via a custom domain | Add the CORS rule; check `PMTILES_URL` loads in pmtiles.io |
 | Enrichment job 401 | Wrong `CRON_SECRET` or `SITE_URL` in the Action | Fix the repository secrets |
 | Nominatim 429 / blocked | Over 1 request a second or no contact | The script waits; set `NOMINATIM_EMAIL` |

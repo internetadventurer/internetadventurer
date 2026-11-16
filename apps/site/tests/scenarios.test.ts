@@ -82,16 +82,18 @@ describe("scenarios", () => {
     const costs = await import("../server/features/costs.js");
     const { db: d, sql } = await db();
     let c = await h.client.json("/api/v1/admin/costs");
-    expect(c).toMatchObject({ mode: "normal", settings: { mode: "auto", budget: 50 } });
+    expect(c).toMatchObject({ mode: "normal", settings: { mode: "auto", budget: 50, threshold: 35 } });
     expect(c.spend.usage.requests).toBeGreaterThan(0);                  // C1 the meter counts this app's requests
-    // C2 auto: spend past 80% of the budget → light; past 100% → minimal
+    // plan fees off, so the totals depend only on the metered usage set below (not on the day of the month)
+    await h.client.json("/api/v1/admin/costs", { method: "POST", json: { fixed: Object.fromEntries(["vercel", "neon", "cloudflare", "domain"].map((p) => [p, 0])) } });
+    // C2 auto: spend past the $35 billing threshold → low cost; past the $50 budget → minimal
     const day = new Date().toISOString().slice(0, 10);
     await d().execute(sql`insert into usage_daily(day, metric, n) values (${day}, 'firecrawl_credits', 8000)
       on conflict (day, metric) do update set n = excluded.n`);    // 8,000 × $0.0053 ≈ $42 of $50
     costs.forgetMode();
     c = await h.client.json("/api/v1/admin/costs");
-    expect(c.mode).toBe("light");
-    expect(c.why).toMatch(/% of the \$50 budget/);
+    expect(c.mode).toBe("low");
+    expect(c.why).toMatch(/billing threshold|on pace/);
     await d().execute(sql`update usage_daily set n = 20000 where day = ${day} and metric = 'firecrawl_credits'`);
     costs.forgetMode();
     expect((await h.client.json("/api/v1/admin/costs")).mode).toBe("minimal");
@@ -102,7 +104,7 @@ describe("scenarios", () => {
     expect(cfg).toMatchObject({ mode: "minimal", snapshots: true, play: { rooms: false } });
     const research = await import("../server/features/research.js");
     expect((await research.tick(1000)).paused).toMatch(/paused/);
-    // C4 longer caches in light / minimal
+    // C4 longer caches in low-cost / minimal
     const r = await h.newClient().get("/api/v1/community");
     expect(Number(r.headers.get("cache-control")!.match(/s-maxage=(\d+)/)![1])).toBeGreaterThanOrEqual(60 * 60);
     // C5 manual override wins over the budget
@@ -112,8 +114,9 @@ describe("scenarios", () => {
     // C6 budget edits are validated; nobody else can change them
     c = await h.client.json("/api/v1/admin/costs", { method: "POST", json: { mode: "auto", budget: -5 } });
     expect(c.settings.budget).toBe(50);
-    c = await h.client.json("/api/v1/admin/costs", { method: "POST", json: { budget: 1000 } });
-    expect(c).toMatchObject({ mode: "normal", settings: { budget: 1000 } });
+    await d().execute(sql`update usage_daily set n = 0 where day = ${day} and metric = 'firecrawl_credits'`);   // else the forecast trips it
+    c = await h.client.json("/api/v1/admin/costs", { method: "POST", json: { budget: 1000, threshold: 1000 } });
+    expect(c).toMatchObject({ mode: "normal", settings: { budget: 1000, threshold: 1000 } });
     expect((await h.newClient().get("/api/v1/admin/costs")).status).toBe(401);
   });
 
@@ -156,6 +159,10 @@ describe("scenarios", () => {
     const r = await app.request("http://ia.test/api/v1/public/test-db-down");
     expect(r.status).toBe(503);
     expect(r.headers.get("retry-after")).toBe("30");
+    expect(r.headers.get("x-ia-database")).toBe("down");                 // and the offline-mode breaker is open
+    const offline = await import("../server/features/offline.js");
+    expect(offline.isDown()).toBe(true);
+    offline.reset();
   });
   it("M map tiles: only configured providers are offered; the choice reaches the public config; unset falls back", async () => {
     await owner();

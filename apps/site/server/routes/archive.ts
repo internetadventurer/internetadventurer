@@ -74,10 +74,10 @@ export function archiveRoutes() {
       (select json_agg(json_build_object('cc', x.cc, 'checkins', x.checkins, 'places', x.places)) from user_countries x where x.user_id = u.id) countries,
       (select count(*)::int from user_cities x where x.user_id = u.id) cities_n
       from "user" u left join user_stats s on s.user_id = u.id order by u.created_at`)]);
-    const out = { format: "internet-adventurer/master-v1", generated_at: new Date().toISOString(), community: com, explorers: people,
+    const out = { format: "internetadventurer/master-v1", generated_at: new Date().toISOString(), community: com, explorers: people,
       backups: await archive.index(), settings: await queryRows(db(), sql`select k, v, at from app_state`) };
     return new Response(gzipSync(Buffer.from(JSON.stringify(out))), { headers: { "Content-Type": "application/gzip",
-      "Content-Disposition": `attachment; filename="internet-adventurer-master-${new Date().toISOString().slice(0, 10)}.json.gz"` } });
+      "Content-Disposition": `attachment; filename="internetadventurer-master-${new Date().toISOString().slice(0, 10)}.json.gz"` } });
   });
   // email sign-in: the switch, and "email everyone their archive" (a one-day sign-in link each)
   app.post(`${A}/email-signin`, async (c) => { await stateSet("email_signin", Boolean((await body(c)).on)); return c.json(await status()); });
@@ -105,7 +105,7 @@ export function archiveRoutes() {
   });
   app.get("/api/v1/public/archive/community.json", async (c) => {
     c.header("Cache-Control", "public, max-age=0, s-maxage=3600");
-    c.header("Content-Disposition", `inline; filename="internet-adventurer-community.json"`);
+    c.header("Content-Disposition", `inline; filename="internetadventurer-community.json"`);
     return c.json(await communityCached("archive:community", community, 3600));
   });
   // sticker images, from the archive when we have them (so they survive Foursquare's CDN), else the original

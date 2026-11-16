@@ -3,7 +3,7 @@
 import { sql } from "drizzle-orm";
 import { withMember, type Tx } from "../db/client.js";
 import { now } from "../db/kv.js";
-import { DEFAULT_LIMIT, fsq, GROUP_LIMITS, RATE_BUFFER } from "../env.js";
+import { DEFAULT_LIMIT, fsq, GROUP_LIMITS, RATE_BUFFER, USER_AGENT } from "../env.js";
 
 export class AuthError extends Error {}
 export class RateLimited extends Error {
@@ -132,7 +132,7 @@ export class FsqClient {
     let r: Response;
     try {   // a descriptive User-Agent is required by OpenStreetMap's usage policy
       r = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(120_000),
-        headers: { "User-Agent": "InternetAdventurer/1.0 (+https://internetadventurer.com)", Accept: "application/json" } });
+        headers: { "User-Agent": USER_AGENT, Accept: "application/json" } });
     } catch (e) {
       throw new ApiError(0, "network", String(e), true);
     }

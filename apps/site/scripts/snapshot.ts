@@ -85,7 +85,7 @@ async function main() {
   const nav = `<nav class="prerender-nav"><a href="/">Home</a> · <a href="/community">Community</a> · <a href="/games">Games</a> · <a href="/features">Features</a> · <a href="/use-cases">Use cases</a> · <a href="/built-with">Built with</a> · <a href="/authentication/login">Sign in</a></nav>`;
   const t = community?.totals ?? {};
   const h = home?.headline?.reach ?? {};
-  page("/", { title: "Internet Adventurer · Travel Insights", description: "Your Foursquare & Swarm checkins as a living atlas: every country and city on a 3D globe, the places you lived and loved, the world's wonders you've seen, games, and your next trip planned day by day.",
+  page("/", { title: "Internet Adventurer", description: "Your Foursquare & Swarm checkins as a living atlas: every country and city on a 3D globe, the places you lived and loved, the world's wonders you've seen, games, and your next trip planned day by day.",
     body: `${nav}<h1>Map everywhere you've ever been.</h1><p>Internet Adventurer turns years of Foursquare &amp; Swarm checkins into a living atlas.</p>`
       + (home?.featured ? `<h2>${esc(home.featured.name)}'s atlas</h2><ul><li>${n(h.countries)} countries</li><li>${n(h.cities)} cities</li><li>${n(h.checkins)} checkins</li></ul>` : "")
       + `<p>${n(numbers?.explorers)} explorers · ${n(numbers?.checkins)} checkins · ${n(numbers?.countries)} countries · ${n(numbers?.sites)} reference places in ${n(numbers?.collections)} collections.</p>` });

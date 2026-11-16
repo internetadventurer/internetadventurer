@@ -21,14 +21,14 @@ Read [architecture.md](architecture.md) first for how the pieces fit together.
 | Email | Resend | Magic links, notices | Foursquare sign-in still works |
 | Map tiles | OpenFreeMap (default), Protomaps on R2, or Mapbox | The base map under every map | Maps fall back to OpenFreeMap automatically |
 | Open places data | Overture Maps, Foursquare Open Source Places, OSM Nominatim | Neighborhoods, landmarks, aliases for photos and search | Labels and search-by-neighborhood stop updating; nothing breaks |
-| Paid extras | Firecrawl, Google Places | Weekly landmark research, exact Google Maps links | Paused automatically in light and minimal modes |
+| Paid extras | Firecrawl, Google Places | Weekly landmark research, exact Google Maps links | Paused automatically in low-cost and minimal modes |
 
 ## 2. Data dependencies, one by one
 
 Each outside source, what we take, how often, the licence, and what happens without it.
 
 - **Foursquare / Swarm API** (`server/sync`): checkins, venues, lists, photos, tips, friends. Synced on
-  sign-up, then kept current by Foursquare's real-time push plus a refresh every 20 hours (72 in light mode, a week in
+  sign-up, then kept current by Foursquare's real-time push plus a refresh every 20 hours (72 in low-cost mode, a week in
   minimal). Rate-limited per member; the sync pauses itself and resumes when the window opens. Without it: no new data,
   but every page keeps working from what's stored, and members can still export everything.
 - **Foursquare Open Source Places** (Apache 2.0, Hugging Face): matched on the venue id, monthly, by
@@ -44,30 +44,44 @@ Each outside source, what we take, how often, the licence, and what happens with
 - **Mapbox Geocoding** (optional, needs `MAPBOX_SERVER_TOKEN`): ⌘K search shows "Anywhere in the world" from the
   *temporary* API (100,000 a month free, then $0.75 per 1,000). Mapbox's terms say temporary results may not be stored
   or cached, so those responses are sent `no-store` and never kept, even in the browser's search cache. Signed-in
-  members only, and off in light and minimal cost modes. Separately, `enrich.py --only mapbox` uses *permanent*
+  members only, and off in low-cost and minimal cost modes. Separately, `enrich.py --only mapbox` uses *permanent*
   geocoding ($5 per 1,000, no free tier, results may be stored) for venues the free sources left without a
   neighborhood, capped by `--max-usd` (default $5). It never runs by default.
 - **Wikidata / Wikimedia Commons** (CC0 / CC BY-SA): landmark collections and their pictures. Queried by the server
   with a descriptive User-Agent; never through a proxy (Wikimedia blocks those).
 - **Natural Earth, NPS, UNESCO lists**: boundaries and curated collections, bundled at build time.
 
-## 3. Cost modes and the spend cap
+## 3. Cost management: forecast, threshold and low-cost mode
 
-The app meters itself (requests, CPU time, emails, Firecrawl credits) every 30 seconds into `usage_daily`, prices that
-at list rates, and compares the month's projected total with the budget set in Admin (default $50).
+Like a thermostat with a fuse box behind it. Spend is "real bills + our meters": Vercel's billed charges (billing API,
+refreshed every 30 minutes) or our own estimate of Vercel usage, whichever is larger, plus the metered providers
+(Resend, Firecrawl, Mapbox, Foursquare Places) and each provider's fixed plan, which you keep current in Admin › Costs
+(defaults: Vercel Pro $20, Neon $5, Cloudflare R2 $2, the domain $1). The meter flushes every 30 seconds into
+`usage_daily` and, by the hour, `usage_hourly` (kept two weeks). Admin › Costs (and `ia costs`) shows each provider's
+plan, usage and total so far, its month-end estimate and its monthly run rate, plus the forecast: month end, next
+month, the next 12 months and "if traffic doubled".
 
 | Mode | When (automatic) | What changes | What still works |
 |---|---|---|---|
-| Normal | under 80% of budget | Everything on | Everything |
-| Light | 80–100% | Caches 12× longer; syncs every 3 days; paid extras (Firecrawl, Google Places, new photo lookups) paused; slower game polling | All pages, sign-in, sync, exports, games |
-| Minimal | over 100% | Caches 60× longer; weekly syncs; no new live race rooms; public pages read the deploy-time snapshot first | Signing in, your own data, exports, offline copies |
+| Normal | none of the below | Everything on | Everything |
+| Low cost | spend past the **billing threshold** (default $35), or the month-end **forecast** past the budget, or a **traffic spike**; or switched on by hand (Admin › Costs › "Switch to low cost now", or `ia costs mode low`) | Caches 12× longer; syncs every 3 days; paid extras (Firecrawl, Google Places, Mapbox, paid Foursquare, new photo lookups) paused; slower game polling | All pages, sign-in, sync, exports, games |
+| Minimal | spend reaches the **budget** (default $50) | Caches 60× longer; weekly syncs; no new live race rooms; public pages read the deploy-time snapshot first | Signing in, your own data, exports, offline copies |
 | Hard stop | Vercel's spend limit | Vercel pauses the project | Nothing; set it as the last line of defence |
+
+**Spikes never get to spend the budget unchecked.** Three layers, fastest first: (1) a burst of
+`IA_BURST_PER_MINUTE` requests (default 3,000) in a minute on any one server trips low cost on that server at once,
+with no database round trip, and records a 6-hour hold every server reads within 30 seconds; (2) every 30 seconds each
+server compares the last hour's requests with the trailing week's hourly average and trips low cost at the spike
+multiplier (default 5×, with at least 2,000 an hour and a day of history), held 6 hours (clear it in Admin › Costs or
+`ia costs clear-spike`); (3) the forecast and the threshold catch slower climbs. The edge firewall and per-route rate
+limits stop abusive callers before they cost anything; Vercel's spend limit is the backstop.
 
 **Scenarios.**
 1. *A launch day spike* (10,000 sign-ups in a day): first syncs are the expensive part (≈2,500 invocations and
-   90 CPU-seconds each). Light mode trips first, slowing refreshes so first syncs get the capacity.
+   90 CPU-seconds each). The spike guard trips low cost within minutes, slowing refreshes so first syncs get the capacity.
 2. *A runaway bot*: rate limits and auto-blocks stop it at the edge; the meter shows requests climbing without
-   sign-ups; minimal mode caps the damage until you block it in Admin › Security.
+   sign-ups; the burst guard puts the site in low cost within a minute, minimal caps it at the budget, until you block
+   it in Admin › Security.
 3. *A quiet month*: everything stays normal; the weekly clean-up keeps the database lean.
 4. *Over budget on the 20th*: minimal mode until the 1st; raise the budget in Admin to lift it, or wait.
 
@@ -167,7 +181,8 @@ Set in Vercel (Production). Secrets live only there; never in code, commits or l
 | `MAPBOX_SERVER_TOKEN` | Mapbox Geocoding from the server: world search in ⌘K, opt-in permanent geocoding in enrichment (a separate token, never sent to browsers; optional) |
 | `FIRECRAWL_API_KEY`, `GOOGLE_MAPS_API_KEY` (cap: `GOOGLE_PLACES_DAILY_CAP`) | Paid extras |
 | `VERCEL_API_TOKEN` (read-only; `VERCEL_TEAM_ID` optional, found from the token) | Admin › Operations: builds, domains, environment variable names; billed spend in the cost meter (optional) |
-| `GITHUB_TOKEN` | Source tarball in backups (optional) |
+| `GITHUB_TOKEN` | Source tarball in backups; starting the Places and Protomaps workflows from Admin › Data (Actions: write; optional) |
+| `IA_BURST_PER_MINUTE` | Requests a minute on one server that trip low-cost mode at once (default 3000; optional) |
 
 GitHub Actions secrets: `CRON_SECRET`, `HF_TOKEN`, `NOMINATIM_EMAIL` (enrichment); `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
 `TILES_BUCKET` (Protomaps; defaults to `R2_BUCKET`).
@@ -189,13 +204,40 @@ spend vs budget with the cost mode switch, and a "needs attention" list (failing
 failed backups or builds, missing Vercel variables, server errors, a non-normal cost mode). Tabs:
 **Members**, **Analytics** (members, sign-ups a week, page views a day, most viewed pages, most common page → page
 flows, server errors and slow routes, all anonymous counts in `ui_daily`), **Operations** (Vercel builds, domains,
-environments; the sync fleet; search engines; research; map tiles), **Costs & storage**, **Security**, **Backups**.
+environments; the sync fleet; search engines; research; map tiles; ops tokens for `ia`), **Data** (the freshness of
+everything we depend on, with a refresh for each; open data; paid Foursquare data), **Costs** (spend by provider,
+forecast, threshold, spike guard, low-cost mode; storage & budget), **Security**, **Backups**.
+
+## Offline mode
+
+If the database (Neon) stops answering, Internet Adventurer stays up, read-only. Every successful API read is also
+written to a durable cache in Cloudflare R2 (`ia/offline/v1/<member or public>/…`, at most every 6 hours per page and
+viewer, 24 in low-cost modes). The first failed query trips a 20-second circuit breaker on that server; while it's
+open, reads are answered from the cache (marked `X-IA-Offline: <saved at>`, and the app shows a banner), writes get a
+clear "read-only for now" 503, and rate counters (which live in Postgres) fail open while the edge firewall keeps
+limiting volume. Members stay signed in: a signed `ia_offline` cookie (HMAC with `BETTER_AUTH_SECRET`, 30 days) is
+refreshed while the real session is good, consulted only during an outage, and cleared once the session is gone. The
+rest already degrades on its own: map tiles fall back to self-hosted Protomaps on R2, public pages to the deploy-time
+snapshot, Foursquare outages to disaster mode (email sign-in), and each browser keeps its own offline copy. Admin › Data
+and `ia offline` show how much is saved. What it can't cover: Vercel itself or R2 being down.
+
+## The `ia` command line
+
+`ia` (`bin/ia.ts`; `npx ia help`, or `npm link` for a global `ia`) does from a terminal what Admin does: `status`,
+`costs` (`mode`, `set`, `clear-spike`), `data` (`refresh <id>`), `offline`, `members`, `approve`/`deny`, `sync`,
+`backup`, `tokens`, `api` for anything else under `/api/v1/admin/`, plus `check` (every check that gates a deploy) and
+`deploy` (check, then push `main`). It authenticates with a personal ops token (Admin › Operations › Ops tokens;
+shown once, stored as a SHA-256 hash; works on the admin API only; `ia login` keeps it in the macOS keychain).
+`--url https://internetadventurer-com.vercel.app` targets the Vercel host; `--direct` runs the same routes in-process
+against `DATABASE_URL` for when the app itself is down.
 
 ## 10. Runbook
 
-- **Site is slow or erroring**: Vercel › Logs (runtime errors first), then Admin › Operations. A wave of 503s with
-  "database" means Neon: check its status page; the site serves snapshots meanwhile.
-- **Bill climbing**: Admin › Costs & modes shows the meter; force Light or Minimal; look for a bot in Admin › Security.
+- **Site is slow or erroring**: `ia status`, Vercel › Logs (runtime errors first), then Admin › Operations. A wave of
+  503s with "database" means Neon: check its status page; offline mode serves saved reads meanwhile (`ia offline`).
+- **Bill climbing**: `ia costs` (or Admin › Costs) shows which provider; `ia costs mode low` at once; look for a bot in
+  Admin › Security.
+- **Data out of date**: `ia data` lists what's due or stale; `ia data refresh <id>`.
 - **Sync stuck for a member**: Admin › Members › the member › retry. "Rate limited" resolves on its own.
 - **Foursquare down**: the health probe flips after three failures; magic-link sign-in turns on automatically.
 - **Backup failed**: Admin › Backups shows the error; Stop it (deletes partial files) and start a new one.
@@ -224,7 +266,7 @@ How it's kept to a minimum (`server/features/paidplaces.ts`):
   as Foursquare returned it) and `paid_searches` (the ranked ids for a city or site). A second member, a new month or a
   re-plan reuses it at no cost. The old design searched up to 60 cities per member every month.
 - **Monthly dollar cap, default $40**, priced with Foursquare's tiers on the month's running total, shared atomically by
-  all members (`service_quota` rows `places_pro` / `places_premium`). A $0 cap means no calls at all. Light and minimal
+  all members (`service_quota` rows `places_pro` / `places_premium`). A $0 cap means no calls at all. Low-cost and minimal
   cost modes also make no paid calls.
 - **Re-sync only with an estimate.** Admin › Places shows what re-fetching each scope (city lists, site matches, place
   details, everything) would cost at this month's rates, and how many months the cap spreads it over; the request must

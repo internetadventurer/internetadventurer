@@ -4,7 +4,7 @@
  * (variable NAMES per environment, never values, and which required ones are missing). Cached for a minute so the
  * dashboard never hammers the API; without VERCEL_API_TOKEN it says what to set instead of failing.
  */
-import { env } from "../env.js";
+import { BRAND, env } from "../env.js";
 
 const API = "https://api.vercel.com";
 /** Variables the app needs in Production (either naming family counts for storage). */
@@ -25,7 +25,7 @@ let memo: { at: number; value: any } | undefined;
 let teamMemo: string | null | undefined;
 
 /** The team that owns this project: VERCEL_TEAM_ID, or found from the token (the team whose projects include ours). */
-export async function teamId(project = env("VERCEL_PROJECT_ID") ?? "internetadventurer-com"): Promise<string | null> {
+export async function teamId(project = env("VERCEL_PROJECT_ID") ?? BRAND.vercelProject): Promise<string | null> {
   if (env("VERCEL_TEAM_ID")) return env("VERCEL_TEAM_ID")!;
   if (teamMemo !== undefined) return teamMemo;
   const get = async (path: string) => {
@@ -48,7 +48,7 @@ async function call(path: string) {
 const safe = async <T>(f: () => Promise<T>): Promise<T | { error: string }> => { try { return await f(); } catch (e: any) { return { error: String(e?.message ?? e) }; } };
 
 export async function overview(force = false) {
-  const project = env("VERCEL_PROJECT_ID") ?? "internetadventurer-com";   // the API accepts the project id or its name
+  const project = env("VERCEL_PROJECT_ID") ?? BRAND.vercelProject;   // the API accepts the project id or its name
   if (!env("VERCEL_API_TOKEN"))
     return { configured: false, missing: ["VERCEL_API_TOKEN"],
       environment: env("VERCEL_ENV") ?? "development", commit: env("VERCEL_GIT_COMMIT_SHA")?.slice(0, 7) ?? null };

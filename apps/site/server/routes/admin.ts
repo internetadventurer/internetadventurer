@@ -1,6 +1,9 @@
 /** Administrator: beta access decisions, operations, per-member tools, search-engine settings, weekly research. */
 import * as paid from "../features/paidplaces.js";
 import * as datasources from "../features/datasources.js";
+import * as freshness from "../features/freshness.js";
+import * as opstokens from "../features/opstokens.js";
+import * as offline from "../features/offline.js";
 import { asc, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
@@ -66,7 +69,8 @@ export function adminRoutes() {
   app.get("/api/v1/admin/research", async (c) => c.json(await research.status()));
 
   // costs: the mode in force, why, the budget, this month's meter and estimate
-  const costView = async () => ({ settings: await costs.settings(), ...(await costs.mode()), effects: costs.EFFECTS, spend: await costs.spend() });
+  const costView = async () => ({ settings: await costs.settings(), ...(await costs.mode()), effects: costs.EFFECTS, spend: await costs.spend(),
+    providers: costs.PROVIDER_NAMES, burst_per_minute: costs.BURST_PER_MINUTE });
   app.get("/api/v1/admin/costs", async (c) => { await costs.flush(); return c.json(await costView()); });
   // storage & budget: inventory, clear-out list with savings, and the clear-out itself
   app.get("/api/v1/admin/storage", async (c) => c.json(await audit.overview()));
@@ -114,7 +118,25 @@ export function adminRoutes() {
     try { const done = await paid.resync(b.scope, b.confirm); return c.json({ done, ...(await placesView()) }); }
     catch (e: any) { return c.json({ detail: e.message }, e.status ?? 400); }
   });
-  app.post("/api/v1/admin/costs", async (c) => { await costs.saveSettings(await c.req.json().catch(() => ({}))); return c.json(await costView()); });
+  app.post("/api/v1/admin/costs", async (c) => { await costs.saveSettings(await c.req.json().catch(() => ({}))); costs.forgetMode(); return c.json(await costView()); });
+
+  // Admin › Data: the freshness of everything the app depends on, and a refresh for each
+  app.get("/api/v1/admin/data", async (c) => c.json(await freshness.overview()));
+  app.post("/api/v1/admin/data/refresh", async (c) => {
+    const b = await c.req.json().catch(() => ({}));
+    if (typeof b.id !== "string") return c.json({ detail: "Say which item." }, 400);
+    const r = await freshness.refresh(b.id, typeof b.source === "string" ? b.source : undefined);
+    return c.json({ ...r, ...(await freshness.overview()) }, r.ok ? 200 : 409);
+  });
+  app.get("/api/v1/admin/offline", async (c) => c.json(await offline.summary()));
+
+  // ops tokens for the `ia` command line (shown once at creation; only a hash is kept)
+  app.get("/api/v1/admin/tokens", async (c) => c.json({ tokens: await opstokens.all() }));
+  app.post("/api/v1/admin/tokens", async (c) => {
+    const b = await c.req.json().catch(() => ({}));
+    return c.json(await opstokens.create(c.get("user"), typeof b.name === "string" ? b.name : "ia CLI"), 201);
+  });
+  app.post("/api/v1/admin/tokens/:id/revoke", async (c) => c.json({ revoked: await opstokens.revoke(c.req.param("id")), tokens: await opstokens.all() }));
 
   // security: events, blocks, block / unblock an address or an account
   app.get("/api/v1/admin/security", async (c) => c.json({ ...(await security.overview()), rules: security.RULES.map(({ name, limit, window, by }) => ({ name, limit, window, by })) }));

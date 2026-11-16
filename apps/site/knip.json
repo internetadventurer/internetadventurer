@@ -4,7 +4,6 @@
     ".": {
       "entry": [
         "api/**/*.ts!",
-        "server/db/migrate.ts!",
         "scripts/*.ts",
         "e2e/*.ts",
         "tests/**/*.test.ts"
@@ -14,7 +13,8 @@
         "server/**/*.ts!",
         "e2e/**/*.ts",
         "tests/**/*.ts",
-        "scripts/**/*.ts"
+        "scripts/**/*.ts",
+        "bin/**/*.ts"
       ],
       "ignore": []
     },

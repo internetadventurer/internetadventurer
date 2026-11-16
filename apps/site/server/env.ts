@@ -2,6 +2,18 @@
 
 export const env = (name: string, fallback?: string): string | undefined => process.env[name] ?? fallback;
 
+/**
+ * The names, in one place. Full name where people read it, the clean name for packages and files, `ia` as the short
+ * form and the prefix for our own identifiers (IA_* settings, ia_* cookies, X-IA-* headers, ia/ storage keys).
+ */
+export const BRAND = {
+  name: "Internet Adventurer", tagline: "Travel Insights", slug: "internetadventurer", short: "ia",
+  domain: "internetadventurer.com", devHost: "internetadventurer-com.vercel.app",
+  repo: "dustinwhittle/internetadventurer.com", vercelProject: "internetadventurer-com", contact: "privacy@internetadventurer.com",
+} as const;
+/** Every outbound request says who we are and how to reach us (OpenStreetMap, Wikimedia and others ask for this). */
+export const USER_AGENT = `${BRAND.slug}/1.0 (+https://${BRAND.domain}/built-with; ${BRAND.contact})`;
+
 /** The site origin (BETTER_AUTH_URL), without a trailing slash or a Better Auth path pasted onto it. */
 export const siteUrl = () => (env("BETTER_AUTH_URL")?.replace(/\/+$/, "").replace(/\/api\/auth(entication)?$/, "") || (env("VERCEL_ENV") === "production" ? "https://internetadventurer.com"
   : env("VERCEL_URL") ? `https://${env("VERCEL_URL")}` : "http://localhost:8000"));

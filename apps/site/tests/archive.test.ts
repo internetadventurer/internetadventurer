@@ -89,7 +89,7 @@ describe("archive", () => {
     const master = await h.client.get("/api/v1/admin/archive/master.json.gz");
     expect(master.headers.get("content-type")).toBe("application/gzip");
     const com = await h.newClient().json("/api/v1/public/archive/community.json");
-    expect(com.format).toBe("internet-adventurer/community-v1");
+    expect(com.format).toBe("internetadventurer/community-v1");
     expect(com.collections.length).toBeGreaterThan(10);
     expect(JSON.stringify(com)).not.toMatch(/"email"/);
     const pdf = await h.client.get("/api/v1/account/life.pdf");

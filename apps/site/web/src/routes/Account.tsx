@@ -100,7 +100,7 @@ export default function Account() {
               <Button disabled={busy()} onClick={() => exp.mutate(true)}><Download class="h-4 w-4" />Full backup with photos</Button>
               <Button variant="outline" disabled={busy()} onClick={() => exp.mutate(false)}><Download class="h-4 w-4" />Data only (smaller)</Button>
               <a href="/api/v1/account/life.pdf" class="inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm ring-1 ring-border hover:bg-muted"><Download class="h-4 w-4" />Life on Foursquare (PDF)</a>
-              <a href="/api/v1/public/archive/community.json" download="internet-adventurer-community.json" class="inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm ring-1 ring-border hover:bg-muted"><Download class="h-4 w-4" />Community roll-up (JSON)</a>
+              <a href="/api/v1/public/archive/community.json" download="internetadventurer-community.json" class="inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm ring-1 ring-border hover:bg-muted"><Download class="h-4 w-4" />Community roll-up (JSON)</a>
               <Show when={exp.isError}><span class="text-bad">Backup failed: {String(exp.error?.message ?? "").slice(0, 120)}</span></Show>
             </div>
           </CardContent></Card>
@@ -135,7 +135,7 @@ function PhotoHistory() {
   const [note, setNote] = createSignal("");
   const dl = (year: number) => {
     setNote("");
-    startJob(`Photos ${year}`, { kind: "photos", scope: { year }, name: `internet-adventurer-photos-${year}` })
+    startJob(`Photos ${year}`, { kind: "photos", scope: { year }, name: `internetadventurer-photos-${year}` })
       .catch((e: any) => setNote(String(e?.message ?? e).slice(0, 120)));
   };
   return (

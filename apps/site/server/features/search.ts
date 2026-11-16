@@ -48,7 +48,7 @@ export async function search(raw: string, uid: string | null): Promise<{ q: stri
 
 /**
  * Places anywhere in the world, from Mapbox's Temporary Geocoding API: shown live in answer to a person's search and
- * never stored or cached (Mapbox's terms for temporary results). Signed-in members only, never in light or minimal
+ * never stored or cached (Mapbox's terms for temporary results). Signed-in members only, never in low-cost or minimal
  * mode, and only with MAPBOX_SERVER_TOKEN (a server-side token; the browser never sees it).
  */
 async function mapboxWorld(q: string, uid: string | null): Promise<Hit[]> {

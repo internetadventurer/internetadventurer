@@ -1,4 +1,6 @@
-# Internet Adventurer · Travel Insights
+# Internet Adventurer
+
+*Travel Insights*
 
 <img src="web/public/favicon.svg" width="56" alt="Internet Adventurer" />
 
@@ -125,6 +127,9 @@ Earth via world-atlas).
 
 ## Development
 
+New machine: [operations-bootstrap](https://github.com/dustinwhittle/operations-bootstrap) `--role developer`, then
+`mise install && mise run setup` here ([docs/getting-started.md](docs/getting-started.md#for-developers)).
+
 ```bash
 npm ci && (cd web && npm ci && npm run build)
 cp .env.example .env              # Foursquare app id/secret; register http://localhost:8000/api/v1/integrations/swarm/callback
@@ -135,6 +140,9 @@ cd web && npm run dev             # Vite on :5173 with hot reload, proxying the 
 ```
 
 Schema changes: edit `server/db/schema.ts`, then `npm run db:generate` (new migration in `drizzle/`).
+
+Operations: `ia` (`npx ia help`): status, costs and low-cost mode, data freshness and refreshes, members, backups,
+offline mode, `ia check` and `ia deploy`.
 
 ## Tests
 

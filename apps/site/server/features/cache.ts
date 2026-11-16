@@ -36,7 +36,7 @@ async function expire(tags: string[]): Promise<void> {
   for (const [k, v] of local) if (v.tags.some((t) => tags.includes(t))) local.delete(k);
 }
 
-// light and minimal modes hold shared results longer (fewer database reads)
+// low-cost and minimal modes hold shared results longer (fewer database reads)
 export const communityCached = <T>(key: string, fn: () => Promise<T>, ttl = 300) => cached(`community:${key}`, Math.round(ttl * effectsNow().cacheScale), [COMMUNITY_TAG], fn);
 export const invalidateCommunity = () => expire([COMMUNITY_TAG]);
 

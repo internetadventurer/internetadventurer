@@ -97,7 +97,7 @@ export async function schedule(): Promise<{ woken: string[] }> {
   const members = await db().select({ id: user.id, handle: user.handle, state: user.syncState, last: user.lastTick })
     .from(user).where(APPROVED).orderBy(asc(user.lastTick));
   const woken: string[] = [];
-  const fx = await effects();   // light / minimal modes refresh less often (pushes still arrive in real time)
+  const fx = await effects();   // low-cost / minimal modes refresh less often (pushes still arrive in real time)
   for (const m of members) {
     const idle = nowInt() - (m.last ?? 0);
     const due = m.state === "auth_error" ? false

@@ -75,9 +75,9 @@ function AdminPanel(props: { tab: string }) {
           <Research />
         </div>
         <MapPanel />
-        <OpenDataPanel />
-        <PaidPlacesPanel />
+        <OpsTokensPanel />
       </Show>
+      <Show when={props.tab === "data"}><DataPanel /><OpenDataPanel /><PaidPlacesPanel /></Show>
       <Show when={props.tab === "costs"}><CostsPanel /><StoragePanel /></Show>
       <Show when={props.tab === "security"}><SecurityPanel /></Show>
       <Show when={props.tab === "backups"}><ArchivePanel /></Show>
@@ -650,53 +650,150 @@ function MapPanel() {
       </CardContent></Card>);
 }
 
+const MODE_LABEL: Record<string, string> = { normal: "normal", low: "low-cost", minimal: "minimal" };
+/**
+ * Admin › Costs: the mode in force and why, spend by provider (real bills + our meters), the forecast, and the guard's
+ * settings: the budget, the billing threshold that trips low-cost mode, and the traffic-spike multiplier.
+ */
 function CostsPanel() {
   const qc = useQueryClient();
   const q = useQuery(() => ({ queryKey: ["admin-costs"], queryFn: () => get("/api/v1/admin/costs"), refetchInterval: 60_000 }));
-  const [budget, setBudget] = createSignal("");
-  const save = async (b: any) => qc.setQueryData(["admin-costs"], await post("/api/v1/admin/costs", b));
+  const [form, setForm] = createSignal<Record<string, string>>({});
+  const [note, setNote] = createSignal("");
+  const save = async (b: any) => { try { qc.setQueryData(["admin-costs"], await post("/api/v1/admin/costs", b)); setNote("Saved."); } catch (e: any) { setNote(e.message); } };
   const usd = (x: number) => `$${(x ?? 0).toFixed(2)}`;
-  const MODES = [["auto", "Automatic (from the budget)"], ["normal", "Normal"], ["light", "Light"], ["minimal", "Minimal"]] as const;
-  const what = { normal: "Everything on.", light: "Caches held 12× longer, syncs refresh every 3 days, paid extras (Firecrawl, Google Places, new photo lookups) paused, slower game polling.",
+  const MODES = [["auto", "Automatic (threshold, forecast, spikes, budget)"], ["normal", "Normal"], ["low", "Low cost"], ["minimal", "Minimal"]] as const;
+  const what = { normal: "Everything on.", low: "Caches held 12× longer, syncs refresh every 3 days, paid extras (Firecrawl, Google Places, Mapbox, paid Foursquare, new photo lookups) paused, slower game polling.",
     minimal: "Caches held 60× longer, weekly refreshes, no new live races, public pages fall back to the deploy-time snapshot. Signing in, your data and exports still work." } as Record<string, string>;
+  const field = (k: string, d: any) => form()[k] ?? String(d);
+  const set = (k: string, v: string) => setForm({ ...form(), [k]: v });
   return (
-    <Card class="mb-6" data-testid="admin-costs"><CardHeader title="Costs & modes"
-      subtitle="Spend is estimated from the app's own meter at list prices (or read from Vercel when VERCEL_API_TOKEN is set). At 80% of the budget the site switches to light, at 100% to minimal. Vercel's spend limit is the hard stop." />
+    <Card class="mb-6" data-testid="admin-costs"><CardHeader title="Costs, forecast and low-cost mode"
+      subtitle="Real bills (Vercel's billing API) plus our own meters, by provider. Automatic mode switches to low cost the moment spend passes the billing threshold, the month-end forecast passes the budget, or traffic spikes; at the budget, minimal. Vercel's spend limit is the hard stop." />
       <CardContent>
-        <Show when={q.data}>{(d) => (
+        <Show when={q.data}>{(d) => (<div class="space-y-6">
           <div class="grid gap-5 lg:grid-cols-3">
             <div class="space-y-2 text-sm">
               <div class="text-xs uppercase tracking-wide text-muted-foreground">Mode now</div>
-              <div class="font-display text-3xl font-semibold capitalize" data-testid="cost-mode">{d().mode}</div>
+              <div class="font-display text-3xl font-semibold capitalize" data-testid="cost-mode">{MODE_LABEL[d().mode] ?? d().mode}</div>
               <p class="text-xs text-muted-foreground">{d().why}. {what[d().mode]}</p>
-              <select aria-label="Cost mode" class="rounded-full border bg-card px-3 py-1.5 text-xs" value={d().settings.mode} onChange={(e) => save({ mode: e.currentTarget.value })}>
-                <For each={MODES}>{([v, l]) => <option value={v}>{l}</option>}</For></select>
+              <div class="flex flex-wrap items-center gap-2">
+                <select aria-label="Cost mode" class="rounded-full border bg-card px-3 py-1.5 text-xs" value={d().settings.mode} onChange={(e) => save({ mode: e.currentTarget.value })}>
+                  <For each={MODES}>{([v, l]) => <option value={v}>{l}</option>}</For></select>
+                <Show when={d().mode === "normal"}><Button size="sm" variant="outline" data-testid="low-cost-now" onClick={() => save({ mode: "low" })}>Switch to low cost now</Button></Show>
+                <Show when={d().trigger === "spike"}><Button size="sm" variant="outline" onClick={() => save({ clear_spike: true })}>Clear the spike hold</Button></Show>
+              </div>
             </div>
             <div class="space-y-2 text-sm">
               <div class="text-xs uppercase tracking-wide text-muted-foreground">This month ({d().spend.month})</div>
-              <div class="font-display text-3xl font-semibold">{usd(d().spend.total)} <span class="text-sm text-muted-foreground">of {usd(d().settings.budget)}</span></div>
-              <div class="h-2 overflow-hidden rounded-full bg-muted"><div class={`h-full rounded-full ${d().spend.total >= d().settings.budget ? "bg-bad" : d().spend.total >= 0.8 * d().settings.budget ? "bg-warn" : "aurora"}`}
-                style={{ width: `${Math.min(100, (100 * d().spend.total) / Math.max(0.01, d().settings.budget))}%` }} /></div>
-              <p class="text-xs text-muted-foreground">Projected {usd(d().spend.projected)} by month end · functions {usd(d().spend.items.functions)} · email {usd(d().spend.items.email)} · Firecrawl {usd(d().spend.items.firecrawl)}{d().spend.vercel_billed != null ? ` · Vercel billed ${usd(d().spend.vercel_billed)}` : ""}</p>
-              <form class="flex items-center gap-2 text-xs" onSubmit={(e) => { e.preventDefault(); save({ budget: Number(budget()) }); }}>
-                <label>Monthly budget $<input aria-label="Monthly budget" inputmode="decimal" value={budget() || String(d().settings.budget)} onInput={(e) => setBudget(e.currentTarget.value)} class="ml-1 w-20 rounded-full border bg-card px-2 py-1" /></label>
-                <Button size="sm" type="submit">Save</Button></form>
+              <div class="font-display text-3xl font-semibold" data-testid="cost-total">{usd(d().spend.total)} <span class="text-sm text-muted-foreground">of {usd(d().settings.budget)}</span></div>
+              <div class="relative h-2 overflow-hidden rounded-full bg-muted"><div class={`h-full rounded-full ${d().spend.total >= d().settings.budget ? "bg-bad" : d().spend.total >= d().settings.threshold ? "bg-warn" : "aurora"}`}
+                style={{ width: `${Math.min(100, (100 * d().spend.total) / Math.max(0.01, d().settings.budget))}%` }} />
+                <div class="absolute inset-y-0 w-0.5 bg-warn" title="billing threshold" style={{ left: `${Math.min(100, (100 * d().settings.threshold) / Math.max(0.01, d().settings.budget))}%` }} /></div>
+              <p class="text-xs text-muted-foreground" data-testid="cost-forecast">Month end {usd(d().spend.forecast.month_end)} · next month {usd(d().spend.forecast.next_month)} · next 12 months {usd(d().spend.forecast.next_12_months)} · if traffic doubled {usd(d().spend.forecast.doubled_traffic_month)}/month. Based on the {d().spend.forecast.basis}.</p>
             </div>
-            <div class="space-y-1 text-xs text-muted-foreground">
-              <div class="text-xs uppercase tracking-wide">Meter</div>
-              <div>{n2(d().spend.usage.requests)} requests · {d().spend.usage.cpu_hours} CPU hours</div>
-              <div>{n2(d().spend.usage.emails)} emails · {n2(d().spend.usage.firecrawl_credits)} Firecrawl credits</div>
-              <div>{n2(d().spend.usage.snapshot_hits)} visits served from the snapshot</div>
-              <a class="mt-2 inline-block underline" href="https://vercel.com/docs/spend-management" target="_blank" rel="noopener">Set Vercel's hard spend limit →</a>
-            </div>
-          </div>)}</Show>
+            <form class="space-y-2 text-xs" data-testid="cost-guard" onSubmit={(e) => { e.preventDefault(); const f = form(); save({ budget: f.budget, threshold: f.threshold, spike: f.spike }); setForm({}); }}>
+              <div class="text-xs uppercase tracking-wide text-muted-foreground">Guard</div>
+              <label class="flex items-center justify-between gap-2">Monthly budget (minimal at) <span>$<input aria-label="Monthly budget" inputmode="decimal" value={field("budget", d().settings.budget)} onInput={(e) => set("budget", e.currentTarget.value)} class="ml-1 w-20 rounded-full border bg-card px-2 py-1" /></span></label>
+              <label class="flex items-center justify-between gap-2">Billing threshold (low cost at) <span>$<input aria-label="Billing threshold" inputmode="decimal" value={field("threshold", d().settings.threshold)} onInput={(e) => set("threshold", e.currentTarget.value)} class="ml-1 w-20 rounded-full border bg-card px-2 py-1" /></span></label>
+              <label class="flex items-center justify-between gap-2">Traffic spike (× weekly hourly average) <input aria-label="Spike multiplier" inputmode="decimal" value={field("spike", d().settings.spike)} onInput={(e) => set("spike", e.currentTarget.value)} class="w-20 rounded-full border bg-card px-2 py-1" /></label>
+              <p class="text-muted-foreground">A burst of {n2(d().burst_per_minute)} requests a minute on one server trips low cost at once, before the hourly numbers catch up. Spike holds last 6 hours.</p>
+              <Button size="sm" type="submit">Save</Button>
+            </form>
+          </div>
+          <div>
+            <div class="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">By provider</div>
+            <div class="overflow-x-auto rounded-2xl border"><table class="w-full text-xs tabular-nums" data-testid="cost-providers">
+              <thead class="text-muted-foreground"><tr class="text-left"><th class="px-3 py-2 font-medium">Provider</th><th class="px-3 py-2 text-right font-medium">Plan / month</th>
+                <th class="px-3 py-2 text-right font-medium">Usage so far</th><th class="px-3 py-2 text-right font-medium">Total so far</th><th class="px-3 py-2 text-right font-medium">Month end</th><th class="px-3 py-2 text-right font-medium">Run rate / month</th></tr></thead>
+              <tbody class="divide-y"><For each={d().spend.providers}>{(p: any) => (
+                <tr><td class="px-3 py-1.5">{p.name}{p.billed != null ? <span class="ml-1 text-muted-foreground">(billed {usd(p.billed)})</span> : null}</td>
+                  <td class="px-3 py-1.5 text-right">$<input aria-label={`${p.name} plan per month`} inputmode="decimal" value={field(`fixed.${p.id}`, p.fixed)} onInput={(e) => set(`fixed.${p.id}`, e.currentTarget.value)}
+                    onBlur={(e) => { if (e.currentTarget.value !== String(p.fixed)) save({ fixed: { [p.id]: e.currentTarget.value } }); }} class="w-16 rounded-full border bg-card px-2 py-0.5 text-right" /></td>
+                  <td class="px-3 py-1.5 text-right">{usd(p.metered)}</td><td class="px-3 py-1.5 text-right">{usd(p.mtd)}</td><td class="px-3 py-1.5 text-right">{usd(p.month_end)}</td><td class="px-3 py-1.5 text-right">{usd(p.monthly_run_rate)}</td></tr>)}</For></tbody>
+            </table></div>
+            <p class="mt-1.5 text-xs text-muted-foreground">Meter this month: {n2(d().spend.usage.requests)} requests · {d().spend.usage.cpu_hours} CPU hours · {n2(d().spend.usage.emails)} emails · {n2(d().spend.usage.firecrawl_credits)} Firecrawl credits · {n2(d().spend.usage.snapshot_hits)} snapshot and {n2(d().spend.usage.offline_hits)} offline-cache answers.
+              {" "}<a class="underline" href="https://vercel.com/docs/spend-management" target="_blank" rel="noopener">Set Vercel's hard spend limit →</a></p>
+          </div>
+          <Show when={note()}><p class="text-xs text-muted-foreground" role="status">{note()}</p></Show>
+        </div>)}</Show>
+      </CardContent></Card>
+  );
+}
+
+/** Admin › Data: everything Internet Adventurer depends on, how fresh it is, and a refresh for each. */
+function DataPanel() {
+  const qc = useQueryClient();
+  const q = useQuery(() => ({ queryKey: ["admin-data"], queryFn: () => get("/api/v1/admin/data") }));
+  const [note, setNote] = createSignal("");
+  const ago = (t: number | null | undefined) => {
+    if (!t) return "never";
+    const d = Math.floor((Date.now() / 1000 - t) / 86400);
+    return d < 1 ? "today" : d === 1 ? "yesterday" : d < 60 ? `${d} days ago` : `${Math.round(d / 30)} months ago`;
+  };
+  const refresh = async (id: string) => {
+    try { const r = await post("/api/v1/admin/data/refresh", { id }); qc.setQueryData(["admin-data"], r); setNote(r.message); }
+    catch (e: any) { setNote(String(e.message).replace(/^\d+ /, "").replace(/^\{"ok":false,"message":"([^"]*)".*$/, "$1")); }
+  };
+  const TONE: Record<string, string> = { fresh: "text-ok", live: "text-ok", due: "text-warn", stale: "text-bad", unknown: "text-muted-foreground", off: "text-muted-foreground" };
+  const GROUPS = [["bundled", "Shipped with the app"], ["database", "Refreshed by the app"], ["hosted", "Hosted copies"], ["live", "Live sources"]] as const;
+  return (
+    <Card class="mb-6" data-testid="admin-data"><CardHeader title="Data we depend on"
+      subtitle="Every dataset and source behind Internet Adventurer: when it was last refreshed, how long it should keep, and a way to bring it up to date. The same list is `ia data` on the command line." />
+      <CardContent><Show when={q.data}>{(d) => (<div class="space-y-4 text-sm">
+        <Show when={d().offline.offline}><p class="rounded-xl bg-warn/10 px-3 py-2 text-warn">Offline mode is on: the database isn't answering, so pages are served from the offline cache and changes are paused.</p></Show>
+        <For each={GROUPS}>{([g, label]) => (
+          <div><div class="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</div>
+            <div class="divide-y rounded-2xl border text-xs">
+              <For each={d().items.filter((i: any) => i.group === g)}>{(i: any) => (
+                <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2" data-testid={`data-${i.id}`}>
+                  <div class="min-w-0">
+                    <div class="font-medium text-foreground">{i.name}</div>
+                    <div class="text-muted-foreground">{i.source}{i.detail ? ` · ${i.detail}` : ""}{i.upstream_version ? ` · latest upstream ${i.upstream_version}` : ""}</div>
+                    <div class="text-muted-foreground"><code>{i.how}</code></div>
+                  </div>
+                  <div class="flex items-center gap-2 tabular-nums">
+                    <span class={`font-medium capitalize ${TONE[i.status]}`}>{i.status}</span>
+                    <span class="text-muted-foreground">{i.group === "live" ? "live" : ago(i.updated)}{i.cadence_days ? ` · keeps ${i.cadence_days}d` : ""}</span>
+                    <Show when={i.action}><button type="button" onClick={() => refresh(i.id)} class="rounded-full px-2.5 py-0.5 ring-1 ring-border hover:bg-muted">{i.action.label}</button></Show>
+                  </div>
+                </div>)}</For>
+            </div></div>)}</For>
+        <Show when={note()}><p class="text-xs text-muted-foreground" role="status" data-testid="data-note">{note()}</p></Show>
+      </div>)}</Show></CardContent></Card>
+  );
+}
+
+/** Admin › Operations › Ops tokens: personal tokens for the `ia` command line (shown once, then only a hash is kept). */
+function OpsTokensPanel() {
+  const qc = useQueryClient();
+  const q = useQuery(() => ({ queryKey: ["admin-tokens"], queryFn: () => get("/api/v1/admin/tokens") }));
+  const [name, setName] = createSignal("");
+  const [fresh, setFresh] = createSignal<string | null>(null);
+  const create = async () => { const t = await post("/api/v1/admin/tokens", { name: name() || "ia CLI" }); setFresh(t.token); setName(""); qc.invalidateQueries({ queryKey: ["admin-tokens"] }); };
+  const revoke = async (id: string) => { qc.setQueryData(["admin-tokens"], await post(`/api/v1/admin/tokens/${id}/revoke`, {})); };
+  return (
+    <Card class="mb-6" data-testid="admin-tokens"><CardHeader title="Ops tokens for the ia command line"
+      subtitle="`ia` runs the operational tasks from a terminal (status, costs, data refresh, members, backups, deploy). A token acts as you on the admin API only. Install: npm install in the repo, then npx ia login (or mise run ia -- login)." />
+      <CardContent class="space-y-3 text-sm">
+        <form class="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); void create(); }}>
+          <input aria-label="Token name" placeholder="Name, e.g. MacBook" value={name()} onInput={(e) => setName(e.currentTarget.value)} class="rounded-full border bg-card px-3 py-1.5 text-xs" />
+          <Button size="sm" type="submit">Create token</Button>
+        </form>
+        <Show when={fresh()}>{(t) => <p class="break-all rounded-xl bg-ok/10 px-3 py-2 text-xs" data-testid="token-once">Copy it now, it won't be shown again: <code>{t()}</code> · then run <code>ia login</code></p>}</Show>
+        <div class="divide-y rounded-2xl border text-xs">
+          <For each={q.data?.tokens ?? []} fallback={<p class="px-3 py-2 text-muted-foreground">No tokens yet.</p>}>{(t: any) => (
+            <div class="flex items-center justify-between px-3 py-1.5"><span>{t.name}</span>
+              <span class="flex items-center gap-2 text-muted-foreground">created {date(t.created)} · {t.last_used ? `used ${date(t.last_used)}` : "never used"}
+                <button type="button" onClick={() => revoke(t.id)} class="rounded-full px-2 py-0.5 ring-1 ring-border hover:bg-muted">Revoke</button></span></div>)}</For>
+        </div>
       </CardContent></Card>
   );
 }
 
 // ---------------------------------------------------------------------------------------------- overview ---
 const ADMIN_TABS = [["overview", "Overview"], ["members", "Members"], ["analytics", "Analytics"], ["operations", "Operations"],
-  ["costs", "Costs & storage"], ["security", "Security"], ["backups", "Backups"]] as const;
+  ["data", "Data"], ["costs", "Costs"], ["security", "Security"], ["backups", "Backups"]] as const;
 
 /** The landing: who's waiting (approve in one tap), the vital signs, spend and mode, and what needs attention. */
 function Overview(props: { users: any[]; decide: (id: string, status: "approved" | "rejected") => void; busy: boolean; mail?: any }) {
@@ -722,7 +819,7 @@ function Overview(props: { users: any[]; decide: (id: string, status: "approved"
     const missing = vc.data?.env?.missing ?? [];
     if (missing.length) out.push({ text: `Missing in Vercel: ${missing.map((m: any) => m.name).join(", ")}`, to: "/administration/operations" });
     if ((an.data?.errors?.last_24h ?? []).length) out.push({ text: `${an.data.errors.last_24h.reduce((a: number, e: any) => a + e.n, 0)} server errors in the last 24 hours`, to: "/administration/analytics" });
-    if (costs.data && costs.data.mode !== "normal") out.push({ text: `Site is in ${costs.data.mode} mode: ${costs.data.why}`, to: "/administration/costs" });
+    if (costs.data && costs.data.mode !== "normal") out.push({ text: `Site is in ${MODE_LABEL[costs.data.mode] ?? costs.data.mode} mode: ${costs.data.why}`, to: "/administration/costs" });
     return out;
   };
   const Tile = (p: { label: string; value: any; sub?: string; to: string }) => (
@@ -772,11 +869,11 @@ function Overview(props: { users: any[]; decide: (id: string, status: "approved"
                 <div class="h-2 overflow-hidden rounded-full bg-muted"><div class={`h-full rounded-full ${c().spend.total >= c().settings.budget ? "bg-bad" : c().spend.total >= 0.8 * c().settings.budget ? "bg-warn" : "aurora"}`}
                   style={{ width: `${Math.min(100, (100 * c().spend.total) / Math.max(0.01, c().settings.budget))}%` }} /></div>
                 <div class="mt-3 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Cost mode">
-                  <For each={["auto", "normal", "light", "minimal"]}>{(m) => (
+                  <For each={["auto", "normal", "low", "minimal"]}>{(m) => (
                     <button type="button" role="radio" aria-checked={c().settings.mode === m ? "true" : "false"} onClick={() => setMode(m)}
-                      class={`rounded-full px-3 py-1 text-xs capitalize ring-1 ring-border ${c().settings.mode === m ? "bg-primary text-primary-foreground ring-primary" : "hover:bg-muted"}`}>{m === "auto" ? "Automatic" : m}</button>)}</For>
+                      class={`rounded-full px-3 py-1 text-xs capitalize ring-1 ring-border ${c().settings.mode === m ? "bg-primary text-primary-foreground ring-primary" : "hover:bg-muted"}`}>{m === "auto" ? "Automatic" : m === "low" ? "Low cost" : m}</button>)}</For>
                 </div>
-                <p class="mt-2 text-xs text-muted-foreground">Now <b class="capitalize">{c().mode}</b>: {c().why}.</p>
+                <p class="mt-2 text-xs text-muted-foreground">Now <b>{MODE_LABEL[c().mode] ?? c().mode}</b>: {c().why}.</p>
               </>}</Show>
             </CardContent></Card>
           <Card data-testid="admin-alerts"><CardHeader title={<><AlertTriangle class="mr-1.5 inline h-4 w-4" />Needs attention</>} />

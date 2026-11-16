@@ -18,7 +18,7 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import { readFileSync, readdirSync } from "node:fs";
 import { db, queryOne, queryRows, withMember } from "../db/client.js";
 import { MEMBER_TABLES } from "../db/schema.js";
-import { env, fsq } from "../env.js";
+import { env, fsq, USER_AGENT } from "../env.js";
 import { stateGet, stateSet } from "./settings.js";
 import * as storage from "./storage.js";
 import * as trips from "./trips.js";
@@ -182,7 +182,7 @@ async function appInfo(id: string) {
   if (env("GITHUB_TOKEN") && info.repo && info.commit) {
     try {
       const r = await fetch(`https://api.github.com/repos/${info.repo}/tarball/${info.commit}`,
-        { headers: { Authorization: `Bearer ${env("GITHUB_TOKEN")}`, "User-Agent": "InternetAdventurer-backup" }, signal: AbortSignal.timeout(30_000) });
+        { headers: { Authorization: `Bearer ${env("GITHUB_TOKEN")}`, "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(30_000) });
       if (r.ok) { const b = new Uint8Array(await r.arrayBuffer()); await storage.put(`backups/${id}/app/source.tar.gz`, b, "application/gzip"); source = `backups/${id}/app/source.tar.gz`; }
     } catch { /* the commit id still identifies the source */ }
   }

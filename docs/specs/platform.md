@@ -39,7 +39,7 @@
 
 ## Administration
 - Members (approve, ban, retry sync), operations, security, backups (schedule, run, pause, resume, stop, restore,
-  retention), costs and modes (budget, automatic light/minimal), storage & budget (inventory, savings, clean-up),
+  retention), costs and modes (budget, automatic low-cost/minimal), storage & budget (inventory, savings, clean-up),
   map tiles (OpenFreeMap / Protomaps / Mapbox).
 
 ## Costs

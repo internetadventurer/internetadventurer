@@ -31,7 +31,7 @@ export async function community() {
   const byGame = new Map<string, any[]>();
   for (const b of boards) (byGame.get(b.game) ?? byGame.set(b.game, []).get(b.game)!).push(b);
   return {
-    format: "internet-adventurer/community-v1", generated_at: new Date().toISOString(),
+    format: "internetadventurer/community-v1", generated_at: new Date().toISOString(),
     about: "Aggregates of Internet Adventurer explorers. Public explorers are named; everyone else only counts toward totals.",
     totals: totals[0],
     explorers: explorers.map(({ user_id: _u, ...e }) => e),

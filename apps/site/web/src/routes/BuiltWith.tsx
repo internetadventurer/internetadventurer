@@ -29,7 +29,10 @@ const FEATURES = [
 ];
 
 const LEAN = [
-  { icon: Gauge, title: "Cost modes", body: "A built-in meter prices every request. At 80% of the budget the site goes light (longer caches, paid extras paused); at 100%, minimal. Vercel's limit is the hard stop." },
+  { icon: Gauge, title: "Cost modes", body: "Real bills plus a built-in meter, a forecast by provider, and a guard: past the billing threshold, on pace to overspend, or in a traffic spike the site switches to low-cost mode at once; at the budget, minimal. Vercel’s limit is the hard stop." },
+  { icon: Database, title: "Offline mode", body: "Every page served is also saved to a durable cache on R2. If the database stops answering, the site stays up read-only from that copy, members stay signed in, and writes wait until it's back." },
+  { icon: CalendarClock, title: "Fresh data, on record", body: "Every dataset and source we depend on (GeoNames, Natural Earth, Wikidata, OpenStreetMap, Overture, map tiles, backups) has an age, a shelf life and a one-click refresh in Admin › Data." },
+  { icon: Workflow, title: "ia, the ops command line", body: "Status, costs and low-cost mode, data refreshes, members, backups, checks and deploys from a terminal, over the same admin API with a personal token; or straight to the database when the app is down." },
   { icon: Zap, title: "Deploy-time snapshots", body: "Every deploy prerenders the public pages and writes JSON snapshots, so they load instantly and keep working if the API or database doesn't." },
   { icon: MapIcon, title: "Your choice of map", body: "OpenFreeMap by default, our own Protomaps planet on R2 for about $2 a month, or Mapbox's vector styles (Light, Streets, Outdoors, Dark, Satellite). If tiles fail, maps fall back on their own. Optional Mapbox search finds places anywhere in the world." },
   { icon: Coins, title: "Pay once, share forever", body: "Paid place data is off by default. If it's ever switched on, each city, site or place is fetched once, stored, and shared by every explorer, under a monthly cap ($40 to start)." },

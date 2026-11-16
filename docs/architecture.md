@@ -68,7 +68,7 @@ This document walks through how it's built and why, from the browser down to the
 
 ### Staying current
 - **Real-time push**: Foursquare calls our webhook (signed with `FOURSQUARE_WEBHOOK_SECRET`) on each new checkin.
-- **Refresh**: every 20 hours (72 in light mode, a week in minimal) a light pass picks up edits and deletions.
+- **Refresh**: every 20 hours (72 in low-cost mode, a week in minimal) a light pass picks up edits and deletions.
 - The browser polls `/api/v1/status` every 20 seconds while open; a changed `data_version` refreshes only the views
   that depend on data.
 
@@ -79,7 +79,7 @@ view (often from a per-version cache in `kv`) → JSON with ETag (a repeat read 
 
 ### Public pages
 Public views (home, community, explorer profiles, games, features) use only aggregates of members whose page is
-public (the default), cached at the CDN (`s-maxage`, scaled up in light/minimal mode). At deploy time `scripts/snapshot.ts` also
+public (the default), cached at the CDN (`s-maxage`, scaled up in low-cost/minimal mode). At deploy time `scripts/snapshot.ts` also
 writes JSON snapshots and prerendered HTML for them: the site keeps working, readable, even if the API or
 database is down.
 
@@ -132,7 +132,7 @@ database is down.
 ## 7. Cost control
 
 A meter in the request middleware counts requests and CPU time; mailers and Firecrawl count their own units. Every 30
-seconds the counts flush to `usage_daily`. `costs.mode()` prices the month at list rates and picks normal, light or
+seconds the counts flush to `usage_daily`. `costs.mode()` prices the month at list rates and picks normal, low-cost or
 minimal against the budget; the mode's **effects** (cache multiplier, refresh interval, paid extras, rooms, polling,
 snapshots) are read synchronously wherever they matter, and published to the browser in `/api/v1/public/config`.
 See [operations.md](operations.md) §3 for the scenarios and §4 for the forecast.

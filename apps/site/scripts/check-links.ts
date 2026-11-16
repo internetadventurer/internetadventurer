@@ -37,7 +37,7 @@ export function collect(): Map<string, string[]> {
 }
 
 export async function check(url: string): Promise<{ url: string; status: number | null; ok: boolean; note?: string }> {
-  const headers = { "user-agent": "InternetAdventurer-linkcheck/1.0 (+https://internetadventurer.com/built-with)", accept: "text/html,*/*" };
+  const headers = { "user-agent": "internetadventurer-linkcheck/1.0 (+https://internetadventurer.com/built-with; privacy@internetadventurer.com)", accept: "text/html,*/*" };
   for (const method of ["HEAD", "GET"] as const) {
     try {
       const r = await fetch(url, { method, headers, redirect: "follow", signal: AbortSignal.timeout(15_000) });

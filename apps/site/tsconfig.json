@@ -16,6 +16,7 @@
     "noFallthroughCasesInSwitch": true
   },
   "include": [
+    "bin",
     "server",
     "api",
     "scripts",

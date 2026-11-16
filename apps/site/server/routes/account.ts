@@ -73,7 +73,7 @@ export function accountRoutes() {
         foursquare_profile: (await kvGet<any>(tx, "profile_raw")) ?? null };
     });
     const pu = publicUser(u);
-    return c.json({ format: "internet-adventurer-export/2", generated_at: nowInt(),
+    return c.json({ format: "internetadventurer/export-v2", generated_at: nowInt(),
       account: { handle: pu.handle, name: pu.name, home_city: pu.home_city, public: pu.public, allow_writes: pu.allow_writes,
         status: pu.status, created_at: pu.created_at }, email: contactEmail(u), ...out });
   });

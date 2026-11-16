@@ -33,6 +33,9 @@ import { gameRoutes } from "./routes/games.js";
 import * as security from "./features/security.js";
 import * as analytics from "./features/analytics.js";
 import * as costs from "./features/costs.js";
+import * as offline from "./features/offline.js";
+import * as opstokens from "./features/opstokens.js";
+import { waitUntil } from "@vercel/functions";
 import { funRoutes } from "./routes/fun.js";
 import { archiveRoutes } from "./routes/archive.js";
 import type { Env } from "./routes/types.js";
@@ -47,6 +50,7 @@ async function guard(c: Context<Env>, path: string, u: Member | null) {
   const ip = security.ipOf((n) => c.req.header(n));
   c.set("ip", ip);
   if (u && isAdmin(u)) return null;
+  if (offline.isDown()) return null;   // the rate counters live in Postgres; the edge firewall still limits volume
   const b = await security.blocked(ip, u?.id ?? null);
   const hit = b ? { retry: b.retry, why: "blocked" } : await security.check(c.req.method, path, ip, u?.id ?? null).then((h) => h && { retry: h.retry, why: h.rule });
   if (!hit) return null;
@@ -75,11 +79,12 @@ export function createApp() {
 
   app.onError((err, c) => {
     if (err instanceof HTTPException) return c.json({ detail: err.message }, err.status);
-    // the database (or the network to it) is down: a clear 503 the app answers with the deploy-time snapshot
-    const code = String((err as any)?.code ?? (err as any)?.cause?.code ?? "");
-    if (/^(ECONNREFUSED|ECONNRESET|ETIMEDOUT|ENOTFOUND|57P01|57P03|53300|08\d{3})$/.test(code) || /Connection terminated|timeout exceeded when trying to connect/i.test(String((err as any)?.message))) {
+    // the database (or the network to it) is down: trip the breaker; reads are answered from the offline cache
+    if (offline.isDbError(err)) {
+      offline.markDown();
       c.header("Retry-After", "30");
-      return c.json({ detail: "The database isn't answering right now. Try again in a moment." }, 503);
+      c.header("X-IA-Database", "down");
+      return c.json({ detail: "The database isn't answering right now. Showing saved data where we have it; changes are paused." }, 503);
     }
     console.error(err);
     return c.json({ detail: "Something went wrong on our side." }, 500);
@@ -145,11 +150,25 @@ export function createApp() {
   app.use("*", async (c, next) => {
     const path = c.req.path;
     // anonymous requests (no Better Auth session cookie) skip the session lookup entirely
-    const s = (c.req.header("cookie") ?? "").includes("session_token=")
-      ? await auth.api.getSession({ headers: c.req.raw.headers }).catch(() => null) : null;
-    const u = (s?.user as Member | undefined) ?? null;
+    const hasSession = (c.req.header("cookie") ?? "").includes("session_token=");
+    let s: Awaited<ReturnType<typeof auth.api.getSession>> = null, saved: Member | null = null;
+    if (hasSession && offline.isDown()) saved = offline.identity(c);
+    else if (hasSession) {
+      try { s = await auth.api.getSession({ headers: c.req.raw.headers }); }
+      catch (e) { if (offline.isDbError(e)) { offline.markDown(); saved = offline.identity(c); } }
+    }
+    // the signed identity cookie follows the real session: refreshed while it's good, dropped once it's gone
+    if (s?.user) offline.keep(c, s.user as Member);
+    else if (!offline.isDown()) offline.forget(c);
+    // the `ia` command line: an ops token (or `ia --direct`'s in-process secret) acts as its administrator, admin API only
+    const ops = !hasSession && path.startsWith("/api/v1/admin/") ? await opstokens.member(c.req.header("authorization")) : null;
+    const u = (s?.user as Member | undefined) ?? saved ?? ops;
     c.set("maybeUser", u);
-    if (!path.startsWith("/api/authentication/")) { const stop = await guard(c, path, u); if (stop) return stop; }
+    c.set("offline", Boolean(saved));
+    if (!path.startsWith("/api/authentication/")) {
+      const stop = await guard(c, path, u).catch((e) => { if (offline.isDbError(e)) { offline.markDown(); return null; } throw e; });
+      if (stop) return stop;
+    }
     if (starts(path, PROTECTED) && !starts(path, PUBLIC_API)) {
       if (!u) return c.json({ detail: "Sign in with Foursquare first." }, 401);
       if (!isApproved(u) && !starts(path, SELF_SERVICE))
@@ -160,11 +179,39 @@ export function createApp() {
     await next();
   });
 
-  app.get("/api/v1/health", async (c) => c.json({ ok: true, db: (await db().execute(sql`select 1 ok`)).rows.length ? "postgres" : "down" }));
+  // offline mode: reads are saved to the durable cache as they're served, and answered from it while the database is down
+  const NOT_CACHED = /^\/api\/v1\/(admin\/|vercel\/|health$|session$|public\/config$|ops\/)/;
+  app.use("/api/v1/*", async (c, next) => {
+    const read = c.req.method === "GET" && !NOT_CACHED.test(c.req.path);
+    const scope = c.get("maybeUser")?.id ?? "public";
+    if (offline.isDown()) {
+      if (!["GET", "HEAD", "OPTIONS"].includes(c.req.method) && !c.req.path.startsWith("/api/v1/vercel/"))
+        return c.json({ detail: "Internet Adventurer is in offline mode (read-only) while the database recovers. Your change wasn't saved; try again in a few minutes." }, 503);
+      if (read) { const hit = await offline.recall(scope, new URL(c.req.url)); if (hit) return offline.serve(hit); }
+    }
+    await next();
+    if (!read) return;
+    if (c.res.status === 503 && c.res.headers.get("X-IA-Database") === "down") {
+      const hit = await offline.recall(scope, new URL(c.req.url));
+      if (hit) c.res = offline.serve(hit);
+      return;
+    }
+    const type = c.res.headers.get("content-type") ?? "";
+    if (c.res.status === 200 && type.includes("json") && !c.res.headers.has("set-cookie") && !c.get("offline")) {
+      const body = await c.res.clone().text();
+      const job = offline.remember(scope, new URL(c.req.url), body, type).catch(() => {});
+      try { waitUntil(job); } catch { /* not on Vercel: the promise just runs */ }
+    }
+  });
+
+  app.get("/api/v1/health", async (c) => {
+    try { await db().execute(sql`select 1 ok`); return c.json({ ok: true, db: "postgres", offline: false }); }
+    catch (e) { if (offline.isDbError(e)) offline.markDown(); return c.json({ ok: false, db: "down", ...offline.status(), offline: true }, 503); }
+  });
 
   app.get("/api/v1/session", (c) => {
     const u = c.get("maybeUser");
-    return c.json({ user: u ? withEmail(u) : null,
+    return c.json({ user: u ? (c.get("offline") ? u : withEmail(u)) : null, offline: c.get("offline") ? offline.status() : null,
       configured: Boolean(fsq.clientId() && fsq.clientSecret()) });
   });
 
