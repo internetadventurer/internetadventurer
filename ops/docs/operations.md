@@ -209,7 +209,8 @@ Set in Vercel (Production). Secrets live only there; never in code, commits or l
 | `MAPBOX_SERVER_TOKEN` | Mapbox Geocoding from the server: world search in ⌘K, opt-in permanent geocoding in enrichment (a separate token, never sent to browsers; optional) |
 | `FIRECRAWL_API_KEY`, `GOOGLE_MAPS_API_KEY` (cap: `GOOGLE_PLACES_DAILY_CAP`) | Paid extras |
 | `VERCEL_API_TOKEN` (read-only; `VERCEL_TEAM_ID` optional, found from the token) | Admin › Operations: builds, domains, environment variable names; billed spend in the cost meter (optional) |
-| `GITHUB_TOKEN` | Source tarball in backups; starting the Places and Protomaps workflows from Admin › Data (Actions: write; optional) |
+| `GITHUB_TOKEN` | Source tarball in backups; starting `ia-places` and `ia-protomaps` in internetadventurer-operations from Admin › Data (fine-grained: Actions write on that repository; optional) |
+| `IA_OPS_REPOSITORY` | owner/name of the operations repository the app starts jobs in (defaults to internetadventurer-operations under the same owner; optional) |
 | `IA_BURST_PER_MINUTE` | Requests a minute on one server that trip low-cost mode at once (default 3000; optional) |
 
 GitHub Actions secrets: `CRON_SECRET`, `HF_TOKEN`, `NOMINATIM_EMAIL` (enrichment); `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
