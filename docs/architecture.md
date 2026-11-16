@@ -152,6 +152,17 @@ refresh that marks a provider stale for its next run. The cost analysis is in [o
 - **Rate limits and auto-blocks** per IP and per member (sign-in, magic links, game answers, public reads, search,
   exports, writes), escalating on repeat offences; Admin › Security shows and lifts them.
 - **Origin checks** on writes; signed webhooks; secrets only in Vercel environment variables.
+- **Content-Security-Policy built from what's configured** (`server/security/csp.ts`, applied by `vercel.ts` at each
+  deploy, served by the CDN): like a guest list drawn up from the invitations actually sent, a host is allowed only while
+  its feature is on (Mapbox with `MAPBOX_TOKEN`, Google sign-in and Drive with `GOOGLE_CLIENT_ID`, a remote tiles host
+  only when `PMTILES_URL` points off-site); no wildcards, no inline scripts, `frame-ancestors 'none'`, `object-src 'none'`.
+  A stricter successor (images only from Foursquare's CDN and Wikimedia, Trusted Types) runs as
+  `Content-Security-Policy-Report-Only`; browsers report what either would block to `/api/v1/security/csp`, sampled into
+  the security log and shown in Admin › Security with the policy in force. API responses get `default-src 'none'`.
+- **Map tiles from our own origin**: with `PMTILES_URL=/tiles/planet.pmtiles` the app streams byte ranges of the planet
+  from a private R2 bucket at `/tiles/`, so no tiles host enters the policy, no bucket is public and no DNS change is
+  needed. Whole-file requests are refused (map clients always ask for ranges); minimal cost mode switches maps to
+  OpenFreeMap, which costs us nothing.
 - **Least exposure**: public pages show only totals (countries, places, scores); checkins, times and homes are never public, and a member can make even the totals private.
 
 ## 9. Fault tolerance, in one list

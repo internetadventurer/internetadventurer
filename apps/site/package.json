@@ -45,6 +45,7 @@
     "@types/node": "^26.6.6",
     "@types/pdfkit": "^0.17.7",
     "@types/pg": "^8.23.1",
+    "@vercel/config": "^0.14.1",
     "drizzle-kit": "^0.31.11",
     "fflate": "^0.8.3",
     "knip": "^6.45.1",

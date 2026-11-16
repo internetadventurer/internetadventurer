@@ -12,7 +12,7 @@
  * Where a newer upstream release exists (npm or PyPI), the item says so; those lookups are cached for a day.
  */
 import { readFileSync } from "node:fs";
-import { BRAND, env, USER_AGENT } from "../env.js";
+import { BRAND, env, siteUrl, USER_AGENT } from "../env.js";
 import { stateGet, stateSet } from "./settings.js";
 import * as datasources from "./datasources.js";
 import * as paid from "./paidplaces.js";
@@ -51,8 +51,9 @@ const UPSTREAM: Record<string, ["npm" | "pypi", string]> = { globe: ["npm", "wor
 
 /** When the self-hosted planet tiles were last replaced (the object's Last-Modified). */
 async function tilesAge(): Promise<number | null> {
-  const u = env("PMTILES_URL");
-  if (!u) return null;
+  const raw = env("PMTILES_URL");
+  if (!raw) return null;
+  const u = raw.startsWith("/") ? `${siteUrl()}${raw}` : raw;   // same-origin tiles: ask our own /tiles/ route
   const r = await fetch(u, { method: "HEAD", signal: AbortSignal.timeout(5000) }).catch(() => null);
   const lm = r?.headers.get("last-modified");
   return lm ? Math.floor(Date.parse(lm) / 1000) : null;

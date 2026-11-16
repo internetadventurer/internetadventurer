@@ -30,7 +30,7 @@ export async function prepareBasemap(ml: typeof ML) {
         version: 8,
         glyphs: cfg.glyphs || `${ASSETS}/fonts/{fontstack}/{range}.pbf`,
         sprite: `${ASSETS}/sprites/v4/light`,
-        sources: { protomaps: { type: "vector", url: `pmtiles://${cfg.pmtiles_url}`,
+        sources: { protomaps: { type: "vector", url: `pmtiles://${new URL(cfg.pmtiles_url, location.origin).href}`,
           attribution: '<a href="https://protomaps.com">Protomaps</a> © <a href="https://openstreetmap.org/copyright">OpenStreetMap</a>' } },
         layers: layers("protomaps", namedFlavor("light"), { lang: "en" }) as ML.LayerSpecification[],
       };

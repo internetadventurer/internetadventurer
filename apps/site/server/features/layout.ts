@@ -98,6 +98,7 @@ export async function dropOldTiles() {
 async function exposure(): Promise<{ checked: boolean; exposed: string[] }> {
   const u = env("PMTILES_URL");
   if (!u) return { checked: false, exposed: [] };
+  if (u.startsWith("/")) return { checked: true, exposed: [] };   // served through the app: no public bucket at all
   const origin = new URL(u).origin, exposed: string[] = [];
   for (const k of ["backups/latest.json", "master/backup-latest.json"]) {
     const r = await fetch(`${origin}/${k}`, { method: "HEAD", signal: AbortSignal.timeout(4000) }).catch(() => null);

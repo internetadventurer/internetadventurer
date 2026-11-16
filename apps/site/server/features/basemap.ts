@@ -2,13 +2,16 @@
  * Which map tiles the app draws on. Like a TV with three inputs, the picture (MapLibre) stays the same and
  * only the source changes:
  *   openfreemap: free hosted vector tiles, no key (the default)
- *   protomaps:   our own planet PMTiles file on R2, served by Cloudflare's CDN with HTTP range requests
- *                (env PMTILES_URL, e.g. https://tiles.internetadventurer.com/tiles/planet.pmtiles)
+ *   protomaps:   our own planet PMTiles file on R2. PMTILES_URL=/tiles/planet.pmtiles serves it from internetadventurer.com
+ *                itself (routes/assets.ts streams byte ranges from R2: no public bucket, no extra host in the CSP); a full
+ *                https:// URL points at another host instead (that host is then added to the CSP at deploy). In minimal
+ *                cost mode self-hosted tiles step down to OpenFreeMap, which costs us nothing to serve.
  *   mapbox:      Mapbox vector styles rendered by MapLibre (env MAPBOX_TOKEN, a public pk.* token restricted to our domain);
  *                billed per vector tile (200,000 a month free, then about $0.25 per 1,000). The administrator picks the style.
  * A provider that isn't configured is never offered; the browser also falls back to OpenFreeMap on load errors.
  */
 import { env } from "../env.js";
+import { effectsNow } from "./costs.js";
 import { stateGet, stateSet } from "./settings.js";
 
 export const PROVIDERS = ["openfreemap", "protomaps", "mapbox"] as const;
@@ -44,7 +47,9 @@ export async function save(provider: unknown, style?: unknown): Promise<Provider
 
 /** What the browser needs to draw the map: never more than the chosen provider's public settings. */
 export async function publicConfig() {
-  const provider = await chosen();
+  let provider = await chosen();
+  const selfHosted = (env("PMTILES_URL") ?? "").startsWith("/");
+  if (provider === "protomaps" && selfHosted && effectsNow().snapshots) provider = "openfreemap";   // minimal mode: our bandwidth is spent first
   return {
     provider,
     ...(provider === "protomaps" ? { pmtiles_url: env("PMTILES_URL"), glyphs: env("PMTILES_GLYPHS") ?? null } : {}),

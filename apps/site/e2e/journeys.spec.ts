@@ -82,14 +82,20 @@ test("the login page explains a failed sign-in", async ({ page }) => {
 });
 
 test("member pages load without content-security-policy violations", async ({ page }) => {
-  const bad: string[] = [];
-  page.on("console", (m) => { if (/Content.Security.Policy|Refused to/i.test(m.text())) bad.push(m.text()); });
+  const bad: string[] = [], wouldBlock: string[] = [];
+  // enforced blocks fail the test; what the stricter report-only policy would block is listed for review, not failed
+  page.on("console", (m) => {
+    const t = m.text();
+    if (/\[Report Only\]/i.test(t)) wouldBlock.push(t);
+    else if (/Content.Security.Policy|Refused to/i.test(t)) bad.push(t);
+  });
   page.on("pageerror", (e) => bad.push(String(e)));
   await signIn(page, "owner");
   for (const path of ["/", "/explore", "/atlas", "/trips", "/story", "/wonders", "/journeys", "/community", "/best"]) {
     await page.goto(path);
     await page.waitForLoadState("networkidle", { timeout: 4000 }).catch(() => {});
   }
+  if (wouldBlock.length) console.log(`report-only policy would block ${wouldBlock.length}:\n${[...new Set(wouldBlock.map((t) => t.slice(0, 160)))].join("\n")}`);
   expect(bad).toEqual([]);
 });
 

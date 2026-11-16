@@ -148,6 +148,19 @@ export async function rawCopy(from: { bucket: BucketId; key: string }, to: { buc
   await rawPut(to.bucket, to.key, new Uint8Array(await src.arrayBuffer()), src.headers.get("content-type") ?? "application/octet-stream", cls);
 }
 
+/**
+ * Stream part of a map tiles file for /tiles/: from the tiles bucket when TILES_BUCKET is set (same account and keys),
+ * else from the main bucket's tiles/ folder. Range and conditional headers pass through, so the CDN-style 206 answers
+ * come straight from R2. Nothing is buffered.
+ */
+export async function tilesFetch(name: string, headers: Headers): Promise<Response> {
+  const pass = new Headers();
+  for (const h of ["range", "if-none-match", "if-match", "if-modified-since"]) { const v = headers.get(h); if (v) pass.set(h, v); }
+  const c = cfg("primary"), bucket = env("TILES_BUCKET");
+  const target = bucket ? `${c.endpoint!.replace(/\/$/, "")}/${bucket}/${enc(name)}` : url("primary", `tiles/${name}`);
+  return aws("primary").fetch(target, { headers: pass });
+}
+
 // ---------------------------------------------------------------------------------------- the interface ---
 export async function put(key: string, body: Uint8Array | string, type = "application/octet-stream") {
   const k = canonical(key), p = await place(k);

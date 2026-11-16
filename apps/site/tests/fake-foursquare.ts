@@ -325,7 +325,17 @@ export class FakeFoursquare {
       const o = s3.get(key);
       if (c.req.method === "DELETE") { s3.delete(key); return c.body(null, 204); }
       if (!o) return c.text("NoSuchKey", 404);
-      return c.req.method === "HEAD" ? c.body(null, 200) : new Response(o.body as BodyInit, { headers: { "Content-Type": o.type } });
+      const etag = `"${o.body.length}-${o.body[0] ?? 0}"`;
+      const m = (c.req.header("range") ?? "").match(/^bytes=(\d+)-(\d*)$/);   // byte ranges, as R2 answers them
+      if (m) {
+        const start = Number(m[1]), end = Math.min(m[2] ? Number(m[2]) : o.body.length - 1, o.body.length - 1);
+        if (start >= o.body.length) return c.body(null, 416, { "Content-Range": `bytes */${o.body.length}` });
+        const part = o.body.slice(start, end + 1);
+        return new Response(part as BodyInit, { status: 206, headers: { "Content-Type": o.type, "Content-Range": `bytes ${start}-${end}/${o.body.length}`,
+          "Content-Length": String(part.length), "Accept-Ranges": "bytes", ETag: etag } });
+      }
+      return c.req.method === "HEAD" ? c.body(null, 200, { "Content-Length": String(o.body.length), ETag: etag })
+        : new Response(o.body as BodyInit, { headers: { "Content-Type": o.type, ETag: etag } });
     });
     return app;
   }

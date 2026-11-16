@@ -5,6 +5,7 @@ import * as freshness from "../features/freshness.js";
 import * as opstokens from "../features/opstokens.js";
 import * as offline from "../features/offline.js";
 import * as layout from "../features/layout.js";
+import * as csp from "../security/csp.js";
 import { asc, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
@@ -158,7 +159,8 @@ export function adminRoutes() {
   app.post("/api/v1/admin/tokens/:id/revoke", async (c) => c.json({ revoked: await opstokens.revoke(c.req.param("id")), tokens: await opstokens.all() }));
 
   // security: events, blocks, block / unblock an address or an account
-  app.get("/api/v1/admin/security", async (c) => c.json({ ...(await security.overview()), rules: security.RULES.map(({ name, limit, window, by }) => ({ name, limit, window, by })) }));
+  app.get("/api/v1/admin/security", async (c) => c.json({ ...(await security.overview()), rules: security.RULES.map(({ name, limit, window, by }) => ({ name, limit, window, by })),
+    csp: csp.summary(process.env) }));
   app.post("/api/v1/admin/security/block", async (c) => {
     const b = await c.req.json().catch(() => ({}));
     const kind = b.kind === "user" ? "user" : b.kind === "ip" ? "ip" : null;

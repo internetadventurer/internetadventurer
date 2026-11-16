@@ -38,6 +38,9 @@ test("well-known files, the app manifest and security headers @smoke", async ({ 
   expect(cp.headers()["location"]).toMatch(/\/account$/);
   const home = await request.get("/");
   expect(home.headers()["content-security-policy"]).toMatch(/default-src 'self'/);
+  expect(home.headers()["content-security-policy"]).not.toMatch(/\*\.internetadventurer\.com/);   // built from configured services
+  expect(home.headers()["content-security-policy-report-only"]).toMatch(/require-trusted-types-for 'script'/);
+  expect((await request.get("/api/v1/health")).headers()["content-security-policy"]).toMatch(/^default-src 'none'/);
   expect(home.headers()["cross-origin-opener-policy"]).toBe("same-origin-allow-popups");   // Google sign-in popups (Drive)
 });
 

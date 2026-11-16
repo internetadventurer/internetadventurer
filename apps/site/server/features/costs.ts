@@ -45,6 +45,7 @@ const PRICES = {
   mapboxPermanent: 0.005,          // Mapbox Permanent Geocoding, no free tier (open places enrichment, opt-in)
   fsqPlaces: 0.015,                // Foursquare Places API, Pro rate (Admin › Data has the exact tiered spend)
   dbCuHour: 0.106,                 // Neon Launch, per compute-unit hour
+  transferGb: 0.15,                // Vercel Fast Data Transfer beyond the included 1 TB (tiles served from /tiles/)
 };
 
 export const EFFECTS: Record<Mode, { cacheScale: number; refreshHours: number; paidExtras: boolean; rooms: boolean; roomPollMs: number; lobbyPollMs: number; snapshots: boolean }> = {
@@ -77,7 +78,7 @@ export async function saveSettings(b: any) {
 
 // ------------------------------------------------------------------------------------------------- meter ---
 // counted per instance and flushed every ~30 s (one upsert per metric per table), so the meter costs almost nothing
-type Metric = "requests" | "cpu_ms" | "emails" | "firecrawl_credits" | "snapshot_hits" | "offline_hits" | "mapbox_geocodes" | "mapbox_permanent" | "fsq_places";
+type Metric = "requests" | "tile_requests" | "tile_bytes" | "cpu_ms" | "emails" | "firecrawl_credits" | "snapshot_hits" | "offline_hits" | "mapbox_geocodes" | "mapbox_permanent" | "fsq_places";
 const pending = new Map<string, number>();
 let lastFlush = Date.now();
 const month = (d = new Date()) => d.toISOString().slice(0, 7);
@@ -120,7 +121,8 @@ const round = (x: number) => Math.round(x * 100) / 100;
 function priced(u: Record<string, number>) {
   const cpuHours = (u.cpu_ms ?? 0) / 3.6e6;
   return {
-    vercel: (u.requests ?? 0) * PRICES.invocation + cpuHours * PRICES.cpuHour + cpuHours * 2 * PRICES.memGbHour,
+    vercel: ((u.requests ?? 0) + (u.tile_requests ?? 0)) * PRICES.invocation + cpuHours * PRICES.cpuHour + cpuHours * 2 * PRICES.memGbHour
+      + ((u.tile_bytes ?? 0) / 1e9) * PRICES.transferGb,
     resend: Math.max(0, (u.emails ?? 0) - 50_000) * PRICES.email,
     firecrawl: (u.firecrawl_credits ?? 0) * PRICES.firecrawlCredit,
     mapbox: (u.mapbox_geocodes ?? 0) * PRICES.mapboxGeocode + (u.mapbox_permanent ?? 0) * PRICES.mapboxPermanent,
@@ -158,7 +160,7 @@ export async function spend() {
   const monthly = providers.reduce((a, p) => a + p.monthly_run_rate, 0);
   return { month: m, day, days,
     usage: { requests: u.requests ?? 0, cpu_hours: round((u.cpu_ms ?? 0) / 3.6e6), emails: u.emails ?? 0, firecrawl_credits: u.firecrawl_credits ?? 0,
-      snapshot_hits: u.snapshot_hits ?? 0, offline_hits: u.offline_hits ?? 0, mapbox_geocodes: u.mapbox_geocodes ?? 0, mapbox_permanent: u.mapbox_permanent ?? 0, fsq_places: u.fsq_places ?? 0 },
+      tile_requests: u.tile_requests ?? 0, tile_gb: round((u.tile_bytes ?? 0) / 1e9), snapshot_hits: u.snapshot_hits ?? 0, offline_hits: u.offline_hits ?? 0, mapbox_geocodes: u.mapbox_geocodes ?? 0, mapbox_permanent: u.mapbox_permanent ?? 0, fsq_places: u.fsq_places ?? 0 },
     providers, items: Object.fromEntries(providers.map((p) => [p.id, p.mtd])), metered: round(providers.reduce((a, p) => a + p.metered, 0)),
     vercel_billed: vercel, total, projected,
     forecast: { month_end: projected, next_month: round(monthly), next_12_months: round(monthly * 12),

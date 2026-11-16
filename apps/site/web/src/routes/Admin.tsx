@@ -79,7 +79,7 @@ function AdminPanel(props: { tab: string }) {
       </Show>
       <Show when={props.tab === "data"}><DataPanel /><OpenDataPanel /><PaidPlacesPanel /></Show>
       <Show when={props.tab === "costs"}><CostsPanel /><StoragePanel /></Show>
-      <Show when={props.tab === "security"}><SecurityPanel /></Show>
+      <Show when={props.tab === "security"}><SecurityPanel /><SecurityCsp /></Show>
       <Show when={props.tab === "backups"}><ArchivePanel /><StorageLayoutPanel /></Show>
       <Show when={note()}>{(n) => (
         <div role="status" class={`mb-4 rounded-xl px-4 py-2.5 text-sm ${n().ok ? "bg-ok/10 text-ok" : "bg-warn/10 text-warn"}`}>{n().text}</div>
@@ -234,6 +234,31 @@ function Research() {
 }
 
 /** Security: what tripped the limits, who's blocked, and manual blocks (by address or account). */
+/** Admin › Security › Content-Security-Policy: what this deployment allows, built from its configured services, and what got reported. */
+function CspPanel(props: { csp: any; events: any[] }) {
+  const reports = () => (props.events ?? []).filter((e: any) => e.kind === "csp_violation" || e.kind === "csp_report_only");
+  return (
+    <Card class="mb-6" data-testid="admin-csp"><CardHeader title="Content-Security-Policy"
+      subtitle="Built at each deploy from the services this deployment has configured: a host is allowed only while its feature is on. A stricter policy (images limited to the hosts we use, Trusted Types) runs in report-only mode first; browsers report what either would block." />
+      <CardContent class="space-y-3 text-xs">
+        <div class="flex flex-wrap gap-1.5"><For each={props.csp?.services ?? []}>{(s: any) => (
+          <span class={`rounded-full px-2.5 py-1 ring-1 ${s.on ? "ring-ok/50 text-ok" : "ring-border text-muted-foreground"}`} title={s.hosts.join(" ")}>{s.on ? "on" : "off"} · {s.name}</span>)}</For></div>
+        <details><summary class="cursor-pointer text-muted-foreground">Enforced policy</summary><code class="mt-1 block break-all rounded-xl bg-muted p-2" data-testid="csp-enforced">{props.csp?.enforced}</code></details>
+        <details><summary class="cursor-pointer text-muted-foreground">Report-only (next step)</summary><code class="mt-1 block break-all rounded-xl bg-muted p-2">{props.csp?.report_only}</code></details>
+        <div data-testid="csp-reports"><div class="mb-1 font-semibold uppercase tracking-wide text-muted-foreground">Recent reports</div>
+          <Show when={reports().length} fallback={<p class="text-muted-foreground">None recently: nothing the site loads is being blocked.</p>}>
+            <ul class="divide-y rounded-2xl border"><For each={reports().slice(0, 12)}>{(e: any) => (
+              <li class="flex justify-between gap-2 px-3 py-1.5"><span class="truncate"><b>{e.kind === "csp_violation" ? "blocked" : "would block"}</b> {e.detail}</span><span class="shrink-0 text-muted-foreground">{e.path ?? ""}</span></li>)}</For></ul>
+          </Show></div>
+      </CardContent></Card>
+  );
+}
+
+function SecurityCsp() {
+  const q = useQuery(() => ({ queryKey: ["admin-security"], queryFn: () => get("/api/v1/admin/security"), refetchInterval: 30_000 }));
+  return <Show when={q.data}>{(d) => <CspPanel csp={d().csp} events={d().events} />}</Show>;
+}
+
 function SecurityPanel() {
   const qc = useQueryClient();
   const q = useQuery(() => ({ queryKey: ["admin-security"], queryFn: () => get("/api/v1/admin/security"), refetchInterval: 30_000 }));
@@ -669,7 +694,7 @@ function MapPanel() {
   };
   const INFO: Record<string, [string, string, string]> = {
     openfreemap: ["OpenFreeMap", "Free hosted vector tiles. No key, no bill, but a third party we depend on.", "always available"],
-    protomaps: ["Protomaps on R2", "Our own planet file (~120 GB) on Cloudflare R2, served by its CDN. About $1.80 a month, no per-view cost, keeps working if others go away.", "needs PMTILES_URL"],
+    protomaps: ["Protomaps on R2", "Our own planet file (~120 GB) in R2, served from internetadventurer.com/tiles/ (byte ranges streamed from R2, nothing public). About $1.80 a month to store; steps down to the free hosted map in minimal mode.", "needs PMTILES_URL=/tiles/planet.pmtiles"],
     mapbox: ["Mapbox", "Mapbox's vector styles, sharp at every zoom. 200,000 tile requests a month free, then about $0.25 per 1,000.", "needs MAPBOX_TOKEN"],
   };
   return (

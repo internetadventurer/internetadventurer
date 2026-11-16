@@ -1,0 +1,96 @@
+/**
+ * Internet Adventurer's Content-Security-Policy, built from the services that are actually configured.
+ *
+ * Like a guest list drawn up from the invitations actually sent: a host is allowed only when the feature that needs it
+ * is switched on in this deployment's environment (Mapbox only with MAPBOX_TOKEN, Google sign-in and Drive only with
+ * GOOGLE_CLIENT_ID, a remote tiles host only when PMTILES_URL points off-site). Everything else falls back to 'self'.
+ *
+ * Built at deploy time by vercel.ts (headers served from Vercel's CDN, no per-request cost) and at run time by the server
+ * (Admin › Security shows the policy in force; the tests check it). Pure code with no imports, so both can load it.
+ *
+ * Two policies go out together:
+ *   enforced     what the site needs today
+ *   report-only  the next, stricter step (images limited to the hosts we really use, Trusted Types for scripts); browsers
+ *                report what it would block to /api/v1/security/csp, so it can be enforced once the reports are clean
+ * The API's own responses get a deny-all policy: JSON never needs to load anything.
+ */
+export type CspEnv = Record<string, string | undefined>;
+type Directives = Record<string, string[]>;
+
+const REPORT_PATH = "/api/v1/security/csp";
+const SELF = "'self'";
+
+const originOf = (url: string | undefined) => {
+  if (!url || url.startsWith("/")) return null;   // a path is served by us: 'self' covers it
+  try { const u = new URL(url); return u.protocol === "https:" ? u.origin : null; } catch { return null; }
+};
+
+/** Which optional services this environment has, and the hosts each one needs. */
+function services(e: CspEnv) {
+  const google = Boolean(e.GOOGLE_CLIENT_ID);
+  const mapbox = Boolean(e.MAPBOX_TOKEN);
+  const protomaps = Boolean(e.PMTILES_URL);
+  const tilesHost = protomaps ? originOf(e.PMTILES_URL) : null;
+  const glyphsHost = protomaps ? (originOf(e.PMTILES_GLYPHS) ?? "https://protomaps.github.io") : null;
+  return { google, mapbox, protomaps, tilesHost, glyphsHost };
+}
+
+function directives(e: CspEnv, strict: boolean): Directives {
+  const s = services(e);
+  const GSI = "https://accounts.google.com/gsi/";
+  const d: Directives = {
+    "default-src": [SELF],
+    "script-src": [SELF, ...(s.google ? [`${GSI}client`] : [])],
+    // inline styles: MapLibre and Solid set element styles at run time
+    "style-src": [SELF, "'unsafe-inline'", ...(s.google ? [`${GSI}style`] : [])],
+    "img-src": strict
+      ? [SELF, "data:", "blob:", "https://*.4sqi.net", "https://commons.wikimedia.org", "https://upload.wikimedia.org"]
+      : [SELF, "data:", "blob:", "https:"],
+    "font-src": [SELF, "data:"],
+    "connect-src": [SELF, "blob:", "https://tiles.openfreemap.org",   // OpenFreeMap: the default map and every map's fallback
+      ...(s.tilesHost ? [s.tilesHost] : []), ...(s.glyphsHost ? [s.glyphsHost] : []),
+      ...(s.mapbox ? ["https://api.mapbox.com"] : []),
+      ...(s.google ? ["https://www.googleapis.com", GSI] : [])],
+    "worker-src": [SELF, "blob:"],   // MapLibre's workers
+    "manifest-src": [SELF],
+    "frame-src": s.google ? [GSI] : ["'none'"],
+    "frame-ancestors": ["'none'"],
+    "base-uri": [SELF],
+    "form-action": [SELF],
+    "object-src": ["'none'"],
+    "upgrade-insecure-requests": [],
+    "report-uri": [REPORT_PATH],
+    "report-to": ["csp"],
+  };
+  if (strict) d["require-trusted-types-for"] = ["'script'"];
+  return d;
+}
+
+const render = (d: Directives) => Object.entries(d).map(([k, v]) => (v.length ? `${k} ${v.join(" ")}` : k)).join("; ");
+
+/** The headers every page gets: the policy, its stricter report-only successor, and where reports go. @public (vercel.ts, at build) */
+export function pageHeaders(e: CspEnv): { key: string; value: string }[] {
+  return [
+    { key: "Content-Security-Policy", value: render(directives(e, false)) },
+    { key: "Content-Security-Policy-Report-Only", value: render(directives(e, true)) },
+    { key: "Reporting-Endpoints", value: `csp="${REPORT_PATH}"` },
+  ];
+}
+
+/** API responses (JSON, files, exports) never load anything. @public (vercel.ts, at build) */
+export const API_POLICY = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+
+/** A readable summary for Admin › Security: what each optional service adds, and whether it's on. */
+export function summary(e: CspEnv) {
+  const s = services(e);
+  return {
+    enforced: render(directives(e, false)),
+    report_only: render(directives(e, true)),
+    services: [
+      { name: "OpenFreeMap (default map, fallback)", on: true, hosts: ["https://tiles.openfreemap.org"] },
+      { name: "Self-hosted Protomaps tiles", on: s.protomaps, hosts: [s.tilesHost ?? "same origin (/tiles/…)", ...(s.glyphsHost ? [s.glyphsHost] : [])] },
+      { name: "Mapbox", on: s.mapbox, hosts: ["https://api.mapbox.com"] },
+      { name: "Google sign-in and Drive export", on: s.google, hosts: ["https://accounts.google.com/gsi/", "https://www.googleapis.com"] },
+    ],
+  };
+}

@@ -38,9 +38,10 @@ import * as opstokens from "./features/opstokens.js";
 import { waitUntil } from "@vercel/functions";
 import { funRoutes } from "./routes/fun.js";
 import { archiveRoutes } from "./routes/archive.js";
+import { assetRoutes } from "./routes/assets.js";
 import type { Env } from "./routes/types.js";
 
-const PUBLIC_API = ["/api/v1/session", "/api/v1/public/", "/api/v1/community", "/api/v1/vercel/cron/", "/api/v1/system/places/", "/api/v1/search", "/api/v1/health", "/api/authentication/", SWARM_PATH + "/"];
+const PUBLIC_API = ["/api/v1/session", "/api/v1/security/csp", "/api/v1/public/", "/api/v1/community", "/api/v1/vercel/cron/", "/api/v1/system/places/", "/api/v1/search", "/api/v1/health", "/api/authentication/", SWARM_PATH + "/"];
 const PROTECTED = ["/api/", "/checkins/export", "/top/export", "/best/export", "/atlas/export", "/trips/export", "/lists/export", "/collections/export", "/journeys/export", "/story/export", "/tripplaces/export", "/tastes/export"];
 const SELF_SERVICE = ["/api/v1/account"];   // your own account (export), even while pending
 const starts = (p: string, xs: string[]) => xs.some((x) => p.startsWith(x));
@@ -97,7 +98,8 @@ export function createApp() {
     void costs.mode().catch(() => {});
     try { await next(); } finally {
       const ms = performance.now() - t0;
-      costs.count("requests"); costs.count("cpu_ms", ms * 0.4);
+      if (!c.req.path.startsWith("/tiles/")) costs.count("requests");   // tiles are metered on their own (no burst guard: one map view is dozens)
+      costs.count("cpu_ms", ms * 0.4);
       analytics.request(c.req.path, c.res?.status ?? 500, ms);   // 5xx and slow API routes, by route pattern
     }
   });
@@ -229,6 +231,7 @@ export function createApp() {
   app.route("/", archiveRoutes());
   app.route("/", tripRoutes());
   app.route("/", dataRoutes());
+  app.route("/", assetRoutes());
   app.notFound((c) => c.json({ detail: "Not Found" }, 404));
   return app;
 }
