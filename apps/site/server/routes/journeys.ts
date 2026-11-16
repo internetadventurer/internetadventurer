@@ -29,8 +29,9 @@ export function journeyRoutes() {
   app.get("/api/v1/journeys", (c) => member(c, async (tx, uid) => {
     const all = await regionsFor(uid, tx);
     const regions = journeys.top50(all);
-    const [plans, sel, lists] = await Promise.all([kvGet<Record<string, any>>(tx, "journey_plans", {}), kvGet<any>(tx, "publish_selection"),
-      journeyLists(tx, "journey:%")]);
+    // one transaction = one connection: queries run one after another (never Promise.all on tx)
+    const plans = await kvGet<Record<string, any>>(tx, "journey_plans", {}), sel = await kvGet<any>(tx, "publish_selection");
+    const lists = await journeyLists(tx, "journey:%");
     const continents = Object.fromEntries(Object.keys(journeys.CONTINENTS).map((x) => [x, regions.filter((r) => r.continent === x).length]));
     return c.json({ continents, total: all.length, regions: regions.map((r) => { const l: any = lists.get(`journey:${r.id}`);
       return { ...r, plan: plans?.[r.id] ? { selected: Array.isArray(sel) && sel.includes(`journey:${r.id}`), url: l?.url ?? null,
@@ -44,8 +45,8 @@ export function journeyRoutes() {
     catch (e: any) { throw new HTTPException(409, { message: String(e?.message ?? e) }); }
   }));
   app.get("/api/v1/journeys/plans", (c) => member(c, async (tx) => {
-    const [plans, pub, lists] = await Promise.all([kvGet<Record<string, any>>(tx, "trip_plans", {}), kvGet<Record<string, any>>(tx, "journey_plans", {}),
-      journeyLists(tx, "journey:trip-%")]);
+    const plans = await kvGet<Record<string, any>>(tx, "trip_plans", {}), pub = await kvGet<Record<string, any>>(tx, "journey_plans", {});
+    const lists = await journeyLists(tx, "journey:trip-%");
     return c.json({ plans: Object.values(plans ?? {}).sort((a: any, b: any) => b.created - a.created).map((p: any) => {
       const l: any = lists.get(`journey:trip-${p.id}`);
       return { ...p, list: pub?.[`trip-${p.id}`] ? { url: l?.url ?? null, published: l?.item_count ?? 0 } : null }; }) });

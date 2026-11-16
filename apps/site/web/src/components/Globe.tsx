@@ -1,6 +1,6 @@
 import { createEffect, onCleanup, onSettled } from "solid-js";
 import type * as maplibregl from "maplibre-gl";
-import countriesUrl from "world-atlas/countries-50m.json?url";
+import countriesUrl from "~/data/countries-globe.json?url";
 import { whenConnected } from "~/lib/dom";
 import { loadMapLibre, type MapLibre } from "~/lib/maplibre";
 import { C } from "~/lib/utils";
@@ -8,7 +8,13 @@ import { C } from "~/lib/utils";
 type GlobeCountry = { cc: string; iso_n3: string | null; name: string; checkins: number; places: number;
   best_total: number; best_seen: number; saved_left: number; first: number | null };
 
-/** World countries (Natural Earth 1:50m via world-atlas), fetched with the globe, never with the app shell. */
+/**
+ * World countries: Natural Earth 1:50m (world-atlas), simplified to 15% of its points with every shape kept, so small
+ * islands still show (58 KB compressed instead of 236 KB). Regenerate with
+ *   npx mapshaper node_modules/world-atlas/countries-50m.json -simplify 15% keep-shapes \
+ *     -o src/data/countries-globe.json format=topojson quantization=100000 target=countries
+ * Fetched with the globe, never with the app shell.
+ */
 let shapes: Promise<any> | undefined;
 // fetched as a plain JSON file (cached, compressed, and parsed far faster than a 750 kB JavaScript module)
 export const loadShapes = () => (shapes ??= Promise.all([fetch(countriesUrl).then((r) => r.json()), import("topojson-client")])

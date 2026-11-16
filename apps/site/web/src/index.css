@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "maplibre-gl/dist/maplibre-gl.css";
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/fraunces/opsz.css";
 
@@ -91,12 +90,12 @@
 .dark .glow { box-shadow: none; }
 h1, h2, .tracking-tight { letter-spacing: -0.025em; }
 .scrollbar-thin { scrollbar-width: thin; }
-.maplibregl-popup-content { @apply rounded-xl bg-card text-foreground shadow-lg text-sm; padding: 10px 12px; }
-.maplibregl-popup-tip { display: none; }
+.maplibregl-map .maplibregl-popup-content { @apply rounded-xl bg-card text-foreground shadow-lg text-sm; padding: 10px 12px; }
+.maplibregl-map .maplibregl-popup-tip { display: none !important; }
 
 .bento { transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease; }
 .bento:hover { transform: translateY(-2px); box-shadow: 0 18px 40px -22px rgb(23 72 181 / 0.35); border-color: rgb(111 191 138 / 0.7); }
-.globe-pop .maplibregl-popup-content { background: rgb(5 11 31 / 0.92); color: #fff; border: 1px solid rgb(255 255 255 / 0.12);
+.maplibregl-map .globe-pop .maplibregl-popup-content { background: rgb(5 11 31 / 0.92); color: #fff; border: 1px solid rgb(255 255 255 / 0.12);
   backdrop-filter: blur(6px); }
 @media (prefers-reduced-motion: reduce) { .bento, .bento:hover { transition: none; transform: none; } }
 

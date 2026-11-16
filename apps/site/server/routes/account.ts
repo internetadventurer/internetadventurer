@@ -36,7 +36,7 @@ export async function progress(uid: string) {
   const u = (await getUser(uid))!;
   return withMember(uid, async (tx) => {
     const snap = await cachedStatus(tx), sync = snap.sync ?? {};
-    const [runId, complete] = await Promise.all([kvGet(tx, "run_id"), kvGet(tx, "run_complete")]);
+    const runId = await kvGet(tx, "run_id"), complete = await kvGet(tx, "run_complete");
     return { state: u.syncState, message: u.syncMessage, last_tick: u.lastTick, pause: sync.pause ?? null, rate: sync.groups ?? null,
       error: await kvGet(tx, "sync_error"), failed: failedTasks(snap), stuck: stuck(u, snap), calls_last_hour: sync.calls_last_hour ?? null,
       run: runId ?? 0, full: Boolean(await kvGet(tx, "run_full")), started_at: await kvGet(tx, "run_started_at"),

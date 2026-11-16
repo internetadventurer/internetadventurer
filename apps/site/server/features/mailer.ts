@@ -7,7 +7,7 @@ import { count } from "./costs.js";
 export const sender = () => env("MAIL_FROM") ?? `Internet Adventurer <hello@${env("RESEND_EMAIL_DOMAIN") ?? "internetadventurer.com"}>`;
 export const configured = () => Boolean(env("RESEND_API_KEY"));
 
-/** Tests capture mail here instead of calling Resend. */
+/** Tests capture mail here instead of calling Resend. @public (tests) */
 export const outbox: { to: string; subject: string; text: string }[] = [];
 
 const html = (text: string) => `<div style="font-family:Inter,Arial,sans-serif;font-size:15px;line-height:1.55;color:#0B1F4D">`

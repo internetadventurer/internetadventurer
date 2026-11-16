@@ -23,10 +23,10 @@ const ymd = (t?: number | null) => (t ? new Date(Number(t) * 1000).toISOString()
 const safe = (s: any) => String(s ?? "").normalize("NFC").replace(/[^\u0000-ÿ–—‘’“”•…]/g, "?");
 
 export async function lifePdf(tx: Tx, who: { name: string | null; handle: string | null }): Promise<Buffer> {
-  const [ov, pass, st, tr, sk, pts] = await Promise.all([
-    insights.overview(tx), fun.passport(tx), story.cached(tx).catch(() => null), trips.cached(tx), stickers.mine(tx).catch(() => null),
-    queryRows(tx, sql`select v.lat, v.lng, count(*)::int n from checkins k join venues v on v.id = k.venue_id where v.lat is not null group by v.lat, v.lng`),
-  ]);
+  // one transaction is one connection, so these run in turn
+  const ov = await insights.overview(tx), pass = await fun.passport(tx), st = await story.cached(tx).catch(() => null);
+  const tr = await trips.cached(tx), sk = await stickers.mine(tx).catch(() => null);
+  const pts = await queryRows(tx, sql`select v.lat, v.lng, count(*)::int n from checkins k join venues v on v.id = k.venue_id where v.lat is not null group by v.lat, v.lng`);
   const v = await visits(tx);
   const cols = (await collectionSummary(tx, v)).filter((c) => c.visited > 0).sort((a, b) => b.visited - a.visited);
   const years = (await queryRows(tx, sql`select to_char(to_timestamp(k.created_at) at time zone 'UTC', 'YYYY') y, count(*)::int checkins,

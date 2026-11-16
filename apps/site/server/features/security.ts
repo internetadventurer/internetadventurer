@@ -48,6 +48,7 @@ async function activeBlocks() {
   blocks = { at: Date.now(), map: new Map(rows.map((r) => [`${r.kind}:${r.value}`, { until: r.until == null ? null : Number(r.until), reason: r.reason }])) };
   return blocks.map;
 }
+/** @public (tests) */
 export const forgetBlocks = () => { blocks = { at: 0, map: new Map() }; };
 
 /** Is this caller blocked? Returns seconds left (null = until lifted) and why. */

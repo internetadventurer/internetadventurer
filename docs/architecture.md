@@ -47,7 +47,10 @@ This document walks through how it's built and why, from the browser down to the
   - `db/`: Drizzle schema, the client, and `withMember()` (row security scope).
   - `sync/`: the Foursquare sync engine.
 - `scripts/`: build-time and maintenance scripts (snapshots, link audit, enrichment, Protomaps copy).
-- `drizzle/`: SQL migrations, applied on every deploy before the build.
+- `drizzle/`: SQL migrations, applied on every deploy before the build. `0000_baseline.sql` is the whole schema (roles,
+  tables, row-level security, grants), squashed from the first 22 migrations in Nov 2026. It carries the timestamp of the
+  last migration it replaced, so databases that already ran those skip it; new databases build from it. New changes
+  go in new migrations after it (`npm run db:generate`, or `--custom` for SQL such as grants).
 - `tests/` (Vitest, against a real Postgres and a fake Foursquare/S3) and `e2e/` (Playwright, the whole app).
 
 ## 3. Data flows

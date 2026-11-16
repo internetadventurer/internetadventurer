@@ -229,7 +229,7 @@ export async function twin(uid: string) {
 export async function extremes(tx: Tx) {
   const ext = async (order: string) => (await rows(tx, `select v.name, v.city, v.cc, v.lat, v.lng, min(k.created_at) first from checkins k
     join venues v on v.id = k.venue_id where v.lat is not null group by v.name, v.city, v.cc, v.lat, v.lng order by ${order} limit 1`))[0];
-  const [north, south, east, west] = await Promise.all([ext("v.lat desc"), ext("v.lat asc"), ext("v.lng desc"), ext("v.lng asc")]);
+  const north = await ext("v.lat desc"), south = await ext("v.lat asc"), east = await ext("v.lng desc"), west = await ext("v.lng asc");
   const t = await trips.cached(tx);
   const home = (t.homes ?? []).at(-1) as any;
   const card = (p: any) => (p ? { name: p.name, city: p.city, country: countryName(p.cc), cc: p.cc, lat: p.lat, lng: p.lng, first: Number(p.first) } : null);

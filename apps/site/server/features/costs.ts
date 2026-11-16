@@ -132,4 +132,5 @@ export async function mode(): Promise<{ mode: Mode; why: string }> {
 export const effects = async () => EFFECTS[(await mode()).mode];
 /** The effects of the last known mode, without waiting (callers on hot paths; refreshed by every request). */
 export const effectsNow = () => EFFECTS[memo?.v.mode ?? "normal"];
+/** @public (tests) */
 export const forgetMode = () => { memo = null; };

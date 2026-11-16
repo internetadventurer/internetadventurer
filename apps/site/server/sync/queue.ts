@@ -44,7 +44,7 @@ export async function wake(uid: string, delaySeconds = 0): Promise<void> {
 }
 
 /** Deliver due in-process messages (tests call this; development schedules it). `within` also runs messages due in
- * the next that-many seconds (tests: retries and short waits, but not an hour-long rate-limit pause). */
+ * the next that-many seconds (tests: retries and short waits, but not an hour-long rate-limit pause). @public (tests) */
 export async function drainLocal(opts: { within?: number; max?: number } = {}): Promise<number> {
   let n = 0;
   while (n < (opts.max ?? 1000)) {
@@ -58,4 +58,5 @@ export async function drainLocal(opts: { within?: number; max?: number } = {}): 
   return n;
 }
 
+/** @public (tests) */
 export const clearLocal = () => { local.length = 0; };

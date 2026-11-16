@@ -16,7 +16,7 @@ import { useConfig } from "~/lib/config";
 import { AUTHOR, Logo, Wordmark } from "~/components/Logo";
 import { PoweredByFoursquare } from "~/components/Legal";
 import { cn } from "~/lib/utils";
-import { activePause, resumes } from "~/components/SyncPanel";
+import { activePause, resumes } from "~/lib/sync-pause";
 
 /** Member navigation, grouped: your story, places to go, and your data. Section is the label shown above a group. */
 const ACCOUNT = { to: "/account", label: "Account", icon: Settings };

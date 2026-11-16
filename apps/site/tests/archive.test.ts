@@ -37,7 +37,7 @@ describe("archive", () => {
     expect(s.backups[0].rows).toBeGreaterThan(100);
     const man = await (await h.client.get(`/api/v1/admin/archive/backups/${id}/manifest.json`)).json();
     expect(man.tables.checkins.rows).toBeGreaterThan(0);
-    expect(man.app.migrations).toBeGreaterThan(10);
+    expect(man.app.migrations).toBeGreaterThanOrEqual(1);   // the baseline, plus any since
     expect(h.fake.s3.has(`backups/${id}/app/app.json`)).toBe(true);
     // a second backup can't start while one runs; an app-only one is small
     await h.client.json("/api/v1/admin/archive/backup", { method: "POST", json: { scope: "app" } });

@@ -3,29 +3,32 @@
   "workspaces": {
     ".": {
       "entry": [
-        "api/**/*.ts",
+        "api/**/*.ts!",
+        "server/db/migrate.ts!",
+        "scripts/*.ts",
         "e2e/*.ts",
-        "tests/**/*.test.ts",
-        "scripts/*.ts"
+        "tests/**/*.test.ts"
       ],
       "project": [
-        "api/**/*.ts",
-        "server/**/*.ts",
+        "api/**/*.ts!",
+        "server/**/*.ts!",
         "e2e/**/*.ts",
         "tests/**/*.ts",
         "scripts/**/*.ts"
-      ]
+      ],
+      "ignore": []
     },
     "web": {
       "entry": [],
       "project": [
-        "src/**/*.{ts,tsx}"
+        "src/**/*.{ts,tsx}!"
       ],
       "ignoreDependencies": [
         "@fontsource-variable/fraunces",
         "@fontsource-variable/inter",
         "tailwindcss",
-        "flag-icons"
+        "flag-icons",
+        "world-atlas"
       ]
     }
   }

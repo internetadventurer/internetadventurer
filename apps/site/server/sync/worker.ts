@@ -11,7 +11,9 @@ import { pass, REFRESH_HOURS } from "./engine.js";
 import { registerLocal, wake } from "./queue.js";
 import { currentRun, enqueue, startRun, WRITE_KINDS, WRITES_OFF } from "./tasks.js";
 
-const PASS_BUDGET = 240;   // seconds of work per delivery (function max duration 300 s)
+// seconds of new work per delivery. The function stops at 300 s; the budget is only checked between tasks, and the
+// end of a run (planning, publishing stats) comes after it, so leave two minutes of headroom.
+const PASS_BUDGET = 180;
 
 /** Mirror the member's consent into their own rows: the planner and engine read it from there. */
 export async function syncWrites(tx: Tx, allowed: boolean): Promise<boolean> {

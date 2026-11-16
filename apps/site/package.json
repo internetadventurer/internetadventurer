@@ -13,10 +13,10 @@
     "db:migrate": "tsx server/db/migrate.ts",
     "test": "vitest run",
     "e2e": "playwright test",
-    "unused": "knip"
+    "unused": "knip",
+    "unused:prod": "knip --production --exclude files"
   },
   "dependencies": {
-    "@hono/node-server": "^2.1.8",
     "@turf/area": "^7.4.0",
     "@turf/bbox": "^7.4.0",
     "@turf/boolean-point-in-polygon": "^7.4.0",
@@ -47,6 +47,7 @@
     "knip": "^6.45.1",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.0",
+    "@hono/node-server": "^2.1.8"
   }
 }

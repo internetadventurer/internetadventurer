@@ -401,7 +401,7 @@ export async function mediaStats() {
 }
 
 // ---------------------------------------------------------------------------------------- Foursquare health ---
-/** Is Foursquare answering? Three failed probes in a row (one per cron tick) count as down hard. */
+/** Is Foursquare answering? Three failed probes in a row (one per cron tick) count as down hard. @public (tests) */
 export async function probeFoursquare() {
   let up = false;
   try {

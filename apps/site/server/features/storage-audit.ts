@@ -163,12 +163,12 @@ export async function optimize(ids: string[]) {
   return done;
 }
 
-/** The items that are always safe to clear (logs, counters, expired tokens): run weekly by the scheduler. */
+/** The items that are always safe to clear (logs, counters, expired tokens): run weekly by the scheduler. @public (tests) */
 export const SAFE = ["sessions", "verifications", "rate_hits", "security_events", "game_rooms", "game_runs", "game_presence", "usage_daily"];
-export async function weekly() {
+export async function weekly(budgetMs = 25_000) {
   const { stateGet, stateSet } = await import("./settings.js");
   const last = await stateGet<{ at?: number }>("cleanup_weekly", {});
-  const out: any = { scrub: await archive.scrubDeleted().catch((e) => ({ error: String(e?.message ?? e).slice(0, 200) })) };
+  const out: any = { scrub: await archive.scrubDeleted(budgetMs).catch((e) => ({ error: String(e?.message ?? e).slice(0, 200) })) };
   if ((last.at ?? 0) > now() - 7 * DAY) return out;
   out.removed = await optimize(SAFE);
   await stateSet("cleanup_weekly", { at: now(), removed: out.removed });

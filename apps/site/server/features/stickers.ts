@@ -49,7 +49,8 @@ const catalog = async () => new Map((await communityCached("stickers:catalog", a
 
 /** Your stickers: used ones with counts and rarity, plus every known sticker you haven't used yet. */
 export async function mine(tx: Tx) {
-  const [used, cat, rar, unlocked] = await Promise.all([usage(tx), catalog(), rarity(), unlockedIds(tx)]);
+  const [cat, rar] = await Promise.all([catalog(), rarity()]);   // shared pool: fine in parallel
+  const used = await usage(tx), unlocked = await unlockedIds(tx);   // one transaction: one at a time
   const have = new Set(used.map((u) => u.sticker_id));
   const row = (id: string, u?: any) => { const c = cat.get(id) ?? {}, r = rar.by.get(id);
     return { id, name: c.name ?? id, image: c.image ?? null, type: c.type ?? null, group: c.grp ?? null, unlock: c.unlock ?? null,

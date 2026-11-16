@@ -27,7 +27,7 @@ export async function friends(tx: Tx) {
     select y as year, fid as id, first, last, n as checkins from c where r <= 3 order by y desc, r`);
   const reactions = (kind: string) => queryRows(tx, sql`select person_id id, max(first) first, max(last) last, sum(n)::int n
     from checkin_people where kind = ${kind} group by 1 order by n desc, 1 limit 50`);
-  const [likes, comments] = await Promise.all([reactions("like"), reactions("comment")]);
+  const likes = await reactions("like"), comments = await reactions("comment");   // same transaction: in turn
   const list = await queryRows(tx, sql`select id, raw from fsq_items where kind = 'friend' order by id`);
   const totals = await queryOne(tx, sql`select
       (select count(distinct checkin_id) from checkin_people where kind = 'with')::int with_friends,

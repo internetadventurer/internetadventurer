@@ -4,6 +4,7 @@ import { createMemo, createSignal, For, Show } from "solid-js";
 import { ExternalLink, ListPlus, RefreshCw, RotateCcw } from "@lucide/solid";
 import { get, post } from "~/lib/api";
 import { date, n } from "~/lib/utils";
+import { activePause, resumes } from "~/lib/sync-pause";
 import { Button } from "~/components/ui/button";
 import { Badge } from "~/components/ui/badge";
 import { Progress } from "~/components/ui/progress";
@@ -23,14 +24,6 @@ const STATE: Record<string, [string, "ok" | "warn" | "bad" | "default"]> = {
   error: ["Error", "bad"], stuck: ["Stalled", "bad"],
 };
 
-/** "14:05 (in 23 min)" in the viewer's own time zone. */
-export const resumes = (until: number) => {
-  const mins = Math.max(1, Math.round((until * 1000 - Date.now()) / 60_000));
-  const at = new Date(until * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  return `${at} (in ${mins < 90 ? `${mins} min` : `${Math.round(mins / 60)} h`})`;
-};
-/** A pause from the snapshot that's still in force (a stale one whose window passed is just "resuming"). */
-export const activePause = (p: any) => (p && p.until * 1000 > Date.now() ? p : null);
 
 function PauseNotice(props: { pause: any }) {
   return (

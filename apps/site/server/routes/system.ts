@@ -37,15 +37,19 @@ export function systemRoutes() {
   });
   app.get("/api/v1/vercel/cron/schedule", async (c) => {
     cronOnly(c);
+    // one deadline for the whole tick (the function stops at 60 s): each step gets what's left, capped at its own
+    // budget, and a step with under 5 s left waits for the next tick
+    const end = Date.now() + 48_000, left = (cap: number) => Math.min(cap, end - Date.now());
+    const skipped = { skipped: "next tick" };
     const woke = await schedule();
     // weekly Firecrawl research (one job per tick, within budget); never fails the scheduler
-    const r = await research.tick(20_000).catch((e) => ({ ran: [], error: String(e?.message ?? e).slice(0, 200) }));
+    const r = left(20_000) > 5_000 ? await research.tick(left(20_000)).catch((e) => ({ ran: [], error: String(e?.message ?? e).slice(0, 200) })) : skipped;
     await security.sweep().catch(() => {});
     // backups on schedule, the daily master copy and media archive, and the Foursquare health probe
-    const a = await archive.tick(25_000).catch((e) => ({ error: String(e?.message ?? e).slice(0, 200) }));
+    const a = left(25_000) > 5_000 ? await archive.tick(left(25_000)).catch((e) => ({ error: String(e?.message ?? e).slice(0, 200) })) : skipped;
     await costs.flush().catch(() => {});
     // weekly safe clean-up (logs, counters, expired tokens) and the 30-day backup scrub of deleted accounts
-    const clean = await import("../features/storage-audit.js").then((m) => m.weekly()).catch(() => null);
+    const clean = left(15_000) > 5_000 ? await import("../features/storage-audit.js").then((m) => m.weekly(left(15_000))).catch(() => null) : skipped;
     const m = await costs.mode().catch(() => null);
     return c.json({ ...woke, research: r, archive: a, mode: m, cleanup: clean });
   });
