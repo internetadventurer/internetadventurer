@@ -109,6 +109,7 @@ async function backup(withPhotos: boolean): Promise<Msg> {
   // computed views: each is a bonus; the backup still completes without it
   const extra: [string, () => Promise<string>][] = [
     ["summary.json", async () => JSON.stringify(man.summary ?? {}, null, 2)],
+    ["foursquare_profile.json", async () => JSON.stringify(man.foursquare_profile ?? null, null, 2)],
     ["trips/trips.json", async () => JSON.stringify(await get("/api/v1/trips"), null, 1)],
     ["trips/trips.kml", async () => { const r = await fetch("/trips/export.kml"); if (!r.ok) throw new Error(); return r.text(); }],
     ["friends.json", async () => JSON.stringify(await get("/api/v1/friends"), null, 1)],
@@ -144,6 +145,7 @@ async function backup(withPhotos: boolean): Promise<Msg> {
     account: man.account, email: man.email, tables: man.tables, photos_included: withPhotos, photos_failed: failed }, null, 2));
   z.text("README.txt", `Internet Adventurer backup for @${man.account.handle}\n\n` +
     "manifest.json        your account settings and row counts\nsummary.json         your computed stats (countries, cities, records...)\n" +
+    "foursquare_profile.json  your Foursquare profile exactly as Foursquare sent it (refreshed on every sync)\n" +
     "tables/*.jsonl       every synced table, one JSON object per line; `raw` columns hold the Foursquare API response as received\n" +
     "                     (fsq_items: your friends, tips, mayorships, photo library and Swarm trips)\n" +
     "geo/*.geojson|kml    checkins and saved places, for maps (QGIS, Google Earth, geojson.io)\n" +

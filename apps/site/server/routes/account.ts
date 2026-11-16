@@ -13,7 +13,9 @@ import { recordSyncError, restartSync, syncWrites } from "../sync/worker.js";
 import { getUser, publicUser } from "./helpers.js";
 import type { Env } from "./types.js";
 
-const EXPORT_TABLES = ["checkins", "venues", "categories", "lists", "list_items", "venue_areas", "managed_lists", "managed_items", "writes", "fsq_items"];
+// everything synced from Foursquare is the member's own: all of it goes in their export and backup
+const EXPORT_TABLES = ["checkins", "venues", "categories", "lists", "list_items", "venue_areas", "managed_lists", "managed_items", "writes",
+  "fsq_items", "checkin_people", "checkin_stickers"];
 const STUCK_AFTER = 3600;
 
 function failedTasks(snap: any) {
@@ -67,7 +69,8 @@ export function accountRoutes() {
     const out = await withMember(u.id, async (tx) => {
       const tables = [];
       for (const t of EXPORT_TABLES) tables.push({ name: t, rows: ((await tx.execute(sql.raw(`select count(*) n from ${t}`))).rows[0] as any).n });
-      return { tables, summary: ((await kvGet<any>(tx, "snap_overview")) ?? {}).data ?? null };
+      return { tables, summary: ((await kvGet<any>(tx, "snap_overview")) ?? {}).data ?? null,
+        foursquare_profile: (await kvGet<any>(tx, "profile_raw")) ?? null };
     });
     const pu = publicUser(u);
     return c.json({ format: "internet-adventurer-export/2", generated_at: nowInt(),

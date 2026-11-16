@@ -90,6 +90,10 @@ describe("accounts", () => {
     // exports: the owner's manifest and paged tables
     const man = await c.json("/api/v1/account/export");
     expect(Object.fromEntries(man.tables.map((t: any) => [t.name, t.rows])).checkins).toBe(600);
+    // the whole Foursquare record: full profile as received, and every synced table (who you were with, stickers)
+    expect(man.foursquare_profile?.id).toBeTruthy();
+    expect(man.tables.map((t: any) => t.name)).toEqual(expect.arrayContaining(["fsq_items", "checkin_people", "checkin_stickers"]));
+    expect((await c.json("/api/v1/account/export/checkin_people?after=0&limit=5")).rows).toBeInstanceOf(Array);
     let got: any[] = [], after = 0;
     for (;;) {
       const page = await c.json(`/api/v1/account/export/checkins?after=${after}&limit=250`);

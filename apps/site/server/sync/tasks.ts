@@ -100,10 +100,11 @@ export async function logWrite(tx: Tx, action: string, listId: string | null, ve
 const hProfile: Handler = async ({ client }, tx) => {
   const user = (await client.request("GET", "users/self")).user ?? {};
   await kvSet(tx, "profile", { id: user.id, firstName: user.firstName, lastName: user.lastName, homeCity: user.homeCity });
+  // the member's full Foursquare profile as received: part of their own archive (export and backup ZIP)
+  await kvSet(tx, "profile_raw", user);
   await kvSet(tx, "profile_checkins", user.checkins?.count ?? null);
-  // keys earlier versions wrote and nothing reads now (the raw profile was personal data kept for no reason;
-  // snap_photos was replaced by snap_photos2)
-  await tx.execute(sql`delete from kv where k in ('profile_raw', 'profile_lists', 'discover_budget_exhausted', 'snap_photos')`);
+  // keys earlier versions wrote and nothing reads (snap_photos was replaced by snap_photos2)
+  await tx.execute(sql`delete from kv where k in ('profile_lists', 'discover_budget_exhausted', 'snap_photos')`);
 };
 
 const hCategories: Handler = async ({ client }, tx) => {

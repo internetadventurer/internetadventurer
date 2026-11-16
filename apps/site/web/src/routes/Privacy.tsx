@@ -18,7 +18,8 @@ export default function Privacy() {
         </> },
         { id: "collect", h: "What we collect", body: <>
           <p><b>From Foursquare, only after you authorize us:</b> your Foursquare user ID, name, handle, profile photo reference, home
-            city and the email address on your Foursquare account; your checkins (venue, time, shout, and any photo references attached to them); and your lists and saved places. Photos
+            city and the email address on your Foursquare account; your checkins (venue, time, shout, and any photo references attached to them); and your lists and saved places. We keep each Foursquare response in full (your full profile included) so your
+            archive is a complete copy of your own Foursquare data, which you can download at any time. Photos
             stay hosted by Foursquare and we store references to them, with two exceptions: sticker images, and the photos of the site
             administrator (and of members who ask to be included), which we archive in our backup storage so they outlive Foursquare's
             servers. Archived photos are only ever shown to their owner.</p>

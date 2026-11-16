@@ -26,7 +26,9 @@ is the formal version; if the two ever disagree, the policy wins.
 
 ## Taking your data with you
 - **Exports:** CSV, JSON, GeoJSON and KML from each view; a ZIP of your photos; a full archive; a PDF overview of your
-  life on Foursquare; save straight to Google Drive.
+  life on Foursquare; save straight to Google Drive. The full archive is a complete copy of your own Foursquare data:
+  your profile, checkins, venues, lists, tips, friends, mayorships, photo library, trips, companions and stickers,
+  each exactly as Foursquare sent it.
 - **Offline copy:** save your data on this device and browse with no connection. It's removed when you sign out, and
   when a different account signs in on the same device.
 - Data you've exported is yours, and stays yours if you leave.
