@@ -5,8 +5,10 @@
  * is switched on in this deployment's environment (Mapbox only with MAPBOX_TOKEN, Google sign-in and Drive only with
  * GOOGLE_CLIENT_ID, a remote tiles host only when PMTILES_URL points off-site). Everything else falls back to 'self'.
  *
- * Built at deploy time by vercel.ts (headers served from Vercel's CDN, no per-request cost) and at run time by the server
- * (Admin › Security shows the policy in force; the tests check it). Pure code with no imports, so both can load it.
+ * Sent on every page by the Routing Middleware (middleware.ts), from the environment at that moment; Admin › Security
+ * shows it. vercel.json carries a fixed baseline, `baseline()` below: the union of every service we could turn on. Browsers
+ * enforce both, so the narrower computed policy applies, and the baseline still protects pages if the middleware ever
+ * failed. A test keeps vercel.json equal to `baseline()`.
  *
  * Two policies go out together:
  *   enforced     what the site needs today
@@ -68,7 +70,7 @@ function directives(e: CspEnv, strict: boolean): Directives {
 
 const render = (d: Directives) => Object.entries(d).map(([k, v]) => (v.length ? `${k} ${v.join(" ")}` : k)).join("; ");
 
-/** The headers every page gets: the policy, its stricter report-only successor, and where reports go. @public (vercel.ts, at build) */
+/** The headers every page gets: the policy, its stricter report-only successor, and where reports go. @public (middleware.ts) */
 export function pageHeaders(e: CspEnv): { key: string; value: string }[] {
   return [
     { key: "Content-Security-Policy", value: render(directives(e, false)) },
@@ -77,8 +79,12 @@ export function pageHeaders(e: CspEnv): { key: string; value: string }[] {
   ];
 }
 
-/** API responses (JSON, files, exports) never load anything. @public (vercel.ts, at build) */
+/** API responses (JSON, files, exports) never load anything; vercel.json sends it on /api/ and /tiles/. @public (tests keep vercel.json equal) */
 export const API_POLICY = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+
+/** The fixed policy vercel.json sends on every page: every service we could turn on, nothing more. @public (tests keep vercel.json equal) */
+export const baseline = () => render(directives({ GOOGLE_CLIENT_ID: "on", MAPBOX_TOKEN: "on",
+  PMTILES_URL: "https://tiles.internetadventurer.com/tiles/planet.pmtiles" }, false));
 
 /** A readable summary for Admin › Security: what each optional service adds, and whether it's on. */
 export function summary(e: CspEnv) {

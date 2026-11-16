@@ -52,17 +52,23 @@ app.post("/_fake/sync-error", async (c) => {
   return c.json({ message: await recordSyncError(b.uid, "step", new Error(b.message ?? "boom")) });
 });
 app.get("/_fake/outbox", (c) => c.json({ messages: outbox.map((m) => ({ ...m, to: [m.to], from: "Internet Adventurer <hello@internetadventurer.com>" })) }));
-// the production response headers (CSP and friends) from vercel.ts, computed from this environment exactly as a deploy
-// does, so the browser suite runs under the same policies
-const vercel = (await import("../vercel.ts")).default as any;
-const ruleFor = (path: string) => vercel.headers.find((h: any) => h.source !== "/assets/(.*)" && new RegExp(`^${h.source}$`).test(path) && h.headers.some((x: any) => x.key === "Content-Security-Policy"));
+// the production response headers, as Vercel sends them: vercel.json's static rules (the baseline policy on pages, deny-all
+// on the API and tiles), plus the Routing Middleware's computed policy on page requests, so the browser suite runs under
+// both policies at once, like a real browser on the real site
+const vercel = JSON.parse(readFileSync("vercel.json", "utf8"));
+const middleware = await import("../middleware.ts");
+const pageMatch = new RegExp(`^${middleware.config.matcher[0]}$`);
+const ruleFor = (path: string) => vercel.headers.find((h: any) => new RegExp(`^${h.source}$`).test(path) && h.headers.some((x: any) => x.key === "Content-Security-Policy"));
+const local = (k: string, v: string) => (k.startsWith("Content-Security-Policy") ? v.replace("; upgrade-insecure-requests", "") : v);
 app.use("*", async (c, next) => {
   await next();
   if (c.req.path.startsWith("/_fake")) return;
   for (const h of ruleFor(c.req.path)?.headers ?? []) {
     if (h.key === "Strict-Transport-Security") continue;   // plain http on localhost
-    c.res.headers.set(h.key, h.key.startsWith("Content-Security-Policy") ? h.value.replace("; upgrade-insecure-requests", "") : h.value);
+    c.res.headers.set(h.key, local(h.key, h.value));
   }
+  if (pageMatch.test(c.req.path))
+    for (const [k, v] of middleware.default(c.req.raw).headers) if (/^(content-security-policy|reporting-endpoints)/.test(k)) c.res.headers.append(k, local(k.replace(/(^|-)([a-z])/g, (_m, a, b) => a + b.toUpperCase()), v));
 });
 for (const r of vercel.redirects ?? []) app.get(r.source, (c) => c.redirect(r.destination, r.permanent ? 308 : 307));
 app.route("/_fake", fakeApp);

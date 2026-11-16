@@ -1,6 +1,6 @@
 /** The Content-Security-Policy is built from the configured services: allowed hosts follow the features that are on. */
 import { describe, expect, it } from "vitest";
-import { API_POLICY, pageHeaders, summary } from "../server/security/csp.ts";
+import { API_POLICY, pageHeaders, summary } from "../server/security/csp.js";
 
 const policy = (env: Record<string, string | undefined>, key = "Content-Security-Policy") => pageHeaders(env).find((h) => h.key === key)!.value;
 const directive = (p: string, d: string) => p.match(new RegExp(`(?:^|; )${d} ([^;]*)`))?.[1] ?? "";
@@ -41,12 +41,23 @@ describe("content security policy", () => {
       expect(directive(policy(env), "connect-src")).not.toMatch(/(^| )(https:|\*)( |$)/);
     expect(API_POLICY).toMatch(/^default-src 'none'/);
   });
-  it("is what vercel.ts deploys: pages get the computed policy, the API and tiles the deny-all one", async () => {
-    const config = (await import("../vercel.ts")).default as any;
-    const pages = config.headers.find((h: any) => h.source === "/((?!api/|tiles/).*)");
-    expect(pages.headers.map((h: any) => h.key)).toEqual(expect.arrayContaining(["Content-Security-Policy", "Content-Security-Policy-Report-Only", "Strict-Transport-Security"]));
-    for (const src of ["/api/(.*)", "/tiles/(.*)"])
-      expect(config.headers.find((h: any) => h.source === src).headers.find((h: any) => h.key === "Content-Security-Policy").value).toBe(API_POLICY);
-    expect(config.rewrites.map((r: any) => r.source)).toContain("/tiles/(.*)");
+  it("vercel.json sends the baseline on pages and deny-all on the API and tiles; the middleware adds the computed policy", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { baseline } = await import("../server/security/csp.js");
+    const vercel = JSON.parse(readFileSync("vercel.json", "utf8"));
+    const csp = (src: string) => vercel.headers.find((h: any) => h.source === src).headers.find((h: any) => h.key === "Content-Security-Policy").value;
+    expect(csp("/((?!api/|tiles/).*)")).toBe(baseline());                       // regenerate vercel.json when the policy code changes
+    expect(csp("/api/(.*)")).toBe(API_POLICY);
+    expect(csp("/tiles/(.*)")).toBe(API_POLICY);
+    expect(baseline()).not.toContain("*.");                                      // no wildcard hosts, even in the baseline
+    process.env.MAPBOX_TOKEN = "pk.test";
+    const mw = await import("../middleware.js");
+    const res = mw.default(new Request("https://internetadventurer.com/atlas"));
+    expect(res.headers.get("content-security-policy")).toContain("https://api.mapbox.com");
+    expect(res.headers.get("content-security-policy-report-only")).toContain("require-trusted-types-for 'script'");
+    delete process.env.MAPBOX_TOKEN;
+    const m = new RegExp(`^${mw.config.matcher[0]}$`);
+    for (const page of ["/", "/atlas", "/u/someone", "/features"]) expect(m.test(page), page).toBe(true);
+    for (const other of ["/api/v1/session", "/tiles/planet.pmtiles", "/assets/index-abc.js", "/sw.js", "/manifest.webmanifest", "/snapshot/x.json"]) expect(m.test(other), other).toBe(false);
   });
 });

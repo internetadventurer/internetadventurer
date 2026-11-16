@@ -1,5 +1,5 @@
 /**
- * Deploy-time public cache. Runs after the web build (see vercel.ts buildCommand):
+ * Deploy-time public cache. Runs after the web build (see vercel.json buildCommand):
  *
  * 1. JSON snapshots of every public endpoint (home, community, leaderboards, places, stickers, globe, numbers, the
  *    community roll-up and every public explorer's profile) under web/dist/snapshot/, served by the CDN. The app
