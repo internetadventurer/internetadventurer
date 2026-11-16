@@ -162,7 +162,6 @@ Set in Vercel (Production). Secrets live only there; never in code, commits or l
 | `RESEND_API_KEY`, `MAIL_FROM`, `MAIL_REPLY_TO` | Email |
 | `OWNER_EMAIL` | The administrator account |
 | `GOOGLE_CLIENT_ID` | Saving exports to Google Drive (optional) |
-| `META_APP_ID`, `META_APP_SECRET` | Instagram Login for importing members' own posts (optional; the ZIP import works without them) |
 | `PMTILES_URL` (optional `PMTILES_GLYPHS`) | Protomaps tiles |
 | `MAPBOX_TOKEN` | Mapbox map styles in the browser (a public `pk.` token with URL restrictions for internetadventurer.com) |
 | `MAPBOX_SERVER_TOKEN` | Mapbox Geocoding from the server: world search in ⌘K, opt-in permanent geocoding in enrichment (a separate token, never sent to browsers; optional) |
@@ -203,25 +202,3 @@ environments; the sync fleet; search engines; research; map tiles), **Costs & st
 - **Restore**: pick a backup, confirm; a safety backup runs first. Expect a few minutes per 100k rows.
 - **Maps blank**: switch Admin › Map tiles back to OpenFreeMap; check `PMTILES_URL` CORS and Range headers.
 - **Dead external links**: the weekly issue lists each with the file it's in.
-
-## Instagram import
-
-Members bring their own Instagram posts in beside their trips, privately (`instagram_posts`, row-level security; pictures in
-R2 at `media/instagram/<member>/`). Two paths:
-
-- **ZIP import** (any account, no setup): the browser reads Instagram's "Download your information" ZIP with a small
-  central-directory reader (`web/src/lib/instagram-zip.ts`), so a multi-gigabyte export never loads into memory or leaves
-  the device. It posts facts in batches of 100 and one resized JPEG (≤ 1080 px, < 480 KB) per post. Re-importing is a no-op
-  (ids are a hash of time and file name).
-- **Instagram Login** (Creator and Business accounts; Meta closed the API to personal accounts on 4 Dec 2024). Setup:
-  1. Create a Meta app (type Business) at developers.facebook.com, add the **Instagram** product, choose
-     *API setup with Instagram business login*.
-  2. Set the redirect URI to `https://internetadventurer.com/api/v1/instagram/callback`.
-  3. Copy the **Instagram app ID and secret** shown on that setup screen into Vercel as `META_APP_ID` and `META_APP_SECRET` (Instagram Login uses these, not the Meta app's own ID and secret).
-  4. Standard Access is enough for accounts with a role on the app (add testers under App roles). Letting any member
-     connect needs **Advanced Access** for `instagram_business_basic`: App Review plus Business Verification.
-  Tokens last 60 days, are stored encrypted in the member's `kv` row, and are refreshed by the scheduler (each connected
-  member synced once a day: new posts, then pictures copied to R2 before Instagram's links expire).
-- Clean-up: disconnect can delete a member's posts and pictures; account deletion cascades the rows, and the 30-day
-  scrub and Storage › "Photos of deleted accounts" remove the pictures.
-- Cost: R2 storage only, about 300 KB per post (10,000 posts ≈ 3 GB ≈ $0.05 a month).

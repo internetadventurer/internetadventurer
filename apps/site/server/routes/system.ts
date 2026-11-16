@@ -43,13 +43,11 @@ export function systemRoutes() {
     await security.sweep().catch(() => {});
     // backups on schedule, the daily master copy and media archive, and the Foursquare health probe
     const a = await archive.tick(25_000).catch((e) => ({ error: String(e?.message ?? e).slice(0, 200) }));
-    // Instagram: each connected member's new posts once a day
-    const ig = await import("../features/instagram.js").then((m) => m.tick(10_000)).catch(() => null);
     await costs.flush().catch(() => {});
     // weekly safe clean-up (logs, counters, expired tokens) and the 30-day backup scrub of deleted accounts
     const clean = await import("../features/storage-audit.js").then((m) => m.weekly()).catch(() => null);
     const m = await costs.mode().catch(() => null);
-    return c.json({ ...woke, research: r, archive: a, mode: m, cleanup: clean, instagram: ig });
+    return c.json({ ...woke, research: r, archive: a, mode: m, cleanup: clean });
   });
 
   /** The shared trip behind a token, read as its owner (row-level security). */

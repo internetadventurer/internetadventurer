@@ -22,7 +22,7 @@ const now = () => Math.floor(Date.now() / 1000);
 type Shelf = { prefix: string; label: string; objects: number; bytes: number; monthly: number };
 export type Item = { id: string; label: string; what: string; where: "postgres" | "r2"; count: number; bytes: number; monthly_saving: number };
 
-const SHELVES: [string, string][] = [["backups/", "Backups"], ["media/photos/", "Media library: photos"], ["media/stickers/", "Media library: stickers"], ["media/instagram/", "Media library: Instagram posts"],
+const SHELVES: [string, string][] = [["backups/", "Backups"], ["media/photos/", "Media library: photos"], ["media/stickers/", "Media library: stickers"],
   ["master/", "Master JSON roll-ups"], ["planet", "Map tiles (Protomaps)"]];
 
 /** R2 inventory by shelf (one listing of the bucket). */
@@ -108,9 +108,9 @@ async function r2Items(keys: { key: string; size: number }[]): Promise<Item[]> {
   if (masters.length) out.push({ id: "master_daily", label: "Old daily master roll-ups", what: "Daily community JSON copies older than 30 days (monthly ones and the latest stay).", where: "r2", count: masters.length, bytes: mb, monthly_saving: usd(mb, RATES.r2) });
   // media of members who have left
   const members = new Set((await queryRows<{ id: string }>(db(), sql`select id from "user"`)).map((r) => r.id));
-  const orphanMedia = keys.filter((k) => /^media\/(photos|instagram)\//.test(k.key) && !members.has(k.key.split("/")[2]));
+  const orphanMedia = keys.filter((k) => k.key.startsWith("media/photos/") && !members.has(k.key.split("/")[2]));
   const ob = orphanMedia.reduce((a, k) => a + k.size, 0);
-  if (orphanMedia.length) out.push({ id: "media_orphans", label: "Photos of deleted accounts", what: "Archived photos and Instagram pictures whose owner deleted their account.", where: "r2", count: orphanMedia.length, bytes: ob, monthly_saving: usd(ob, RATES.r2) });
+  if (orphanMedia.length) out.push({ id: "media_orphans", label: "Photos of deleted accounts", what: "Archived photos whose owner deleted their account.", where: "r2", count: orphanMedia.length, bytes: ob, monthly_saving: usd(ob, RATES.r2) });
   return out;
 }
 
@@ -156,11 +156,8 @@ export async function optimize(ids: string[]) {
   }
   if (want.has("media_orphans")) {
     const members = new Set((await queryRows<{ id: string }>(db(), sql`select id from "user"`)).map((r) => r.id));
-    const users = [...new Set(keys.filter((k) => /^media\/(photos|instagram)\//.test(k.key)).map((k) => k.key.split("/")[2]))].filter((u) => u && !members.has(u));
-    for (const u of users) {
-      await storage.delPrefix(`media/photos/${u}/`); await storage.delPrefix(`media/instagram/${u}/`);
-      await db().execute(sql`delete from media_archive where user_id = ${u}`);
-    }
+    const users = [...new Set(keys.filter((k) => k.key.startsWith("media/photos/")).map((k) => k.key.split("/")[2]))].filter((u) => u && !members.has(u));
+    for (const u of users) { await storage.delPrefix(`media/photos/${u}/`); await db().execute(sql`delete from media_archive where user_id = ${u}`); }
     done.media_orphans = users.length;
   }
   return done;

@@ -1,5 +1,5 @@
 import { For, Show } from "solid-js";
-import { Aperture, Camera, Users } from "@lucide/solid";
+import { Camera, Users } from "@lucide/solid";
 
 /** A trip journal: intro, then each day's write-up with its checkins, shouts, companions and photos.
  *  `photoUrl` decides where photos load from (the member's own proxy, or a shared link's). */
@@ -37,31 +37,10 @@ export function Journal(props: { journal: any; photoUrl: (id: string, thumb?: bo
               </li>
             )}</For>
           </ol>
-          <Show when={d.instagram?.length}>
-            <div class="mt-4 border-t pt-3" data-testid="journal-instagram">
-              <p class="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground"><Aperture class="h-3.5 w-3.5" />Your Instagram</p>
-              <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                <For each={d.instagram}>{(p: any) => (
-                  <figure class="min-w-0 text-xs">
-                    <Show when={p.picture} fallback={<div class="flex h-28 items-center justify-center rounded-lg bg-muted text-muted-foreground">{p.media_type === "VIDEO" ? "Video" : "Post"}</div>}>
-                      <a href={p.permalink ?? props.photoUrl(`ig-${p.id}`)} target="_blank" rel="noopener">
-                        <img src={props.photoUrl(`ig-${p.id}`, true)} alt={p.caption ? `Instagram: ${p.caption.slice(0, 80)}` : `Instagram post${p.venue ? ` at ${p.venue}` : ""}`}
-                          loading="lazy" class="aspect-square w-full rounded-lg object-cover ring-1 ring-border" />
-                      </a>
-                    </Show>
-                    <figcaption class="mt-1 text-muted-foreground"><span class="tabular-nums">{p.time}</span>{p.venue ? ` · ${p.venue}` : ""}
-                      <Show when={p.caption}><span class="mt-0.5 line-clamp-2 block text-foreground">{p.caption}</span></Show></figcaption>
-                  </figure>
-                )}</For>
-              </div>
-            </div>
-          </Show>
         </section>
       )}</For>
       <Show when={j().photos}><p class="flex items-center gap-1.5 text-xs text-muted-foreground"><Camera class="h-3.5 w-3.5" />
         Photos are shown from Foursquare.</p></Show>
-      <Show when={j().instagram}><p class="flex items-center gap-1.5 text-xs text-muted-foreground"><Aperture class="h-3.5 w-3.5" />
-        Your Instagram posts are shown only to you, never on a shared journal.</p></Show>
     </article>
   );
 }

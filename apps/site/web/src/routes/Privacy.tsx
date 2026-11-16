@@ -26,13 +26,6 @@ export default function Privacy() {
             <b>places</b> you've been (their Foursquare id and map coordinates, never who visited them or when) in open datasets:
             OpenStreetMap (Nominatim), Overture Maps and Foursquare Open Source Places. These facts describe places, not people, and are
             shared across the site.</p>
-          <p><b>Instagram, only if you choose:</b> if you connect an Instagram Creator or Business account, we receive an access token
-            (encrypted at rest, refreshed automatically, deleted when you disconnect), your Instagram username and account type, and your
-            own posts: caption, time, link and picture. If you import Instagram's "Download your information" ZIP instead, it is read in
-            your browser and only each post's time, caption, location (if the photo had one) and a resized copy of its picture are sent to
-            us. We copy the pictures to our storage because Instagram's links expire. Your Instagram posts are private to you: never
-            public, never on a shared journal, never on leaderboards. Disconnecting can delete them all at once, and deleting your account
-            deletes them.</p>
           <p><b>Access token:</b> the OAuth token Foursquare issues so we can read your data. It is encrypted at rest and never shown in
             the browser. We never receive your Foursquare password.</p>
           <p><b>Your profile and sign-ins:</b> the display name, home city and email address you keep on your Account page (name and
@@ -104,7 +97,6 @@ export default function Privacy() {
               letters or more) is sent from our server to Mapbox to find places anywhere in the world. Mapbox doesn't see your IP address
               or who you are, and we don't store or cache those results. Mapbox may also be asked for the neighborhood of places that
               open data couldn't name, by coordinates only, never who visited them.</li>
-            <li><b>Instagram (Meta)</b>: only if you connect it, to read your own posts with your permission. Meta learns that you use this site.</li>
             <li><b>GitHub</b>: runs our monthly map and place-data jobs; it receives place ids and coordinates, never member data.</li>
           </ul>
           <p>We may disclose information if required by law or to protect the Service and its users. If the Service is discontinued, data

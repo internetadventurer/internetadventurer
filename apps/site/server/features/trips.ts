@@ -13,7 +13,6 @@
  * 4. Member edits (kv, keyed by stable checkin ids so they survive recomputes): rename, hide, merge a trip with the
  *    next one, split a trip at a checkin.
  */
-import * as instagram from "./instagram.js";
 import * as places from "./places.js";
 import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
@@ -385,14 +384,6 @@ export async function journal(tx: Tx, t: Trip, isPublic = false) {
       landmark: f?.landmark ?? null, neighborhood: f?.neighborhood ?? null,
       photos: ph.map((p) => ({ id: p.id, width: p.width, height: p.height })) });
   }
-  // your own Instagram posts from these days (never on a shared journal: they're private to you)
-  const posts = isPublic ? [] : await instagram.between(tx, t.start_ts, t.end_ts).catch(() => []);
-  for (const p of posts) {
-    let day = days.get(p.date);
-    if (!day) { const d = new Date(`${p.date}T12:00:00Z`); day = { date: p.date, weekday: WEEKDAYS[d.getUTCDay()], entries: [], cities: [] }; days.set(p.date, day); }
-    (day.instagram ??= []).push({ id: p.id, time: p.time, caption: p.caption, media_type: p.media_type, permalink: p.permalink,
-      picture: p.picture, width: p.width, height: p.height, venue: p.venue, checkin: p.checkin });
-  }
   const outDays = [...days.values()].sort((a, b) => (a.date < b.date ? -1 : 1)).map((day, i) => {
     const places = day.entries.map((e: any) => e.venue).filter(Boolean) as string[];
     const who = and(day.entries.flatMap((e: any) => e.with));
@@ -401,9 +392,8 @@ export async function journal(tx: Tx, t: Trip, isPublic = false) {
     if (places.length > 2) text += `${places.length} stops in all. `;
     if (who) text += `With ${who}. `;
     const nPh = day.entries.reduce((n: number, e: any) => n + e.photos.length, 0);
-    if (nPh) text += `${nPh} photo${nPh !== 1 ? "s" : ""}. `;
-    if (day.instagram?.length) text += `${day.instagram.length} Instagram post${day.instagram.length !== 1 ? "s" : ""}.`;
-    return { ...day, instagram: day.instagram ?? [], day: i + 1, text: text.trim() };
+    if (nPh) text += `${nPh} photo${nPh !== 1 ? "s" : ""}.`;
+    return { ...day, day: i + 1, text: text.trim() };
   });
   const crew = mostCommon(people).map(([n]) => n);
   let intro = `${t.days} day${t.days !== 1 ? "s" : ""} in ${and(t.countries) || "transit"} (${t.start} to ${t.end}): `
@@ -413,7 +403,7 @@ export async function journal(tx: Tx, t: Trip, isPublic = false) {
   const { id, name, start, end, days: nDays, nights, checkins, countries, km: dist, year } = t;
   return { trip: { id, name, start, end, days: nDays, nights, checkins, countries, km: dist, year,
       stops: t.stops.map((s: any) => ({ name: s.name, cc: s.cc, first: s.first, last: s.last, checkins: s.checkins })) },
-    intro, people: crew, photos, instagram: posts.length, days: outDays };
+    intro, people: crew, photos, days: outDays };
 }
 
 // -------------------------------------------------------------------------------------------------- photos ---
@@ -439,18 +429,7 @@ function photoFilename(p: any): string {
   return `${p.date}_${place}_${p.id.slice(-6)}${p.src.toLowerCase().endsWith(".png") ? ".png" : ".jpg"}`;
 }
 
-/** Your Instagram posts as gallery photos (id "ig-<post>", served by /api/v1/photos/:id from our stored copy). */
-async function instagramPhotos(tx: Tx, opts: { year?: number; trip?: Pick<Trip, "start_ts" | "end_ts"> }) {
-  const rows = opts.trip ? (await instagram.between(tx, opts.trip.start_ts, opts.trip.end_ts)).filter((p) => p.picture)
-    : (await instagram.all(tx)).map((p: any) => { const d = new Date(Number(p.ts) * 1000);
-      return { id: p.id, date: ymd(d), venue: null, city: null, checkin: null, width: p.width, height: p.height }; });
-  return rows.filter((p) => !opts.year || p.date.startsWith(String(opts.year))).map((p) => ({ id: `ig-${p.id}`, c: p.checkin ?? null,
-    date: p.date, venue: p.venue, city: p.city, cc: null, width: p.width, height: p.height, source: "instagram",
-    filename: `instagram/${p.date}_${p.id.slice(-8)}.jpg` }));
-}
-
 export async function photosFor(tx: Tx, opts: { year?: number; trip?: Trip } = {}) {
-  const ig = opts.trip || opts.year ? await instagramPhotos(tx, opts).catch(() => []) : [];
   let ps = await photoIndex(tx);
   if (opts.trip) { const ids = new Set((await checkinsOf(tx, opts.trip)).map((c) => c.id)); ps = ps.filter((p) => ids.has(p.checkin_id)); }
   else if (opts.year) ps = ps.filter((p) => p.year === opts.year);
@@ -460,12 +439,12 @@ export async function photosFor(tx: Tx, opts: { year?: number; trip?: Trip } = {
     const f = facts.get(p.vid);
     return { id: p.id, c: p.checkin_id, date: p.date, venue: p.venue, city: p.city, cc: p.cc, width: p.width,
       height: p.height, filename: photoFilename(p), ...(f ? { neighborhood: f.neighborhood ?? null, landmark: f.landmark ?? null } : {}) };
-  }).concat(ig as any[]).sort((a: any, b: any) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  });
 }
 
 /** Every photo for a full backup: checkin photos plus photo-library photos not attached to a checkin. */
 export async function allPhotos(tx: Tx) {
-  const fromCheckins = [...await photosFor(tx), ...await instagramPhotos(tx, {}).catch(() => [])];
+  const fromCheckins = await photosFor(tx);
   const seen = new Set(fromCheckins.map((p) => p.id));
   const library = (await tx.execute(sql`select f.id, f.created_at ts, f.raw, v.name venue, v.city, v.state, v.cc
     from fsq_items f left join venues v on v.id = f.venue_id where f.kind = 'photo' order by f.created_at desc`)).rows as any[];
