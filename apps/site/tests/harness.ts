@@ -29,7 +29,8 @@ async function freshDatabase() {
 /** A browser-like client: keeps cookies, never follows redirects. */
 class Client {
   cookies = new Map<string, string>();
-  constructor(private app: { request: (input: string, init?: RequestInit) => Response | Promise<Response> }) {}
+  private app: { request: (input: string, init?: RequestInit) => Response | Promise<Response> };
+  constructor(app: Client["app"]) { this.app = app; }
   async req(path: string, init: RequestInit & { json?: unknown } = {}) {
     const headers = new Headers(init.headers);
     if (this.cookies.size) headers.set("cookie", [...this.cookies].map(([k, v]) => `${k}=${v}`).join("; "));

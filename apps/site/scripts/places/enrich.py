@@ -1,6 +1,6 @@
 # /// script
-# requires-python = ">=3.12"
-# dependencies = ["duckdb>=1.4", "httpx>=0.28"]
+# requires-python = ">=3.13"
+# dependencies = ["duckdb>=2.0", "httpx>=0.28.1"]
 # ///
 """
 Enrich our venues with open places data, and post the facts back to the app.

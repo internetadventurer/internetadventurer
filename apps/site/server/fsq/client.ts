@@ -7,13 +7,21 @@ import { DEFAULT_LIMIT, fsq, GROUP_LIMITS, RATE_BUFFER } from "../env.js";
 
 export class AuthError extends Error {}
 export class RateLimited extends Error {
-  constructor(public grp: string, public until: number) {
+  grp: string;
+  until: number;
+  constructor(grp: string, until: number) {
     super(`rate limited on ${grp} until ${new Date(until * 1000).toISOString().slice(11, 19)} UTC`);
+    this.grp = grp; this.until = until;
   }
 }
 export class ApiError extends Error {
-  constructor(public status: number, public errorType: string, public detail: string, public retryable: boolean) {
+  status: number;
+  errorType: string;
+  detail: string;
+  retryable: boolean;
+  constructor(status: number, errorType: string, detail: string, retryable: boolean) {
     super(`${status} ${errorType}: ${detail}`);
+    this.status = status; this.errorType = errorType; this.detail = detail; this.retryable = retryable;
   }
 }
 
@@ -50,7 +58,8 @@ export async function rateSnapshot(tx: Tx, groups?: string[], t = now()): Promis
 
 /** Rate windows live in their own short transactions, so a task that fails (and rolls back) still counts its calls. */
 class RateLimiter {
-  constructor(private uid: string) {}
+  private uid: string;
+  constructor(uid: string) { this.uid = uid; }
   private q<T>(fn: (tx: Tx) => Promise<T>) { return withMember(this.uid, fn); }
 
   /** Seconds until a call in `grp` may go (0 = now). One query. */
@@ -106,7 +115,9 @@ const int = (h: string | null) => (h != null && /^\d+$/.test(h) ? Number(h) : nu
 
 export class FsqClient {
   readonly limiter: RateLimiter;
-  constructor(private token: string, uid: string) {
+  private token: string;
+  constructor(token: string, uid: string) {
+    this.token = token;
     this.limiter = new RateLimiter(uid);
   }
 

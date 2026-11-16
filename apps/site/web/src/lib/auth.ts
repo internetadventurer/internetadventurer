@@ -3,7 +3,8 @@
  * Errors come back as { code, message }; `AuthError.code` lets pages react (e.g. SESSION_EXPIRED).
  */
 export class AuthError extends Error {
-  constructor(public code: string, message: string) { super(message); }
+  code: string;
+  constructor(code: string, message: string) { super(message); this.code = code; }
 }
 
 async function call<T>(path: string, body?: unknown, method = body === undefined ? "GET" : "POST"): Promise<T> {

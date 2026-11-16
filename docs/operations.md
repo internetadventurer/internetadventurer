@@ -257,3 +257,13 @@ default) it is $0.
 Free alternative worth building next: match collection sites against Foursquare Open Source Places (same place ids,
 free) in `scripts/places/enrich.py`, which would remove the site searches entirely.
 
+
+## Keeping the stack current
+
+Like servicing a car on a schedule rather than when it breaks: Dependabot (`.github/dependabot.yml`) opens grouped
+weekly pull requests for npm (root and `web/`) and GitHub Actions, and CI (types, knip, unit and e2e tests) gates each
+one before it can ship. The Node version lives in one place, `.node-version` (read by `setup-node`, mise and fnm), and
+must match `engines.node` in `package.json` (Vercel reads that). Type-checking uses TypeScript 7 (the native compiler)
+with `erasableSyntaxOnly`, so the source also runs under Node's built-in type stripping: no enums, namespaces or
+constructor parameter properties. The open-places script (`scripts/places/enrich.py`) pins its own Python deps in its
+inline script header; bump those by hand, then run the Places workflow once.

@@ -77,7 +77,9 @@ function simplified(f: any): Poly | null {
 /** Spatial index over polygons: which polygon contains a point, else the nearest within `maxDeg`. */
 class Index {
   private fb: Flatbush;
-  constructor(private polys: Poly[]) {
+  private polys: Poly[];
+  constructor(polys: Poly[]) {
+    this.polys = polys;
     this.fb = new Flatbush(Math.max(1, polys.length));
     for (const p of polys) { const [a, b, c, d] = bboxOf(p); this.fb.add(a, b, c, d); }
     if (!polys.length) this.fb.add(0, 0, 0, 0);

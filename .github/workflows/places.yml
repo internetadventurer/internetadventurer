@@ -11,8 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 330
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
       - run: uv run scripts/places/enrich.py --minutes 290 ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
         env:
           SITE_URL: https://internetadventurer.com

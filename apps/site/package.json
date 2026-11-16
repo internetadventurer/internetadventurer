@@ -31,12 +31,13 @@
     "better-auth": "^1.7.25",
     "drizzle-orm": "^0.45.4",
     "flatbush": "^4.7.0",
-    "hono": "^4.13.18",
+    "hono": "^4.13.19",
     "pdfkit": "^0.20.2",
     "pg": "^8.23.1",
     "resend": "^6.38.1"
   },
   "devDependencies": {
+    "@hono/node-server": "^2.1.8",
     "@playwright/test": "^1.65.1",
     "@types/geojson": "^7946.0.16",
     "@types/node": "^26.6.6",
@@ -46,8 +47,7 @@
     "fflate": "^0.8.3",
     "knip": "^6.45.1",
     "tsx": "^4.23.15",
-    "typescript": "^5.9.3",
-    "vitest": "^5.1.0",
-    "@hono/node-server": "^2.1.8"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0"
   }
 }

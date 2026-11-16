@@ -50,7 +50,7 @@ const STACK: { group: string; items: Item[] }[] = [
     { name: "Vite", url: "https://vite.dev", what: "Build tooling" },
   ] },
   { group: "Server", items: [
-    { name: "DuckDB", url: "https://duckdb.org", what: "Monthly open-data matching straight from Parquet on S3 and Hugging Face" },
+    { name: "DuckDB", url: "https://duckdb.org", what: "DuckDB 2.0 LTS: monthly open-data matching straight from Parquet on S3 and Hugging Face" },
     { name: "Postgres pg_trgm + full-text", url: "https://www.postgresql.org/docs/current/pgtrgm.html", what: "Typo-tolerant search with no search service to run" },
     { name: "Hono", url: "https://hono.dev", what: "The API, split into feature modules, on Vercel Functions" },
     { name: "Better Auth", url: "https://www.better-auth.com", what: "Sign in with Foursquare, sessions and admin approvals" },
@@ -58,7 +58,7 @@ const STACK: { group: string; items: Item[] }[] = [
     { name: "Turf", url: "https://turfjs.org", what: "Geometry: boundaries, areas, point-in-polygon" },
     { name: "PDFKit", url: "https://pdfkit.org", what: "The life-on-Foursquare PDF, built on the server from the archive alone" },
     { name: "aws4fetch", url: "https://github.com/mhart/aws4fetch", what: "Signed S3 requests to R2 for backups and the media archive" },
-    { name: "TypeScript", url: "https://www.typescriptlang.org", what: "End to end, server and app" },
+    { name: "TypeScript", url: "https://www.typescriptlang.org", what: "TypeScript 7, the native Go compiler: end to end, server and app, type-checked in seconds" },
   ] },
   { group: "Platform", items: [
     { name: "Vercel", url: "https://vercel.com", what: "Hosting, Functions, Queues (sync), Cron (scheduler and weekly research) and Runtime Cache" },
@@ -67,7 +67,7 @@ const STACK: { group: string; items: Item[] }[] = [
     { name: "Cloudflare R2", url: "https://developers.cloudflare.com/r2/", what: "Backups (daily, weekly, monthly), the master copy and the media archive, over the S3 API" },
     { name: "Vercel Firewall + app limits", url: "https://vercel.com/docs/vercel-firewall", what: "Rate limits, escalating blocks and an admin Security panel; strict CSP, HSTS and cross-site write refusal" },
     { name: "Vitest, Playwright & knip", url: "https://playwright.dev", what: "Server tests against a fake Foursquare, browser tests, and an unused-code check in CI" },
-    { name: "GitHub Actions", url: "https://github.com/features/actions", what: "Monthly open-places enrichment, the monthly Protomaps planet refresh and the weekly dead-link audit" },
+    { name: "GitHub Actions", url: "https://github.com/features/actions", what: "Monthly open-places enrichment, the monthly Protomaps planet refresh and the weekly dead-link audit, plus Dependabot keeping npm packages and Actions current" },
     { name: "Python & uv", url: "https://docs.astral.sh/uv/", what: "The enrichment and data scripts, each a single self-contained file run with uv" },
   ] },
 ];
