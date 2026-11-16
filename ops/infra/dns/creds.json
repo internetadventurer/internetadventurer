@@ -1,0 +1,9 @@
+{
+  "gcloud": {
+    "TYPE": "GCLOUD",
+    "project": "$GCP_PROJECT"
+  },
+  "none": {
+    "TYPE": "NONE"
+  }
+}

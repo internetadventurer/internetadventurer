@@ -1,0 +1,28 @@
+# @purpose Internet Adventurer's organisation values for the operations core: names, domains, the private resolver and the log collector.
+# @why  The core is generic (example.com); this one file makes it ours, so `git merge upstream/main` never conflicts. Every key falls back to the core default in
+#       playbooks/group_vars/all/org.yml. Internet Adventurer is a fully separate organisation: its own internal domain, resolver, collector and vault under
+#       cloud.internetadventurer.com (stood up with the core's org/tofu and org/server; see ia/README.md).
+# @target org/local.yml (read by devbox_resolve before host.yml)
+org_name: Internet Adventurer                     # the login banner: "This system is owned by Internet Adventurer ..."
+org_domain: internetadventurer.com                # public domain; the SSH host CA is trusted for *.internetadventurer.com
+org_slug: internetadventurer                      # C:\ProgramData\internetadventurer, /Library/Application Support/internetadventurer
+org_reverse_domain: com.internetadventurer        # launchd label: com.internetadventurer.fluent-bit
+org_internal_domain: internal.internetadventurer.com   # laptop-01 becomes laptop-01.internal.internetadventurer.com
+
+org_dns:
+  private_host: dns.cloud.internetadventurer.com  # our Unbound resolver (org/dns/unbound), tried first: DoT on Linux, DoH on macOS and Windows
+  fallback: cloudflare
+  doh_path: /dns-query
+
+org_logs:
+  enabled: true
+  host: logs.cloud.internetadventurer.com         # our Grafana Loki collector
+  port: 443
+  uri: /loki/api/v1/push
+  auth: token                                     # the token comes from the vault item "devbox loki token", never from this file
+  basic_user: ""
+  tenant: ""
+  client_cert: ""
+  client_key: ""
+  buffer_limit: 1G
+  extra_files: []

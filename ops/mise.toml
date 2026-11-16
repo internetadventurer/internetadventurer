@@ -1,0 +1,18 @@
+# @purpose Tool versions for working on Internet Adventurer's layer: OpenTofu, dnscontrol, the jobs' runtimes and linters.
+# @why  Everyone (and CI, through mise-action) runs the same versions; bump deliberately in a pull request, then `mise lock`.
+[tools]
+opentofu = "1.13"
+dnscontrol = "5.9"
+uv = "latest"
+python = "3.14"
+shellcheck = "latest"
+ruff = "latest"
+awscli = "latest"     # the Protomaps job streams into R2 with it
+
+[tasks.plan]
+description = "Plan one stack: mise run plan storage|vercel|github"
+run = "tofu -chdir=infra/{{arg(name='stack')}} init -input=false && tofu -chdir=infra/{{arg(name='stack')}} plan"
+
+[tasks.dns-preview]
+description = "Show what DNS would change (needs gcloud auth application-default login and GCP_PROJECT)"
+run = "cd infra/dns && dnscontrol preview"
