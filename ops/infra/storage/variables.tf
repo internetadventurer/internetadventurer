@@ -18,16 +18,11 @@ variable "archive_bucket" {
 }
 
 variable "tiles_bucket" {
-  description = "Self-hosted Protomaps tiles, public, kept apart so a public domain never exposes backups (GitHub secret TILES_BUCKET)."
+  description = "Self-hosted Protomaps tiles, private; the app streams them at /tiles/ (Vercel and GitHub TILES_BUCKET)."
   type        = string
   default     = "internetadventurer-tiles"
 }
 
-variable "site_origins" {
-  description = "Origins allowed to read the tiles with range requests."
-  type        = list(string)
-  default     = ["https://internetadventurer.com", "https://internetadventurer-com.vercel.app"]
-}
 
 variable "cache_days" {
   description = "Offline-mode copies under cache/ older than this are deleted (the app rewrites what members still view)."

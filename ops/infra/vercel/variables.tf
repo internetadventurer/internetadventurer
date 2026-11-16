@@ -25,5 +25,6 @@ variable "settings" {
     R2_BUCKET           = "internetadventurer"
     R2_ARCHIVE_BUCKET   = "internetadventurer-archive"
     IA_BURST_PER_MINUTE = "3000"
+    TILES_BUCKET        = "internetadventurer-tiles" # private; the app streams it at /tiles/
   }
 }

@@ -1,7 +1,8 @@
-# @purpose Internet Adventurer's R2 buckets: the main bucket (four folders), an Infrequent Access archive for long-term backups, and a public tiles bucket.
+# @purpose Internet Adventurer's R2 buckets: the main bucket (four folders), an Infrequent Access archive for long-term backups, and a private tiles bucket.
 # @why  The app's storage layout (server/features/storage.ts in the app) expects these three; declaring them here makes their settings reviewable and
 #       repeatable: lifecycle rules keep cache/ from growing forever and clear abandoned multipart uploads, the archive defaults new objects to
-#       Infrequent Access, and the tiles live in their own bucket because a public domain exposes a whole bucket, never just one folder.
+#       Infrequent Access, and the tiles live in their own private bucket: the app streams them from internetadventurer.com/tiles/
+#       (byte ranges over the S3 API), so nothing here is public and no CORS rule or public domain is needed.
 locals {
   day = 86400
 }
@@ -59,27 +60,4 @@ resource "cloudflare_r2_bucket_lifecycle" "tiles" {
       condition = { type = "Age", max_age = 2 * local.day }
     }
   }]
-}
-
-# Browsers fetch tiles with HTTP range requests; only GET and HEAD, only from the site.
-resource "cloudflare_r2_bucket_cors" "tiles" {
-  account_id  = var.account_id
-  bucket_name = cloudflare_r2_bucket.tiles.name
-  rules = [{
-    allowed = {
-      methods = ["GET", "HEAD"]
-      origins = var.site_origins
-      headers = ["Range", "If-Match", "If-None-Match"]
-    }
-    expose_headers  = ["ETag", "Content-Length", "Content-Range", "Accept-Ranges"]
-    max_age_seconds = 86400
-  }]
-}
-
-# A custom domain (tiles.internetadventurer.com) needs the zone on Cloudflare DNS; while it is on Google Cloud DNS the tiles are served from the
-# bucket's r2.dev address. The app's Content-Security-Policy must allow whichever host PMTILES_URL uses.
-resource "cloudflare_r2_managed_domain" "tiles" {
-  account_id  = var.account_id
-  bucket_name = cloudflare_r2_bucket.tiles.name
-  enabled     = true
 }

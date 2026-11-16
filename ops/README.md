@@ -10,7 +10,7 @@ ia/
   README.md                      this page
   mise.toml  .envrc              tool versions; credentials from the vault, in memory only (`use vault`)
   infra/                         infrastructure as code
-    storage/                     Cloudflare R2: the main bucket (media/ backups/ cache/ tiles/), the Infrequent Access archive, the public tiles bucket
+    storage/                     Cloudflare R2: the main bucket (media/ backups/ cache/ tiles/), the Infrequent Access archive, the private tiles bucket (served by the app at /tiles/)
     vercel/                      the Vercel project: region, Node, Git deploys, domains, non-secret settings
     github/                      both repositories: protect main, security updates, Actions variables
     dns/                         internetadventurer.com on Google Cloud DNS (dnscontrol): the site, Resend email, DMARC

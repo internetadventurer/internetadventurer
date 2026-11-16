@@ -129,12 +129,26 @@ one month of sign-ups; a quarter of them stay. Backups follow the retention belo
 | Protomaps on R2 | ≈$22 / ≈$22 / ≈$22 | 120 GB planet × $0.015/GB-month; served by Cloudflare's CDN with $0 egress; refreshed monthly by `.github/workflows/ia-protomaps.yml` (internetadventurer-operations) |
 | Mapbox vector | ≈$8,400 / ≈$89,400 / ≈$899,400 | 200,000 vector tiles a month free, then ≈$0.25 per 1,000; ~15 vector tiles per map view, ~20 map views per member a month (estimates). Only for small audiences |
 
-Protomaps setup: the tiles live in their own public bucket, `internetadventurer-tiles` (`ia/infra/storage`), never in the bucket that holds
-backups, because a public domain exposes a whole bucket (the app's Admin › Backups › Storage layout warns if backups are reachable). It allows
-`GET`/`HEAD` with the `Range` header from the site's origins and is served at its r2.dev address until the zone moves to Cloudflare DNS (a custom
-domain such as `tiles.internetadventurer.com` needs a Cloudflare zone). Run `ia-protomaps` once (it writes `tiles/planet.pmtiles`), add the
-bucket's host to the app's Content-Security-Policy (`connect-src` in the app's `vercel.json`), set `PMTILES_URL` (the storage stack's
-`pmtiles_url` output) and pick Protomaps in Admin › Map tiles.
+Protomaps setup: the app serves the tiles itself at `internetadventurer.com/tiles/planet.pmtiles`, streaming byte ranges
+from R2, so the tiles bucket stays **private**, needs no CORS or public domain, adds no host to the Content-Security-Policy
+and needs no DNS change. Run `ia-protomaps` once (it writes `planet.pmtiles` into `TILES_BUCKET`, or `tiles/planet.pmtiles`
+in the main bucket), set `PMTILES_URL=/tiles/planet.pmtiles` in Vercel (and `TILES_BUCKET` if the tiles have their own
+bucket), redeploy, and pick Protomaps in Admin › Map tiles. Serving costs about one function call per tile request plus
+Vercel data transfer (metered as `tile_requests` and `tile_bytes` in Admin › Costs); minimal cost mode switches maps to
+OpenFreeMap. A dedicated tiles domain on Cloudflare's CDN (`tiles.internetadventurer.com`, which needs the zone on
+Cloudflare DNS) only pays off at large traffic: then set `PMTILES_URL` to that https URL and the next deploy adds the
+host to the policy.
+
+## Content-Security-Policy
+
+Built at every deploy from the services that deployment has configured (the app's `server/security/csp.ts`, applied by
+`vercel.ts`): OpenFreeMap always (the default map and every map's fallback), Mapbox only with `MAPBOX_TOKEN`, Google
+sign-in and Drive only with `GOOGLE_CLIENT_ID`, a tiles host only when `PMTILES_URL` is an https URL. Adding or removing a
+service is an environment change, which takes effect on the next deploy. Pages also get a stricter
+`Content-Security-Policy-Report-Only` (images only from Foursquare's CDN and Wikimedia; Trusted Types for scripts);
+violations of either are reported to `/api/v1/security/csp` and listed in Admin › Security with the policy in force.
+When the report-only list stays empty for a few weeks, make it the enforced one (`strict` in `server/security/csp.ts`).
+API responses always get `default-src 'none'`.
 
 ## Storage layout (one bucket, four folders)
 
