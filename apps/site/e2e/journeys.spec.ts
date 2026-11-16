@@ -797,3 +797,25 @@ test("open this area in Google Maps: Atlas and Wonders link to what the map show
   await page.goto("/wonders?key=wonders");
   await expect(page.getByTestId("open-area-maps").first()).toHaveAttribute("href", /google\.com\/maps\/@/);
 });
+
+test("instagram: import the Download-your-information ZIP from Account, read on the device", async ({ page }) => {
+  await signIn(page, "owner");
+  await page.goto("/account");
+  const card = page.getByTestId("instagram");
+  await expect(card.getByTestId("instagram-count")).toHaveText("No posts imported yet.");
+  await expect(card).toContainText("isn't set up on this site yet");   // no Meta app in this environment: ZIP only
+  // a real ZIP (deflated JSON entry), as Instagram sends it
+  const { deflateRawSync } = await import("node:zlib");
+  const posts = JSON.stringify([{ media: [{ uri: "media/posts/202201/a.jpg", creation_timestamp: 1642000000, title: "Snow day" }] },
+    { media: [{ uri: "media/posts/202202/b.jpg", creation_timestamp: 1644000000, title: "CafÃ©" }] }]);
+  const name = Buffer.from("your_instagram_activity/content/posts_1.json"), data = Buffer.from(posts), body = deflateRawSync(data);
+  const lh = Buffer.alloc(30); lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(8, 8); lh.writeUInt32LE(body.length, 18); lh.writeUInt32LE(data.length, 22); lh.writeUInt16LE(name.length, 26);
+  const ch = Buffer.alloc(46); ch.writeUInt32LE(0x02014b50, 0); ch.writeUInt16LE(8, 10); ch.writeUInt32LE(body.length, 20); ch.writeUInt32LE(data.length, 24); ch.writeUInt16LE(name.length, 28);
+  const cdOff = 30 + name.length + body.length, cd = Buffer.concat([ch, name]);
+  const end = Buffer.alloc(22); end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(1, 8); end.writeUInt16LE(1, 10); end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(cdOff, 16);
+  await card.getByTestId("instagram-zip").setInputFiles({ name: "instagram-dana.zip", mimeType: "application/zip", buffer: Buffer.concat([lh, name, body, cd, end]) });
+  await expect(card.getByTestId("instagram-status")).toContainText("Imported 2 posts");
+  await expect(card.getByTestId("instagram-count")).toContainText("2 posts imported, 2022 to 2022");
+  await card.getByRole("button", { name: "Delete imported posts" }).click();
+  await expect(card.getByTestId("instagram-count")).toHaveText("No posts imported yet.");
+});

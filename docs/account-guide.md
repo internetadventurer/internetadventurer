@@ -11,6 +11,12 @@ is the formal version; if the two ever disagree, the policy wins.
   Foursquare Open Source Places. We look them up by the place's coordinates, never by who visited.
 - **Photos:** shown from Foursquare. Sticker images and the administrator's photos (and yours, if you ask) are also
   archived so they outlive Foursquare's servers. Only you can see your archived photos.
+- **Instagram (optional, yours alone):** import your own posts so they sit beside your trips, on each journal day and in
+  your photo gallery. Two ways in: **Connect Instagram** (Creator and Business accounts only; Instagram closed its API
+  to personal accounts in 2024), which brings in new posts daily, or **Import a ZIP** from Instagram's "Download your
+  information" (JSON), which works for any account. The ZIP is read on your device; only each post's time, caption and
+  location, and a resized copy of its picture, are uploaded. Instagram posts are never public and never appear on a
+  shared journal. Disconnect any time, and delete the imported posts and pictures with one click.
 
 ## Your explorer page (public by default)
 - New pages are public so the leaderboards work: your display name, photo, home city and **totals** (countries,
@@ -39,7 +45,7 @@ is the formal version; if the two ever disagree, the policy wins.
 - **Delete my account** on the Account page (or email us). Your Foursquare token is revoked and deleted at once.
 - Your data and stats leave the live site **within 30 days**.
 - **Backups** may hold your account for at most 30 days; after that you're removed from every backup, along with any
-  archived photos. A deleted account is never brought back by a restore.
+  archived photos and Instagram pictures. A deleted account is never brought back by a restore.
 - Accounts inactive for 12 months may be deleted the same way.
 - The administrator's account is the one that can't be deleted from the site.
 

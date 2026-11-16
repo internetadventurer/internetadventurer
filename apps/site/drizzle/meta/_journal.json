@@ -148,6 +148,13 @@
       "when": 1794776296823,
       "tag": "0020_ui_analytics",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1794797672162,
+      "tag": "0021_instagram",
+      "breakpoints": true
     }
   ]
 }

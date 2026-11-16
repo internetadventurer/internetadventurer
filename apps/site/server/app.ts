@@ -7,6 +7,7 @@
  * Routes live in routes/*: account & sync, lists, me (story, stickers), journeys, admin, system (cron, journals),
  * community (public) and data (the member's dashboards).
  */
+import { instagramRoutes } from "./routes/instagram.js";
 import { sql } from "drizzle-orm";
 import { Hono, type Context } from "hono";
 import { HTTPException } from "hono/http-exception";
@@ -182,6 +183,7 @@ export function createApp() {
   app.route("/", archiveRoutes());
   app.route("/", tripRoutes());
   app.route("/", dataRoutes());
+  app.route("/", instagramRoutes());
   app.notFound((c) => c.json({ detail: "Not Found" }, 404));
   return app;
 }

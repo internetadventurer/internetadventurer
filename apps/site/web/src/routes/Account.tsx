@@ -14,6 +14,7 @@ import { Button } from "~/components/ui/button";
 import { Badge } from "~/components/ui/badge";
 import { Input } from "~/components/ui/input";
 import { PageHeader } from "~/components/Stat";
+import { InstagramCard } from "~/components/InstagramCard";
 
 export function Toggle(props: { on: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
   return (
@@ -29,7 +30,10 @@ export function Toggle(props: { on: boolean; onChange: (v: boolean) => void; lab
 export default function Account() {
   const ses = useSession();
   // arriving from the "your archive" email: go straight to the download
-  onSettled(() => { if (location.search.includes("archive=1")) setTimeout(() => document.getElementById("archive")?.scrollIntoView({ behavior: "smooth" }), 600); });
+  onSettled(() => {
+    const to = location.search.includes("archive=1") ? "archive" : location.search.includes("instagram=") ? "instagram" : "";
+    if (to) setTimeout(() => document.getElementById(to)?.scrollIntoView({ behavior: "smooth" }), 600);
+  });
   const qc = useQueryClient();
   const u = () => ses.data?.user;
   const settings = useMutation(() => ({ mutationFn: (b: Parameters<typeof authApi.updateProfile>[0]) => authApi.updateProfile(b),
@@ -88,6 +92,7 @@ export default function Account() {
         </Show>
 
         <Show when={u().status === "approved"}><PhotoHistory /></Show>
+        <Show when={u().status === "approved"}><InstagramCard /></Show>
 
         <Card id="archive" data-testid="my-archive"><CardHeader title="Your archive: download your permanent record" subtitle="Everything you've synced, yours to keep forever, even if Foursquare goes away" />
           <CardContent class="space-y-3 text-sm">

@@ -1,4 +1,5 @@
 /** Trips: list, settings, details, edits (rename, hide, merge, share), KML, and the photo library. */
+import * as instagram from "../features/instagram.js";
 import * as archive from "../features/archive.js";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
@@ -66,11 +67,13 @@ export function tripRoutes() {
     if (year) return c.json({ photos: await trips.photosFor(tx, { year: Number(year) }) });
     const by = new Map<number, number>();
     for (const p of await trips.photoIndex(tx)) by.set(p.year, (by.get(p.year) ?? 0) + 1);
+    for (const p of await instagram.all(tx).catch(() => [])) { const y = new Date(Number(p.ts) * 1000).getUTCFullYear(); by.set(y, (by.get(y) ?? 0) + 1); }
     return c.json({ years: [...by].sort((a, b) => b[0] - a[0]).map(([y, n]) => ({ year: y, photos: n })),
       total: [...by.values()].reduce((a, b) => a + b, 0) });
   }));
   app.get("/api/v1/photos/:id", async (c) => {
     const id = c.req.param("id"), uid = c.get("user").id;
+    if (id.startsWith("ig-")) { const r = await instagram.image(uid, id.slice(3)); if (!r) throw new HTTPException(404); return r; }
     // the archived original first (it outlives Foursquare's CDN), then Foursquare, then the archive again for thumbnails
     if (!c.req.query("thumb")) { const a = await archive.archived("photo", id, uid); if (a) return a; }
     const p = await member(c, (tx) => trips.photoById(tx, id, c.req.query("c") || undefined));

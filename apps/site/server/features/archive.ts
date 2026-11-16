@@ -457,7 +457,11 @@ export async function scrubDeleted(budgetMs = 25_000) {
     }
     if (changed) { m.scrubbed = [...new Set([...(m.scrubbed ?? []), ...due])]; await storage.put(`backups/${b.id}/manifest.json`, JSON.stringify(m, null, 1), "application/json"); }
   }
-  for (const id of due) { await storage.delPrefix(`media/photos/${id}/`).catch(() => {}); scrubbed.push(id); }
+  for (const id of due) {
+    await storage.delPrefix(`media/photos/${id}/`).catch(() => {});
+    await storage.delPrefix(`media/instagram/${id}/`).catch(() => {});
+    scrubbed.push(id);
+  }
   await stateSet("deleted_users_scrubbed", [...done, ...scrubbed].slice(-5000));
   return { scrubbed };
 }

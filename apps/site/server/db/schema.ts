@@ -383,5 +383,17 @@ export const fsqItems = pgTable("fsq_items", {
   ...owned(), kind: text().notNull(), id: text().notNull(), createdAt: epoch(), venueId: text(), raw: text(),
 }, (t) => [primaryKey({ columns: [t.userId, t.kind, t.id] }), index().on(t.userId, t.kind, t.createdAt), memberRows]).enableRLS();
 
+/**
+ * The member's own Instagram posts, imported to sit beside their trips (private to the member).
+ * source = api (Instagram Login, Creator/Business accounts) | zip (the "Download your information" export).
+ * The picture is copied to our storage (media/instagram/<user>/<id>.jpg) because Instagram's image URLs expire.
+ */
+export const instagramPosts = pgTable("instagram_posts", {
+  ...owned(), id: text().notNull(), createdAt: epoch().notNull(), caption: text(), mediaType: text(), permalink: text(),
+  mediaUrl: text(), lat: doublePrecision(), lng: doublePrecision(), width: integer(), height: integer(),
+  source: text().notNull(), stored: integer().notNull().default(0), at: epoch(),
+}, (t) => [primaryKey({ columns: [t.userId, t.id] }), index().on(t.userId, t.createdAt), memberRows]).enableRLS();
+
 export const MEMBER_TABLES = ["kv", "venues", "categories", "checkins", "lists", "list_items", "managed_lists",
-  "managed_items", "venue_areas", "writes", "tasks", "api_calls", "rate_state", "fsq_items", "checkin_people", "checkin_stickers"] as const;
+  "managed_items", "venue_areas", "writes", "tasks", "api_calls", "rate_state", "fsq_items", "checkin_people", "checkin_stickers",
+  "instagram_posts"] as const;

@@ -13,7 +13,7 @@ import { recordSyncError, restartSync, syncWrites } from "../sync/worker.js";
 import { getUser, publicUser } from "./helpers.js";
 import type { Env } from "./types.js";
 
-const EXPORT_TABLES = ["checkins", "venues", "categories", "lists", "list_items", "venue_areas", "managed_lists", "managed_items", "writes", "fsq_items"];
+const EXPORT_TABLES = ["checkins", "venues", "categories", "lists", "list_items", "venue_areas", "managed_lists", "managed_items", "writes", "fsq_items", "instagram_posts"];
 const STUCK_AFTER = 3600;
 
 function failedTasks(snap: any) {
