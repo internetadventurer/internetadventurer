@@ -44,7 +44,7 @@ const SETTINGS: Def[] = [
   { key: "services.wikidata", group: "services", label: "Wikidata SPARQL", help: "Wikidata query endpoint.", type: "url", default: "https://query.wikidata.org/sparql", legacy: "WIKIDATA_SPARQL_URL" },
   { key: "services.geoboundaries", group: "services", label: "geoBoundaries", help: "Country boundaries metadata; {iso3} is replaced by the country code.", type: "url", default: "https://www.geoboundaries.org/api/current/gbOpen/{iso3}/ALL/", legacy: "BOUNDARIES_META_URL" },
   { key: "services.firecrawl", group: "services", label: "Firecrawl", help: "Firecrawl API (self-hosted Firecrawl works too).", type: "url", default: "https://api.firecrawl.dev", legacy: "FIRECRAWL_URL" },
-  { key: "ops.repository", group: "ops", label: "Jobs repository", help: "owner/name of the GitHub repository whose workflows refresh places and map tiles.", type: "repo", default: "dustinwhittle/internetadventurer.com" },
+  { key: "ops.repository", group: "ops", label: "Operations repository", help: "owner/name of the GitHub repository whose ia-places and ia-protomaps workflows refresh places and map tiles.", type: "repo", default: "dustinwhittle/internetadventurer-operations", legacy: "IA_OPS_REPOSITORY" },
 ];
 const BY_KEY = new Map(SETTINGS.map((d) => [d.key, d]));
 

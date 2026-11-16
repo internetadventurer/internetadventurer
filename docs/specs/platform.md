@@ -43,4 +43,4 @@
   map tiles (OpenFreeMap / Protomaps / Mapbox).
 
 ## Costs
-- A built-in meter and automatic cost modes keep the bill under the budget; see `docs/operations.md`.
+- A built-in meter and automatic cost modes keep the bill under the budget; see the [operations guide](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/operations.md).

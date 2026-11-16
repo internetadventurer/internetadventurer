@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Symptoms first, then the likely cause and the fix. For running the service, see [operations.md](operations.md) §9.
+Symptoms first, then the likely cause and the fix. Running the service (site down, bill rising, offline mode, data jobs, infrastructure): the [runbook](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/runbook.md) in internetadventurer-operations.
 
 ## For explorers
 
@@ -30,18 +30,7 @@ Symptoms first, then the likely cause and the fix. For running the service, see 
 | `drizzle-kit generate` produces an index on an expression that fails | Function in the expression isn't immutable (e.g. `array_to_string`) | Store a computed column and index that |
 | Playwright `page.route` doesn't intercept an API call | The service worker answered first | Create the context with `serviceWorkers: "block"` |
 | Tests flake on rate limits | Limits too tight for a fast suite | `RATE_LIMIT_SCALE` (50 in tests) |
-| Backups "already running" forever | A paused or stuck job holds the slot | Admin › Backups › Resume, or Stop (deletes its partial files) |
-| Backup files without a manifest in R2 | A stopped or crashed run | Admin › Storage & budget › Unfinished backups |
-| Bill rising | Bot traffic or a spike | `ia costs` / Admin › Costs (the spike guard switches to low cost on its own; force it with `ia costs mode low`), Admin › Security (block) |
-| Banner: "offline mode" | The database isn't answering | Nothing to do: reads come from the offline cache, writes resume when Neon is back. `ia offline`, Neon status page |
-| Protomaps map blank | R2 bucket missing CORS for `Range`, or not public via a custom domain | Add the CORS rule; check `PMTILES_URL` loads in pmtiles.io |
-| Enrichment job 401 | Wrong `CRON_SECRET` or `SITE_URL` in the Action | Fix the repository secrets |
-| Nominatim 429 / blocked | Over 1 request a second or no contact | The script waits; set `NOMINATIM_EMAIL` |
-| Wikidata requests fail | Querying through a proxy | Wikimedia blocks proxies: query from the server with our User-Agent |
 | Weekly "Dead external links" issue | A site moved | Update the link in the file named in the issue |
-| External testers get "Foursquare token exchange failed (400 access_denied)" in the logs; only the owner can sign in | Foursquare's "3rd Party Authentication" (other people's Foursquare accounts) is for Enterprise customers only; the app owner's own account always works, and upgrading from the sandbox to pay-as-you-go doesn't change it | Ask Foursquare to enable it for the app (Enterprise). Endpoints are `app.foursquare.com/oauth2/*` by default (`FOURSQUARE_AUTH_URL` / `FOURSQUARE_TOKEN_URL` override) |
-| City lists or site matches never appear | Paid Places calls are off (the default), or this month's cap is spent | Admin › Data › Paid place data: allow paid calls, or raise the cap. Stored answers keep working either way |
 | A paid call happened but nothing was stored | The `ia_member` role lacks a grant on `paid_places` / `paid_searches` | Grants live in the migrations: `SELECT, INSERT, UPDATE` on `paid_places`, `SELECT, INSERT` on `paid_searches` |
-| Any data looks old (neighborhoods, Wikidata collections, tiles, GeoNames) | Its refresh hasn't run since | `ia data` or Admin › Data shows every source's age and shelf life; *Refresh* (or `ia data refresh <id>`) marks it stale or starts its GitHub workflow; bundled datasets say which script to run |
 | `tsc` fails with "declared but its value is never read" | `noUnusedLocals` is on in both projects | Remove the leftover import or variable (it's dead code) |
 | `npm run unused:prod` lists `server/dev.ts` | It's the local dev server, never deployed | Expected; nothing to do |

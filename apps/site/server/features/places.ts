@@ -1,7 +1,7 @@
 /**
  * Open places data: what free open datasets know about the venues our explorers have been to.
  *
- * Think of it as a reference librarian working from the back room: scripts/places/enrich.py (DuckDB, run by a
+ * Think of it as a reference librarian working from the back room: the operations repository's enrichment job (DuckDB, run by a
  * monthly GitHub Action or on the Mac) asks us for the venue list, looks each venue up in Overture Maps, Foursquare
  * Open Source Places and OSM Nominatim, and hands the facts back. It never gets database credentials, only the
  * cron secret for these two endpoints. The app then uses the facts to label photos (landmark, neighborhood) and to

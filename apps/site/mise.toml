@@ -3,7 +3,7 @@
 # exact versions, and `mise run <task>` wraps the everyday commands.  https://github.com/dustinwhittle/operations-bootstrap
 [tools]
 node = "26"        # same as .node-version and package.json engines (Vercel reads engines)
-python = "3.14"    # scripts/places/enrich.py and refresh_admin1.py
+python = "3.14"    # scripts/refresh_admin1.py (the enrichment job lives in internetadventurer-operations)
 uv = "latest"
 "npm:vercel" = "latest"
 gh = "latest"

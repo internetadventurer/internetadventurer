@@ -821,7 +821,7 @@ function PaidPlacesPanel() {
           <div class="text-xs text-muted-foreground">Stored: {d().stored.places.toLocaleString()} places · {d().stored.discovery_cities.toLocaleString()} cities · {d().stored.sites.toLocaleString()} sites</div>
         </div>
         <p class="text-xs text-muted-foreground"><b>Mapbox</b> (commercial): tiles {d().mapbox?.tiles ? "in use" : "not in use"} (see Map tiles) · world search {d().mapbox?.search ? "on" : "off"} ·
-          {` ${(d().open?.open_places.mapbox ?? 0).toLocaleString()}`} places named by its permanent geocoding (scripts/places/enrich.py --only mapbox, capped by --max-usd).</p>
+          {` ${(d().open?.open_places.mapbox ?? 0).toLocaleString()}`} places named by its permanent geocoding (the ia-places job with --only mapbox, capped by --max-usd).</p>
         <div><div class="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Re-sync stored data</div>
           <p class="mb-2 text-xs text-muted-foreground">Nothing is ever re-fetched on its own. Re-syncing clears what's stored so each item is fetched again, once, when a member needs it, with the switches and the cap still applying.</p>
           <div class="flex flex-wrap gap-2">

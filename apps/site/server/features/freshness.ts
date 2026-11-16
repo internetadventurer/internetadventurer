@@ -91,9 +91,9 @@ export async function overview(): Promise<{ items: Item[]; offline: Awaited<Retu
   // hosted copies
   const map = await basemap.chosen().catch(() => "openfreemap");
   const tiles = await tilesAge();
-  items.push({ id: "tiles", group: "hosted", name: "Self-hosted map tiles (Protomaps planet)", source: "Protomaps daily build of OpenStreetMap (ODbL), on Cloudflare R2",
+  items.push({ id: "tiles", group: "hosted", name: "Self-hosted map tiles (Protomaps planet)", source: "Protomaps daily build of OpenStreetMap (ODbL), in the primary bucket's tiles/",
     updated: tiles, cadence_days: 31, status: setting("map.tiles_path") ? statusOf(tiles, 31) : "off",
-    detail: `map in use: ${map}${setting("map.tiles_path") ? "" : " · no Protomaps tiles path set"}`, how: "GitHub Action “Protomaps planet to R2” on the 3rd (ia data refresh tiles)",
+    detail: `map in use: ${map}${setting("map.tiles_path") ? "" : " · no Protomaps tiles path set"}`, how: "ia-protomaps in the operations repository on the 3rd (ia data refresh tiles)",
     action: setting("map.tiles_path") ? { kind: "workflow", label: "Refresh tiles now" } : null });
   const backups = await archive.index().catch(() => [] as any[]);
   const lastData = backups.find((b) => b.scope !== "app");
@@ -117,10 +117,10 @@ export async function refresh(id: string, source?: string): Promise<{ ok: boolea
     return { ok: true, message: `Marked ${r.marked.toLocaleString()} for refresh: ${r.when}.` };
   }
   if (id === "open" || id === "tiles") {
-    const workflow = id === "open" ? "places.yml" : "protomaps.yml";
+    const workflow = id === "open" ? "ia-places.yml" : "ia-protomaps.yml";   // jobs live in the operations repository
     if (id === "open") await datasources.forceRefresh("open");
     const token = env("GITHUB_TOKEN"), repo = setting("ops.repository");
-    if (!token) return { ok: id === "open", message: `${id === "open" ? "Marked every place for refresh. " : ""}To start it now, set GITHUB_TOKEN (Actions: write) or run: gh workflow run ${workflow}` };
+    if (!token) return { ok: id === "open", message: `${id === "open" ? "Marked every place for refresh. " : ""}To start it now, give GITHUB_TOKEN Actions: write on ${repo}, or run: gh workflow run ${workflow} -R ${repo}` };
     const r = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${workflow}/dispatches`, { method: "POST",
       headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2026-03-10", "User-Agent": USER_AGENT },
       body: JSON.stringify({ ref: "main" }), signal: AbortSignal.timeout(8000) }).catch(() => null);

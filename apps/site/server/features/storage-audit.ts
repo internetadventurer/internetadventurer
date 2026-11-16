@@ -14,7 +14,7 @@ import * as archive from "./archive.js";
 import * as places from "./places.js";
 
 const GB = 1024 ** 3;
-const RATES = { r2: 0.015, r2_free_gb: 10, neon: 0.35 };   // $/GB-month (list prices; see docs/operations.md)
+const RATES = { r2: 0.015, r2_free_gb: 10, neon: 0.35 };   // $/GB-month (list prices; see ia/docs/operations.md in internetadventurer-operations)
 const usd = (bytes: number, rate: number) => Math.round((bytes / GB) * rate * 10000) / 10000;
 const DAY = 86400;
 const now = () => Math.floor(Date.now() / 1000);

@@ -24,12 +24,12 @@ Two audiences: **explorers** using the site, and **developers** running it. Both
 **Set up a Mac (or Linux box) from scratch.** Our developer machines come from
 [operations-bootstrap](https://github.com/dustinwhittle/operations-bootstrap), which hands off to
 [operations](https://github.com/dustinwhittle/operations) (chezmoi + Ansible, hardened): Homebrew, mise, the node and
-python stacks, git, gh and the rest. Run its one-liner with `--role developer`, then in this repository:
+python stacks, git, gh and the rest. Run its one-liner with `--role developer`, pointed at **internetadventurer-operations** (our organisation layer on the shared core), then:
 
 ```sh
-gh repo clone dustinwhittle/internetadventurer.com && cd internetadventurer.com
-mise install && mise run setup          # Node 26, Python 3.14, uv, Vercel CLI, gh; npm deps; Playwright's Chromium
-cp .env.example .env                    # DATABASE_URL and the Foursquare app credentials (or: vercel env pull .env)
+w project add https://github.com/dustinwhittle/internetadventurer.com   # clones to ~/code, trusts mise.toml, installs tools, runs setup
+cd ~/code/internetadventurer.com          # Node 26, Python 3.14, uv, Vercel CLI, gh; npm deps; Playwright's Chromium
+direnv allow                            # dev settings from the vault ("internetadventurer dev env"), in memory; or cp .env.example .env
 npm run db:migrate                      # applies drizzle/*.sql
 mise run dev                            # API on :8000, web on :5173 (proxied)
 ```
@@ -58,7 +58,7 @@ https://internetadventurer-com.vercel.app). The build runs migrations, builds th
 module in `server/features/`. A new table: `server/db/schema.ts`, then `npx drizzle-kit generate --name <what>`
 (member tables need RLS: copy an existing one; shared tables that member sync steps write need grants for `ia_member`,
 added with `--custom`). Migrations start from `drizzle/0000_baseline.sql` (the schema up to Nov 2026, squashed); never
-edit a migration that has shipped. Costs: `server/features/costs.ts` and `docs/forecast.py`. Anything that calls a paid
+edit a migration that has shipped. Costs: `server/features/costs.ts` (the cost models live in internetadventurer-operations, `ia/docs/models/`). Anything that calls a paid
 API goes through a gate like `server/features/paidplaces.ts` (switch, cap, fetch once and store).
 
 **Operating it: `ia`.** The command line for everything an administrator does: `ia status`, `ia costs`,
@@ -73,5 +73,5 @@ identifiers (`IA_*` settings, `ia_*` cookies, `X-IA-*` headers, `ia/` storage ke
 Hosts: internetadventurer.com (production), internetadventurer-com.vercel.app (Vercel). The constants live in
 `BRAND` in `server/env.ts`.
 
-Read next: [architecture.md](architecture.md), [operations.md](operations.md), [troubleshooting.md](troubleshooting.md),
+Read next: [architecture.md](architecture.md), the [operations guide](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/operations.md), [troubleshooting.md](troubleshooting.md),
 and the feature specs in [specs/](specs/).

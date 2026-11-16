@@ -91,7 +91,7 @@ database is down.
   Natural Earth boundaries).
 - **Best of / scores** blend Foursquare ratings, the member's own visits and popularity.
 - **Wonders / collections** match venues to curated landmark sets (UNESCO, wonders, national parks...) by distance.
-- **Open places enrichment** (monthly, `scripts/places/enrich.py`): DuckDB reads only the Parquet row groups whose
+- **Open places enrichment** (monthly, `ia/jobs/places/enrich.py` in internetadventurer-operations): DuckDB reads only the Parquet row groups whose
   bounding boxes touch our venues in Overture and Foursquare Open Source Places; Nominatim reverse-geocodes each venue
   once at 1 request/second. Facts are merged (sources fill gaps, never blank each other) into `place_facts`, a shared
   table keyed by venue id. The job never holds database credentials: it pulls the venue list and posts facts back
@@ -135,7 +135,7 @@ A meter in the request middleware counts requests and CPU time; mailers and Fire
 seconds the counts flush to `usage_daily`. `costs.mode()` prices the month at list rates and picks normal, low-cost or
 minimal against the budget; the mode's **effects** (cache multiplier, refresh interval, paid extras, rooms, polling,
 snapshots) are read synchronously wherever they matter, and published to the browser in `/api/v1/public/config`.
-See [operations.md](operations.md) §3 for the scenarios and §4 for the forecast.
+See the [operations guide](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/operations.md) §3 for the scenarios and §4 for the forecast.
 
 **Paid place data** has its own gate (`server/features/paidplaces.ts`), like a library's interlibrary loans: the first
 request for a book is ordered and paid for, then it stays on the shelf for everyone. Every paid Foursquare Places answer
@@ -144,7 +144,7 @@ and shared by all members; nothing re-fetches on its own. Before any call: the m
 feature's switch, the cost mode, and a monthly dollar cap (default $40) priced with Foursquare's tiers and reserved
 atomically in `service_quota`. Admin › Operations shows spend and re-syncs only after quoting an estimate. Open data
 freshness (Nominatim, Overture, FSQ OS Places, Wikidata) lives in `server/features/datasources.ts`, with a forced
-refresh that marks a provider stale for its next run. The cost analysis is in [operations.md](operations.md).
+refresh that marks a provider stale for its next run. The cost analysis is in the [operations guide](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/operations.md).
 
 ## 8. Security
 
