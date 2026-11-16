@@ -14,8 +14,9 @@ export const WEBHOOK_PATH = `${SWARM_PATH}/webhook`;          // registered with
 
 export const fsq = {
   apiBase: () => env("FOURSQUARE_API_BASE") ?? "https://api.foursquare.com/v2",   // overridable for the test suites
-  authUrl: () => env("FOURSQUARE_AUTH_URL") ?? "https://foursquare.com/oauth2/authenticate",
-  tokenUrl: () => env("FOURSQUARE_TOKEN_URL") ?? "https://foursquare.com/oauth2/access_token",
+  // the endpoints in Foursquare's current docs (the older foursquare.com/oauth2/* ones refused other users' tokens)
+  authUrl: () => env("FOURSQUARE_AUTH_URL") ?? "https://app.foursquare.com/oauth2/authenticate",
+  tokenUrl: () => env("FOURSQUARE_TOKEN_URL") ?? "https://app.foursquare.com/oauth2/access_token",
   clientId: () => env("FOURSQUARE_CLIENT_ID") ?? "",
   clientSecret: () => env("FOURSQUARE_CLIENT_SECRET") ?? "",
   redirectUri: () => `${siteUrl()}${OAUTH_CALLBACK_PATH}`,   // must match the callback registered with Foursquare
