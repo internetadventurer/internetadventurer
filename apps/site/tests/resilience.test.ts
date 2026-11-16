@@ -84,6 +84,7 @@ it("fills in place details with the member's token first, and the Places API key
   const rated = (ids: string[]) => withMember(uid, async (tx) => (await tx.execute(sql`select id, rating, price_tier, raw::json->>'source' source
     from venues where id = any(${sql.param(ids)}) order by id`)).rows as any[]);
   process.env.FOURSQUARE_VENUE_DETAILS = "1";
+  await h.client.json("/api/v1/admin/places/settings", { method: "POST", json: { enabled: true } });   // paid calls are off by default
   try {
     // the member's own token works: no service-key calls
     await unrate(["v1", "v2"]);
@@ -105,6 +106,7 @@ it("fills in place details with the member's token first, and the Places API key
     const d = await h.client.json(`/api/v1/admin/users/${uid}/ops`);
     expect(d.rate.find((g: any) => g.group === "places").used).toBe(2 + h.fake.searchCalls);   // details + discovery searches
   } finally {
+    await h.client.json("/api/v1/admin/places/settings", { method: "POST", json: { enabled: false } });
     delete process.env.FOURSQUARE_VENUE_DETAILS;
   }
 });

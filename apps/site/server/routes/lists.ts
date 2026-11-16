@@ -78,8 +78,9 @@ async function savePlan(tx: Tx, id: string, plan: { title: string; description: 
   const known = new Set((await tx.execute(sql`select collection || '|' || site_id k from site_venues`)).rows.map((x: any) => x.k));
   for (const s of plan.stops) {
     const c0 = s.collections[0];
+    // still unmatched: (re)try, even if an earlier try was skipped while paid calls were off (a stored match costs nothing)
     if (!known.has(`${c0.collection}|${c0.id}`)) await enqueue(tx, "site_resolve", `${c0.collection}|${c0.id}`,
-      { collection: c0.collection, id: c0.id, name: s.name, lat: s.lat, lng: s.lng, r: 2 });
+      { collection: c0.collection, id: c0.id, name: s.name, lat: s.lat, lng: s.lng, r: 2 }, { force: true });
   }
   return plans[id];
 }

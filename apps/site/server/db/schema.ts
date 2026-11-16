@@ -110,6 +110,18 @@ export const communityVotes = pgTable("community_votes", {
   saved: integer().default(0), liked: integer().default(0), visited: integer().default(0), endorsements: integer().default(0),
 }, (t) => [primaryKey({ columns: [t.userId, t.venueId] }), index().on(t.venueId), index().on(t.cc, t.state)]);
 
+/**
+ * Everything the paid Foursquare Places API ever returned, shared by all members and fetched once: a paid call is made
+ * only when a place or search isn't stored here (Admin › Places can clear entries to re-fetch them, after an estimate).
+ */
+export const paidPlaces = pgTable("paid_places", {
+  fsqId: text().primaryKey(), data: text().notNull(), tier: text().notNull(), fetchedAt: epoch().notNull(),
+});
+/** One stored result per paid search: key = discover:<cc>:<city> | site:<collection>:<id>; ids in rank order. */
+export const paidSearches = pgTable("paid_searches", {
+  key: text().primaryKey(), ids: text().notNull(), params: text(), fetchedAt: epoch().notNull(),
+});
+
 /** Shared monthly counters for metered service-key APIs (e.g. Places search), so all members together stay in budget. */
 export const serviceQuota = pgTable("service_quota", {
   name: text().notNull(), period: text().notNull(), used: integer().notNull().default(0),

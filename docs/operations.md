@@ -202,3 +202,58 @@ environments; the sync fleet; search engines; research; map tiles), **Costs & st
 - **Restore**: pick a backup, confirm; a safety backup runs first. Expect a few minutes per 100k rows.
 - **Maps blank**: switch Admin › Map tiles back to OpenFreeMap; check `PMTILES_URL` CORS and Range headers.
 - **Dead external links**: the weekly issue lists each with the file it's in.
+
+## Paid place data (Foursquare Places API): policy and cost analysis
+
+**Policy: don't pay for place data.** Everything members sync with their own Foursquare login (checkins, venues with
+ratings and prices, lists, tips, photos) is free, and open data (Nominatim, Overture, Foursquare Open Source Places,
+Wikidata) fills in neighborhoods, categories and collections. The paid Places API is only for three extras, and only
+when Admin › Operations › Places allows it:
+
+| Extra | Call | When it would run |
+|---|---|---|
+| Top-rated city lists | 1 Pro search per city | the first time any member's sync wants that city |
+| Collection site matching | 1 Pro search per site | the first time a journey plan needs that UNESCO site, park or wonder |
+| Details when a member's quota runs out | 1 Premium details per place | only if the member's own (free) Foursquare quota is exhausted |
+
+How it's kept to a minimum (`server/features/paidplaces.ts`):
+
+- **Master switch, off by default.** "Allow paid Foursquare calls" off means no paid call is ever made; stored answers
+  still serve everyone. Each extra also has its own switch.
+- **Fetched once, shared, never refreshed on its own.** Every paid answer is stored in `paid_places` (the place exactly
+  as Foursquare returned it) and `paid_searches` (the ranked ids for a city or site). A second member, a new month or a
+  re-plan reuses it at no cost. The old design searched up to 60 cities per member every month.
+- **Monthly dollar cap, default $40**, priced with Foursquare's tiers on the month's running total, shared atomically by
+  all members (`service_quota` rows `places_pro` / `places_premium`). A $0 cap means no calls at all. Light and minimal
+  cost modes also make no paid calls.
+- **Re-sync only with an estimate.** Admin › Places shows what re-fetching each scope (city lists, site matches, place
+  details, everything) would cost at this month's rates, and how many months the cap spreads it over; the request must
+  quote that estimate (`RESYNC <scope> $<amount>`). Re-sync clears the stored answers so each is fetched again, once,
+  when needed, with the switches and cap still applying.
+
+Prices (per 1,000 calls in a calendar month): Pro: first 500 free, $15 to 100k, $12 to 500k, $9 above. Premium:
+$18.75 to 100k, $15 to 500k, $11.25 above.
+
+**What paying for everything would cost at 10,000 members** (`python3 docs/paid_places_model.py`). "Place mentions"
+are the places each member checked in to or saved; "unique places" removes the overlap between members. Today's real
+numbers: one power user with 47,151 places, and 19,186 collection sites.
+
+| Scenario (10,000 members) | Place mentions | Unique places | Cities | Naive: details for each member | Naive: city searches, every month | Ours: details once per place | Ours: cities + sites once | Months at $40 cap (details · searches) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Light (500 places each) | 5,000,000 | 3,000,000 | 8,000 | $58,500 | $7,192/month | $36,000 once | $400 once | 1,407 · 9 |
+| Typical (1,500 places each) | 15,000,000 | 6,750,000 | 20,000 | $171,000 | $7,192/month | $78,188 once | $580 once | 3,165 · 13 |
+| Heavy (5,000 places each) | 50,000,000 | 17,500,000 | 40,000 | $564,750 | $7,192/month | $199,125 once | $880 once | 8,205 · 19 |
+
+Cities + sites alone (no place details): $580 once for the typical case; 13 months at the $40 cap.
+At the $40 cap a month buys about 3,166 Pro calls or 2,133 Premium calls.
+
+Reading it: a naive integration (every member paying for their own places, and re-searching 60 cities a month) costs
+$59k–$565k up front and about $7,200 a month. Storing and sharing cuts the up-front cost by about two thirds, but paying
+for every place is still $36k–$199k. That's why place details stay free (members' own logins) and the paid API is
+reserved for city lists and site matching: **about $400–$880 once**, which the $40 cap spreads over 9–19 months.
+Ongoing cost after that: only new cities and sites, typically a few dollars a month. With the master switch off (the
+default) it is $0.
+
+Free alternative worth building next: match collection sites against Foursquare Open Source Places (same place ids,
+free) in `scripts/places/enrich.py`, which would remove the site searches entirely.
+

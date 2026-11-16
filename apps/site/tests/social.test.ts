@@ -130,25 +130,59 @@ describe("collections and social views", () => {
     expect((await c.json("/api/v1/lists")).sync.pending).toBe(0);
   });
 
-  it("discovers the best-rated places around your cities within a shared monthly Places budget", async () => {
-    await synced();
+  it("discovers the best-rated places around your cities: paid calls off by default, then once per city, shared", async () => {
     const { withMember, queryRows, db } = await import("../server/db/client.js");
     const { sql } = await import("drizzle-orm");
+    // off by default: a full sync makes no paid search
+    await synced();
+    expect(h.fake.searchCalls).toBe(0);
+    expect((await h.client.json("/api/v1/discover")).budget.enabled).toBe(false);
+    // allowed: one search per city, stored and shared
+    await h.client.json("/api/v1/admin/places/settings", { method: "POST", json: { enabled: true } });
+    await db().execute(sql`delete from kv where k = 'discover_month'`);
+    await h.client.post("/api/v1/sync/restart");
+    await h.drain();
     const uid = ((await db().execute(sql`select id from "user" where handle = 'd-owner'`)).rows[0] as any).id;
     const lists = await withMember(uid, (tx) => queryRows(tx, sql`select id, item_count from lists where kind = 'discovered'`));
     expect(lists.length).toBeGreaterThan(0);
     expect(h.fake.searchCalls).toBe(lists.length);
-    const used = ((await db().execute(sql`select used from service_quota where name = 'places_search'`)).rows[0] as any).used;
-    expect(used).toBe(h.fake.searchCalls);
+    const stored = ((await db().execute(sql`select count(*)::int n from paid_searches where key like 'discover:%'`)).rows[0] as any).n;
+    expect(stored).toBe(lists.length);
     const ranks = await withMember(uid, (tx) => queryRows(tx, sql`select item_id from list_items where list_id = ${lists[0].id} order by item_id::int`));
     expect(ranks[0].item_id).toBe("1");
     const d = await h.client.json("/api/v1/discover");
     expect(d.cities.length).toBe(lists.length);
-    expect(d.budget).toMatchObject({ used, cap: 9000 });
-    // a second plan in the same month spends nothing
+    const admin = await h.client.json("/api/v1/admin/places");
+    expect(admin.spend.calls.pro).toBe(h.fake.searchCalls);
+    expect(admin.stored.discovery_cities).toBe(lists.length);
+    // planning again (even a new month) never searches a stored city again: every call is a city not stored before
+    const storedNow = async () => ((await db().execute(sql`select count(*)::int n from paid_searches where key like 'discover:%'`)).rows[0] as any).n;
+    await db().execute(sql`delete from kv where k = 'discover_month'`);
     await h.client.post("/api/v1/sync/restart");
     await h.drain();
-    expect(h.fake.searchCalls).toBe(lists.length);
+    expect(h.fake.searchCalls).toBe(await storedNow());
+    // re-sync needs the exact estimate as confirmation, then clears the stored cities so each is fetched once more
+    const est = (await h.client.json("/api/v1/admin/places")).estimates.discovery;
+    expect(est.calls).toBe(await storedNow());
+    expect((await h.client.post("/api/v1/admin/places/resync", { scope: "discovery", confirm: "yes" })).status).toBe(400);
+    await h.client.json("/api/v1/admin/places/resync", { method: "POST", json: { scope: "discovery", confirm: `RESYNC discovery $${est.usd.toFixed(2)}` } });
+    expect((await h.client.json("/api/v1/admin/places")).stored.discovery_cities).toBe(0);
+    // the cap: at $0, nothing more is paid for
+    const before = h.fake.searchCalls;
+    await h.client.json("/api/v1/admin/places/settings", { method: "POST", json: { cap_usd: 0 } });
+    await db().execute(sql`delete from kv where k = 'discover_month'`);
+    await h.client.post("/api/v1/sync/restart");
+    await h.drain();
+    expect(h.fake.searchCalls).toBe(before);
+    await h.client.json("/api/v1/admin/places/settings", { method: "POST", json: { enabled: false, cap_usd: 40 } });
+    // open data: freshness per provider, and a forced refresh marks it stale for the next run (free)
+    const o = (await h.client.json("/api/v1/admin/places")).open;
+    expect(o.open_places.refresh_days).toBe(180);
+    expect(Array.isArray(o.wikidata.sources)).toBe(true);
+    expect((await h.client.post("/api/v1/admin/places/open-refresh", { provider: "nope" })).status).toBe(400);
+    const r = await h.client.json("/api/v1/admin/places/open-refresh", { method: "POST", json: { provider: "wikidata" } });
+    expect(r.done.marked).toBe(o.wikidata.sources.length);
+    expect(r.open.wikidata.sources.every((x: any) => x.at === 0)).toBe(true);
   });
 });
 

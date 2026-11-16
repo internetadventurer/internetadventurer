@@ -92,7 +92,8 @@ member's account and republishes their selection.
    skipped (full re-read weekly, or with **Re-index lists**; sign-in re-checks at most twice a day).
 3. Boundaries for every country you've been to, so each place gets its region and province.
 4. Discovery (monthly): Places search sorted by rating around your saved hotspots, recent travel, the community's
-   cities and home. Free-tier (Pro) fields only; all members share `FOURSQUARE_DISCOVERY_MONTHLY` (default 9,000).
+   cities and home. Paid (Pro) searches are off by default; when allowed in Admin › Places, each city is searched once
+   ever and shared by every member, within a monthly dollar cap (default $40).
 5. Favorites score for every place, then (with writes on) saves and best-of lists on Foursquare.
 
 Place details (rating, price, stats) are paid lookups, off unless `FOURSQUARE_VENUE_DETAILS=1`. Each lookup uses the

@@ -3,12 +3,13 @@
  * exists. Handlers run inside the worker's per-task transaction; the task is only marked done after the handler
  * returns, so a crash replays at most one task.
  */
+import * as paid from "../features/paidplaces.js";
 import { SAVED_LIST, LIKED_LIST } from "../fsq/lists.js";
 import { sql } from "drizzle-orm";
 import { queryOne, type Tx } from "../db/client.js";
 import { kvGet, kvSet, now, nowInt } from "../db/kv.js";
 import { MIN_RATING_SIGNALS, TOP_MIN_RATING, TOP_MIN_SCORE, fsq } from "../env.js";
-import { ApiError, type FsqClient } from "../fsq/client.js";
+import { ApiError, fromPlace, type FsqClient } from "../fsq/client.js";
 import { indexPeople, indexStickers, learnStickers, storeCheckin, upsertVenue } from "./venues.js";
 import * as atlas from "../features/atlas.js";
 import * as collections from "../features/collections.js";
@@ -219,17 +220,18 @@ async function planVenueDetails(tx: Tx): Promise<void> {
 }
 
 const hVenueDetails: Handler = async ({ client }, tx, p) => {
-  const { venue } = await client.venue(p.venue_id);
+  // the member's own token (free); if their quota runs out, the shared paid store (at most one paid call per place, ever)
+  const { venue } = await client.venue(p.venue_id, (id) => paid.detailsOnce(tx, id, () => client.placeDetails(id)));
   if (venue) await upsertVenue(tx, venue);
 };
 
 // ------------------------------------------------------------------ discovery: best-rated places around your cities
-const DISCOVER_PER_MEMBER = 60;   // cities per member per month (one search each)
+const DISCOVER_PER_MEMBER = 60;   // cities per member per month: each city is searched once ever, for everyone
 const month = () => new Date().toISOString().slice(0, 7);
 
 /** Once a month: the cities worth searching — saved hotspots, recent travel, the community's favourite cities, home. */
 async function planDiscovery(tx: Tx): Promise<void> {
-  if (!fsq.discovery() || (await kvGet(tx, "discover_month")) === month()) return;
+  if ((await kvGet(tx, "discover_month")) === month()) return;   // planning is free; the paid search happens once per city, ever
   const where = `v.lat is not null and v.city is not null and v.city <> '' and v.is_private = 0`;
   const sources: [string, string][] = [
     ["hotspot", `select v.cc, v.city, avg(v.lat) lat, avg(v.lng) lng, count(*) n from venues v where ${where}
@@ -254,30 +256,32 @@ async function planDiscovery(tx: Tx): Promise<void> {
   await kvSet(tx, "discover_month", m);
 }
 
-/** Find a collection site's Foursquare venue (one Places search by name near it, from the shared monthly budget). */
+/** Find a collection site's Foursquare venue: one paid Places search by name near it, once ever, shared by everyone. */
 const hSiteResolve: Handler = async ({ client }, tx, p) => {
   if ((await tx.execute(sql`select 1 from site_venues where collection = ${p.collection} and site_id = ${p.id}`)).rows.length) return;
-  const got = await tx.execute(sql`insert into service_quota(name, period, used) values ('places_search', ${month()}, 1)
-    on conflict (name, period) do update set used = service_quota.used + 1 where service_quota.used < ${fsq.discoveryMonthly()} returning used`);
-  if (!got.rows.length) throw new ApiError(0, "budget", "monthly Places budget used; retrying later", true);
-  const [v] = await client.searchPlaces({ ll: `${Number(p.lat).toFixed(4)},${Number(p.lng).toFixed(4)}`, query: p.name,
-    radius: Math.min(50000, Math.max(2000, Math.round(Number(p.r ?? 2) * 1000))), limit: 1 });
+  const params = { ll: `${Number(p.lat).toFixed(4)},${Number(p.lng).toFixed(4)}`, query: p.name,
+    radius: Math.min(50000, Math.max(2000, Math.round(Number(p.r ?? 2) * 1000))), limit: 1 };
+  const found = await paid.searchOnce(tx, `site:${p.collection}:${p.id}`, "site_search", params, () => client.searchPlaces(params));
+  if (!found) return;   // not stored and paid calls not allowed now: the site stays unmatched (asked again when a plan needs it)
+  const v = found[0] ? fromPlace(found[0]) : null;
   const vid = v ? await upsertVenue(tx, v) : null;
   await tx.execute(sql`insert into site_venues(collection, site_id, venue_id, at) values (${p.collection}, ${p.id}, ${vid}, ${nowInt()})
     on conflict (collection, site_id) do update set venue_id = excluded.venue_id, at = excluded.at`);
   await tx.execute(sql`update kv set v = '0' where k = 'last_plan_at'`);   // plan the journey list again with this venue
 };
 
-/** One rating-sorted Places search around a city; the result order becomes a "discovered" list (rank = item_id). */
+/**
+ * One rating-sorted Places search around a city; the result order becomes a "discovered" list (rank = item_id).
+ * Searched once ever per city and shared: a city anyone already discovered costs nothing for the next member.
+ */
 const hDiscover: Handler = async ({ client }, tx, p) => {
-  const cap = fsq.discoveryMonthly(), m = month();
-  const got = await tx.execute(sql`insert into service_quota(name, period, used) values ('places_search', ${m}, 1)
-    on conflict (name, period) do update set used = service_quota.used + 1 where service_quota.used < ${cap} returning used`);
-  if (!got.rows.length) return;   // monthly budget spent: skip quietly
-  const venues = await client.searchPlaces({ ll: `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`, radius: 15000, limit: 50 });
+  const m = month(), params = { ll: `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`, radius: 15000, limit: 50 };
+  const found = await paid.searchOnce(tx, `discover:${p.cc}:${String(p.city).toLowerCase()}`, "discovery", params, () => client.searchPlaces(params));
+  if (!found) return;   // not stored and paid calls not allowed now: skip quietly
+  const venues = found.map(fromPlace);
   const lid = `discover:${p.cc}:${String(p.city).toLowerCase()}`, run = await currentRun(tx);
   await tx.execute(sql`insert into lists(id, name, description, kind, item_count, raw) values (${lid}, ${`Top rated · ${p.city}`},
-      ${`Best-rated places within 15 km of ${p.city} (Foursquare Places, ${m}) · picked from your ${p.why}`}, 'discovered', ${venues.length},
+      ${`Best-rated places within 15 km of ${p.city} (Foursquare Places, found once and shared) · picked from your ${p.why}`}, 'discovered', ${venues.length},
       ${JSON.stringify({ cc: p.cc, city: p.city, why: p.why, month: m })})
     on conflict (user_id, id) do update set name = excluded.name, description = excluded.description, item_count = excluded.item_count, raw = excluded.raw`);
   let rank = 0;

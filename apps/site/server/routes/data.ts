@@ -1,5 +1,6 @@
 /** A member's own data API (checkins, places, best-of, atlas, lists, trips, photos) and its downloads. Every
  * handler runs in withMember, so it can only ever read the signed-in member's rows. */
+import * as paid from "../features/paidplaces.js";
 import * as collections from "../features/collections.js";
 import { memberCached } from "../features/cache.js";
 import * as social from "../features/social.js";
@@ -11,7 +12,7 @@ import { HTTPException } from "hono/http-exception";
 import { db, queryOne, queryRows, withMember, type Tx } from "../db/client.js";
 import { kvGet, nowInt } from "../db/kv.js";
 import { rateSnapshot } from "../fsq/client.js";
-import { MIN_RATING_SIGNALS, MAP_MIN_RATING, TOP_MIN_RATING, TOP_MIN_SCORE, fsq } from "../env.js";
+import { MIN_RATING_SIGNALS, MAP_MIN_RATING, TOP_MIN_RATING, TOP_MIN_SCORE } from "../env.js";
 import * as atlas from "../features/atlas.js";
 import * as ex from "../features/exports.js";
 import { cachedGlobe, cachedOverview, cachedStatus } from "../features/snapshots.js";
@@ -421,9 +422,8 @@ export function dataRoutes() {
       where l.kind = 'discovered' order by li.list_id, li.item_id::int`);
     const by = new Map<string, any[]>();
     for (const r of items) by.set(r.list_id, [...(by.get(r.list_id) ?? []), r]);
-    const m = new Date().toISOString().slice(0, 7);
-    const used = ((await tx.execute(sql`select used from service_quota where name = 'places_search' and period = ${m}`)).rows[0] as any)?.used ?? 0;
-    return c.json({ budget: { used, cap: fsq.discoveryMonthly(), month: m, enabled: fsq.discovery() },
+    const why = await paid.blocked("discovery");
+    return c.json({ budget: { enabled: !why, why },
       cities: cities.map((l) => { const meta = JSON.parse(l.raw ?? "{}"), places = by.get(l.id) ?? [];
         return { id: l.id, name: meta.city ?? l.name, cc: meta.cc, country: meta.cc ? countryName(meta.cc) : "", why: meta.why, month: meta.month,
           places, visited: places.filter((p) => p.visited).length, saved: places.filter((p) => p.saved).length }; }) });

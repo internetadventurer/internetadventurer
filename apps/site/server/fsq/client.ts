@@ -89,7 +89,7 @@ const PRO_FIELDS = "fsq_place_id,name,latitude,longitude,location,categories,web
 const PLACE_FIELDS = "fsq_place_id,name,latitude,longitude,location,categories,rating,stats,price,website,date_closed";
 
 /** Places API place → the v2 venue fields upsertVenue reads (missing fields stay as they were). */
-function fromPlace(p: any): any {
+export function fromPlace(p: any): any {
   const loc = p.location ?? {};
   return {
     id: p.fsq_place_id ?? p.fsq_id, name: p.name,
@@ -132,33 +132,41 @@ export class FsqClient {
     return r.json();
   }
 
-  /** A place's full details. The member's own token first; when that is rate-limited or out of premium quota
-   * (402/429), the Places API with the app's service key, mapped to the v2 venue shape. null when it doesn't exist. */
-  async venue(id: string): Promise<{ venue: any | null; via: "user" | "places" }> {
+  /** A place's full details. The member's own token first (free); when that is rate-limited or out of premium quota
+   * (402/429), `paid` may supply it instead (the shared paid store, which pays at most once per place: see
+   * features/paidplaces.ts). paid returning undefined means "not allowed now": the member's error stands. */
+  async venue(id: string, paid?: (id: string) => Promise<any | null | undefined>): Promise<{ venue: any | null; via: "user" | "places" }> {
     let first: unknown;
     try {
       return { venue: (await this.request("GET", `venues/${encodeURIComponent(id)}`)).venue ?? null, via: "user" };
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) return { venue: null, via: "user" };
       const limited = e instanceof RateLimited || (e instanceof ApiError && (e.status === 402 || e.status === 429));
-      if (!limited || !fsq.placesKey()) throw e;
+      if (!limited || !paid) throw e;
       first = e;
     }
+    let p: any;
     try {
-      const p = await this.places(`places/${encodeURIComponent(id)}`, { fields: PLACE_FIELDS });
-      return { venue: p ? fromPlace(p) : null, via: "places" };
+      p = await paid(id);
     } catch (e) {
       throw e instanceof RateLimited && first instanceof Error ? first : e;   // both limited: report the member's own wait
     }
+    if (p === undefined) throw first;   // paid calls not allowed now: wait for the member's own quota
+    return { venue: p ? fromPlace(p) : null, via: "places" };
   }
 
   /** Places search, best rated first, Pro fields only (no rating/stats: those are Premium and billed). The list order is
-   * the signal. Returns v2-shaped venues in rank order. */
+   * the signal. Returns the Places API results in rank order. Paid: only call through features/paidplaces.ts. */
   async searchPlaces(params: { ll: string; radius?: number; categories?: string; limit?: number; query?: string }): Promise<any[]> {
     const p = await this.places("places/search", { ll: params.ll, radius: String(params.radius ?? 15000), sort: params.query ? "RELEVANCE" : "RATING",
       limit: String(params.limit ?? 50), fields: PRO_FIELDS, ...(params.categories ? { fsq_category_ids: params.categories } : {}),
       ...(params.query ? { query: params.query } : {}) });
-    return (p?.results ?? []).map(fromPlace).filter((v: any) => v.id);
+    return (p?.results ?? []).filter((x: any) => x.fsq_place_id ?? x.fsq_id);   // as received: callers store, then map with fromPlace
+  }
+
+  /** One place's Premium details (rating, stats, price) with the service key, as received. null when it doesn't exist. */
+  async placeDetails(id: string): Promise<any | null> {
+    return this.places(`places/${encodeURIComponent(id)}`, { fields: PLACE_FIELDS });
   }
 
   /** GET on the Places API with the service key (Bearer), paced under its own 'places' group. null on 404. */

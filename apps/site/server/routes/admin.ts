@@ -1,4 +1,6 @@
 /** Administrator: beta access decisions, operations, per-member tools, search-engine settings, weekly research. */
+import * as paid from "../features/paidplaces.js";
+import * as datasources from "../features/datasources.js";
 import { asc, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
@@ -90,6 +92,27 @@ export function adminRoutes() {
   app.post("/api/v1/admin/map", async (c) => {
     try { const b = await c.req.json().catch(() => ({})); await basemap.save(b.provider, b.mapbox_style); } catch (e: any) { return c.json({ detail: e.message }, 400); }
     return c.json(await mapView());
+  });
+  // paid Foursquare Places API: master switch (off by default), features, monthly cap, and re-sync after an estimate
+  // Admin › Places: open data (free) freshness and refresh; paid and commercial data (Foursquare Places API, Mapbox)
+  const placesView = async () => ({ ...(await paid.overview()), open: await datasources.overview(),
+    mapbox: { tiles: (await basemap.publicConfig()).provider === "mapbox", search: Boolean(env("MAPBOX_SERVER_TOKEN")) } });
+  app.get("/api/v1/admin/places", async (c) => c.json(await placesView()));
+  app.post("/api/v1/admin/places/settings", async (c) => {
+    try { await paid.saveSettings(await c.req.json().catch(() => ({}))); } catch (e: any) { return c.json({ detail: e.message }, e.status ?? 400); }
+    return c.json(await placesView());
+  });
+  app.post("/api/v1/admin/places/open-refresh", async (c) => {
+    const b = await c.req.json().catch(() => ({}));
+    if (!["wikidata", "nominatim", "open"].includes(b.provider)) return c.json({ detail: "Unknown provider." }, 400);
+    const done = await datasources.forceRefresh(b.provider, typeof b.source === "string" ? b.source : undefined);
+    return c.json({ done, ...(await placesView()) });
+  });
+  app.post("/api/v1/admin/places/resync", async (c) => {
+    const b = await c.req.json().catch(() => ({}));
+    if (!["discovery", "sites", "details", "all"].includes(b.scope)) return c.json({ detail: "Unknown scope." }, 400);
+    try { const done = await paid.resync(b.scope, b.confirm); return c.json({ done, ...(await placesView()) }); }
+    catch (e: any) { return c.json({ detail: e.message }, e.status ?? 400); }
   });
   app.post("/api/v1/admin/costs", async (c) => { await costs.saveSettings(await c.req.json().catch(() => ({}))); return c.json(await costView()); });
 

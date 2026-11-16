@@ -619,6 +619,12 @@ test("scenarios: O2 browse offline, O3 remove the copy, J16 sign out clears it, 
   await expect(map.getByTestId("mapbox-geocoding")).toContainText("MAPBOX_SERVER_TOKEN");
   await map.getByRole("radio", { name: /OpenFreeMap/ }).click();
   await expect(map.getByTestId("mapbox-styles")).toHaveCount(0);
+  // places: open data freshness, and paid Foursquare calls off by default with a $40 cap
+  await expect(page.getByTestId("admin-open-data")).toContainText("OpenStreetMap Nominatim");
+  const paid = page.getByTestId("admin-places");
+  await expect(paid.getByTestId("paid-master")).not.toBeChecked();
+  await expect(paid).toContainText("Off: no paid calls at all");
+  await expect(paid.getByTestId("paid-spend")).toContainText("of $40.00");
 });
 
 test("rewire: hubs, mission-control search, mobile tab bar, features and use cases", async ({ page, browser }) => {

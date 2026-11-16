@@ -27,8 +27,6 @@ export const fsq = {
   placesVersion: "2025-06-17",
   venueDetails: () => env("FOURSQUARE_VENUE_DETAILS") === "1",
   /** Places search sorted by rating with Pro (free-tier) fields only; a hard monthly cap shared by every member. */
-  discovery: () => env("FOURSQUARE_DISCOVERY") !== "0" && Boolean(env("FOURSQUARE_API_KEY_SECRET")),
-  discoveryMonthly: () => Math.max(0, Number(env("FOURSQUARE_DISCOVERY_MONTHLY") ?? 9000)),   // paid lookups: off unless switched on
   version: "20261101",   // v2 API version date (responses as of this date)
 };
 

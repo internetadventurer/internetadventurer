@@ -190,7 +190,7 @@ function Discover(props: { onFly: (lng: number, lat: number) => void }) {
   return (
     <Show when={q.data && (q.data.cities.length || q.data.budget.enabled)}>
       <Card class="mt-6"><CardHeader title={<span class="flex items-center gap-2"><Sparkles class="h-4 w-4 text-primary" />Discover: best rated around your cities</span>}
-          subtitle={<>Foursquare's own rating order within 15 km · refreshed monthly · {n(q.data!.budget.used)} of {n(q.data!.budget.cap)} free searches used in {q.data!.budget.month}</>}
+          subtitle={<>Foursquare's own rating order within 15 km · each city is looked up once and shared{q.data!.budget.enabled ? "" : " · new cities paused (paid lookups are off)"}</>}
           action={<label class="flex items-center gap-1.5 text-xs text-muted-foreground"><input type="checkbox" checked={hideBeen()} onChange={(e) => setHideBeen(e.currentTarget.checked)} />Hide visited</label>} />
         <CardContent>
           <Show when={q.data!.cities.length} fallback={<p class="text-sm text-muted-foreground">Discovery runs after your lists finish syncing — check back soon.</p>}>

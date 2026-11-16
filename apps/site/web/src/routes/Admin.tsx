@@ -75,6 +75,8 @@ function AdminPanel(props: { tab: string }) {
           <Research />
         </div>
         <MapPanel />
+        <OpenDataPanel />
+        <PaidPlacesPanel />
       </Show>
       <Show when={props.tab === "costs"}><CostsPanel /><StoragePanel /></Show>
       <Show when={props.tab === "security"}><SecurityPanel /></Show>
@@ -465,6 +467,143 @@ function StoragePanel() {
             <Show when={last()}>{(r) => <p role="status" class="mt-2 text-xs text-good">Cleared: {Object.entries(r()).map(([k, v]) => `${k} ${v}`).join(" · ")}</p>}</Show>
           </div>
         </div>)}</Show></CardContent></Card>);
+}
+
+/** Admin › Operations › Open place data: what each free provider last gave us, and a way to force a refresh. */
+function OpenDataPanel() {
+  const qc = useQueryClient();
+  const q = useQuery(() => ({ queryKey: ["admin-places"], queryFn: () => get("/api/v1/admin/places") }));
+  const [note, setNote] = createSignal("");
+  const ago = (t: number | null | undefined) => {
+    if (!t) return "never";
+    const d = Math.floor((Date.now() / 1000 - t) / 86400);
+    return d < 1 ? "today" : d === 1 ? "yesterday" : d < 60 ? `${d} days ago` : `${Math.round(d / 30)} months ago`;
+  };
+  const refresh = async (provider: string, source?: string) => {
+    try {
+      const r = await post("/api/v1/admin/places/open-refresh", { provider, ...(source ? { source } : {}) });
+      qc.setQueryData(["admin-places"], r);
+      setNote(`Marked ${r.done.marked.toLocaleString()} for refresh: ${r.done.when}.`);
+    } catch (e: any) { setNote(e?.message ?? "Couldn't mark for refresh."); }
+  };
+  return (
+    <Card class="mb-6" data-testid="admin-open-data"><CardHeader title="Open place data (free)"
+      subtitle="The free, open sources behind places, neighborhoods and collections: how fresh each is, and a way to fetch everything again from their latest releases." />
+      <CardContent><Show when={q.data?.open}>{(o) => (<div class="space-y-4 text-sm">
+        <div class="grid gap-3 sm:grid-cols-2">
+          <div class="rounded-2xl border p-3">
+            <div class="font-medium">OpenStreetMap Nominatim</div>
+            <p class="text-xs text-muted-foreground">Neighborhood and locality for every place.</p>
+            <p class="mt-1 text-xs tabular-nums">{o().open_places.nominatim.covered.toLocaleString()} places · newest {ago(o().open_places.nominatim.newest)} · oldest {ago(o().open_places.nominatim.oldest)}</p>
+            <button type="button" onClick={() => refresh("nominatim")} class="mt-2 rounded-full px-3 py-1 text-xs ring-1 ring-border hover:bg-muted">Refresh all</button>
+          </div>
+          <div class="rounded-2xl border p-3">
+            <div class="font-medium">Overture Maps · Foursquare Open Source Places</div>
+            <p class="text-xs text-muted-foreground">Categories, aliases and localities, from each project's latest monthly release.</p>
+            <p class="mt-1 text-xs tabular-nums">{o().open_places.open.covered.toLocaleString()} places ({o().open_places.open.overture.toLocaleString()} Overture, {o().open_places.open.fsq_os.toLocaleString()} FSQ OS) · newest {ago(o().open_places.open.newest)} · oldest {ago(o().open_places.open.oldest)}</p>
+            <button type="button" onClick={() => refresh("open")} class="mt-2 rounded-full px-3 py-1 text-xs ring-1 ring-border hover:bg-muted">Refresh all</button>
+          </div>
+        </div>
+        <p class="text-xs text-muted-foreground">Places refresh after {o().open_places.refresh_days} days on their own. Runs: {o().open_places.runner}.</p>
+        <div><div class="mb-1.5 flex items-center justify-between"><span class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Wikidata collections</span>
+          <button type="button" onClick={() => refresh("wikidata")} class="rounded-full px-3 py-1 text-xs ring-1 ring-border hover:bg-muted">Refresh all</button></div>
+          <div class="divide-y rounded-2xl border text-xs">
+            <For each={o().wikidata.sources}>{(src: any) => (
+              <div class="flex items-center justify-between gap-2 px-3 py-1.5">
+                <span class="truncate">{src.source}</span>
+                <span class="flex items-center gap-2 tabular-nums text-muted-foreground">
+                  <span class={src.status === "ok" ? "" : "text-bad"}>{src.status}</span>{src.count != null ? `${Number(src.count).toLocaleString()} sites · ` : ""}{ago(src.at)}
+                  <button type="button" onClick={() => refresh("wikidata", src.source)} class="rounded-full px-2 py-0.5 ring-1 ring-border hover:bg-muted">Refresh</button></span>
+              </div>)}</For>
+          </div>
+          <p class="mt-1 text-xs text-muted-foreground">Rebuilt {o().wikidata.refresh_days} days after a good build by whichever member syncs next. Curated lists ship with the app{o().curated ? ` (version ${o().curated.detail})` : ""}.</p>
+        </div>
+      </div>)}</Show>
+        <Show when={note()}><p class="mt-2 text-xs text-muted-foreground" role="status">{note()}</p></Show>
+      </CardContent></Card>
+  );
+}
+
+/**
+ * Admin › Operations › Paid Foursquare data. Paid Places API calls are off by default; when allowed, each place or
+ * search is fetched once ever and shared, within a monthly dollar cap. Re-sync clears stored answers after an estimate.
+ */
+function PaidPlacesPanel() {
+  const qc = useQueryClient();
+  const q = useQuery(() => ({ queryKey: ["admin-places"], queryFn: () => get("/api/v1/admin/places") }));
+  const [err, setErr] = createSignal(""), [cap, setCap] = createSignal(""), [pending, setPending] = createSignal<string | null>(null);
+  const usd = (x: number) => `$${x.toFixed(2)}`;
+  const save = async (b: Record<string, unknown>) => {
+    setErr("");
+    try { qc.setQueryData(["admin-places"], await post("/api/v1/admin/places/settings", b)); }
+    catch (e: any) { setErr(e?.message ?? "Couldn't save."); }
+  };
+  const resync = async (scope: string) => {
+    const est = q.data!.estimates[scope];
+    setErr("");
+    try { qc.setQueryData(["admin-places"], await post("/api/v1/admin/places/resync", { scope, confirm: `RESYNC ${scope} ${usd(est.usd)}` })); setPending(null); }
+    catch (e: any) { setErr(e?.message ?? "Couldn't re-sync."); }
+  };
+  const FEATURES: [string, string, string][] = [
+    ["discovery", "Top-rated city lists", "One search per city, ever, shared by every member (Pro, $15 per 1,000)."],
+    ["site_search", "Match collection sites", "One search per UNESCO site, park or wonder, ever (Pro, $15 per 1,000)."],
+    ["details_fallback", "Details when a member's quota runs out", "Rating and price for a place, once ever (Premium, $18.75 per 1,000). Members' own Foursquare login is tried first and is free."],
+  ];
+  const SCOPES: [string, string][] = [["discovery", "City lists"], ["sites", "Site matches"], ["details", "Place details"], ["all", "Everything"]];
+  return (
+    <Card class="mb-6" data-testid="admin-places"><CardHeader title="Paid & commercial place data"
+      subtitle="Everything members sync with their own Foursquare login is free. The paid Places API is only for the extras below: off by default, each answer fetched once and shared, within a monthly cap." />
+      <CardContent><Show when={q.data}>{(d) => (<div class="space-y-4 text-sm">
+        <label class="flex items-start gap-3 rounded-2xl border p-4">
+          <input type="checkbox" data-testid="paid-master" checked={d().settings.enabled} onChange={(e) => save({ enabled: e.currentTarget.checked })} class="mt-1" />
+          <span><b>Allow paid Foursquare calls</b>
+            <span class="block text-xs text-muted-foreground">{d().settings.enabled ? "On: the switched-on features below may make paid calls, within the cap." :
+              "Off: no paid calls at all. Places, cities and sites already stored keep working for everyone."}{d().key ? "" : " No Places API key (FOURSQUARE_API_KEY_SECRET) is set."}</span></span>
+        </label>
+        <div class="grid gap-3 sm:grid-cols-3">
+          <For each={FEATURES}>{([k, label, what]) => (
+            <label class={`rounded-2xl border p-3 ${d().settings.enabled ? "" : "opacity-60"}`}>
+              <span class="flex items-center gap-2 font-medium"><input type="checkbox" checked={d().settings[k]} onChange={(e) => save({ [k]: e.currentTarget.checked })} />{label}</span>
+              <span class="mt-1 block text-xs text-muted-foreground">{what}</span>
+              <span class="mt-1 block text-[11px] uppercase tracking-wide text-muted-foreground">{d().blocked[k] ?? "may call"}</span>
+            </label>)}</For>
+        </div>
+        <div class="flex flex-wrap items-end gap-4">
+          <div><div class="text-xs text-muted-foreground">This month ({d().spend.month})</div>
+            <div class="font-display text-2xl font-semibold tabular-nums" data-testid="paid-spend">{usd(d().spend.usd)} <span class="text-sm text-muted-foreground">of {usd(d().settings.cap_usd)}</span></div>
+            <div class="text-xs text-muted-foreground tabular-nums">{d().spend.calls.pro} Pro · {d().spend.calls.premium} Premium calls</div></div>
+          <form class="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); void save({ cap_usd: Number(cap() || d().settings.cap_usd) }); setCap(""); }}>
+            <label class="text-xs text-muted-foreground">Monthly cap ($)<input type="number" min="0" step="1" data-testid="paid-cap" value={cap() || d().settings.cap_usd}
+              onInput={(e) => setCap(e.currentTarget.value)} class="mt-1 block w-24 rounded-lg border bg-background px-2 py-1 text-sm text-foreground" /></label>
+            <button type="submit" class="rounded-full px-3 py-1.5 text-xs ring-1 ring-border hover:bg-muted">Save cap</button>
+          </form>
+          <div class="text-xs text-muted-foreground">Stored: {d().stored.places.toLocaleString()} places · {d().stored.discovery_cities.toLocaleString()} cities · {d().stored.sites.toLocaleString()} sites</div>
+        </div>
+        <p class="text-xs text-muted-foreground"><b>Mapbox</b> (commercial): tiles {d().mapbox?.tiles ? "in use" : "not in use"} (see Map tiles) · world search {d().mapbox?.search ? "on" : "off"} ·
+          {` ${(d().open?.open_places.mapbox ?? 0).toLocaleString()}`} places named by its permanent geocoding (scripts/places/enrich.py --only mapbox, capped by --max-usd).</p>
+        <div><div class="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Re-sync stored data</div>
+          <p class="mb-2 text-xs text-muted-foreground">Nothing is ever re-fetched on its own. Re-syncing clears what's stored so each item is fetched again, once, when a member needs it, with the switches and the cap still applying.</p>
+          <div class="flex flex-wrap gap-2">
+            <For each={SCOPES}>{([k, label]) => (
+              <button type="button" onClick={() => setPending(k)} disabled={!d().estimates[k].calls}
+                class="rounded-full px-3 py-1.5 text-xs ring-1 ring-border hover:bg-muted disabled:opacity-50">{label} · {d().estimates[k].calls.toLocaleString()} · ≈{usd(d().estimates[k].usd)}</button>)}</For>
+          </div>
+          <Show when={pending()}>{(k) => { const e = () => d().estimates[k()];
+            return (
+              <div class="mt-3 rounded-xl border border-warn/40 bg-warn/5 p-3 text-xs" data-testid="paid-estimate">
+                <p><b>Estimate:</b> {e().calls.toLocaleString()} paid calls ≈ <b>{usd(e().usd)}</b> at this month's rates ({usd(d().spend.usd)} already spent).
+                  {e().usd > d().settings.cap_usd - d().spend.usd ? ` That's over this month's remaining cap, so it would spread over about ${e().months_at_cap} months.` : " Within this month's cap."}
+                  {d().settings.enabled ? "" : " Paid calls are off, so nothing is re-fetched until you allow them."}</p>
+                <div class="mt-2 flex gap-2">
+                  <button type="button" onClick={() => resync(k())} class="rounded-full bg-primary px-3 py-1.5 text-primary-foreground">Re-sync for ≈{usd(e().usd)}</button>
+                  <button type="button" onClick={() => setPending(null)} class="rounded-full px-3 py-1.5 ring-1 ring-border hover:bg-muted">Cancel</button>
+                </div>
+              </div>); }}</Show>
+        </div>
+      </div>)}</Show>
+        <Show when={err()}><p class="mt-2 text-xs text-bad" role="alert">{err()}</p></Show>
+      </CardContent></Card>
+  );
 }
 
 function MapPanel() {

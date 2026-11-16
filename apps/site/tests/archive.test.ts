@@ -52,7 +52,8 @@ describe("archive", () => {
     await h.signIn("eve", eve);
     await h.client.json("/api/v1/admin/archive/backup", { method: "POST", json: { scope: "data+app" } });
     s = await run(h.client);
-    const id2 = s.backups[0].id;
+    // the new full backup (two backups in the same second can tie on order, so don't rely on position)
+    const id2 = s.backups.find((b: any) => b.scope !== "app" && b.id !== id).id;
     expect((await eve.json("/api/authentication/delete-user", { method: "POST", json: {} })).success).toBe(true);
 
     // damage the data, then restore

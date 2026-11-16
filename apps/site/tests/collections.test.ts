@@ -90,8 +90,20 @@ describe("wonders & parks", () => {
     expect(after.plan.selected).toBe(true);
     const { db } = await import("../server/db/client.js");
     const { sql } = await import("drizzle-orm");
-    const resolved = (await db().execute(sql`select count(*)::int n from site_venues`)).rows[0] as any;
-    expect(resolved.n).toBe(r.stops.length);
+    const count = async () => ((await db().execute(sql`select count(*)::int n from site_venues`)).rows[0] as any).n;
+    // paid calls are off by default: the sites stay unmatched and nothing is paid for
+    expect(await count()).toBe(0);
+    expect(h.fake.searchCalls).toBe(0);
+    // allowed: each site is matched with one paid search, once, and kept for everyone
+    await h.client.json("/api/v1/admin/places/settings", { method: "POST", json: { enabled: true } });
+    await h.client.json(`/api/v1/journeys/${r.id}/publish`, { method: "POST" });
+    await h.drain();
+    expect(await count()).toBe(r.stops.length);
+    const searches = h.fake.searchCalls;
+    await h.client.json(`/api/v1/journeys/${r.id}/publish`, { method: "POST" });
+    await h.drain();
+    expect(h.fake.searchCalls).toBe(searches);   // already matched: no second search
+    await h.client.json("/api/v1/admin/places/settings", { method: "POST", json: { enabled: false } });
     expect((await h.client.json(`/api/v1/journeys/${r.id}/publish`, { method: "DELETE" })).ok).toBe(true);
   });
 
