@@ -18,6 +18,7 @@ Symptoms first, then the likely cause and the fix. For running the service, see 
 | No "Top rated" list for a city | Paid lookups are off, and nobody has looked that city up yet | Lists for cities already looked up still appear; new ones arrive if the administrator allows paid lookups |
 | Live races say "paused" | The site is in minimal cost mode | Daily games and challenges still work; races return when the mode lifts |
 | Search finds nothing for a neighborhood | Neighborhood data is added monthly | Search by the place's name meanwhile |
+| "Internet Adventurer is in offline mode" banner | A service behind the site is recovering | Browse as normal: you're seeing data saved a little earlier; changes are paused for a few minutes |
 
 ## For developers and the administrator
 
@@ -39,8 +40,8 @@ Symptoms first, then the likely cause and the fix. For running the service, see 
 | Wikidata requests fail | Querying through a proxy | Wikimedia blocks proxies: query from the server with our User-Agent |
 | Weekly "Dead external links" issue | A site moved | Update the link in the file named in the issue |
 | External testers get "Foursquare token exchange failed (400 access_denied)" in the logs; only the owner can sign in | Foursquare's "3rd Party Authentication" (other people's Foursquare accounts) is for Enterprise customers only; the app owner's own account always works, and upgrading from the sandbox to pay-as-you-go doesn't change it | Ask Foursquare to enable it for the app (Enterprise). Endpoints are `app.foursquare.com/oauth2/*` by default (`FOURSQUARE_AUTH_URL` / `FOURSQUARE_TOKEN_URL` override) |
-| City lists or site matches never appear | Paid Places calls are off (the default), or this month's cap is spent | Admin › Operations › Paid & commercial: allow paid calls, or raise the cap. Stored answers keep working either way |
+| City lists or site matches never appear | Paid Places calls are off (the default), or this month's cap is spent | Admin › Data › Paid place data: allow paid calls, or raise the cap. Stored answers keep working either way |
 | A paid call happened but nothing was stored | The `ia_member` role lacks a grant on `paid_places` / `paid_searches` | Grants live in the migrations: `SELECT, INSERT, UPDATE` on `paid_places`, `SELECT, INSERT` on `paid_searches` |
-| Neighborhoods or Wikidata collections look old | Their refresh hasn't run since | Admin › Operations › Open place data shows each provider's age; *Refresh* marks it stale for the next run (enrichment on the 7th, or run the GitHub Action by hand) |
+| Any data looks old (neighborhoods, Wikidata collections, tiles, GeoNames) | Its refresh hasn't run since | `ia data` or Admin › Data shows every source's age and shelf life; *Refresh* (or `ia data refresh <id>`) marks it stale or starts its GitHub workflow; bundled datasets say which script to run |
 | `tsc` fails with "declared but its value is never read" | `noUnusedLocals` is on in both projects | Remove the leftover import or variable (it's dead code) |
 | `npm run unused:prod` lists `server/dev.ts` | It's the local dev server, never deployed | Expected; nothing to do |
