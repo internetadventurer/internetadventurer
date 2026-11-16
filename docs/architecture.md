@@ -126,8 +126,8 @@ database is down.
 - **Deleted accounts** are scrubbed from every backup 30 days after deletion.
 - **Daily master roll-up**: one gzip'd JSON of all public aggregates (`master/community-<day>.json.gz` and
   `-latest`), the "if everything else disappears" copy.
-- **Disaster mode**: if Foursquare sign-in fails three probes in a row, magic-link sign-in turns on so members can
-  still reach and download their copy.
+- **Disaster mode**: if Foursquare sign-in fails two probes in a row (one per 30-minute tick, so about an hour),
+  magic-link sign-in turns on so members can still reach and download their copy.
 
 ## 7. Cost control
 
@@ -136,6 +136,15 @@ seconds the counts flush to `usage_daily`. `costs.mode()` prices the month at li
 minimal against the budget; the mode's **effects** (cache multiplier, refresh interval, paid extras, rooms, polling,
 snapshots) are read synchronously wherever they matter, and published to the browser in `/api/v1/public/config`.
 See [operations.md](operations.md) §3 for the scenarios and §4 for the forecast.
+
+**Paid place data** has its own gate (`server/features/paidplaces.ts`), like a library's interlibrary loans: the first
+request for a book is ordered and paid for, then it stays on the shelf for everyone. Every paid Foursquare Places answer
+(a city's top-rated search, a collection site's match, a place's details) is stored in `paid_places` / `paid_searches`
+and shared by all members; nothing re-fetches on its own. Before any call: the master switch (off by default), the
+feature's switch, the cost mode, and a monthly dollar cap (default $40) priced with Foursquare's tiers and reserved
+atomically in `service_quota`. Admin › Operations shows spend and re-syncs only after quoting an estimate. Open data
+freshness (Nominatim, Overture, FSQ OS Places, Wikidata) lives in `server/features/datasources.ts`, with a forced
+refresh that marks a provider stale for its next run. The cost analysis is in [operations.md](operations.md).
 
 ## 8. Security
 

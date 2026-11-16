@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/solid-query";
 import { Link } from "@tanstack/solid-router";
 import { For, Show } from "solid-js";
-import { Archive, Gauge, HardDrive, Search, Zap, Award, BookOpen, Bot, CalendarHeart, Compass, Database, Dices, FlaskConical, Globe2, Grid3x3, History, Layers, Map as MapIcon, Mountain, Route, ShieldCheck, Stamp, Sticker, Users, Wine, Workflow } from "@lucide/solid";
+import { Archive, Coins, Feather, Gauge, HardDrive, Moon, Search, Zap, Award, BookOpen, Bot, CalendarHeart, Compass, Database, Dices, FlaskConical, Globe2, Grid3x3, History, Layers, Map as MapIcon, Mountain, Route, ShieldCheck, Stamp, Sticker, Users, Wine, Workflow } from "@lucide/solid";
 import { get } from "~/lib/api";
 import { compact, n } from "~/lib/utils";
 
@@ -22,7 +22,7 @@ const FEATURES = [
   { icon: History, title: "Time machine", to: "/time-machine", body: "Press play and watch every place light up on the map, day by day." },
   { icon: Grid3x3, title: "Bingo & quests", to: "/bingo", body: "A travel bingo card that fills itself in, and a bronze-to-platinum quest for every collection." },
   { icon: FlaskConical, title: "Labs", to: "/labs", body: "Experiments: your travel twin, your antipode and four corners of the world, and a postcard maker." },
-  { icon: Archive, title: "Your archive", to: "/account", body: "Your permanent record as plain JSON, a PDF of your life on Foursquare, and an offline copy on your device." },
+  { icon: Archive, title: "Your archive", to: "/account", body: "A complete copy of your own Foursquare data (profile, checkins, places, lists, tips, friends, photos, trips, stickers) as Foursquare sent it, plus your permanent record as plain JSON, a PDF of your life on Foursquare, exports from every view, and an offline copy on your device." },
   { icon: Search, title: "Search everything", to: "/features", body: "Press ⌘K: places, neighborhoods, landmarks, explorers, lists and pages in one animated overlay, typos forgiven." },
   { icon: Users, title: "Community", to: "/community", body: "Leaderboards (countries, parks, wonders, stickers and more), the community's best places, and public profiles. Aggregates only." },
 ];
@@ -31,6 +31,9 @@ const LEAN = [
   { icon: Gauge, title: "Cost modes", body: "A built-in meter prices every request. At 80% of the budget the site goes light (longer caches, paid extras paused); at 100%, minimal. Vercel's limit is the hard stop." },
   { icon: Zap, title: "Deploy-time snapshots", body: "Every deploy prerenders the public pages and writes JSON snapshots, so they load instantly and keep working if the API or database doesn't." },
   { icon: MapIcon, title: "Your choice of map", body: "OpenFreeMap by default, our own Protomaps planet on R2 for about $2 a month, or Mapbox's vector styles (Light, Streets, Outdoors, Dark, Satellite). If tiles fail, maps fall back on their own. Optional Mapbox search finds places anywhere in the world." },
+  { icon: Coins, title: "Pay once, share forever", body: "Paid place data is off by default. If it's ever switched on, each city, site or place is fetched once, stored, and shared by every explorer, under a monthly cap ($40 to start)." },
+  { icon: Moon, title: "A database that sleeps", body: "One scheduler tick every 30 minutes, with one shared deadline for all its jobs, so the database can scale to zero between them." },
+  { icon: Feather, title: "Lean by default", body: "About 125 KB for the first load, maps and charts loaded only when shown, the schema squashed into one migration, and unused code that fails the build." },
   { icon: HardDrive, title: "Storage that tidies itself", body: "Admin sees every byte in R2 and Postgres with the saving per clean-up. Logs and expired tokens clear weekly; backups pause, resume and stop." },
 ];
 
@@ -63,11 +66,13 @@ const STACK: { group: string; items: Item[] }[] = [
     { name: "Cloudflare R2", url: "https://developers.cloudflare.com/r2/", what: "Backups (daily, weekly, monthly), the master copy and the media archive, over the S3 API" },
     { name: "Vercel Firewall + app limits", url: "https://vercel.com/docs/vercel-firewall", what: "Rate limits, escalating blocks and an admin Security panel; strict CSP, HSTS and cross-site write refusal" },
     { name: "Vitest, Playwright & knip", url: "https://playwright.dev", what: "Server tests against a fake Foursquare, browser tests, and an unused-code check in CI" },
+    { name: "GitHub Actions", url: "https://github.com/features/actions", what: "Monthly open-places enrichment, the monthly Protomaps planet refresh and the weekly dead-link audit" },
+    { name: "Python & uv", url: "https://docs.astral.sh/uv/", what: "The enrichment and data scripts, each a single self-contained file run with uv" },
   ] },
 ];
 
 const DATA: Item[] = [
-  { name: "Foursquare & Swarm", url: "https://foursquare.com", what: "Your checkins, lists, likes, tips, photos, stickers and place details, through the official APIs",
+  { name: "Foursquare & Swarm", url: "https://foursquare.com", what: "Your checkins, lists, likes, tips, photos, stickers and place details, through the official APIs with your own sign-in (free). The paid Places API is optional, off by default, and fetches each answer once",
     license: "Foursquare's terms; Foursquare owns the data" },
   { name: "Overture Maps", url: "https://overturemaps.org", what: "Place names, aliases and categories that label your photos and power search", license: "CDLA-Permissive 2.0 / ODbL" },
   { name: "Foursquare Open Source Places", url: "https://opensource.foursquare.com/os-places/", what: "Locality, categories and closures, matched on the same venue ids", license: "Apache 2.0" },
@@ -82,6 +87,7 @@ const DATA: Item[] = [
   { name: "Firecrawl", url: "https://www.firecrawl.dev", what: "A weekly research run on a fixed credit budget: the full sticker list, checks of the curated top lists, filling failed sources, and a health check of every free source" },
   { name: "Wikimedia Commons", url: "https://commons.wikimedia.org", what: "Photos of places in the games (each image's own free license, linked from Wikidata)", license: "CC BY-SA and others, per file" },
   { name: "Google Maps & My Maps", url: "https://www.google.com/maps/d/", what: "Hand-off only: directions links and KML layers you import yourself. No Google data comes back into the app" },
+  { name: "Mapbox", url: "https://www.mapbox.com", what: "Optional: vector map styles, worldwide place search in ⌘K (shown live, never stored), and capped one-time neighborhood lookups", license: "Mapbox terms; © Mapbox, © OpenStreetMap" },
   { name: "Unicode CLDR (via your browser)", url: "https://cldr.unicode.org", what: "Country names, read through the browser's built-in Intl API" },
 ];
 

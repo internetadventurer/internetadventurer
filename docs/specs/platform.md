@@ -24,6 +24,9 @@
 ## Exports and archive
 - CSV, JSON, GeoJSON and KML exports per view; a ZIP of your photos; a full archive; a PDF overview of your life on
   Foursquare; save to Google Drive.
+- The full archive is a complete copy of your own Foursquare data, each item as Foursquare sent it: profile
+  (`foursquare_profile.json`), checkins, venues, lists, tips, friends, mayorships, photo library, trips, companions and
+  stickers.
 - Offline copy on your device (service worker), cleared on sign-out or when another account signs in.
 
 ## Privacy and security

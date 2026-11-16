@@ -38,14 +38,21 @@ npx tsc --noEmit -p . && (cd web && npx tsc --noEmit -p .)   # types
 npx vitest run                                                 # server: features, scenarios, security
 (cd web && npm run build) && PW_CHANNEL=chrome npx playwright test   # the whole app in a browser
 npx tsx scripts/check-links.ts                                 # outside links (needs internet)
+npm run unused && npm run unused:prod                          # dead code: files, exports, dependencies (knip)
 ```
+
+Unused imports and variables fail type-checking (`noUnusedLocals`), so dead code can't pile up. Deploy only when the
+server suite, the browser suite and both scans pass.
 
 **Deploying.** Pushing to `main` deploys to production on Vercel. The build runs migrations, builds the web app, then
 `scripts/snapshot.ts` writes the public JSON snapshots and prerendered pages. Previews deploy from branches.
 
 **Where to change things.** Navigation: `web/src/lib/hubs.ts`. A new API: a route in `server/routes/` calling a
 module in `server/features/`. A new table: `server/db/schema.ts`, then `npx drizzle-kit generate --name <what>`
-(member tables need RLS: copy an existing one). Costs: `server/features/costs.ts` and `docs/forecast.py`.
+(member tables need RLS: copy an existing one; shared tables that member sync steps write need grants for `ia_member`,
+added with `--custom`). Migrations start from `drizzle/0000_baseline.sql` (the schema up to Nov 2026, squashed); never
+edit a migration that has shipped. Costs: `server/features/costs.ts` and `docs/forecast.py`. Anything that calls a paid
+API goes through a gate like `server/features/paidplaces.ts` (switch, cap, fetch once and store).
 
 Read next: [architecture.md](architecture.md), [operations.md](operations.md), [troubleshooting.md](troubleshooting.md),
 and the feature specs in [specs/](specs/).
