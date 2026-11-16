@@ -115,7 +115,7 @@ database is down.
 
 - A backup is a **job** stored in `app_state.backup_job`, advanced a little at a time by the cron (or by the
   administrator's *Keep going*): one step per table, and per member for member tables (read under that member's row
-  security), written in parts of gzip'd JSON Lines to `backups/<id>/tables/`. A manifest completes it.
+  security), written in parts of gzip'd JSON Lines to `backups/database/<id>/tables/`. A manifest completes it.
 - The app section (settings, migrations, optionally the source tarball) means a backup can rebuild the app, not just
   the data.
 - **Pause / resume / stop**: a paused backup holds its slot (nothing else starts) and resumes from the same step;
@@ -124,8 +124,8 @@ database is down.
   deleted since (`deleted_users`).
 - **Retention**: 3 daily, 4 weekly, 6 monthly, all yearly, always the newest data backup and every manual one.
 - **Deleted accounts** are scrubbed from every backup 30 days after deletion.
-- **Daily master roll-up**: one gzip'd JSON of all public aggregates (`master/community-<day>.json.gz` and
-  `-latest`), the "if everything else disappears" copy.
+- **Daily master roll-up**: one gzip'd JSON of all public aggregates (`backups/community/<day>.json.gz` and
+  `latest.json.gz`), the "if everything else disappears" copy.
 - **Disaster mode**: if Foursquare sign-in fails two probes in a row (one per 30-minute tick, so about an hour),
   magic-link sign-in turns on so members can still reach and download their copy.
 

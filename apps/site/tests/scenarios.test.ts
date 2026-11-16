@@ -236,7 +236,7 @@ describe("scenarios", () => {
     put("master/community-2020-03-04.json.gz", 3000); put("master/community-2020-03-01.json.gz", 3000);
     let o = await h.client.json("/api/v1/admin/storage");
     expect(o.r2.configured).toBe(true);
-    expect(o.r2.shelves.map((x: any) => x.label)).toEqual(expect.arrayContaining(["Media library: photos", "Backups", "Master JSON roll-ups"]));
+    expect(o.r2.shelves.map((x: any) => x.label)).toEqual(expect.arrayContaining(["media/photos: photo archive", "backups/database: database backups", "backups/community: community roll-ups"]));   // old paths count under their new folder
     expect(o.postgres.bytes).toBeGreaterThan(0);
     const ids = o.items.map((i: any) => i.id);
     expect(ids).toEqual(expect.arrayContaining(["security_events", "place_facts", "media_orphans", "backups_partial", "master_daily"]));

@@ -4,6 +4,7 @@ import * as datasources from "../features/datasources.js";
 import * as freshness from "../features/freshness.js";
 import * as opstokens from "../features/opstokens.js";
 import * as offline from "../features/offline.js";
+import * as layout from "../features/layout.js";
 import { asc, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
@@ -129,6 +130,24 @@ export function adminRoutes() {
     return c.json({ ...r, ...(await freshness.overview()) }, r.ok ? 200 : 409);
   });
   app.get("/api/v1/admin/offline", async (c) => c.json(await offline.summary()));
+
+  // the storage layout: which bucket and storage class each folder uses, and the move to the layout
+  const fail = (c: any, e: any) => c.json({ detail: e.message }, e.status ?? 400);
+  app.get("/api/v1/admin/storage/layout", async (c) => c.json(await layout.overview()));
+  app.post("/api/v1/admin/storage/layout", async (c) => {
+    try { await layout.saveLayout(await c.req.json().catch(() => ({}))); } catch (e: any) { return fail(c, e); }
+    return c.json(await layout.overview());
+  });
+  app.post("/api/v1/admin/storage/move", async (c) => {
+    const a = (await c.req.json().catch(() => ({}))).action;
+    try {
+      if (a === "start") await layout.start();
+      else if (a === "step") await layout.step(20_000);
+      else if (a === "drop-old-tiles") await layout.dropOldTiles();
+      else return c.json({ detail: "start, step or drop-old-tiles" }, 400);
+    } catch (e: any) { return fail(c, e); }
+    return c.json(await layout.overview());
+  });
 
   // ops tokens for the `ia` command line (shown once at creation; only a hash is kept)
   app.get("/api/v1/admin/tokens", async (c) => c.json({ tokens: await opstokens.all() }));

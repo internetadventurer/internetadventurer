@@ -4,7 +4,7 @@ How Internet Adventurer runs in production, what it costs, what it depends on, a
 Read [architecture.md](architecture.md) first for how the pieces fit together.
 
 > **The short version.** One Vercel project serves the site and the API. One Neon Postgres database holds everything
-> live. One Cloudflare R2 bucket holds backups, archived photos and (optionally) the map. A 30-minute cron drives all
+> live. One Cloudflare R2 bucket holds four folders: media/, backups/, cache/ and tiles/ (backups can move to an archive bucket). A 30-minute cron drives all
 > background work. Admin › Costs & modes watches the bill and steps the site down on its own if the bill climbs.
 
 ---
@@ -129,20 +129,47 @@ one month of sign-ups; a quarter of them stay. Backups follow the retention belo
 | Protomaps on R2 | ≈$22 / ≈$22 / ≈$22 | 120 GB planet × $0.015/GB-month; served by Cloudflare's CDN with $0 egress; refreshed monthly by `.github/workflows/protomaps.yml` |
 | Mapbox vector | ≈$8,400 / ≈$89,400 / ≈$899,400 | 200,000 vector tiles a month free, then ≈$0.25 per 1,000; ~15 vector tiles per map view, ~20 map views per member a month (estimates). Only for small audiences |
 
-Protomaps setup: create an R2 bucket (or reuse ours) with a custom domain **under internetadventurer.com** (e.g. `tiles.internetadventurer.com`; the site's Content-Security-Policy allows `*.internetadventurer.com`, `protomaps.github.io` and `api.mapbox.com` for map data),
+Protomaps setup: create an R2 bucket **of its own** (a custom domain makes a whole bucket public, so never put one on the
+bucket that holds backups; Admin › Backups › Storage layout warns if backups are reachable through the tiles domain)
+with a custom domain **under internetadventurer.com** (e.g. `tiles.internetadventurer.com`; the site's Content-Security-Policy allows `*.internetadventurer.com`, `protomaps.github.io` and `api.mapbox.com` for map data),
 enable caching on it, add a CORS rule allowing `GET, HEAD` with the `Range` header from our origin, run the workflow
-once, then set `PMTILES_URL` in Vercel and pick Protomaps in Admin › Map tiles.
+once (it writes `tiles/planet.pmtiles`), then set `PMTILES_URL` (…/tiles/planet.pmtiles) in Vercel and pick Protomaps in
+Admin › Map tiles.
+
+## Storage layout (one bucket, four folders)
+
+Like a filing cabinet with labelled drawers, everything in R2 sits under one of four top-level folders, so the bucket is
+browsable as is in the Cloudflare dashboard:
+
+| Folder | What | Bucket | Storage class |
+|---|---|---|---|
+| `media/` | `photos/<member>/…`, `stickers/…`: copies of Foursquare images | main | Standard or Infrequent Access (Admin) |
+| `backups/` | `database/<backup id>/…` (manifest, tables, app), `community/<date>.json.gz` and `latest.json.gz` (daily roll-ups), `latest.json` | main, or the archive bucket (Admin) | Standard or Infrequent Access (Admin) |
+| `cache/` | `offline/v1/<member or public>/…`: offline-mode copies; safe to delete, they rebuild | main | Standard (rewritten often) |
+| `tiles/` | `planet.pmtiles` (when tiles share the bucket; better in their own) | main | Standard (read all the time) |
+
+Everything runs from one bucket. To split long-term backups out later: create a second R2 bucket (e.g.
+`internetadventurer-archive`), set `R2_ARCHIVE_BUCKET` in Vercel (same account and keys; or
+`R2_ARCHIVE_ACCESS_KEY_ID` / `R2_ARCHIVE_SECRET_ACCESS_KEY` for a separate token), redeploy, then in Admin › Backups ›
+Storage layout (or `ia storage set backups.bucket=archive backups.class=STANDARD_IA`) pick the archive bucket and
+**Infrequent Access** ($0.01 instead of $0.015 per GB-month; a 30-day minimum and $0.01 per GB read, which suits
+backups that are rarely read). The move runs a slice every 30 minutes (copy, then delete); reads look in both buckets
+and at old paths until it's done, so backups, restores and downloads keep working throughout. Switching back works the
+same way. Before November 2026 the bucket used `backups/<id>/`, `master/`, `ia/offline/` and a root `planet.pmtiles`;
+the first scheduler run after this layout shipped moves them (files over 5 GB, i.e. the tiles, are left to the next
+Protomaps run, after which Admin can delete the old root copy). The code is `server/features/storage.ts` (where each key
+goes) and `server/features/layout.ts` (the settings and the move).
 
 ## 5. Backups, retention and restore
 
 - **What**: a backup is every table as gzip'd JSON Lines (member tables one file per member, read under that member's
   row security), plus the app's settings, migrations and (with `GITHUB_TOKEN`) the source tarball. A manifest lists
-  every file. Stored at `backups/<id>/` in R2.
+  every file. Stored at `backups/database/<id>/` in R2.
 - **When**: daily at the hour set in Admin › Backups (or weekly), and before every restore.
 - **Keep** (relaxed in Nov 2026): 3 daily, 4 weekly, 6 monthly, every yearly. Always kept whatever the counts say:
   the newest data backup, every manual backup, every yearly backup. Each copy is about a fifth of the live database.
 - **Guaranteed copies**: at least one complete data backup always exists; the daily master roll-up
-  (`master/community-latest.json.gz`) always exists; members' own exports never expire.
+  (`backups/community/latest.json.gz`) always exists; members' own exports never expire.
 - **Deleted accounts**: a backup can hold a deleted member for at most **30 days**; then their files are deleted from
   every backup and their rows filtered out of shared tables (`archive.scrubDeleted`, run by the cron). A restore never
   brings a deleted account back.
@@ -152,7 +179,7 @@ once, then set `PMTILES_URL` in Vercel and pick Protomaps in Admin › Map tiles
 
 ## 6. Storage & budget (Admin)
 
-Admin › Storage & budget shows R2 by shelf (backups, media photos, stickers, master roll-ups, map tiles) and Postgres by
+Admin › Costs › Storage & budget shows R2 by folder (backups/database, backups/community, media/photos, media/stickers, cache, tiles) and Postgres by
 table (geo tables highlighted), then a clear-out list with an estimated monthly saving per item:
 expired sessions and magic links, old rate counters, security log over 30 days (as the privacy policy promises), finished race rooms over 30 days,
 abandoned game runs, stale lobby presence, cost meter over 13 months, Google place links over a year, landmark image
@@ -172,7 +199,8 @@ Set in Vercel (Production). Secrets live only there; never in code, commits or l
 | `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | Sessions and sign-in |
 | `FOURSQUARE_CLIENT_ID`, `FOURSQUARE_CLIENT_SECRET`, `FOURSQUARE_WEBHOOK_SECRET`, `FOURSQUARE_API_KEY_SECRET` | Sign-in, sync, real-time push, Places API |
 | `CRON_SECRET` | The scheduler and the enrichment endpoints |
-| `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | R2: backups, media, master roll-ups (the generic `S3_ENDPOINT`, `S3_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` also work and win if set) |
+| `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | R2: the main bucket (media, backups, cache, tiles; the generic `S3_ENDPOINT`, `S3_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` also work and win if set) |
+| `R2_ARCHIVE_BUCKET` (optional `R2_ARCHIVE_ACCESS_KEY_ID`, `R2_ARCHIVE_SECRET_ACCESS_KEY`, `S3_ARCHIVE_ENDPOINT`) | A separate long-term bucket backups can move to (Admin › Backups › Storage layout); same account and keys by default |
 | `RESEND_API_KEY`, `MAIL_FROM`, `MAIL_REPLY_TO` | Email |
 | `OWNER_EMAIL` | The administrator account |
 | `GOOGLE_CLIENT_ID` | Saving exports to Google Drive (optional) |
@@ -211,7 +239,7 @@ forecast, threshold, spike guard, low-cost mode; storage & budget), **Security**
 ## Offline mode
 
 If the database (Neon) stops answering, Internet Adventurer stays up, read-only. Every successful API read is also
-written to a durable cache in Cloudflare R2 (`ia/offline/v1/<member or public>/…`, at most every 6 hours per page and
+written to a durable cache in Cloudflare R2 (`cache/offline/v1/<member or public>/…`, at most every 6 hours per page and
 viewer, 24 in low-cost modes). The first failed query trips a 20-second circuit breaker on that server; while it's
 open, reads are answered from the cache (marked `X-IA-Offline: <saved at>`, and the app shows a banner), writes get a
 clear "read-only for now" 503, and rate counters (which live in Postgres) fail open while the edge firewall keeps

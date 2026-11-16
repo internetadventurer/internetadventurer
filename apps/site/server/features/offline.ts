@@ -22,7 +22,7 @@ import * as storage from "./storage.js";
 import { count, effectsNow } from "./costs.js";
 import type { Member } from "../auth.js";
 
-const PREFIX = "ia/offline/v1/";
+const PREFIX = "cache/offline/v1/";
 const COOKIE = "ia_offline";
 const MAX_BYTES = 4_000_000;
 

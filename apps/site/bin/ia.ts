@@ -16,6 +16,9 @@
  *   ia offline                       the durable offline cache
  *   ia members [pending|approved|all] · ia approve <uid> · ia sync <uid>
  *   ia backup [start]                backups, or start one now
+ *   ia storage                       the bucket's folders (media, backups, cache, tiles): bucket, class, size, the move
+ *   ia storage set backups.bucket=archive backups.class=STANDARD_IA media.class=STANDARD
+ *   ia storage move [start|step|drop-old-tiles]
  *   ia tokens [create <name> | revoke <id>]
  *   ia api <GET|POST> <path> [json]  anything else in the admin API
  *   ia check                         every check (types, unused code, build, unit and end-to-end tests)
@@ -205,6 +208,26 @@ async function main() {
       if (args[0] === "start") { const r = await call("POST", "/api/v1/admin/archive/backup", { scope: args[1] === "app" ? "app" : "data+app" }); return show(r, () => console.log("Backup started; ia backup shows progress.")); }
       const a = await call("GET", "/api/v1/admin/archive");
       return show(a, () => { if (a.job) console.log(`Job: ${a.job.kind} ${a.job.done ? "done" : "running"}`); table([["id", "when", "scope", "size"], ...(a.backups ?? []).slice(0, 15).map((b: any) => [b.id, new Date(b.at * 1000).toISOString().slice(0, 16), b.scope, `${((b.bytes ?? 0) / 1e6).toFixed(1)} MB`])]); });
+    }
+    case "storage": {
+      const show_ = (d: any) => show(d, () => {
+        console.log(`Main bucket ${d.buckets.primary ?? "—"} · archive bucket ${d.buckets.archive ?? "not set up (R2_ARCHIVE_BUCKET)"}`);
+        if (d.exposure?.exposed?.length) console.log(`WARNING: backups are public through the tiles domain (${d.exposure.exposed.join(", ")})`);
+        table([["folder", "bucket", "class", "objects", "size", "per month", "old paths"], ...d.folders.map((f: any) =>
+          [f.folder, f.bucket, f.class, f.objects, `${(f.bytes / 1e6).toFixed(1)} MB`, usd(f.monthly_usd), f.at_old_paths || ""])]);
+        console.log(`Move: ${d.migration.status}${d.migration.moved ? `, ${d.migration.moved} moved` : ""}${d.migration.error ? ` (last error: ${d.migration.error})` : ""}`);
+      });
+      if (args[0] === "set") {
+        const b: any = {};
+        for (const kv of args.slice(1)) {
+          const [k, v] = kv.split("="), [area, field] = k.split(".");
+          if (!["backups", "media"].includes(area) || !["bucket", "class"].includes(field) || (area === "media" && field === "bucket")) die(`unknown setting ${k}`);
+          (b[area] ??= {})[field] = v;
+        }
+        return show_(await call("POST", "/api/v1/admin/storage/layout", b));
+      }
+      if (args[0] === "move") return show_(await call("POST", "/api/v1/admin/storage/move", { action: args[1] ?? "step" }));
+      return show_(await call("GET", "/api/v1/admin/storage/layout"));
     }
     case "tokens": {
       if (args[0] === "create") { const t = await call("POST", "/api/v1/admin/tokens", { name: args.slice(1).join(" ") || "ia CLI" }); return show(t, () => console.log(`Token (shown once): ${t.token}`)); }

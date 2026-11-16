@@ -4,7 +4,7 @@ import { Link, useParams } from "@tanstack/solid-router";
 import { Activity, AlertTriangle, ArrowRight, Check, CheckCheck, ChevronDown, ExternalLink, Globe, Mail, MailWarning, Rocket, Search, ShieldCheck, Users, X } from "@lucide/solid";
 import { ListPublisher, member, SyncProgress } from "~/components/SyncPanel";
 import { Drill, Fleet } from "~/components/Ops";
-import { get, post, put } from "~/lib/api";
+import { errText, get, post, put } from "~/lib/api";
 import { useSession } from "~/lib/session";
 import { Card, CardContent, CardHeader } from "~/components/ui/card";
 import { Button } from "~/components/ui/button";
@@ -80,7 +80,7 @@ function AdminPanel(props: { tab: string }) {
       <Show when={props.tab === "data"}><DataPanel /><OpenDataPanel /><PaidPlacesPanel /></Show>
       <Show when={props.tab === "costs"}><CostsPanel /><StoragePanel /></Show>
       <Show when={props.tab === "security"}><SecurityPanel /></Show>
-      <Show when={props.tab === "backups"}><ArchivePanel /></Show>
+      <Show when={props.tab === "backups"}><ArchivePanel /><StorageLayoutPanel /></Show>
       <Show when={note()}>{(n) => (
         <div role="status" class={`mb-4 rounded-xl px-4 py-2.5 text-sm ${n().ok ? "bg-ok/10 text-ok" : "bg-warn/10 text-warn"}`}>{n().text}</div>
       )}</Show>
@@ -281,6 +281,58 @@ function SecurityPanel() {
           </div>
         </>}</Show>
       </CardContent></Card>
+  );
+}
+
+/**
+ * Admin › Backups › Storage layout: the bucket's four folders (media, backups, cache, tiles), which bucket and storage
+ * class each uses, the move from old paths, and a check that backups aren't public through the tiles domain.
+ */
+function StorageLayoutPanel() {
+  const qc = useQueryClient();
+  const q = useQuery(() => ({ queryKey: ["admin-layout"], queryFn: () => get("/api/v1/admin/storage/layout"), refetchInterval: 30_000 }));
+  const [note, setNote] = createSignal("");
+  const act = async (path: string, body: any, ok: string) => {
+    try { qc.setQueryData(["admin-layout"], await post(path, body)); setNote(ok); } catch (e: any) { setNote(errText(e)); }
+  };
+  const gb = (b: number) => (b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(1)} GB` : `${(b / 1024 ** 2).toFixed(1)} MB`);
+  const CLASS: Record<string, string> = { STANDARD: "Standard", STANDARD_IA: "Infrequent Access" };
+  return (
+    <Card class="mb-6" data-testid="admin-layout"><CardHeader title="Storage layout"
+      subtitle="Everything lives in one bucket, in four folders you can browse in the Cloudflare dashboard. Backups can move to a separate archive bucket later, and backups or media can use R2 Infrequent Access (about a third cheaper; a 30-day minimum and a small fee per read)." />
+      <CardContent><Show when={q.data}>{(d) => (<div class="space-y-4 text-sm">
+        <Show when={!d().configured}><p class="text-muted-foreground">Object storage isn't configured (R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY).</p></Show>
+        <Show when={d().exposure.exposed.length}><p class="rounded-xl bg-bad/10 px-3 py-2 text-bad" data-testid="layout-exposed">Backups are publicly readable through the tiles domain ({d().exposure.exposed.join(", ")}). A custom domain exposes the whole bucket: move the tiles to their own bucket (TILES_BUCKET) or remove the domain.</p></Show>
+        <p class="text-xs text-muted-foreground">Main bucket <code>{d().buckets.primary ?? "—"}</code> · archive bucket {d().buckets.archive ? <code>{d().buckets.archive}</code> : <span>not set up ({d().buckets.archive_hint})</span>}</p>
+        <div class="overflow-x-auto rounded-2xl border"><table class="w-full text-xs" data-testid="layout-folders">
+          <thead class="text-muted-foreground"><tr class="text-left"><th class="px-3 py-2 font-medium">Folder</th><th class="px-3 py-2 font-medium">Bucket</th><th class="px-3 py-2 font-medium">Storage class</th>
+            <th class="px-3 py-2 text-right font-medium">Objects</th><th class="px-3 py-2 text-right font-medium">Size</th><th class="px-3 py-2 text-right font-medium">Per month</th></tr></thead>
+          <tbody class="divide-y"><For each={d().folders}>{(f: any) => (
+            <tr data-testid={`layout-${f.area}`}>
+              <td class="px-3 py-1.5"><code class="font-medium">{f.folder}</code><div class="text-muted-foreground">{f.what}{f.at_old_paths ? ` · ${f.at_old_paths} at old paths` : ""}</div></td>
+              <td class="px-3 py-1.5">{f.configurable.includes("bucket")
+                ? <select aria-label={`${f.folder} bucket`} value={d().layout.backups.bucket} class="rounded-full border bg-card px-2 py-1"
+                    onChange={(e) => act("/api/v1/admin/storage/layout", { backups: { bucket: e.currentTarget.value } }, "Saved: backups will move to that bucket a slice at a time.")}>
+                    <option value="primary">main</option><option value="archive" disabled={!d().buckets.archive}>archive</option></select>
+                : f.bucket === "archive" ? "archive" : "main"}</td>
+              <td class="px-3 py-1.5">{f.configurable.includes("class")
+                ? <select aria-label={`${f.folder} storage class`} value={f.area === "backups" ? d().layout.backups.class : d().layout.media.class} class="rounded-full border bg-card px-2 py-1"
+                    onChange={(e) => act("/api/v1/admin/storage/layout", { [f.area]: { class: e.currentTarget.value } }, "Saved: new files use that class.")}>
+                    <option value="STANDARD">Standard</option><option value="STANDARD_IA">Infrequent Access</option></select>
+                : CLASS[f.class]}</td>
+              <td class="px-3 py-1.5 text-right tabular-nums">{n2(f.objects)}</td><td class="px-3 py-1.5 text-right tabular-nums">{gb(f.bytes)}</td>
+              <td class="px-3 py-1.5 text-right tabular-nums">${f.monthly_usd.toFixed(2)}</td></tr>)}</For></tbody>
+        </table></div>
+        <div class="flex flex-wrap items-center gap-2 text-xs" data-testid="layout-move">
+          <span>Move to this layout: <b>{d().migration.status}</b>{d().migration.moved ? ` · ${n2(d().migration.moved)} moved (${gb(d().migration.bytes)})` : ""}{d().migration.error ? ` · last error: ${d().migration.error}` : ""}</span>
+          <Button size="sm" variant="outline" onClick={() => act("/api/v1/admin/storage/move", { action: d().migration.status === "running" ? "step" : "start" }, "Moved a slice; the scheduler carries on every 30 minutes.")}>
+            {d().migration.status === "running" ? "Move a slice now" : "Check and move"}</Button>
+          <Show when={d().migration.skipped.some((s: any) => s.key === "planet.pmtiles")}>
+            <Button size="sm" variant="outline" onClick={() => act("/api/v1/admin/storage/move", { action: "drop-old-tiles" }, "Deleted the old root copy of the map tiles.")}>Delete old root planet.pmtiles</Button></Show>
+        </div>
+        <p class="text-xs text-muted-foreground">Copies first, then deletes; reads find files at their old paths until they've moved. The 120 GB map tiles move with the next monthly Protomaps run (it writes <code>tiles/planet.pmtiles</code>): then point PMTILES_URL at it and delete the old copy here. Same from a terminal: <code>ia storage</code>.</p>
+        <Show when={note()}><p class="text-xs text-muted-foreground" role="status" data-testid="layout-note">{note()}</p></Show>
+      </div>)}</Show></CardContent></Card>
   );
 }
 

@@ -15,7 +15,7 @@ describe("storage configuration", () => {
     const seen: string[] = [];
     vi.stubGlobal("fetch", async (req: Request) => { seen.push(req.url); return new Response("", { status: 200 }); });
     await storage.put("backups/x/manifest.json", "{}", "application/json");
-    expect(seen[0]).toBe("https://abc123.r2.cloudflarestorage.com/ia-backups/backups/x/manifest.json");
+    expect(seen[0]).toBe("https://abc123.r2.cloudflarestorage.com/ia-backups/backups/database/x/manifest.json");   // the layout puts it under backups/database/
   });
   it("prefers the generic S3 names when both are set", async () => {
     Object.assign(process.env, { R2_ACCOUNT_ID: "abc123", R2_BUCKET: "r2b", R2_ACCESS_KEY_ID: "id", R2_SECRET_ACCESS_KEY: "s",

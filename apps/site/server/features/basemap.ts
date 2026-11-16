@@ -3,7 +3,7 @@
  * only the source changes:
  *   openfreemap: free hosted vector tiles, no key (the default)
  *   protomaps:   our own planet PMTiles file on R2, served by Cloudflare's CDN with HTTP range requests
- *                (env PMTILES_URL, e.g. https://tiles.internetadventurer.com/planet.pmtiles)
+ *                (env PMTILES_URL, e.g. https://tiles.internetadventurer.com/tiles/planet.pmtiles)
  *   mapbox:      Mapbox vector styles rendered by MapLibre (env MAPBOX_TOKEN, a public pk.* token restricted to our domain);
  *                billed per vector tile (200,000 a month free, then about $0.25 per 1,000). The administrator picks the style.
  * A provider that isn't configured is never offered; the browser also falls back to OpenFreeMap on load errors.

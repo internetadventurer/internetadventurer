@@ -5,7 +5,7 @@
  *   restored per member under row-level security. Daily or weekly on a schedule, or on demand, with retention of
  *   7 daily, 8 weekly and 12 monthly (on-demand ones stay until deleted). Scope: data + app, or app only (the deployed
  *   commit, its migrations and settings, plus the source tarball when GITHUB_TOKEN is set).
- * - Master copy: the community roll-up (every public aggregate and the reference data) kept every day under master/,
+ * - Master copy: the community roll-up (every public aggregate and the reference data) kept every day under backups/community/,
  *   never pruned, separate from the backups.
  * - Media archive: the administrators' photos and every sticker image, copied once, served from storage when the
  *   original host fails.
@@ -130,7 +130,7 @@ export async function control(action: "pause" | "resume" | "stop", by: string | 
   else if (action === "resume") await save({ ...j, paused: undefined });
   else {
     await save({ ...j, paused: undefined, error: `Stopped by ${by ?? "the administrator"}` });
-    await storage.delPrefix(`backups/${j.id}/`).catch(() => {});   // no half-backups left behind
+    await storage.delPrefix(`backups/database/${j.id}/`).catch(() => {});   // no half-backups left behind
   }
   return summary(await current());
 }
@@ -160,7 +160,7 @@ async function backupStep(j: Job): Promise<Job> {
   const rows = s.uid ? await withMember(s.uid, read) : await read(db());
   if (rows.length) {
     const body = gzipSync(Buffer.from(rows.map((r) => JSON.stringify(r.r)).join("\n") + "\n"));
-    const key = `backups/${j.id}/tables/${s.table}${s.uid ? `.${s.uid}` : ""}.${String(j.part).padStart(4, "0")}.jsonl.gz`;
+    const key = `backups/database/${j.id}/tables/${s.table}${s.uid ? `.${s.uid}` : ""}.${String(j.part).padStart(4, "0")}.jsonl.gz`;
     await storage.put(key, body, "application/gzip");
     j.files.push({ key, table: s.table, uid: s.uid, rows: rows.length, bytes: body.length });
     j.rows += rows.length; j.bytes += body.length;
@@ -176,14 +176,14 @@ async function appInfo(id: string) {
   const info = { commit: env("VERCEL_GIT_COMMIT_SHA") ?? null, repo: env("VERCEL_GIT_REPO_OWNER") && env("VERCEL_GIT_REPO_SLUG") ? `${env("VERCEL_GIT_REPO_OWNER")}/${env("VERCEL_GIT_REPO_SLUG")}` : null,
     deployment: env("VERCEL_URL") ?? null, migrations, settings: await queryRows(db(), sql`select k, v, at from app_state where k not like 'backup_%'`),
     env_names: Object.keys(process.env).filter((k) => /^(R2_|S3_|AWS_|RESEND|MAIL_|GOOGLE_|FIRECRAWL|FOURSQUARE|BETTER_AUTH|CRON|DATABASE)/.test(k)).sort() };
-  await storage.put(`backups/${id}/app/app.json`, JSON.stringify(info, null, 1), "application/json");
-  for (const [k, v] of Object.entries(files)) await storage.put(`backups/${id}/app/${k}`, v, "text/plain");
+  await storage.put(`backups/database/${id}/app/app.json`, JSON.stringify(info, null, 1), "application/json");
+  for (const [k, v] of Object.entries(files)) await storage.put(`backups/database/${id}/app/${k}`, v, "text/plain");
   let source: string | null = null;
   if (env("GITHUB_TOKEN") && info.repo && info.commit) {
     try {
       const r = await fetch(`https://api.github.com/repos/${info.repo}/tarball/${info.commit}`,
         { headers: { Authorization: `Bearer ${env("GITHUB_TOKEN")}`, "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(30_000) });
-      if (r.ok) { const b = new Uint8Array(await r.arrayBuffer()); await storage.put(`backups/${id}/app/source.tar.gz`, b, "application/gzip"); source = `backups/${id}/app/source.tar.gz`; }
+      if (r.ok) { const b = new Uint8Array(await r.arrayBuffer()); await storage.put(`backups/database/${id}/app/source.tar.gz`, b, "application/gzip"); source = `backups/database/${id}/app/source.tar.gz`; }
     } catch { /* the commit id still identifies the source */ }
   }
   return { commit: info.commit, repo: info.repo, migrations: migrations.length, source };
@@ -195,8 +195,8 @@ async function finishBackup(j: Job): Promise<Job> {
   for (const f of j.files) { const t = (byTable[f.table] ??= { rows: 0, files: [] }); t.rows += f.rows; t.files.push(f.key); }
   const man = { id: j.id, at: j.started, finished: nowS(), scope: j.scope, tags: j.tags, by: j.by, rows: j.rows, bytes: j.bytes, app,
     order: [...new Set(j.files.map((f) => f.table))], tables: byTable, format: "jsonl.gz (one JSON object per row, as to_jsonb)" };
-  await storage.put(`backups/${j.id}/manifest.json`, JSON.stringify(man, null, 1), "application/json");
-  await storage.put("master/backup-latest.json", JSON.stringify({ id: j.id, at: j.started, scope: j.scope }), "application/json");
+  await storage.put(`backups/database/${j.id}/manifest.json`, JSON.stringify(man, null, 1), "application/json");
+  await storage.put("backups/latest.json", JSON.stringify({ id: j.id, at: j.started, scope: j.scope }), "application/json");
   await index(true);
   if (j.tags.some((t) => ["daily", "weekly", "monthly", "yearly"].includes(t))) await prune();
   const done = { ...j, done: nowS(), files: [], phase: "done" };
@@ -253,13 +253,13 @@ async function restoreStep(j: Job): Promise<Job> {
 // ------------------------------------------------------------------------------------------ the catalogue ---
 async function manifest(id: string): Promise<any | null> {
   if (!/^\d{8}T\d{9}Z[a-z0-9]{0,4}-(full|app)$/.test(id)) return null;
-  const r = await storage.get(`backups/${id}/manifest.json`);
+  const r = await storage.get(`backups/database/${id}/manifest.json`);
   return r ? r.json() : null;
 }
 /** The list of backups (kept in app_state for a quick Admin view; rebuilt from storage after each backup). */
 export async function index(refresh = false): Promise<any[]> {
   if (!refresh) return stateGet<any[]>("backups", []);
-  const keys = (await storage.list("backups/")).filter((o) => o.key.endsWith("/manifest.json"));
+  const keys = (await storage.list("backups/database/")).filter((o) => o.key.endsWith("/manifest.json"));
   const out: any[] = [];
   for (const k of keys) { const m = await (await storage.get(k.key))?.json().catch(() => null); if (m) out.push({ id: m.id, at: m.at, scope: m.scope, tags: m.tags, rows: m.rows, bytes: m.bytes, commit: m.app?.commit ?? null }); }
   out.sort((a, b) => b.at - a.at);
@@ -279,20 +279,20 @@ export async function prune(dry = false) {
   for (const [tag, n] of Object.entries(K)) all.filter((b) => b.tags.includes(tag)).slice(0, n).forEach((b) => keep.add(b.id));
   const gone = all.filter((b) => !keep.has(b.id));
   if (dry) return gone.map((b) => b.id);
-  for (const b of gone) await storage.delPrefix(`backups/${b.id}/`);
+  for (const b of gone) await storage.delPrefix(`backups/database/${b.id}/`);
   if (gone.length) await index(true);
   return gone.map((b) => b.id);
 }
 export async function remove(id: string) {
   if (!(await manifest(id))) return false;
-  await storage.delPrefix(`backups/${id}/`);
+  await storage.delPrefix(`backups/database/${id}/`);
   await index(true);
   return true;
 }
 /** A short-lived signed link to download one backup file (the manifest lists them). */
 export async function fileStream(id: string, path: string) {
   if (!(await manifest(id)) || path.includes("..")) return null;
-  return storage.get(`backups/${id}/${path}`);
+  return storage.get(`backups/database/${id}/${path}`);
 }
 
 // --------------------------------------------------------------------------------------------- schedule ---
@@ -332,8 +332,8 @@ export async function tick(budgetMs = 35_000) {
   if (s.master && daily.master !== day) {
     const { community } = await import("./community-archive.js");
     const body = gzipSync(Buffer.from(JSON.stringify(await community())));
-    await storage.put(`master/community-${day}.json.gz`, body, "application/gzip");
-    await storage.put("master/community-latest.json.gz", body, "application/gzip");
+    await storage.put(`backups/community/${day}.json.gz`, body, "application/gzip");
+    await storage.put("backups/community/latest.json.gz", body, "application/gzip");
     await stateSet("archive_daily", { ...daily, master: day });
     out.master = day;
   } else if (s.media) {
@@ -455,7 +455,7 @@ export async function scrubDeleted(budgetMs = 25_000) {
       }
       t.files = keep;
     }
-    if (changed) { m.scrubbed = [...new Set([...(m.scrubbed ?? []), ...due])]; await storage.put(`backups/${b.id}/manifest.json`, JSON.stringify(m, null, 1), "application/json"); }
+    if (changed) { m.scrubbed = [...new Set([...(m.scrubbed ?? []), ...due])]; await storage.put(`backups/database/${b.id}/manifest.json`, JSON.stringify(m, null, 1), "application/json"); }
   }
   for (const id of due) { await storage.delPrefix(`media/photos/${id}/`).catch(() => {}); scrubbed.push(id); }
   await stateSet("deleted_users_scrubbed", [...done, ...scrubbed].slice(-5000));

@@ -535,6 +535,7 @@ test("resilience and security: email sign-in, admin backups and security, your a
   await expect(page.getByTestId("admin-security")).toContainText("Security");
   await page.goto("/administration/backups");
   await expect(page.getByTestId("admin-archive")).toContainText("Object storage isn't set up");
+  await expect(page.getByTestId("admin-layout")).toContainText("Object storage isn't configured");
   await page.getByRole("switch", { name: "Show email sign-in on the login page" }).click();
   await expect(page.getByRole("switch", { name: "Show email sign-in on the login page" })).toHaveAttribute("aria-checked", "true");
   const anon = await browser.newContext();

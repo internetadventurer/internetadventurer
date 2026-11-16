@@ -22,8 +22,9 @@ const now = () => Math.floor(Date.now() / 1000);
 type Shelf = { prefix: string; label: string; objects: number; bytes: number; monthly: number };
 export type Item = { id: string; label: string; what: string; where: "postgres" | "r2"; count: number; bytes: number; monthly_saving: number };
 
-const SHELVES: [string, string][] = [["backups/", "Backups"], ["media/photos/", "Media library: photos"], ["media/stickers/", "Media library: stickers"],
-  ["master/", "Master JSON roll-ups"], ["planet", "Map tiles (Protomaps)"]];
+const SHELVES: [string, string][] = [["backups/database/", "backups/database: database backups"], ["backups/community/", "backups/community: community roll-ups"],
+  ["backups/", "backups: other"], ["media/photos/", "media/photos: photo archive"], ["media/stickers/", "media/stickers: sticker archive"],
+  ["cache/", "cache: offline-mode copies"], ["tiles/", "tiles: map tiles (Protomaps)"]];
 
 /** R2 inventory by shelf (one listing of the bucket). */
 async function r2(): Promise<{ configured: boolean; shelves: Shelf[]; bytes: number; objects: number; monthly: number; keys?: { key: string; size: number }[] }> {
@@ -94,17 +95,17 @@ async function r2Items(keys: { key: string; size: number }[]): Promise<Item[]> {
   // backups past retention (what prune() would remove)
   const gone = await archive.prune(true).catch(() => [] as string[]);
   const sizeOf = (prefix: string) => keys.filter((k) => k.key.startsWith(prefix)).reduce((a, k) => a + k.size, 0);
-  const retention = gone.reduce((a: number, id: string) => a + sizeOf(`backups/${id}/`), 0);
+  const retention = gone.reduce((a: number, id: string) => a + sizeOf(`backups/database/${id}/`), 0);
   if (gone.length) out.push({ id: "backups_retention", label: "Backups past the retention policy", what: `${gone.length} backup(s) beyond the keep counts; the newest data backup, yearly and manual backups always stay.`, where: "r2", count: gone.length, bytes: retention, monthly_saving: usd(retention, RATES.r2) });
   // half-written backups: files without a manifest (a stopped or crashed run)
   const running = (await archive.current())?.id;
-  const partial = [...new Set(keys.filter((k) => k.key.startsWith("backups/")).map((k) => k.key.split("/")[1]))].filter((id) => id && !known.has(id) && id !== running);
-  const pb = partial.reduce((a, id) => a + sizeOf(`backups/${id}/`), 0);
+  const partial = [...new Set(keys.filter((k) => k.key.startsWith("backups/database/")).map((k) => k.key.split("/")[2]))].filter((id) => id && !known.has(id) && id !== running);
+  const pb = partial.reduce((a, id) => a + sizeOf(`backups/database/${id}/`), 0);
   if (partial.length) out.push({ id: "backups_partial", label: "Unfinished backups", what: "Files from backups that were stopped or failed (no manifest).", where: "r2", count: partial.length, bytes: pb, monthly_saving: usd(pb, RATES.r2) });
   // daily master copies: keep the latest, the last 30 days and the 1st of each month
   const cutoff = new Date(Date.now() - 30 * DAY * 1000).toISOString().slice(0, 10);
-  const masters = keys.filter((k) => /^master\/community-\d{4}-\d{2}-\d{2}\.json\.gz$/.test(k.key))
-    .filter((k) => { const d = k.key.slice(17, 27); return d < cutoff && !d.endsWith("-01"); });
+  const masters = keys.filter((k) => /^backups\/community\/\d{4}-\d{2}-\d{2}\.json\.gz$/.test(k.key))
+    .filter((k) => { const d = k.key.slice(18, 28); return d < cutoff && !d.endsWith("-01"); });
   const mb = masters.reduce((a, k) => a + k.size, 0);
   if (masters.length) out.push({ id: "master_daily", label: "Old daily master roll-ups", what: "Daily community JSON copies older than 30 days (monthly ones and the latest stay).", where: "r2", count: masters.length, bytes: mb, monthly_saving: usd(mb, RATES.r2) });
   // media of members who have left
@@ -145,13 +146,13 @@ export async function optimize(ids: string[]) {
   const keys = want.has("backups_partial") || want.has("master_daily") || want.has("media_orphans") ? await storage.list("") : [];
   if (want.has("backups_partial")) {
     const known = new Set((await archive.index(true)).map((b: any) => b.id)), running = (await archive.current())?.id;
-    const partial = [...new Set(keys.filter((k) => k.key.startsWith("backups/")).map((k) => k.key.split("/")[1]))].filter((id) => id && !known.has(id) && id !== running);
-    for (const id of partial) await storage.delPrefix(`backups/${id}/`);
+    const partial = [...new Set(keys.filter((k) => k.key.startsWith("backups/database/")).map((k) => k.key.split("/")[2]))].filter((id) => id && !known.has(id) && id !== running);
+    for (const id of partial) await storage.delPrefix(`backups/database/${id}/`);
     done.backups_partial = partial.length;
   }
   if (want.has("master_daily")) {
     const cutoff = new Date(Date.now() - 30 * DAY * 1000).toISOString().slice(0, 10);
-    const old = keys.filter((k) => /^master\/community-\d{4}-\d{2}-\d{2}\.json\.gz$/.test(k.key)).filter((k) => { const d = k.key.slice(17, 27); return d < cutoff && !d.endsWith("-01"); });
+    const old = keys.filter((k) => /^backups\/community\/\d{4}-\d{2}-\d{2}\.json\.gz$/.test(k.key)).filter((k) => { const d = k.key.slice(18, 28); return d < cutoff && !d.endsWith("-01"); });
     for (const k of old) await storage.delPrefix(k.key);
     done.master_daily = old.length;
   }
