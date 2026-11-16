@@ -10,3 +10,5 @@ test-results/
 /node_modules/
 /scratch/
 /playwright-report/
+__pycache__/
+*.pyc

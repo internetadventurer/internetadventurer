@@ -4,8 +4,7 @@ import { cancelJob, dismissJob, job } from "~/lib/jobs";
 import { useQuery, useQueryClient } from "@tanstack/solid-query";
 import { createEffect, createSignal, For, Show } from "solid-js";
 import {  } from "@lucide/solid";
-import { Award, BarChart3, HeartHandshake, Repeat, Compass, FileText, Globe2, List, LogIn, LogOut, Map as MapIcon, Moon, Plane, Settings, Shield,
-  ShieldCheck, Sun, Users, BookOpen, Mountain, Navigation } from "@lucide/solid";
+import { LogIn, LogOut, Moon, Settings, ShieldCheck, Sun } from "@lucide/solid";
 import { approved, LOGIN, useSession } from "~/lib/session";
 import { sectionOf } from "~/lib/sections";
 import { get, setPreferSnapshot } from "~/lib/api";

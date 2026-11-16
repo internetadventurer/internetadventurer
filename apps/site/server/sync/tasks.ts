@@ -100,9 +100,10 @@ export async function logWrite(tx: Tx, action: string, listId: string | null, ve
 const hProfile: Handler = async ({ client }, tx) => {
   const user = (await client.request("GET", "users/self")).user ?? {};
   await kvSet(tx, "profile", { id: user.id, firstName: user.firstName, lastName: user.lastName, homeCity: user.homeCity });
-  await kvSet(tx, "profile_raw", user);
   await kvSet(tx, "profile_checkins", user.checkins?.count ?? null);
-  await kvSet(tx, "profile_lists", user.lists?.count ?? null);
+  // keys earlier versions wrote and nothing reads now (the raw profile was personal data kept for no reason;
+  // snap_photos was replaced by snap_photos2)
+  await tx.execute(sql`delete from kv where k in ('profile_raw', 'profile_lists', 'discover_budget_exhausted', 'snap_photos')`);
 };
 
 const hCategories: Handler = async ({ client }, tx) => {
@@ -271,7 +272,7 @@ const hDiscover: Handler = async ({ client }, tx, p) => {
   const cap = fsq.discoveryMonthly(), m = month();
   const got = await tx.execute(sql`insert into service_quota(name, period, used) values ('places_search', ${m}, 1)
     on conflict (name, period) do update set used = service_quota.used + 1 where service_quota.used < ${cap} returning used`);
-  if (!got.rows.length) { await kvSet(tx, "discover_budget_exhausted", m); return; }   // monthly budget spent: skip quietly
+  if (!got.rows.length) return;   // monthly budget spent: skip quietly
   const venues = await client.searchPlaces({ ll: `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`, radius: 15000, limit: 50 });
   const lid = `discover:${p.cc}:${String(p.city).toLowerCase()}`, run = await currentRun(tx);
   await tx.execute(sql`insert into lists(id, name, description, kind, item_count, raw) values (${lid}, ${`Top rated · ${p.city}`},

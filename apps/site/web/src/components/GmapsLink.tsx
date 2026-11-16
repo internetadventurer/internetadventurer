@@ -20,3 +20,9 @@ export function GmapsLink(props: { id?: string | null; name?: string; lat?: numb
     </span>
   );
 }
+
+/** The "Place" cell of a ranked-places table (Best of, Leaderboard): map links, the name linked to Foursquare, its kind. */
+export const placeNameCell = (c: any) => (
+  <div><GmapsLink id={c.row.original.fsq_id} name={c.row.original.Name} lat={c.row.original.Latitude} lng={c.row.original.Longitude} class="mr-1 align-[-2px]" />
+    <a href={c.row.original.Foursquare} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a>
+    <div class="text-xs text-muted-foreground">{c.row.original.Category} · {c.row.original.Group}</div></div>);

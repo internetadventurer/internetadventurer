@@ -93,7 +93,6 @@ export function archiveRoutes() {
         sent++;
       } catch { skipped++; }
     }
-    await stateSet("archive_emailed", { at: Math.floor(Date.now() / 1000), sent, skipped });
     return c.json({ sent, skipped });
   });
 

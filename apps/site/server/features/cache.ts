@@ -7,6 +7,8 @@ import { env } from "../env.js";
 import { effectsNow } from "./costs.js";
 
 const COMMUNITY_TAG = "community";
+/** Bigger values are served uncached rather than sent to the runtime cache to be refused (413). */
+const MAX_BYTES = 2_000_000;
 const local = new Map<string, { until: number; value: unknown; tags: string[] }>();
 const onVercel = () => Boolean(env("VERCEL"));
 
@@ -16,7 +18,8 @@ async function cached<T>(key: string, ttl: number, tags: string[], fn: () => Pro
     const hit = (await cache.get(key)) as T | undefined;
     if (hit !== undefined && hit !== null) return hit;
     const value = await fn();
-    try { await cache.set(key, value as any, { ttl, tags }); } catch (e: any) {   // oversized or unavailable: serve uncached
+    if (JSON.stringify(value ?? null).length > MAX_BYTES) return value;
+    try { await cache.set(key, value as any, { ttl, tags }); } catch (e: any) {   // unavailable: serve uncached
       console.warn(`runtime cache set ${key.split(":")[0]} skipped:`, e?.message ?? e);
     }
     return value;

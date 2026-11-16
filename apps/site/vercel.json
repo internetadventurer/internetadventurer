@@ -45,7 +45,7 @@
   "crons": [
     {
       "path": "/api/v1/vercel/cron/schedule",
-      "schedule": "*/15 * * * *"
+      "schedule": "*/30 * * * *"
     }
   ],
   "headers": [

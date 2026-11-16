@@ -4,7 +4,7 @@
  *  - stickers: the full Swarm sticker catalog with unlock hints, so "still to unlock" is complete
  *  - lists:    check each curated top list against current published rankings; suggestions for review
  *  - fill:     reference sources that failed (Overpass state parks, Wikidata long lists), filled from Wikipedia
- * Runs from the 15-minute cron, one job per tick, under a weekly credit budget (FIRECRAWL_WEEKLY_CREDITS, 240).
+ * Runs from the 30-minute cron, one job per tick, under a weekly credit budget (FIRECRAWL_WEEKLY_CREDITS, 240).
  */
 import { count, effects } from "./costs.js";
 import { sql } from "drizzle-orm";

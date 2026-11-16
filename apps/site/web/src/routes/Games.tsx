@@ -2,7 +2,7 @@
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/solid-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
 import { createMemo, createSignal, For, onCleanup, Show } from "solid-js";
-import { ArrowUp, Check, Copy, Dices, Earth, Flame, Globe2, MapPin, Play, Radio, RotateCcw, Swords, Timer, Trophy, Users } from "@lucide/solid";
+import { ArrowUp, Check, Copy, Earth, MapPin, Play, Radio, RotateCcw, Swords, Timer, Trophy, Users } from "@lucide/solid";
 import { PageHeader } from "~/components/Stat";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader } from "~/components/ui/card";

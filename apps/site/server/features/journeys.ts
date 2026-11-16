@@ -8,11 +8,12 @@
 import { sql } from "drizzle-orm";
 import { db, queryRows, type Tx } from "../db/client.js";
 import { SAVED_OR_LIKED } from "../fsq/lists.js";
-import { countries, countryName } from "../geo/taxonomy.js";
+import { countries, countryName, km } from "../geo/taxonomy.js";
 import { WD_SET } from "./wdsets.js";
 import type { visits as visitsFn } from "./collections.js";
 import * as trips from "./trips.js";
 
+const rad = (d: number) => (d * Math.PI) / 180;
 type Visits = Awaited<ReturnType<typeof visitsFn>>;
 const CLUSTER_KM = 300, BIG_CLUSTER_KM = 650, STOP_KM = 15, AREA_KM = 150;
 /** Big countries: regions there are road-trip sized, so they're grouped wider and planned more loosely. */
@@ -48,11 +49,6 @@ function weight(collection: string, rank?: number | null): number {
 const DAYS: Record<string, number> = { top50: 1, wonders: 1, nature_regions: 2, us_national_parks: 1.5, world_national_parks: 1, us_state_parks: 0.5,
   monuments: 0.5, art_museums: 0.5, gardens: 0.5, unesco: 0.5 };
 
-const rad = (d: number) => (d * Math.PI) / 180;
-function km(a: number, b: number, c: number, d: number) {
-  const x = Math.sin(rad(c - a) / 2) ** 2 + Math.cos(rad(a)) * Math.cos(rad(c)) * Math.sin(rad(d - b) / 2) ** 2;
-  return 12742 * Math.asin(Math.sqrt(x));
-}
 const norm = (s: string) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 type Site = { key: string; name: string; cc: string | null; state: string | null; lat: number; lng: number; r: number;

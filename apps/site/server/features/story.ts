@@ -8,7 +8,7 @@ import { db, queryRows, type Tx } from "../db/client.js";
 import { kvGet } from "../db/kv.js";
 import { userCities, userCountries, userStats, user } from "../db/schema.js";
 import { LIKED_LIST } from "../fsq/lists.js";
-import { countryName } from "../geo/taxonomy.js";
+import { countryName, km } from "../geo/taxonomy.js";
 import * as trips from "./trips.js";
 
 const HOME_KM = 40;            // a place within this distance of the home of its era counts as "at home"
@@ -18,11 +18,6 @@ const TRANSIT = /airport|terminal|\bgate\b|bridge|highway|^road$|intersection|tr
 const LIST_SIZES = { top20: 20, top100: 100, home: 50, away: 100, loved: 100, liked: 100 } as const;
 export type StoryListKey = keyof typeof LIST_SIZES;
 
-const rad = (d: number) => (d * Math.PI) / 180;
-function km(a: number, b: number, c: number, d: number) {
-  const x = Math.sin(rad(c - a) / 2) ** 2 + Math.cos(rad(a)) * Math.cos(rad(c)) * Math.sin(rad(d - b) / 2) ** 2;
-  return 12742 * Math.asin(Math.sqrt(x));
-}
 const ym = (ts: number) => new Date(ts * 1000).toISOString().slice(0, 7);
 const year = (ts: number) => new Date(ts * 1000).getUTCFullYear();
 

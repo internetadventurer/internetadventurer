@@ -1,4 +1,4 @@
-/** The sync worker: what a sync-member delivery does, the 15-minute scheduler, and member-facing controls. */
+/** The sync worker: what a sync-member delivery does, the 30-minute scheduler, and member-facing controls. */
 import { effects } from "../features/costs.js";
 import { APPROVED, isApproved } from "../auth.js";
 import { asc, eq, sql } from "drizzle-orm";
@@ -92,7 +92,7 @@ export async function restartSync(uid: string, full: boolean) {
   return { run: out.run, new_run: out.isNew, full };
 }
 
-/** Every 15 minutes: wake approved members whose sync has work, is stale, or was never started. */
+/** Every 30 minutes (each tick wakes the database, which Neon then bills for ~5 min): wake approved members whose sync has work, is stale, or was never started. */
 export async function schedule(): Promise<{ woken: string[] }> {
   const members = await db().select({ id: user.id, handle: user.handle, state: user.syncState, last: user.lastTick })
     .from(user).where(APPROVED).orderBy(asc(user.lastTick));

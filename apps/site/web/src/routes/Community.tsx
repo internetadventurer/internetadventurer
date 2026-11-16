@@ -7,7 +7,7 @@ import { useQuery } from "@tanstack/solid-query";
 import { venueUrl } from "~/lib/fsq";
 import { Link } from "@tanstack/solid-router";
 import { createSignal, For, Show } from "solid-js";
-import { ArrowRight, Check, Compass, Globe2, Lock, LogIn, Map as MapIcon, Trophy, Users } from "@lucide/solid";
+import { ArrowRight, Check, Compass, Lock, LogIn, Map as MapIcon, Trophy, Users } from "@lucide/solid";
 import { get } from "~/lib/api";
 import { approved, LOGIN, useSession } from "~/lib/session";
 import { Globe } from "~/components/Globe";

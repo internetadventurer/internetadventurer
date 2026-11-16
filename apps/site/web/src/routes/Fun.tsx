@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearch } from "@tanstack/solid-router";
 import { useQuery } from "@tanstack/solid-query";
 import { createEffect, createMemo, createSignal, For, onCleanup, onSettled, Show } from "solid-js";
 import type * as maplibregl from "maplibre-gl";
-import { Award, Download, FlaskConical, Pause, Play, Share2, Sparkles } from "@lucide/solid";
+import { Award, Download, FlaskConical, Pause, Play, Share2 } from "@lucide/solid";
 import { PageHeader } from "~/components/Stat";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader } from "~/components/ui/card";

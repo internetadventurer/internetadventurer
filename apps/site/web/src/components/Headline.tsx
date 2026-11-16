@@ -3,7 +3,7 @@ import { For, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { Link, useNavigate } from "@tanstack/solid-router";
 import { useQuery } from "@tanstack/solid-query";
-import { Activity, ArrowRight, Award, Compass, Flag, Globe2, Home, Mountain, Plane, Sparkles, Trophy } from "@lucide/solid";
+import { Activity, ArrowRight, Award, Compass, Flag, Globe2, Home, Mountain, Plane, Trophy } from "@lucide/solid";
 import { get } from "~/lib/api";
 import { cn, compact, date, n } from "~/lib/utils";
 import { CountUp } from "./CountUp";

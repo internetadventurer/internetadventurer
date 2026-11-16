@@ -12,7 +12,7 @@ import { nowInt } from "../db/kv.js";
 import { OVERPASS, WIKIDATA_SPARQL } from "../env.js";
 import type { FsqClient } from "../fsq/client.js";
 import { US_CODES } from "../geo/admin1.js";
-import { countryName } from "../geo/taxonomy.js";
+import { countryName, km } from "../geo/taxonomy.js";
 import { labelsQ, lookupQ, setQuery, WD_SET, WD_SETS } from "./wdsets.js";
 
 type Curated = { version: number; collections: { key: string; title: string; group: string; source: string; drill?: string;
@@ -42,7 +42,6 @@ export const COLLECTIONS: { key: string; title: string; group: string; source: s
   ...WD_SETS.map((w) => ({ key: w.key, title: w.title, group: w.group, source: w.source, drill: "country" as const, remote: [w.key],
     section: w.section, rankLabel: w.rank?.label ?? (w.special === "megacities" ? "people" : w.special === "films" ? "films" : undefined), unit: w.rank?.unit })),
 ];
-const sectionOf = (key: string) => COLLECTIONS.find((c) => c.key === key)?.section ?? "wonders";
 const REFRESH_OK = 90 * 86400, RETRY_FAILED = 3600;
 const slug = (s: string) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
@@ -228,12 +227,8 @@ async function offPath(tx: Tx) {
 }
 
 // ------------------------------------------------------------------------------------------------ matching ---
-type Visit = { checkins: number; first: number; last: number; venue: string; venue_id: string };
 const rad = (d: number) => (d * Math.PI) / 180;
-function km(a: number, b: number, c: number, d: number) {
-  const x = Math.sin(rad(c - a) / 2) ** 2 + Math.cos(rad(a)) * Math.cos(rad(c)) * Math.sin(rad(d - b) / 2) ** 2;
-  return 12742 * Math.asin(Math.sqrt(x));
-}
+type Visit = { checkins: number; first: number; last: number; venue: string; venue_id: string };
 
 /** Which sites the member has been to: every visited venue (with checkins) against every site point within radius,
  * via a 1° grid. Plus parks from Foursquare's own categories that no reference list has (US / world parks). */

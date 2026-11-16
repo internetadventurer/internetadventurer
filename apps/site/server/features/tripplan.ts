@@ -4,7 +4,7 @@
  * region's must-sees into the days left. Every leg, stop and the trip as a whole comes with a plain-language reason,
  * written from the data (what's unseen, the lists a place is on, your saves, the community, distances). No AI, no cost.
  */
-import { countryName } from "../geo/taxonomy.js";
+import { countryName, km } from "../geo/taxonomy.js";
 import { CONTINENTS } from "./journeys.js";
 
 export const MIN_DAYS = 7, MAX_DAYS = 183;
@@ -16,11 +16,6 @@ const SHORT: Record<string, string> = { top50: "greatest wonders", wonders: "Won
   us_state_parks: "state parks", world_national_parks: "national parks", unesco: "UNESCO sites", monuments: "monuments", art_museums: "art museums",
   gardens: "gardens", wd_museums: "museums", wd_gardens: "gardens", wd_monuments: "landmarks" };
 
-const rad = (d: number) => (d * Math.PI) / 180;
-const km = (a: number, b: number, c: number, d: number) => {
-  const x = Math.sin(rad(c - a) / 2) ** 2 + Math.cos(rad(a)) * Math.cos(rad(c)) * Math.sin(rad(d - b) / 2) ** 2;
-  return 12742 * Math.asin(Math.sqrt(x));
-};
 const fmt = (n: number) => Math.round(n).toLocaleString("en-US");
 const plural = (n: number, w: string) => `${n} ${n === 1 ? w : w.endsWith("y") && !/[aeiou]y$/.test(w) ? `${w.slice(0, -1)}ies` : `${w}s`}`;
 const list = (xs: string[]) => xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;

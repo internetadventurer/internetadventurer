@@ -1,4 +1,4 @@
-import { GmapsLink } from "~/components/GmapsLink";
+import { placeNameCell } from "~/components/GmapsLink";
 import { ExportLinks, viewOf } from "~/components/ExportLinks";
 import { revealSoon } from "~/components/Reveal";
 import { Flag } from "~/components/Flag";
@@ -7,11 +7,10 @@ import { nearOf } from "~/lib/fsq";
 import { ExploreLink } from "~/components/FsqLink";
 import { Link, useNavigate, useSearch } from "@tanstack/solid-router";
 import { createMemo, createSignal, For, Show } from "solid-js";
-import { ChevronRight, Download, ExternalLink, Globe2, Star, Trophy } from "@lucide/solid";
+import { ChevronRight, ExternalLink, Globe2, Star, Trophy } from "@lucide/solid";
 import { get, qs } from "~/lib/api";
 import { cn, compact, n, pct, REGION_COLORS } from "~/lib/utils";
 import { Card, CardContent, CardHeader } from "~/components/ui/card";
-import { ButtonLink } from "~/components/ui/button";
 import { Badge } from "~/components/ui/badge";
 import { Progress } from "~/components/ui/progress";
 import { Skeleton } from "~/components/ui/skeleton";
@@ -96,7 +95,7 @@ function BestOf() {
 
   const placeCols: Col[] = [
     { accessorKey: "Rank", header: "#", cell: (c) => <span class={cn("grid h-7 w-7 place-items-center rounded-lg text-xs font-bold tabular-nums", c.getValue() <= 10 ? "vibrant text-white" : "bg-muted text-muted-foreground")}>{c.getValue()}</span> },
-    { accessorKey: "Name", header: "Place", cell: (c) => <div><GmapsLink id={c.row.original.fsq_id} name={c.row.original.Name} lat={c.row.original.Latitude} lng={c.row.original.Longitude} class="mr-1 align-[-2px]" /><a href={c.row.original.Foursquare} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a><div class="text-xs text-muted-foreground">{c.row.original.Category} · {c.row.original.Group}</div></div> },
+    { accessorKey: "Name", header: "Place", cell: placeNameCell },
     { accessorKey: "City", header: "Where", cell: (c) => <div>{c.getValue() || "—"}<div class="text-xs text-muted-foreground">{c.row.original.State ? `${c.row.original.State} · ` : ""}{c.row.original.Country}</div></div> },
     { accessorKey: "Score", header: "Score", cell: (c) => <span class="inline-flex items-center gap-1 font-semibold tabular-nums" title="Favorites score: curated-list endorsements, your likes and visits, popularity, and rating when known"><Star class="h-3.5 w-3.5 fill-primary text-primary" />{c.getValue() ?? "—"}</span> },
     { accessorKey: "Rating", header: "Rating", cell: (c) => c.getValue() ? <span class="tabular-nums">{c.getValue()} <span class="text-xs text-muted-foreground">({compact(c.row.original.Ratings)})</span></span> : <span class="text-xs text-muted-foreground">—</span>, meta: { class: "text-right" } },

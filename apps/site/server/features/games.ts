@@ -14,7 +14,6 @@ import { communityCached } from "./cache.js";
 import { effectsNow } from "./costs.js";
 import { COLLECTIONS, ensureCurated } from "./collections.js";
 import { CONTINENTS } from "./journeys.js";
-import { WD_SET } from "./wdsets.js";
 
 const UA = "InternetAdventurer/1.0 (+https://internetadventurer.com)";
 export const GAMES = ["guess", "potd", "hl"] as const;

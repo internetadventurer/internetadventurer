@@ -30,7 +30,7 @@ administrator) and approves everyone else (beta).
   member's to edit after that. Approval uses Better Auth's admin plugin: the role is `admin`, `member` or `pending`,
   and declining bans the account with the reason (its sessions end and sign-in shows why).
 * **Sync:** a `sync-member` queue message runs one budgeted pass over the member's task list (`server/sync/engine.ts`)
-  and schedules the next one for when work is due; Vercel retries a failed delivery. A cron every 15 minutes
+  and schedules the next one for when work is due; Vercel retries a failed delivery. A cron every 30 minutes
   (`/api/v1/vercel/cron/schedule`, guarded by `CRON_SECRET`) wakes members whose sync is due or quiet. The task list, rate-limit
   windows and progress live in Postgres; rate limits re-queue tasks instead of sleeping (90% of each hourly limit).
   A lease in the member's rows keeps overlapping deliveries (retries, a push arriving mid-pass) from running two

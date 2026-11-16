@@ -4,7 +4,7 @@ How Internet Adventurer runs in production, what it costs, what it depends on, a
 Read [architecture.md](architecture.md) first for how the pieces fit together.
 
 > **The short version.** One Vercel project serves the site and the API. One Neon Postgres database holds everything
-> live. One Cloudflare R2 bucket holds backups, archived photos and (optionally) the map. A 15-minute cron drives all
+> live. One Cloudflare R2 bucket holds backups, archived photos and (optionally) the map. A 30-minute cron drives all
 > background work. Admin › Costs & modes watches the bill and steps the site down on its own if the bill climbs.
 
 ---
@@ -14,7 +14,7 @@ Read [architecture.md](architecture.md) first for how the pieces fit together.
 | Piece | Service | What it does | If it's down |
 |---|---|---|---|
 | Web app + API | Vercel (Functions, Fluid compute) | Serves the SolidJS app, the Hono API, prerendered public pages and JSON snapshots | Public pages still load from Vercel's CDN cache and the deploy-time snapshot |
-| Background work | Vercel Cron (every 15 min) + Vercel Queues | Sync steps, backups, research, clean-up, cost meter | Work waits; nothing is lost (state lives in Postgres) |
+| Background work | Vercel Cron (every 30 min) + Vercel Queues | Sync steps, backups, research, clean-up, cost meter | Work waits; nothing is lost (state lives in Postgres) |
 | Database | Neon Postgres (row-level security) | All member data, settings, caches | API answers 503 with Retry-After; public pages fall back to snapshots |
 | Object storage | Cloudflare R2 | Backups, media library, master roll-ups, Protomaps planet | Backups pause; photos fall back to Foursquare's CDN |
 | Sign-in + data | Foursquare (OAuth, Places API, real-time push) | The source of every member's history | Sync pauses; magic-link sign-in lets members reach their copy |
@@ -176,7 +176,7 @@ GitHub Actions secrets: `CRON_SECRET`, `HF_TOKEN`, `NOMINATIM_EMAIL` (enrichment
 
 | Job | Where | When |
 |---|---|---|
-| Sync steps, research, backups, master roll-up, media archive, cost meter, weekly clean-up, deleted-account scrub | Vercel Cron → `/api/v1/vercel/cron/schedule` | every 15 minutes |
+| Sync steps, research, backups, master roll-up, media archive, cost meter, weekly clean-up, deleted-account scrub | Vercel Cron → `/api/v1/vercel/cron/schedule` | every 30 minutes |
 | Open places enrichment | `.github/workflows/places.yml` (or `uv run scripts/places/enrich.py` on a Mac) | monthly, 7th |
 | Protomaps planet to R2 | `.github/workflows/protomaps.yml` | monthly, 3rd |
 | External link audit | `.github/workflows/links.yml` | weekly, Mondays |

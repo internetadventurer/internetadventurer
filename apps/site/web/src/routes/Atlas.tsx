@@ -14,7 +14,6 @@ import { get, qs } from "~/lib/api";
 import { cn, compact, n, pct, REGION_COLORS } from "~/lib/utils";
 import { Card, CardContent, CardHeader } from "~/components/ui/card";
 import { ButtonLink } from "~/components/ui/button";
-import { Badge } from "~/components/ui/badge";
 import { Progress } from "~/components/ui/progress";
 import { Skeleton } from "~/components/ui/skeleton";
 import { Tabs } from "~/components/ui/tabs";

@@ -401,7 +401,7 @@ export async function mediaStats() {
 }
 
 // ---------------------------------------------------------------------------------------- Foursquare health ---
-/** Is Foursquare answering? Three failed probes in a row (one per cron tick) count as down hard. @public (tests) */
+/** Is Foursquare answering? Two failed probes in a row (one per 30-minute cron tick, so about an hour) count as down hard. @public (tests) */
 export async function probeFoursquare() {
   let up = false;
   try {
@@ -413,7 +413,7 @@ export async function probeFoursquare() {
   await stateSet("fsq_health", next);
   return { up, fails: next.fails };
 }
-export const foursquareDown = async () => (await stateGet<{ fails: number }>("fsq_health", { fails: 0 })).fails >= 3;
+export const foursquareDown = async () => (await stateGet<{ fails: number }>("fsq_health", { fails: 0 })).fails >= 2;
 
 // ---------------------------------------------------------------------------------------- deleted accounts ---
 const DELETED_GRACE_DAYS = 30;

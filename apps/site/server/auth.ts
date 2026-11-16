@@ -223,7 +223,7 @@ export const auth = betterAuth({
         async after(s: any) {
           await db().update(user).set({ lastSeen: Math.floor(Date.now() / 1000) }).where(eq(user.id, s.userId));
           await ensureAdministrator(s.userId);
-          // an approved member who has never synced starts right away (not at the next 15-minute cron)
+          // an approved member who has never synced starts right away (not at the next 30-minute cron)
           const [u] = await db().select({ role: user.role, banned: user.banned, lastTick: user.lastTick }).from(user).where(eq(user.id, s.userId)).limit(1);
           if (u && isApproved(u) && u.lastTick == null) await wake(s.userId).catch(() => {});
           // returning members: refresh every list at most twice a day so curators' changes reach Best and the community

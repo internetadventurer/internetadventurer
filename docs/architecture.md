@@ -12,7 +12,7 @@ This document walks through how it's built and why, from the browser down to the
     │  HTML / JS / prerendered pages / JSON snapshots  ◄── Vercel CDN (deploy-time build)
     │  /api/v1/*  (Hono)
     ▼
- Vercel Functions (Fluid compute, Node 26) ── Vercel Cron (15 min) ── Vercel Queues (sync steps)
+ Vercel Functions (Fluid compute, Node 26) ── Vercel Cron (30 min) ── Vercel Queues (sync steps)
     │                     │                          │
     ▼                     ▼                          ▼
  Neon Postgres       Cloudflare R2              Outside services

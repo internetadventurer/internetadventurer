@@ -11,7 +11,7 @@ import { Personality } from "~/components/Personality";
 import { Safe } from "~/components/Safe";
 import { Link, useNavigate } from "@tanstack/solid-router";
 import { createMemo, createSignal, For, Show } from "solid-js";
-import { BookOpen, Download, ExternalLink, Heart, Home, MapPin, Meh, Plane, Repeat, Sparkles, Users } from "@lucide/solid";
+import { BookOpen, ExternalLink, Heart, Home, MapPin, Meh, Plane, Repeat, Sparkles, Users } from "@lucide/solid";
 import { get, post, errText } from "~/lib/api";
 import { date, n } from "~/lib/utils";
 import { Card, CardContent, CardHeader } from "~/components/ui/card";
@@ -26,15 +26,6 @@ import { DataTable, type Col } from "~/components/DataTable";
 const LIST_ICON: Record<string, any> = { top20: Sparkles, top100: Sparkles, home: Home, away: Plane, loved: Heart, liked: Repeat };
 const SHORT: Record<string, string> = { top20: "Top 20", top100: "Top 100", home: "Go-to near home", away: "Keep coming back", loved: "Places you loved", liked: "Liked & frequented" };
 const span = (from: string, to: string) => `${from.replace("-", "/")} – ${to.replace("-", "/")}`;
-
-const csv = (rows: any[]) => [["Rank", "Name", "City", "Country", "Checkins", "Years", "Trips", "Liked", "Foursquare"].join(","),
-  ...rows.map((p, i) => [i + 1, p.name, p.city ?? "", p.country ?? "", p.checkins, p.years, p.trips, p.liked ? "yes" : "",
-    venueUrl(p.id)].map((x) => `"${String(x).replace(/"/g, '""')}"`).join(","))].join("\n");
-const download = (name: string, text: string) => {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
-  a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-};
 
 /** Your story: the places and cities you keep coming back to, how they changed as you moved, and you vs everyone. */
 export default function Story() {
@@ -204,12 +195,16 @@ function Mini(props: { title: string; rows: [string, number][] }) {
   );
 }
 
+/** A city or region linked to Explore, with its country's flag underneath (and a note if it was home). */
+const placeCell = (homeNote: string) => (c: any) => (
+  <div><a href={exploreUrl({ near: nearOf(c.getValue(), c.row.original.country) })} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a>
+    <div class="flex items-center gap-1 text-xs text-muted-foreground"><Flag cc={c.row.original.cc} country={c.row.original.country} />{c.row.original.country}{c.row.original.home ? homeNote : ""}</div></div>);
+
 function Recurring(props: { cities: any[]; regions: any[]; community?: any }) {
   const [by, setBy] = createSignal<"cities" | "regions">("cities");
   const comm = () => new Map((props.community?.cities ?? []).map((c: any) => [c.key, c]));
   const cols: Col[] = [
-    { accessorKey: "name", header: () => (by() === "cities" ? "City" : "Region"), cell: (c) => <div><a href={exploreUrl({ near: nearOf(c.getValue(), c.row.original.country) })} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a>
-      <div class="flex items-center gap-1 text-xs text-muted-foreground"><Flag cc={c.row.original.cc} country={c.row.original.country} />{c.row.original.country}{c.row.original.home ? " · home" : ""}</div></div> },
+    { accessorKey: "name", header: () => (by() === "cities" ? "City" : "Region"), cell: placeCell(" · home") },
     { accessorKey: "trips", header: "Trips", meta: { class: "text-right tabular-nums" } },
     { accessorKey: "years", header: "Years", meta: { class: "text-right tabular-nums" } },
     { accessorKey: "checkins", header: "Checkins", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
@@ -300,8 +295,7 @@ function Lived(props: { lived: any[] }) {
 
 function LovedCities(props: { rows: any[] }) {
   const cols: Col[] = [
-    { accessorKey: "name", header: "City", cell: (c) => <div><a href={exploreUrl({ near: nearOf(c.getValue(), c.row.original.country) })} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a>
-      <div class="flex items-center gap-1 text-xs text-muted-foreground"><Flag cc={c.row.original.cc} country={c.row.original.country} />{c.row.original.country}{c.row.original.home ? " · lived here" : ""}</div></div> },
+    { accessorKey: "name", header: "City", cell: placeCell(" · lived here") },
     { accessorKey: "days", header: "Days", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
     { accessorKey: "trips", header: "Trips", meta: { class: "text-right tabular-nums" } },
     { accessorKey: "years", header: "Years", meta: { class: "text-right tabular-nums" } },
