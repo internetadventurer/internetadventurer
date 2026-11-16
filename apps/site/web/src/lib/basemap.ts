@@ -5,7 +5,7 @@
  */
 import type * as ML from "maplibre-gl";
 
-export type MapConfig = { provider: "openfreemap" | "protomaps" | "mapbox"; pmtiles_url?: string; glyphs?: string | null; mapbox_token?: string };
+export type MapConfig = { provider: "openfreemap" | "protomaps" | "mapbox"; pmtiles_url?: string; glyphs?: string | null; mapbox_token?: string; mapbox_style?: string };
 const OPENFREEMAP = "https://tiles.openfreemap.org/styles/positron";
 const ASSETS = "https://protomaps.github.io/basemaps-assets";
 
@@ -35,21 +35,42 @@ export async function prepareBasemap(ml: typeof ML) {
         layers: layers("protomaps", namedFlavor("light"), { lang: "en" }) as ML.LayerSpecification[],
       };
     } else if (cfg.provider === "mapbox" && cfg.mapbox_token) {
-      style = {
-        version: 8,
-        glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
-        sources: { mapbox: { type: "raster", tileSize: 512,
-          tiles: [`https://api.mapbox.com/styles/v1/mapbox/light-v11/tiles/512/{z}/{x}/{y}@2x?access_token=${encodeURIComponent(cfg.mapbox_token)}`],
-          attribution: '© <a href="https://www.mapbox.com/about/maps/">Mapbox</a> © <a href="https://openstreetmap.org/copyright">OpenStreetMap</a>' } },
-        layers: [{ id: "mapbox", type: "raster", source: "mapbox" }],
-      };
+      style = await mapboxStyle(cfg.mapbox_style ?? "light-v11", cfg.mapbox_token);
     } else style = OPENFREEMAP;
   } catch { style = OPENFREEMAP; }
 }
 
 export const basemapStyle = () => style;
+
+/**
+ * A Mapbox style, made readable by MapLibre: Mapbox's docs note MapLibre doesn't resolve mapbox:// URIs, so sources,
+ * sprites and glyphs are pointed at Mapbox's HTTPS endpoints, and the few Mapbox-only properties are dropped.
+ */
+async function mapboxStyle(id: string, token: string): Promise<ML.StyleSpecification> {
+  const t = `access_token=${encodeURIComponent(token)}`;
+  const r = await fetch(`https://api.mapbox.com/styles/v1/mapbox/${encodeURIComponent(id)}?${t}`);
+  if (!r.ok) throw new Error(`Mapbox style ${r.status}`);
+  const st: any = await r.json();
+  const https = (u: string) => {
+    if (typeof u !== "string" || !u.startsWith("mapbox://")) return u;
+    if (u.startsWith("mapbox://sprites/")) return `https://api.mapbox.com/styles/v1/${u.slice("mapbox://sprites/".length)}/sprite?${t}`;
+    if (u.startsWith("mapbox://fonts/")) return `https://api.mapbox.com/fonts/v1/${u.slice("mapbox://fonts/".length)}?${t}`;
+    return `https://api.mapbox.com/v4/${u.slice("mapbox://".length)}.json?secure&${t}`;   // a tileset → its TileJSON
+  };
+  for (const src of Object.values<any>(st.sources ?? {})) if (src.url) src.url = https(src.url);
+  if (typeof st.sprite === "string") st.sprite = https(st.sprite);
+  if (st.glyphs) st.glyphs = https(st.glyphs);
+  const mapboxOnly = /emissive|occlusion|z-elevate|-lut$|shadow|cast-shadows|flood-light|ground-attenuation|-use-theme$/;
+  const clean = (o: any) => { if (o) for (const k of Object.keys(o)) if (mapboxOnly.test(k)) delete o[k]; };
+  st.layers = (st.layers ?? []).map((l: any) => { delete l.slot; clean(l.paint); clean(l.layout); return l; });
+  for (const k of ["fog", "lights", "imports", "schema", "models", "camera", "featuresets", "iconsets", "color-theme", "terrain", "projection"]) delete st[k];
+  return st as ML.StyleSpecification;
+}
 /** Font for our own labels (cluster counts, ranks); it must exist in the active style's glyph set. */
-export const labelFont = () => [basemapProvider() === "protomaps" ? "Noto Sans Medium" : "Noto Sans Bold"];
+export const labelFont = () => {
+  const p = basemapProvider();
+  return p === "protomaps" ? ["Noto Sans Medium"] : p === "mapbox" ? ["DIN Pro Bold", "Arial Unicode MS Bold"] : ["Noto Sans Bold"];
+};
 const basemapProvider = () => (style === OPENFREEMAP ? "openfreemap" : cfg.provider);
 
 /** If the chosen tiles error before the map first loads, switch to OpenFreeMap once. */

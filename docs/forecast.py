@@ -51,8 +51,8 @@ def month(mau: int, signups: int = 0, plan: str = "pro_launch", tiles: str = "op
     resend = 0 if emails <= 3000 else p["resend_pro"] + max(0, emails - 50000) / 1000 * p["resend_overage_k"]
     mapbox = 0.0
     if tiles == "mapbox":
-        tiles_n = mau * 20 * 40                                            # 20 map views × ~40 tiles
-        mapbox = max(0, tiles_n - 200_000) / 1000 * 0.50
+        tiles_n = mau * 20 * 15                                            # 20 map views × ~15 vector tiles
+        mapbox = max(0, tiles_n - 200_000) / 1000 * 0.25                   # Vector Tiles API, past 200k free
     hobby_ok = inv <= 1e6 and cpu_h <= 4 and xfer <= 100
     return {"vercel": vercel, "neon": neon, "r2": r2, "email": resend, "maps": mapbox,
             "total": vercel + neon + r2 + resend + mapbox, "hobby_ok": hobby_ok, "db_gb": db_gb, "r2_gb": r2_gb, "cpu_h": cpu_h, "inv": inv}

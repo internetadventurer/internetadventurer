@@ -26,7 +26,7 @@ export function systemRoutes() {
   // open places enrichment (scripts/places/enrich.py): the venue list out, facts back in; cron secret only
   app.get("/api/v1/system/places/pending", async (c) => {
     cronOnly(c);
-    const source = c.req.query("source") === "nominatim" ? "nominatim" : "open";
+    const q = c.req.query("source"), source = q === "nominatim" || q === "mapbox" ? q : "open";
     return c.json(await places.pending(source, Number(c.req.query("limit")) || 5000, Number(c.req.query("max_age_days")) || 180));
   });
   app.post("/api/v1/system/places/facts", async (c) => {

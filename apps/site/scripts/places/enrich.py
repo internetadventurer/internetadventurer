@@ -8,11 +8,15 @@ Enrich our venues with open places data, and post the facts back to the app.
     uv run scripts/places/enrich.py                       # everything: Foursquare OS Places, Overture, Nominatim
     uv run scripts/places/enrich.py --only overture --limit 500
     uv run scripts/places/enrich.py --only nominatim --minutes 30
+    uv run scripts/places/enrich.py --only mapbox --max-usd 5   # opt-in, paid: venues still missing a neighborhood
 
 Like a researcher with three reference books:
   * Foursquare Open Source Places: same ids as our venues, so an exact lookup (locality, categories, website, closed).
   * Overture Maps places: matched by distance (< 150 m) and name similarity; adds aliases, categories and landmark kind.
   * OSM Nominatim: reverse geocode of every venue at 1 request/second (its usage policy) for neighborhood + locality.
+  * Mapbox (opt-in, never in the default run): Permanent Geocoding, the only Mapbox tier whose results may be stored,
+    at $5 per 1,000 with no free tier, for venues the free sources left without a neighborhood. Needs
+    MAPBOX_SERVER_TOKEN; --max-usd caps the spend (default $5, about 1,000 venues).
 
 DuckDB reads only the Parquet row groups whose bounding boxes touch our venues, so a run moves megabytes, not the
 whole 60M-place release. Needs SITE_URL and CRON_SECRET (the app's cron secret), plus HF_TOKEN for the Foursquare
@@ -146,9 +150,35 @@ def nominatim(venues: list[dict], minutes: float) -> list[dict]:
     return out[len(out) - len(out) % 200:] if len(out) % 200 else []
 
 
+def mapbox(venues: list[dict], max_usd: float) -> list[dict]:
+    token = os.environ.get("MAPBOX_SERVER_TOKEN")
+    if not token:
+        print("  mapbox: skipped (set MAPBOX_SERVER_TOKEN)", file=sys.stderr); return []
+    cap = int(max_usd / 0.005)                    # Permanent Geocoding: $5 per 1,000 requests
+    out = []
+    with httpx.Client(headers={"user-agent": UA}, timeout=30) as http:
+        for v in venues[:cap]:
+            try:
+                r = http.get("https://api.mapbox.com/search/geocode/v6/reverse", params={"longitude": v["lng"], "latitude": v["lat"],
+                             "types": "neighborhood,locality,place,region,country", "permanent": "true", "language": "en", "access_token": token})
+                if r.status_code == 429:
+                    time.sleep(60); continue
+                r.raise_for_status()
+                by = {}
+                for f in r.json().get("features", []):
+                    by.setdefault(f["properties"].get("feature_type"), f["properties"].get("name"))
+                out.append({"venue_id": v["id"], "source": "mapbox", "neighborhood": by.get("neighborhood") or by.get("locality"),
+                            "locality": by.get("place"), "region": by.get("region"), "country": by.get("country")})
+            except (httpx.HTTPError, ValueError, KeyError) as e:
+                print(f"  mapbox {v['id']}: {e}", file=sys.stderr)
+    print(f"  mapbox: {len(out)} venues, about ${len(out) * 0.005:.2f}", file=sys.stderr)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--only", choices=["fsq", "overture", "nominatim"], action="append")
+    ap.add_argument("--only", choices=["fsq", "overture", "nominatim", "mapbox"], action="append")
+    ap.add_argument("--max-usd", type=float, default=5, help="spend cap for the opt-in Mapbox source ($5 per 1,000 venues)")
     ap.add_argument("--limit", type=int, default=20000)
     ap.add_argument("--minutes", type=float, default=300, help="time budget for Nominatim (1 venue a second)")
     ap.add_argument("--dry-run", action="store_true")
@@ -175,6 +205,12 @@ def main():
         rest = nominatim(p["venues"], a.minutes)
         if rest and not a.dry_run:
             post(rest)
+    if "mapbox" in want:                          # only when asked for by name: it costs money
+        p = api("GET", f"/api/v1/system/places/pending?source=mapbox&limit={a.limit}")
+        print(f"mapbox: {len(p['venues'])} venues still missing a neighborhood", file=sys.stderr)
+        facts = [] if a.dry_run else mapbox(p["venues"], a.max_usd)
+        if facts:
+            print(f"mapbox: saved {post(facts)}", file=sys.stderr)
 
 
 if __name__ == "__main__":

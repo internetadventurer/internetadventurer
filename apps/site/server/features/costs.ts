@@ -29,6 +29,8 @@ const PRICES = {
   edgeRequest: 2 / 1e6,            // Vercel Edge Requests beyond the included 10M (Pro)
   email: 0.0009,                   // Resend overage, per email
   firecrawlCredit: 0.0053,         // Firecrawl Hobby-tier effective price per credit
+  mapboxGeocode: 0.00075,          // Mapbox Temporary Geocoding past the 100,000 free a month (counted from the first, to be safe)
+  mapboxPermanent: 0.005,          // Mapbox Permanent Geocoding, no free tier (open places enrichment, opt-in)
   dbCuHour: 0.106,                 // Neon Launch, per compute-unit hour
 };
 
@@ -54,7 +56,7 @@ export async function saveSettings(b: any) {
 const pending = new Map<string, number>();
 let lastFlush = Date.now();
 const month = (d = new Date()) => d.toISOString().slice(0, 7);
-export function count(metric: "requests" | "cpu_ms" | "emails" | "firecrawl_credits" | "snapshot_hits", n = 1) {
+export function count(metric: "requests" | "cpu_ms" | "emails" | "firecrawl_credits" | "snapshot_hits" | "mapbox_geocodes" | "mapbox_permanent", n = 1) {
   pending.set(metric, (pending.get(metric) ?? 0) + n);
   if (Date.now() - lastFlush > 30_000) void flush();
 }
@@ -79,12 +81,13 @@ export async function spend() {
     functions: requests * PRICES.invocation + cpuHours * PRICES.cpuHour + cpuHours * 2 * PRICES.memGbHour,
     email: Math.max(0, (u.emails ?? 0) - 50_000) * PRICES.email,
     firecrawl: (u.firecrawl_credits ?? 0) * PRICES.firecrawlCredit,
+    mapbox: (u.mapbox_geocodes ?? 0) * PRICES.mapboxGeocode + (u.mapbox_permanent ?? 0) * PRICES.mapboxPermanent,
   };
   const metered = Object.values(items).reduce((a, b) => a + b, 0);
   const vercel = await vercelBilled().catch(() => null);
   const day = new Date().getUTCDate(), days = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 1, 0)).getUTCDate();
   const total = Math.max(metered, vercel ?? 0);
-  return { month: m, usage: { requests, cpu_hours: Math.round(cpuHours * 100) / 100, emails: u.emails ?? 0, firecrawl_credits: u.firecrawl_credits ?? 0, snapshot_hits: u.snapshot_hits ?? 0 },
+  return { month: m, usage: { requests, cpu_hours: Math.round(cpuHours * 100) / 100, emails: u.emails ?? 0, firecrawl_credits: u.firecrawl_credits ?? 0, snapshot_hits: u.snapshot_hits ?? 0, mapbox_geocodes: u.mapbox_geocodes ?? 0, mapbox_permanent: u.mapbox_permanent ?? 0 },
     items: Object.fromEntries(Object.entries(items).map(([k, v]) => [k, Math.round(v * 100) / 100])), metered: Math.round(metered * 100) / 100,
     vercel_billed: vercel, total: Math.round(total * 100) / 100, projected: Math.round((total / Math.max(1, day)) * days * 100) / 100 };
 }

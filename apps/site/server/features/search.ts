@@ -7,12 +7,14 @@
 import { and, sql } from "drizzle-orm";
 import { db, queryRows, withMember } from "../db/client.js";
 import { PUBLIC_MEMBER } from "../routes/helpers.js";
+import { env } from "../env.js";
+import * as costs from "./costs.js";
 
-export type Hit = { kind: "explorer" | "place" | "list" | "landmark"; id: string; title: string; subtitle?: string | null; href: string; score: number };
+export type Hit = { kind: "explorer" | "place" | "list" | "landmark" | "world"; id: string; title: string; subtitle?: string | null; href: string; score: number };
 
 export async function search(raw: string, uid: string | null): Promise<{ q: string; hits: Record<Hit["kind"], Hit[]> }> {
   const q = raw.normalize("NFKC").replace(/\s+/g, " ").trim().slice(0, 80);
-  const empty = { explorer: [], place: [], list: [], landmark: [] } as Record<Hit["kind"], Hit[]>;
+  const empty = { explorer: [], place: [], list: [], landmark: [], world: [] } as Record<Hit["kind"], Hit[]>;
   if (q.length < 2) return { q, hits: empty };
   const like = `%${q.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
   const match = (col: any) => sql`(${col} ilike ${like} or ${col} % ${q})`;
@@ -33,11 +35,36 @@ export async function search(raw: string, uid: string | null): Promise<{ q: stri
       lists: await queryRows<any>(tx, sql`select id, name, item_count, ${rank(sql`name`)} s from lists where ${match(sql`name`)} order by s desc limit 6`),
     })) : Promise.resolve({ places: [], lists: [] }),
   ]);
+  const world = await mapboxWorld(q, uid);
   const num = (x: unknown) => Math.round(Number(x) * 100) / 100;
   return { q, hits: {
     explorer: explorers.map((r) => ({ kind: "explorer", id: r.handle, title: r.name || r.handle, subtitle: [`@${r.handle}`, r.home_city].filter(Boolean).join(" · "), href: `/u/${r.handle}`, score: num(r.s) })),
     place: mine.places.map((r: any) => ({ kind: "place", id: r.id, title: r.name, subtitle: [r.landmark, r.neighborhood, r.city, r.country].filter(Boolean).join(" · "), href: `https://foursquare.com/v/${r.id}`, score: num(r.s) })),
     list: mine.lists.map((r: any) => ({ kind: "list", id: r.id, title: r.name, subtitle: r.item_count != null ? `${r.item_count} places` : null, href: `/lists/${r.id}`, score: num(r.s) })),
+    world,
     landmark: landmarks.map((r) => ({ kind: "landmark", id: `${r.collection}:${r.id}`, title: r.name, subtitle: [String(r.collection).replace(/^(taste|us)_/, "").replace(/_/g, " ").replace(/^./, (c: string) => c.toUpperCase()), r.cc].filter(Boolean).join(" · "), href: `/wonders`, score: num(r.sc) })),
   } };
+}
+
+/**
+ * Places anywhere in the world, from Mapbox's Temporary Geocoding API: shown live in answer to a person's search and
+ * never stored or cached (Mapbox's terms for temporary results). Signed-in members only, never in light or minimal
+ * mode, and only with MAPBOX_SERVER_TOKEN (a server-side token; the browser never sees it).
+ */
+async function mapboxWorld(q: string, uid: string | null): Promise<Hit[]> {
+  const token = env("MAPBOX_SERVER_TOKEN");
+  if (!token || !uid || q.length < 3 || !costs.effectsNow().paidExtras) return [];
+  try {
+    const u = new URL("https://api.mapbox.com/search/geocode/v6/forward");
+    u.search = new URLSearchParams({ q, limit: "5", language: "en", access_token: token }).toString();
+    const r = await fetch(u, { signal: AbortSignal.timeout(3000) });
+    if (!r.ok) return [];
+    costs.count("mapbox_geocodes");
+    const j: any = await r.json();
+    return (j.features ?? []).map((f: any, i: number) => {
+      const [lng, lat] = f.geometry?.coordinates ?? [];
+      return { kind: "world" as const, id: f.id ?? `${lat},${lng}`, title: f.properties?.name ?? q, subtitle: f.properties?.place_formatted ?? null,
+        href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${lat},${lng}`)}`, score: 1 - i * 0.1 };
+    });
+  } catch { return []; }   // search never fails because Mapbox is slow or down
 }

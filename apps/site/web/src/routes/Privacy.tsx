@@ -93,6 +93,10 @@ export default function Privacy() {
               the map you're looking at, not who you are.</li>
             <li><b>OpenStreetMap Nominatim, Overture Maps, Foursquare Open Source Places</b>: open place data, looked up by place
               coordinates and ids only (see "Open place facts" above).</li>
+            <li><b>Mapbox search</b> (when the administrator turns it on): if you're signed in, what you type into search (three
+              letters or more) is sent from our server to Mapbox to find places anywhere in the world. Mapbox doesn't see your IP address
+              or who you are, and we don't store or cache those results. Mapbox may also be asked for the neighborhood of places that
+              open data couldn't name, by coordinates only, never who visited them.</li>
             <li><b>GitHub</b>: runs our monthly map and place-data jobs; it receives place ids and coordinates, never member data.</li>
           </ul>
           <p>We may disclose information if required by law or to protect the Service and its users. If the Service is discontinued, data

@@ -7,6 +7,7 @@
  * cron secret for these two endpoints. The app then uses the facts to label photos (landmark, neighborhood) and to
  * widen search (a venue is findable by its neighborhood, an alias or what kind of place it is).
  */
+import * as costs from "./costs.js";
 import { sql } from "drizzle-orm";
 import { db, queryRows, withMember } from "../db/client.js";
 import { placeFacts } from "../db/schema.js";
@@ -14,7 +15,7 @@ import { placeFacts } from "../db/schema.js";
 export type Fact = {
   venue_id: string; neighborhood?: string | null; locality?: string | null; region?: string | null; country?: string | null;
   landmark?: string | null; aliases?: string[] | null; categories?: string[] | null; website?: string | null; closed?: string | null;
-  source: "nominatim" | "overture" | "fsq_os";
+  source: "nominatim" | "overture" | "fsq_os" | "mapbox";
 };
 export type Venue = { id: string; name: string | null; lat: number; lng: number; cc: string | null; city: string | null };
 
@@ -34,7 +35,14 @@ export async function allVenues(): Promise<Venue[]> {
 }
 
 /** Venues a source hasn't covered yet (or covered more than `maxAgeDays` ago), at most `limit`. */
-export async function pending(source: "nominatim" | "open", limit = 5000, maxAgeDays = 180) {
+export async function pending(source: "nominatim" | "open" | "mapbox", limit = 5000, maxAgeDays = 180) {
+  if (source === "mapbox") {
+    // paid and opt-in: only venues the free sources left without a neighborhood, each asked once
+    const have = new Set((await queryRows<{ venue_id: string }>(db(), sql`select venue_id from place_facts
+      where neighborhood is not null or 'mapbox' = any(sources)`)).map((r) => r.venue_id));
+    const all = await allVenues();
+    return { total: all.length, venues: all.filter((v) => !have.has(v.id)).slice(0, Math.min(Math.max(1, limit), 20000)) };
+  }
   const done = new Map((await queryRows<{ venue_id: string; at: number | null }>(db(),
     source === "nominatim" ? sql`select venue_id, nominatim_at at from place_facts` : sql`select venue_id, open_at at from place_facts`))
     .map((r) => [r.venue_id, r.at ?? 0]));
@@ -49,7 +57,7 @@ export async function save(facts: Fact[]) {
   let n = 0;
   for (const f of facts.slice(0, 2000)) {
     const id = clean(f?.venue_id, 64);
-    if (!id || !/^[A-Za-z0-9_-]+$/.test(id) || !["nominatim", "overture", "fsq_os"].includes(f.source)) continue;
+    if (!id || !/^[A-Za-z0-9_-]+$/.test(id) || !["nominatim", "overture", "fsq_os", "mapbox"].includes(f.source)) continue;
     const row = { neighborhood: clean(f.neighborhood), locality: clean(f.locality), region: clean(f.region), country: clean(f.country),
       landmark: clean(f.landmark, 80), aliases: list(f.aliases), categories: list(f.categories), website: clean(f.website, 500), closed: clean(f.closed, 20) };
     const nominatim = f.source === "nominatim";
@@ -70,6 +78,7 @@ export async function save(facts: Fact[]) {
         openAt: sql`coalesce(excluded.open_at, ${placeFacts.openAt})`,
         at: now } });
     n++;
+    if (f.source === "mapbox") costs.count("mapbox_permanent");   // Mapbox Permanent Geocoding, $5 per 1,000
   }
   // one searchable string per venue, rebuilt for the rows just written
   await db().execute(sql`update place_facts set search_text = concat_ws(' ', neighborhood, locality, landmark,

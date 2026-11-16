@@ -6,6 +6,7 @@ import { auth, contactEmail, isAdmin, isApproved } from "../auth.js";
 import { db } from "../db/client.js";
 import { nowInt } from "../db/kv.js";
 import { user } from "../db/schema.js";
+import { env } from "../env.js";
 import * as mailer from "../features/mailer.js";
 import * as ops from "../features/ops.js";
 import * as research from "../features/research.js";
@@ -82,10 +83,12 @@ export function adminRoutes() {
   // analytics (anonymous page views and flows, members, sign-ups, errors) and the deployment side from Vercel
   app.get("/api/v1/admin/analytics", async (c) => c.json(await analytics.report(Number(c.req.query("days")) || 30)));
   app.get("/api/v1/admin/vercel", async (c) => c.json(await vercel.overview(c.req.query("force") === "1")));
-  const mapView = async () => ({ provider: await basemap.chosen(), available: basemap.available(), providers: basemap.PROVIDERS });
+  const mapView = async () => ({ provider: await basemap.chosen(), available: basemap.available(), providers: basemap.PROVIDERS,
+    mapbox_style: await basemap.mapboxStyle(), mapbox_styles: basemap.MAPBOX_STYLES.map(([id, label]) => ({ id, label })),
+    geocoding: Boolean(env("MAPBOX_SERVER_TOKEN")) });
   app.get("/api/v1/admin/map", async (c) => c.json(await mapView()));
   app.post("/api/v1/admin/map", async (c) => {
-    try { await basemap.save((await c.req.json().catch(() => ({}))).provider); } catch (e: any) { return c.json({ detail: e.message }, 400); }
+    try { const b = await c.req.json().catch(() => ({})); await basemap.save(b.provider, b.mapbox_style); } catch (e: any) { return c.json({ detail: e.message }, 400); }
     return c.json(await mapView());
   });
   app.post("/api/v1/admin/costs", async (c) => { await costs.saveSettings(await c.req.json().catch(() => ({}))); return c.json(await costView()); });

@@ -30,7 +30,7 @@ const FEATURES = [
 const LEAN = [
   { icon: Gauge, title: "Cost modes", body: "A built-in meter prices every request. At 80% of the budget the site goes light (longer caches, paid extras paused); at 100%, minimal. Vercel's limit is the hard stop." },
   { icon: Zap, title: "Deploy-time snapshots", body: "Every deploy prerenders the public pages and writes JSON snapshots, so they load instantly and keep working if the API or database doesn't." },
-  { icon: MapIcon, title: "Your choice of map", body: "OpenFreeMap by default, our own Protomaps planet on R2 for about $2 a month, or Mapbox. If tiles fail, maps fall back on their own." },
+  { icon: MapIcon, title: "Your choice of map", body: "OpenFreeMap by default, our own Protomaps planet on R2 for about $2 a month, or Mapbox's vector styles (Light, Streets, Outdoors, Dark, Satellite). If tiles fail, maps fall back on their own. Optional Mapbox search finds places anywhere in the world." },
   { icon: HardDrive, title: "Storage that tidies itself", body: "Admin sees every byte in R2 and Postgres with the saving per clean-up. Logs and expired tokens clear weekly; backups pause, resume and stop." },
 ];
 

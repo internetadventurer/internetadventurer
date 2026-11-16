@@ -20,4 +20,4 @@ vercel $841, neon $1,955, r2 $196, email $316, maps $0.00; total $3,308
 Map tiles for a year at 10,000 / 100,000 / 1,000,000 members:
 - openfreemap: $0.00 / $0.00 / $0.00
 - protomaps: $21.60 / $21.60 / $21.60
-- mapbox: $46,800 / $478,800 / $4,798,800
+- mapbox: $8,400 / $89,400 / $899,400

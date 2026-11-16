@@ -39,7 +39,14 @@ Each outside source, what we take, how often, the licence, and what happens with
   venue once, then only new venues. A first pass over 20,000 venues takes about 6 hours, spread over runs.
   We send only a venue's coordinates, never who visited it.
 - **Map tiles**: OpenFreeMap (free, hosted, OSM data); Protomaps daily planet build (ODbL), copied to R2 monthly;
-  Mapbox raster tiles (commercial, per-tile billing). Attribution is shown on every map.
+  Mapbox vector styles (commercial, per-tile billing; the administrator picks Light, Streets, Outdoors, Dark or
+  Satellite streets). Attribution is shown on every map.
+- **Mapbox Geocoding** (optional, needs `MAPBOX_SERVER_TOKEN`): ⌘K search shows "Anywhere in the world" from the
+  *temporary* API (100,000 a month free, then $0.75 per 1,000). Mapbox's terms say temporary results may not be stored
+  or cached, so those responses are sent `no-store` and never kept, even in the browser's search cache. Signed-in
+  members only, and off in light and minimal cost modes. Separately, `enrich.py --only mapbox` uses *permanent*
+  geocoding ($5 per 1,000, no free tier, results may be stored) for venues the free sources left without a
+  neighborhood, capped by `--max-usd` (default $5). It never runs by default.
 - **Wikidata / Wikimedia Commons** (CC0 / CC BY-SA): landmark collections and their pictures. Queried by the server
   with a descriptive User-Agent; never through a proxy (Wikimedia blocks those).
 - **Natural Earth, NPS, UNESCO lists**: boundaries and curated collections, bundled at build time.
@@ -106,7 +113,7 @@ one month of sign-ups; a quarter of them stay. Backups follow the retention belo
 |---|---|---|
 | OpenFreeMap (default) | $0 / $0 / $0 | Free, hosted, no key; a third party we depend on |
 | Protomaps on R2 | ≈$22 / ≈$22 / ≈$22 | 120 GB planet × $0.015/GB-month; served by Cloudflare's CDN with $0 egress; refreshed monthly by `.github/workflows/protomaps.yml` |
-| Mapbox raster | ≈$46,800 / ≈$478,800 / ≈$4.8M | 200,000 tiles a month free, then ≈$0.50 per 1,000; ~40 tiles per map view. Only for small audiences |
+| Mapbox vector | ≈$8,400 / ≈$89,400 / ≈$899,400 | 200,000 vector tiles a month free, then ≈$0.25 per 1,000; ~15 vector tiles per map view, ~20 map views per member a month (estimates). Only for small audiences |
 
 Protomaps setup: create an R2 bucket (or reuse ours) with a custom domain **under internetadventurer.com** (e.g. `tiles.internetadventurer.com`; the site's Content-Security-Policy allows `*.internetadventurer.com`, `protomaps.github.io` and `api.mapbox.com` for map data),
 enable caching on it, add a CORS rule allowing `GET, HEAD` with the `Range` header from our origin, run the workflow
@@ -156,7 +163,8 @@ Set in Vercel (Production). Secrets live only there; never in code, commits or l
 | `OWNER_EMAIL` | The administrator account |
 | `GOOGLE_CLIENT_ID` | Saving exports to Google Drive (optional) |
 | `PMTILES_URL` (optional `PMTILES_GLYPHS`) | Protomaps tiles |
-| `MAPBOX_TOKEN` | Mapbox tiles (a public `pk.` token restricted to our domain) |
+| `MAPBOX_TOKEN` | Mapbox map styles in the browser (a public `pk.` token with URL restrictions for internetadventurer.com) |
+| `MAPBOX_SERVER_TOKEN` | Mapbox Geocoding from the server: world search in ⌘K, opt-in permanent geocoding in enrichment (a separate token, never sent to browsers; optional) |
 | `FIRECRAWL_API_KEY`, `GOOGLE_MAPS_API_KEY` (cap: `GOOGLE_PLACES_DAILY_CAP`) | Paid extras |
 | `VERCEL_API_TOKEN` (read-only; `VERCEL_TEAM_ID` optional, found from the token) | Admin › Operations: builds, domains, environment variable names; billed spend in the cost meter (optional) |
 | `GITHUB_TOKEN` | Source tarball in backups (optional) |

@@ -20,7 +20,7 @@ Object.assign(process.env, {
   FOURSQUARE_API_BASE: `${base}/_fake/v2`, FOURSQUARE_AUTH_URL: `${base}/_fake/oauth2/authenticate`,
   FOURSQUARE_TOKEN_URL: `${base}/_fake/oauth2/access_token`, BOUNDARIES_META_URL: `${base}/_fake/gb/{iso3}/ALL/`, OSM_SEARCH_URL: `${base}/_fake/osm/search`, WIKIDATA_SPARQL_URL: `${base}/_fake/wikidata/sparql`,
   OVERPASS_URL: `${base}/_fake/overpass`,
-  FOURSQUARE_CLIENT_ID: "e2e-client", FOURSQUARE_CLIENT_SECRET: "e2e-secret", RESEND_API_KEY: "re_e2e",
+  FOURSQUARE_CLIENT_ID: "e2e-client", FOURSQUARE_CLIENT_SECRET: "e2e-secret", RESEND_API_KEY: "re_e2e", MAPBOX_TOKEN: "pk.e2e",
 });
 
 // a fresh database for every run

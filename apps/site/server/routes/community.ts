@@ -43,9 +43,10 @@ export function communityRoutes() {
     return c.body(null, 204);
   });
   app.get("/api/v1/search", async (c) => {
-    c.header("Cache-Control", "private, max-age=30");
     const u = c.get("maybeUser");   // signed-in and approved: your own places and lists too
-    return c.json(await search.search(c.req.query("q") ?? "", u && isApproved(u) ? u.id : null));
+    const r = await search.search(c.req.query("q") ?? "", u && isApproved(u) ? u.id : null);
+    c.header("Cache-Control", r.hits.world.length ? "no-store" : "private, max-age=30");   // Mapbox results may not be cached
+    return c.json(r);
   });
   app.get("/api/v1/public/config", async (c) => {
     c.header("Cache-Control", "public, max-age=60");

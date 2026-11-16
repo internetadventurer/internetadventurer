@@ -609,6 +609,16 @@ test("scenarios: O2 browse offline, O3 remove the copy, J16 sign out clears it, 
   await page.goto("/administration/operations");
   await expect(page.getByTestId("admin-map").getByRole("radio", { name: /OpenFreeMap/ })).toHaveAttribute("aria-checked", "true");
   await expect(page.getByTestId("admin-map").getByRole("radio", { name: /Protomaps/ })).toBeDisabled();
+  // Mapbox: choosing it reveals the style picker; the choice reaches the public config, then we switch back
+  const map = page.getByTestId("admin-map");
+  await expect(map.getByTestId("mapbox-styles")).toHaveCount(0);
+  await map.getByRole("radio", { name: /Mapbox/ }).click();
+  await map.getByTestId("mapbox-styles").getByRole("radio", { name: "Outdoors" }).click();
+  await expect(map.getByTestId("mapbox-styles").getByRole("radio", { name: "Outdoors" })).toHaveAttribute("aria-checked", "true");
+  expect(await (await page.request.get("/api/v1/public/config")).json()).toMatchObject({ map: { provider: "mapbox", mapbox_style: "outdoors-v12" } });
+  await expect(map.getByTestId("mapbox-geocoding")).toContainText("MAPBOX_SERVER_TOKEN");
+  await map.getByRole("radio", { name: /OpenFreeMap/ }).click();
+  await expect(map.getByTestId("mapbox-styles")).toHaveCount(0);
 });
 
 test("rewire: hubs, mission-control search, mobile tab bar, features and use cases", async ({ page, browser }) => {

@@ -471,15 +471,15 @@ function MapPanel() {
   const qc = useQueryClient();
   const q = useQuery(() => ({ queryKey: ["admin-map"], queryFn: () => get("/api/v1/admin/map") }));
   const [err, setErr] = createSignal("");
-  const pick = async (provider: string) => {
+  const pick = async (provider: string, mapbox_style?: string) => {
     setErr("");
-    try { qc.setQueryData(["admin-map"], await post("/api/v1/admin/map", { provider })); qc.invalidateQueries({ queryKey: ["public-config"] }); }
+    try { qc.setQueryData(["admin-map"], await post("/api/v1/admin/map", { provider, ...(mapbox_style ? { mapbox_style } : {}) })); qc.invalidateQueries({ queryKey: ["public-config"] }); }
     catch (e: any) { setErr(e?.message ?? "Couldn't switch."); }
   };
   const INFO: Record<string, [string, string, string]> = {
     openfreemap: ["OpenFreeMap", "Free hosted vector tiles. No key, no bill, but a third party we depend on.", "always available"],
     protomaps: ["Protomaps on R2", "Our own planet file (~120 GB) on Cloudflare R2, served by its CDN. About $1.80 a month, no per-view cost, keeps working if others go away.", "needs PMTILES_URL"],
-    mapbox: ["Mapbox", "Polished raster tiles. Free for the first 200,000 tile requests a month, then billed per 1,000.", "needs MAPBOX_TOKEN"],
+    mapbox: ["Mapbox", "Mapbox's vector styles, sharp at every zoom. 200,000 tile requests a month free, then about $0.25 per 1,000.", "needs MAPBOX_TOKEN"],
   };
   return (
     <Card class="mb-6" data-testid="admin-map"><CardHeader title="Map tiles" subtitle="What every map draws on. If the chosen tiles fail to load, maps fall back to OpenFreeMap automatically." />
@@ -496,6 +496,17 @@ function MapPanel() {
               </button>);
           }}</For>
         </div>)}</Show>
+        <Show when={q.data?.provider === "mapbox"}>
+          <div class="mt-4" data-testid="mapbox-styles"><div class="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Mapbox style</div>
+            <div class="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Mapbox style">
+              <For each={q.data!.mapbox_styles as { id: string; label: string }[]}>{(st) => (
+                <button type="button" role="radio" aria-checked={q.data!.mapbox_style === st.id ? "true" : "false"} onClick={() => pick("mapbox", st.id)}
+                  class={`rounded-full px-3 py-1 text-xs ring-1 ring-border ${q.data!.mapbox_style === st.id ? "bg-primary text-primary-foreground ring-primary" : "hover:bg-muted"}`}>{st.label}</button>)}</For>
+            </div>
+            <p class="mt-2 text-xs text-muted-foreground">Visitors see the new style on their next page load. If Mapbox can't be reached, maps fall back to OpenFreeMap.</p>
+          </div>
+        </Show>
+        <p class="mt-3 text-xs text-muted-foreground" data-testid="mapbox-geocoding">Mapbox search in ⌘K: {q.data?.geocoding ? "on (temporary geocoding, shown live, never stored; a paid extra, off in light and minimal modes)" : "off · add MAPBOX_SERVER_TOKEN to search places anywhere in the world"}</p>
         <Show when={err()}><p class="mt-2 text-xs text-bad" role="alert">{err()}</p></Show>
       </CardContent></Card>);
 }

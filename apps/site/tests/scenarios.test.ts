@@ -171,7 +171,7 @@ describe("scenarios", () => {
       expect(cfg.map).toEqual({ provider: "protomaps", pmtiles_url: "https://tiles.example.com/planet.pmtiles", glyphs: null });
       expect(JSON.stringify(cfg)).not.toContain("pk.test");                 // only the chosen provider's settings go out
       await h.client.post("/api/v1/admin/map", { provider: "mapbox" });
-      expect((await h.newClient().json("/api/v1/public/config")).map).toEqual({ provider: "mapbox", mapbox_token: "pk.test" });
+      expect((await h.newClient().json("/api/v1/public/config")).map).toEqual({ provider: "mapbox", mapbox_token: "pk.test", mapbox_style: "light-v11" });
       expect((await h.newClient().post("/api/v1/admin/map", { provider: "openfreemap" })).status).toBe(401);
     } finally { delete process.env.PMTILES_URL; delete process.env.MAPBOX_TOKEN; }
     expect((await h.newClient().json("/api/v1/public/config")).map).toEqual({ provider: "openfreemap" });  // token removed → safe default

@@ -25,7 +25,7 @@ const PAGES: Hit[] = [
   ["/built-with", "Built with", "How it's made and what it costs"], ["/account", "Account", "Exports, offline copy, privacy"],
   ["/privacy-policy", "Privacy policy", ""], ["/terms-of-use", "Terms of use", ""],
 ].map(([href, title, subtitle]) => ({ kind: "page", id: href, title, subtitle, href }));
-const GROUPS = [["page", "Pages"], ["place", "Your places"], ["explorer", "Explorers"], ["list", "Your lists"], ["landmark", "Landmarks"]] as const;
+const GROUPS = [["page", "Pages"], ["place", "Your places"], ["explorer", "Explorers"], ["list", "Your lists"], ["landmark", "Landmarks"], ["world", "Anywhere in the world"]] as const;
 
 /** Firefox can't transition `display` out of the top layer; detect it (see the modern-web-guidance probe). */
 let canExit: boolean | undefined;
@@ -71,7 +71,7 @@ export function SearchOverlay() {
   // a plain fetch, not a query: a disabled query would suspend the whole layout until the first search
   const [hits, setHits] = createSignal<Record<string, Hit[]>>({});
   const [busy, setBusy] = createSignal(false), [done, setDone] = createSignal(false);
-  const cache = new Map<string, Record<string, Hit[]>>();
+  const cache = new Map<string, Record<string, Hit[]>>();   // this session only; Mapbox results are never kept (see below)
   let seq = 0;
   const run = async (term: string) => {
     if (term.length < 2) { setHits({}); setDone(false); return; }
@@ -80,7 +80,7 @@ export function SearchOverlay() {
     setBusy(true);
     try {
       const r = await get<{ hits: Record<string, Hit[]> }>("/api/v1/search", { q: term });
-      cache.set(term, r.hits);
+      if (!r.hits.world?.length) cache.set(term, r.hits);   // Mapbox's temporary results may not be cached
       if (mine === seq) { setHits(r.hits); setDone(true); }
     } catch { if (mine === seq) { setHits({}); setDone(true); } }
     finally { if (mine === seq) setBusy(false); }
@@ -150,7 +150,7 @@ export function SearchOverlay() {
           </div>
           <div class="flex items-center justify-between border-t px-5 py-2.5 text-[11px] text-muted-foreground">
             <span><kbd>↑</kbd> <kbd>↓</kbd> to move · <kbd>↵</kbd> to open · <kbd>esc</kbd> to close</span>
-            <span>Neighborhoods and landmarks from OpenStreetMap, Overture and Foursquare Open Places</span>
+            <span>Neighborhoods and landmarks from OpenStreetMap, Overture and Foursquare Open Places · world search by Mapbox</span>
           </div>
         </div>
       </dialog>

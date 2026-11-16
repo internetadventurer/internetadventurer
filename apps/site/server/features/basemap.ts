@@ -4,7 +4,8 @@
  *   openfreemap: free hosted vector tiles, no key (the default)
  *   protomaps:   our own planet PMTiles file on R2, served by Cloudflare's CDN with HTTP range requests
  *                (env PMTILES_URL, e.g. https://tiles.internetadventurer.com/planet.pmtiles)
- *   mapbox:      Mapbox raster tiles (env MAPBOX_TOKEN, a public pk.* token restricted to our domain)
+ *   mapbox:      Mapbox vector styles rendered by MapLibre (env MAPBOX_TOKEN, a public pk.* token restricted to our domain);
+ *                billed per vector tile (200,000 a month free, then about $0.25 per 1,000). The administrator picks the style.
  * A provider that isn't configured is never offered; the browser also falls back to OpenFreeMap on load errors.
  */
 import { env } from "../env.js";
@@ -18,14 +19,26 @@ export function available(): Provider[] {
   return PROVIDERS.filter((p) => p === "openfreemap" || (p === "protomaps" ? !!env("PMTILES_URL") : !!env("MAPBOX_TOKEN")));
 }
 
+/** Mapbox's own styles that render in MapLibre (classic styles; the "Standard" style needs Mapbox GL JS). */
+export const MAPBOX_STYLES = [["light-v11", "Light"], ["streets-v12", "Streets"], ["outdoors-v12", "Outdoors"],
+  ["dark-v11", "Dark"], ["satellite-streets-v12", "Satellite streets"]] as const;
+type Saved = { provider?: string; mapbox_style?: string };
+const settings = () => stateGet<Saved>(KEY, {}).catch(() => ({}) as Saved);
+
 export async function chosen(): Promise<Provider> {
-  const s = await stateGet<{ provider?: string }>(KEY, {}).catch(() => ({}) as { provider?: string });
+  const s = await settings();
   return (available() as string[]).includes(s.provider ?? "") ? (s.provider as Provider) : "openfreemap";
 }
+export async function mapboxStyle(): Promise<string> {
+  const s = await settings();
+  return MAPBOX_STYLES.some(([id]) => id === s.mapbox_style) ? s.mapbox_style! : "light-v11";
+}
 
-export async function save(provider: unknown): Promise<Provider> {
+export async function save(provider: unknown, style?: unknown): Promise<Provider> {
   if (typeof provider !== "string" || !(available() as string[]).includes(provider)) throw Object.assign(new Error("That map provider isn't set up."), { status: 400 });
-  await stateSet(KEY, { provider });
+  if (style != null && !MAPBOX_STYLES.some(([id]) => id === style)) throw Object.assign(new Error("Unknown Mapbox style."), { status: 400 });
+  const s = await settings();
+  await stateSet(KEY, { ...s, provider, ...(style ? { mapbox_style: style } : {}) });
   return provider as Provider;
 }
 
@@ -35,6 +48,6 @@ export async function publicConfig() {
   return {
     provider,
     ...(provider === "protomaps" ? { pmtiles_url: env("PMTILES_URL"), glyphs: env("PMTILES_GLYPHS") ?? null } : {}),
-    ...(provider === "mapbox" ? { mapbox_token: env("MAPBOX_TOKEN") } : {}),
+    ...(provider === "mapbox" ? { mapbox_token: env("MAPBOX_TOKEN"), mapbox_style: await mapboxStyle() } : {}),
   };
 }
