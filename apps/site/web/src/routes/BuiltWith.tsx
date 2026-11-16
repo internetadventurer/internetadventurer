@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/solid-query";
 import { Link } from "@tanstack/solid-router";
 import { For, Show } from "solid-js";
-import { Archive, Coins, Feather, Gauge, HardDrive, Moon, Search, Zap, Award, BookOpen, Bot, CalendarHeart, Compass, Database, Dices, FlaskConical, Globe2, Grid3x3, History, Layers, Map as MapIcon, Mountain, Route, ShieldCheck, Stamp, Sticker, Users, Wine, Workflow } from "@lucide/solid";
+import { Archive, CalendarClock, Coins, Feather, Gauge, HardDrive, Moon, Search, Zap, Award, BookOpen, Bot, CalendarHeart, Compass, Database, Dices, FlaskConical, Globe2, Grid3x3, History, Layers, Map as MapIcon, Mountain, Route, ShieldCheck, Stamp, Sticker, Users, Wine, Workflow } from "@lucide/solid";
 import { get } from "~/lib/api";
 import { compact, n } from "~/lib/utils";
 
@@ -20,6 +20,7 @@ const FEATURES = [
   { icon: Stamp, title: "Passport", to: "/passport", body: "A stamp for every country on the day you first arrived, and a residence page for every home." },
   { icon: CalendarHeart, title: "Year in review", to: "/year", body: "Any year as a story: the numbers, the firsts, the farthest you got, your favourites and your trips." },
   { icon: History, title: "Time machine", to: "/time-machine", body: "Press play and watch every place light up on the map, day by day." },
+  { icon: CalendarClock, title: "On this day", to: "/day", body: "Any day replayed: the cities, every place in local time, and a play button that walks the route as the clock runs." },
   { icon: Grid3x3, title: "Bingo & quests", to: "/bingo", body: "A travel bingo card that fills itself in, and a bronze-to-platinum quest for every collection." },
   { icon: FlaskConical, title: "Labs", to: "/labs", body: "Experiments: your travel twin, your antipode and four corners of the world, and a postcard maker." },
   { icon: Archive, title: "Your archive", to: "/account", body: "A complete copy of your own Foursquare data (profile, checkins, places, lists, tips, friends, photos, trips, stickers) as Foursquare sent it, plus your permanent record as plain JSON, a PDF of your life on Foursquare, exports from every view, and an offline copy on your device." },

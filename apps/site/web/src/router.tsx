@@ -35,6 +35,7 @@ const Games = page(() => import("./routes/Games"));
 const Passport = page(() => import("./routes/Fun"));
 const YearInReview = page(() => import("./routes/Fun"), "YearInReview");
 const TimeMachine = page(() => import("./routes/Fun"), "TimeMachine");
+const DayPage = page(() => import("./routes/Day"));
 const Bingo = page(() => import("./routes/Fun"), "Bingo");
 const Labs = page(() => import("./routes/Fun"), "Labs");
 const GuessPage = page(() => import("./routes/Games"), "GuessPage");
@@ -95,6 +96,7 @@ const routes = {
   passport: r("/passport", Passport),
   year: r("/year", YearInReview, true),
   timeMachine: r("/time-machine", TimeMachine),
+  day: r("/day", DayPage),
   bingo: r("/bingo", Bingo),
   labs: r("/labs", Labs),
 };
@@ -102,7 +104,7 @@ const routes = {
 const routeTree = root.addChildren([routes.overview, routes.you, routes.play, routes.features, routes.useCases, routes.explore, routes.checkins, routes.places, routes.atlas, routes.best, routes.top, routes.lists,
   routes.list, routes.account, routes.privacy, routes.terms, routes.builtWith, routes.community, routes.explorer, routes.admin, routes.adminTab, routes.adminOld, routes.adminOldTab, routes.login, routes.trips, routes.journal, routes.friends, routes.habits, routes.story, routes.storyCompare, routes.wonders, routes.tastes, routes.journeys,
   routes.games, routes.guess, routes.room, routes.challenge, routes.higherLower,
-  routes.passport, routes.year, routes.timeMachine, routes.bingo, routes.labs]);
+  routes.passport, routes.year, routes.timeMachine, routes.day, routes.bingo, routes.labs]);
 function ErrorView(props: { error: Error; reset: () => void }) {
   return (
     <div class="mx-auto mt-24 max-w-md rounded-xl border bg-card p-8 text-center glow">

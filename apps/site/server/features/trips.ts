@@ -341,14 +341,14 @@ export async function kml(tx: Tx, data: TripsData, tripId?: string): Promise<str
 type PhotoRef = { id: string; checkin_id: string; ts: number; width?: number; height?: number; src: string; thumb: string };
 
 /** Photo references embedded in a checkin (photos stay hosted by Foursquare). */
-function photoRefs(raw: any, checkinId: string, ts: number): PhotoRef[] {
+export function photoRefs(raw: any, checkinId: string, ts: number): PhotoRef[] {
   return (raw?.photos?.items ?? []).filter((p: any) => p.id && p.prefix && p.suffix).map((p: any) => ({ id: p.id,
     checkin_id: checkinId, ts: p.createdAt ?? ts, width: p.width, height: p.height,
     src: `${p.prefix}original${p.suffix}`, thumb: `${p.prefix}500x500${p.suffix}` }));
 }
 
 /** People tagged on a checkin ("with"). */
-function companions(raw: any, firstNamesOnly = false): string[] {
+export function companions(raw: any, firstNamesOnly = false): string[] {
   return (raw?.with ?? []).map((u: any) => {
     const first = String(u.firstName ?? "").trim(), last = String(u.lastName ?? "").trim();
     return firstNamesOnly ? first : [first, last].filter(Boolean).join(" ");

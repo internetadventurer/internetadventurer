@@ -803,3 +803,22 @@ test("open this area in Google Maps: Atlas and Wonders link to what the map show
   await page.goto("/wonders?key=wonders");
   await expect(page.getByTestId("open-area-maps").first()).toHaveAttribute("href", /google\.com\/maps\/@/);
 });
+
+test("on this day: open a day, read its agenda in local time, replay it, and jump there from the time machine", async ({ page }) => {
+  await signIn(page, "owner");
+  await page.goto("/day");
+  await expect(page.getByTestId("day-summary")).toBeVisible();
+  const agenda = page.getByTestId("day-agenda");
+  await expect(agenda.locator("li").first()).toBeVisible();
+  const clock = page.getByTestId("day-clock");
+  const end = await clock.textContent();
+  await page.getByTestId("day-play").click();                       // starts from the first checkin
+  await expect(clock).not.toHaveText(end ?? "");
+  await page.getByLabel("Previous day with checkins").click();
+  await expect(page).toHaveURL(/\/day\?date=\d{4}-\d{2}-\d{2}/);
+  await expect(page.getByTestId("day-summary")).toBeVisible();
+  // from the time machine
+  await page.goto("/time-machine");
+  await page.getByTestId("tm-replay-day").click();
+  await expect(page).toHaveURL(/\/day\?date=/);
+});

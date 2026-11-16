@@ -29,6 +29,17 @@
 - **Edge cases:** years with checkins but no trips; partial years; the current year (so far).
 - **Marketing line:** *Wrapped, for every year you've travelled.*
 
+## On this day (`/day`)
+- **Why:** a single day is how people remember travel: "the day we took the train to Kyoto".
+- **How:** pick any date, or a past year of the same calendar day, and step to the previous or next day with checkins.
+  The day reads like an itinerary: the cities in order, then every place with its local time (that day's own time
+  zone), the gap since the last stop, distance, shouts, who you were with and photos.
+- **Waking days, not calendar days:** a day runs from the first checkin after a sleep (5 hours with no checkins) to the
+  last one before the next sleep, so the 1 am ramen stays with the evening it ended, and day length is first to last.
+- **Replay:** press play and a clock runs from the first checkin to the last (15 minutes, an hour or 4 hours a
+  second); the route draws itself, the current place is ringed on the map and highlighted in the agenda. Scrub, or tap
+  any stop to jump there. The Time machine's *Replay this day* opens whatever date its slider is on.
+
 ## Time machine (`/time-machine`)
 - **How:** where you were on this day, one, five, ten years ago.
 - **Marketing line:** *This day, years ago, wherever you were.*

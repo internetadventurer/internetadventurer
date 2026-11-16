@@ -195,6 +195,8 @@ export function TimeMachine() {
             <Button onClick={toggle} disabled={!pts().length} data-testid="tm-play">{playing() ? <><Pause class="h-4 w-4" />Pause</> : <><Play class="h-4 w-4" />Play</>}</Button>
             <div class="font-display text-2xl font-semibold tabular-nums" data-testid="tm-date">{pts().length ? dayLabel(Math.floor(day())) : "—"}</div>
             <div class="text-sm text-muted-foreground">{homeAt() ? `Home: ${homeAt().name}` : ""}{tripAt() ? ` · on a trip: ${tripAt().name}` : ""}</div>
+            <Show when={pts().length}><Link to="/day" search={{ date: new Date(Math.floor(day()) * 86400000).toISOString().slice(0, 10) } as any}
+              class="text-sm text-primary hover:underline" data-testid="tm-replay-day">Replay this day</Link></Show>
             <label class="ml-auto flex items-center gap-2 text-xs">Speed
               <select aria-label="Speed" class="rounded-full border bg-card px-2 py-1" value={speed()} onChange={(e) => setSpeed(Number(e.currentTarget.value))}>
                 <For each={[[7, "a week a second"], [30, "a month a second"], [120, "4 months a second"], [365, "a year a second"]] as const}>{([v, l]) => <option value={v}>{l}</option>}</For></select></label>
