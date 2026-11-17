@@ -1,0 +1,10 @@
+# @purpose A daily CloudNativePG base backup at 02:00 UTC, to the object store above.
+# @why  Base backups bound how much WAL a recovery replays; the app's own backups still run on their own schedule.
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata: { name: ia-db-daily, namespace: internetadventurer }
+spec:
+  schedule: "0 0 2 * * *"
+  cluster: { name: ia-db }
+  method: plugin
+  pluginConfiguration: { name: barman-cloud.cloudnative-pg.io }

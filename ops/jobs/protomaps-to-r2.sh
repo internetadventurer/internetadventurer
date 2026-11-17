@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # @purpose Copy the newest Protomaps planet build into R2 as tiles/planet.pmtiles (about 120 GB, streamed, no local disk).
 # @why  Self-hosted tiles cost about $2 a month on R2 with no egress fees, against per-tile billing elsewhere; a monthly refresh keeps the map current.
-#       Runs from .github/workflows/ia-protomaps.yml into the tiles bucket (TILES_BUCKET), which is separate from backups.
+#       Runs from .github/workflows/ia-protomaps.yml into the primary bucket's tiles/ folder (TILES_BUCKET names the bucket).
 # Copy the newest Protomaps daily planet build (~120 GB) into R2 as tiles/planet.pmtiles, streaming (no local disk needed).
 # Needs: aws CLI and R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET (or TILES_BUCKET)
 # (the generic S3_ENDPOINT / S3_BUCKET / AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY work too).
-# By hand:  TILES_BUCKET=internetadventurer-tiles bash ia/jobs/protomaps-to-r2.sh   (R2 keys from `use vault`)
+# By hand:  TILES_BUCKET=internetadventurer bash ia/jobs/protomaps-to-r2.sh   (R2 keys from `use vault`)
 set -euo pipefail
 S3_ENDPOINT="${S3_ENDPOINT:-https://${R2_ACCOUNT_ID:?set R2_ACCOUNT_ID or S3_ENDPOINT}.r2.cloudflarestorage.com}"
 export AWS_ACCESS_KEY_ID="${AWS_ACCESS_KEY_ID:-${R2_ACCESS_KEY_ID:-}}" AWS_SECRET_ACCESS_KEY="${AWS_SECRET_ACCESS_KEY:-${R2_SECRET_ACCESS_KEY:-}}" AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION:-auto}"
@@ -24,4 +24,4 @@ curl -sfL --retry 5 --retry-all-errors "$url" | aws s3 cp - "s3://$BUCKET/$KEY.n
 # swap in only once the whole file is there, so a failed run never leaves a broken map
 aws s3 cp "s3://$BUCKET/$KEY.next" "s3://$BUCKET/$KEY" --endpoint-url "$S3_ENDPOINT" --copy-props none --content-type application/vnd.pmtiles
 aws s3 rm "s3://$BUCKET/$KEY.next" --endpoint-url "$S3_ENDPOINT"
-echo "Done. Purge the tiles domain's Cloudflare cache so browsers pick up the new file."
+echo "Done. The site serves it at /tiles/planet.pmtiles."

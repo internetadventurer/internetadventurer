@@ -4,7 +4,7 @@ How Internet Adventurer runs in production, what it costs, what it depends on, a
 Read `docs/architecture.md` in the app repository first for how the pieces fit together; the infrastructure itself is code in `ia/infra/`.
 
 > **The short version.** One Vercel project serves the site and the API. One Neon Postgres database holds everything
-> live. One Cloudflare R2 bucket holds four folders: media/, backups/, cache/ and tiles/ (backups can move to an archive bucket). A 30-minute cron drives all
+> live. Two Cloudflare R2 buckets, each with its own key: `internetadventurer` (media/, cache/, tiles/) and `internetadventurer-backup` (long-term backups/, Infrequent Access). A 30-minute cron drives all
 > background work. Admin › Costs & modes watches the bill and steps the site down on its own if the bill climbs.
 
 ---
@@ -130,48 +130,55 @@ one month of sign-ups; a quarter of them stay. Backups follow the retention belo
 | Mapbox vector | ≈$8,400 / ≈$89,400 / ≈$899,400 | 200,000 vector tiles a month free, then ≈$0.25 per 1,000; ~15 vector tiles per map view, ~20 map views per member a month (estimates). Only for small audiences |
 
 Protomaps setup: the app serves the tiles itself at `internetadventurer.com/tiles/planet.pmtiles`, streaming byte ranges
-from R2, so the tiles bucket stays **private**, needs no CORS or public domain, adds no host to the Content-Security-Policy
-and needs no DNS change. Run `ia-protomaps` once (it writes `planet.pmtiles` into `TILES_BUCKET`, or `tiles/planet.pmtiles`
-in the main bucket), set `PMTILES_URL=/tiles/planet.pmtiles` in Vercel (and `TILES_BUCKET` if the tiles have their own
-bucket), redeploy, and pick Protomaps in Admin › Map tiles. Serving costs about one function call per tile request plus
-Vercel data transfer (metered as `tile_requests` and `tile_bytes` in Admin › Costs); minimal cost mode switches maps to
-OpenFreeMap. A dedicated tiles domain on Cloudflare's CDN (`tiles.internetadventurer.com`, which needs the zone on
-Cloudflare DNS) only pays off at large traffic: then set `PMTILES_URL` to that https URL and the next deploy adds the
-host to the policy.
+from the primary bucket's `tiles/` folder, so nothing is public, no CORS rule or public domain is needed, the
+Content-Security-Policy gains no host and DNS doesn't change. Run `ia-protomaps` once (it writes `tiles/planet.pmtiles`),
+set the tiles path to `/tiles/planet.pmtiles` in Admin › Settings › Map, and pick Protomaps in Admin › Operations › Map
+tiles. Serving costs about one function call per tile request plus Vercel data transfer (metered as `tile_requests` and
+`tile_bytes` in Admin › Costs); minimal cost mode switches maps to OpenFreeMap.
 
 ## Content-Security-Policy
 
-Built at every deploy from the services that deployment has configured (the app's `server/security/csp.ts`, applied by
-`vercel.ts`): OpenFreeMap always (the default map and every map's fallback), Mapbox only with `MAPBOX_TOKEN`, Google
-sign-in and Drive only with `GOOGLE_CLIENT_ID`, a tiles host only when `PMTILES_URL` is an https URL. Adding or removing a
+Built at every deploy from the services that deployment has configured (the app's `server/security/csp.ts`, applied by the Routing Middleware, `middleware.ts`): OpenFreeMap always (the default map and every map's fallback), Mapbox only with `MAPBOX_PUBLIC_TOKEN`, Google
+sign-in and Drive only with `GOOGLE_CLIENT_ID`; tiles always come from the site itself, so they add no host. Adding or removing a
 service is an environment change, which takes effect on the next deploy. Pages also get a stricter
 `Content-Security-Policy-Report-Only` (images only from Foursquare's CDN and Wikimedia; Trusted Types for scripts);
 violations of either are reported to `/api/v1/security/csp` and listed in Admin › Security with the policy in force.
 When the report-only list stays empty for a few weeks, make it the enforced one (`strict` in `server/security/csp.ts`).
 API responses always get `default-src 'none'`.
 
-## Storage layout (one bucket, four folders)
+## Storage (two buckets, four folders)
 
-Like a filing cabinet with labelled drawers, everything in R2 sits under one of four top-level folders, so the bucket is
-browsable as is in the Cloudflare dashboard:
+Like a house and an off-site safe: everyday things live in the primary bucket; backups live in a separate bucket with
+its own key, so a leaked key for one never opens the other. Both are S3-compatible (Cloudflare R2 by default; AWS S3,
+Backblaze B2, Wasabi, Google Cloud Storage or MinIO work too). Inside, every object sits under one top-level folder, so
+each bucket is browsable as is:
 
 | Folder | What | Bucket | Storage class |
 |---|---|---|---|
-| `media/` | `photos/<member>/…`, `stickers/…`: copies of Foursquare images | main | Standard or Infrequent Access (Admin) |
-| `backups/` | `database/<backup id>/…` (manifest, tables, app), `community/<date>.json.gz` and `latest.json.gz` (daily roll-ups), `latest.json` | main, or the archive bucket (Admin) | Standard or Infrequent Access (Admin) |
-| `cache/` | `offline/v1/<member or public>/…`: offline-mode copies; safe to delete, they rebuild | main | Standard (rewritten often) |
-| `tiles/` | `planet.pmtiles` (when tiles share the bucket; better in their own) | main | Standard (read all the time) |
+| `media/` | `photos/<member>/…`, `stickers/…`: copies of Foursquare images | primary | Standard (Admin can pick Infrequent Access) |
+| `backups/` | `database/<backup id>/…` (manifest, tables, app), `community/<date>.json.gz` and `latest.json.gz` (daily roll-ups), `latest.json` | backup (primary until the backup bucket passes its check) | Infrequent Access (Admin) |
+| `cache/` | `offline/v1/<member or public>/…`: offline-mode copies; safe to delete, they rebuild | primary | Standard (rewritten often) |
+| `tiles/` | `planet.pmtiles`, served by the site at `/tiles/` | primary | Standard (read all the time) |
 
-Everything runs from one bucket. To split long-term backups out later: create a second R2 bucket (e.g.
-`internetadventurer-archive`), set `R2_ARCHIVE_BUCKET` in Vercel (same account and keys; or
-`R2_ARCHIVE_ACCESS_KEY_ID` / `R2_ARCHIVE_SECRET_ACCESS_KEY` for a separate token), redeploy, then in Admin › Backups ›
-Storage layout (or `ia storage set backups.bucket=archive backups.class=STANDARD_IA`) pick the archive bucket and
-**Infrequent Access** ($0.01 instead of $0.015 per GB-month; a 30-day minimum and $0.01 per GB read, which suits
-backups that are rarely read). The move runs a slice every 30 minutes (copy, then delete); reads look in both buckets
-and at old paths until it's done, so backups, restores and downloads keep working throughout. Switching back works the
-same way. Before November 2026 the bucket used `backups/<id>/`, `master/`, `ia/offline/` and a root `planet.pmtiles`;
-the first scheduler run after this layout shipped moves them (files over 5 GB, i.e. the tiles, are left to the next
-Protomaps run, after which Admin can delete the old root copy). The code is `server/features/storage.ts` (where each key
+**What is set where.** Each bucket's keys live only in the environment: `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY`
+(primary) and `BACKUP_S3_ACCESS_KEY_ID` / `BACKUP_S3_SECRET_ACCESS_KEY` (backup), each an API token scoped to one
+bucket. Everything else (provider, Cloudflare account id or S3 endpoint, region, bucket name, storage classes) is set in
+Admin › Backups › Storage or with `ia storage set backup.bucket=… backup.provider=s3 backup.endpoint=https://…`. Until
+it's saved, the defaults are what runs today: the account and bucket from `R2_ACCOUNT_ID` / `R2_BUCKET`, and
+`internetadventurer-backup` on the same account.
+
+**Turning on the backup bucket.** Create the bucket, create an R2 API token with Object Read & Write on that bucket only,
+and put its two values in the environment as `BACKUP_S3_*`. The next scheduler run (or **Check now** in Admin, or
+`ia storage check`) writes, reads and deletes a test object with those keys; only when that passes do backups go there.
+The move then runs a slice every 30 minutes: each backup is copied, the copy is checked (same size and checksum) and only
+then deleted from the primary bucket. Reads look in both buckets and at old paths until it's done, so backups, restores
+and downloads keep working. If a check fails, backups stay in the primary bucket and Admin shows the exact error;
+changing a setting or a key checks again. **Turn off** brings backups back the same way. Between two different accounts
+the copy goes through the app, so objects over 1 GB are listed for a manual `rclone copy` instead.
+
+Before November 2026 the bucket used `backups/<id>/`, `master/`, `ia/offline/` and a root `planet.pmtiles`; the first
+scheduler run after the layout shipped moves them (files over 5 GB, i.e. the tiles, are left to the next Protomaps run,
+after which Admin can delete the old root copy). The code is `server/features/storage.ts` (where each key
 goes) and `server/features/layout.ts` (the settings and the move).
 
 ## 5. Backups, retention and restore
@@ -213,22 +220,20 @@ Set in Vercel (Production). Secrets live only there; never in code, commits or l
 | `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | Sessions and sign-in |
 | `FOURSQUARE_CLIENT_ID`, `FOURSQUARE_CLIENT_SECRET`, `FOURSQUARE_WEBHOOK_SECRET`, `FOURSQUARE_API_KEY_SECRET` | Sign-in, sync, real-time push, Places API |
 | `CRON_SECRET` | The scheduler and the enrichment endpoints |
-| `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | R2: the main bucket (media, backups, cache, tiles; the generic `S3_ENDPOINT`, `S3_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` also work and win if set) |
-| `R2_ARCHIVE_BUCKET` (optional `R2_ARCHIVE_ACCESS_KEY_ID`, `R2_ARCHIVE_SECRET_ACCESS_KEY`, `S3_ARCHIVE_ENDPOINT`) | A separate long-term bucket backups can move to (Admin › Backups › Storage layout); same account and keys by default |
-| `RESEND_API_KEY`, `MAIL_FROM`, `MAIL_REPLY_TO` | Email |
+| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Keys for the primary bucket (`R2_SECRET_ACCESS_KEY` still works until rotated); account, bucket and region are set in Admin |
+| `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` | Keys for the backup bucket (its own token) |
+| `RESEND_API_KEY` | Email (the sender, reply-to and domain are set in Admin › Settings › Email) |
 | `OWNER_EMAIL` | The administrator account |
 | `GOOGLE_CLIENT_ID` | Saving exports to Google Drive (optional) |
-| `PMTILES_URL` (optional `PMTILES_GLYPHS`) | Protomaps tiles |
 | `MAPBOX_TOKEN` | Mapbox map styles in the browser (a public `pk.` token with URL restrictions for internetadventurer.com) |
 | `MAPBOX_SERVER_TOKEN` | Mapbox Geocoding from the server: world search in ⌘K, opt-in permanent geocoding in enrichment (a separate token, never sent to browsers; optional) |
 | `FIRECRAWL_API_KEY`, `GOOGLE_MAPS_API_KEY` (cap: `GOOGLE_PLACES_DAILY_CAP`) | Paid extras |
 | `VERCEL_API_TOKEN` (read-only; `VERCEL_TEAM_ID` optional, found from the token) | Admin › Operations: builds, domains, environment variable names; billed spend in the cost meter (optional) |
 | `GITHUB_TOKEN` | Source tarball in backups; starting `ia-places` and `ia-protomaps` in internetadventurer-operations from Admin › Data (fine-grained: Actions write on that repository; optional) |
 | `IA_OPS_REPOSITORY` | owner/name of the operations repository the app starts jobs in (defaults to internetadventurer-operations under the same owner; optional) |
-| `IA_BURST_PER_MINUTE` | Requests a minute on one server that trip low-cost mode at once (default 3000; optional) |
 
 GitHub Actions secrets: `CRON_SECRET`, `HF_TOKEN`, `NOMINATIM_EMAIL` (enrichment); `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
-`TILES_BUCKET` (Protomaps; defaults to `R2_BUCKET`).
+and the `TILES_BUCKET` variable naming the primary bucket (Protomaps writes `tiles/planet.pmtiles` there).
 
 ## 8. Scheduled work
 
@@ -285,7 +290,7 @@ against `DATABASE_URL` for when the app itself is down.
 - **Foursquare down**: the health probe flips after three failures; magic-link sign-in turns on automatically.
 - **Backup failed**: Admin › Backups shows the error; Stop it (deletes partial files) and start a new one.
 - **Restore**: pick a backup, confirm; a safety backup runs first. Expect a few minutes per 100k rows.
-- **Maps blank**: switch Admin › Map tiles back to OpenFreeMap; check `PMTILES_URL` CORS and Range headers.
+- **Maps blank**: switch Admin › Map tiles back to OpenFreeMap; check the tiles path in Admin › Settings › Map and that `tiles/planet.pmtiles` exists in the primary bucket (Admin › Backups › Storage).
 - **Dead external links**: the weekly issue lists each with the file it's in.
 
 ## Paid place data (Foursquare Places API): policy and cost analysis

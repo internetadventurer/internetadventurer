@@ -1,8 +1,9 @@
-# @purpose Internet Adventurer's R2 buckets: the main bucket (four folders), an Infrequent Access archive for long-term backups, and a private tiles bucket.
-# @why  The app's storage layout (server/features/storage.ts in the app) expects these three; declaring them here makes their settings reviewable and
-#       repeatable: lifecycle rules keep cache/ from growing forever and clear abandoned multipart uploads, the archive defaults new objects to
-#       Infrequent Access, and the tiles live in their own private bucket: the app streams them from internetadventurer.com/tiles/
-#       (byte ranges over the S3 API), so nothing here is public and no CORS rule or public domain is needed.
+# @purpose Internet Adventurer's two R2 buckets: internetadventurer (media/, cache/, tiles/, and backups/ until the backup bucket is ready) and
+#          internetadventurer-backup (long-term backups on Infrequent Access).
+# @why  The app (server/features/storage.ts) uses exactly these two, each with its own API token, so a leaked key for one never reaches the
+#       other. Names, provider and classes are chosen in Admin › Backups › Storage; this stack makes the buckets and their lifecycle rules
+#       reviewable and repeatable: cache/ can't grow forever, abandoned multipart uploads (the 120 GB tiles upload) are cleared, and new
+#       backup objects default to Infrequent Access. Nothing is public: the app streams tiles from internetadventurer.com/tiles/.
 locals {
   day = 86400
 }
@@ -13,17 +14,11 @@ resource "cloudflare_r2_bucket" "main" {
   location   = "enam" # eastern North America, next to Vercel iad1 and Neon us-east
 }
 
-resource "cloudflare_r2_bucket" "archive" {
+resource "cloudflare_r2_bucket" "backup" {
   account_id    = var.account_id
-  name          = var.archive_bucket
+  name          = var.backup_bucket
   location      = "enam"
   storage_class = "InfrequentAccess" # $0.01 instead of $0.015 per GB-month; 30-day minimum; reads cost $0.01 per GB
-}
-
-resource "cloudflare_r2_bucket" "tiles" {
-  account_id = var.account_id
-  name       = var.tiles_bucket
-  location   = "enam"
 }
 
 resource "cloudflare_r2_bucket_lifecycle" "main" {
@@ -39,6 +34,14 @@ resource "cloudflare_r2_bucket_lifecycle" "main" {
       }
     },
     {
+      id         = "tiles-abandoned-uploads" # the monthly 120 GB planet upload is multipart; a failed run must not leave parts billing
+      enabled    = true
+      conditions = { prefix = "tiles/" }
+      abort_multipart_uploads_transition = {
+        condition = { type = "Age", max_age = 2 * local.day }
+      }
+    },
+    {
       id         = "abandoned-uploads"
       enabled    = true
       conditions = { prefix = "" }
@@ -49,15 +52,15 @@ resource "cloudflare_r2_bucket_lifecycle" "main" {
   ]
 }
 
-resource "cloudflare_r2_bucket_lifecycle" "tiles" {
+resource "cloudflare_r2_bucket_lifecycle" "backup" {
   account_id  = var.account_id
-  bucket_name = cloudflare_r2_bucket.tiles.name
+  bucket_name = cloudflare_r2_bucket.backup.name
   rules = [{
-    id         = "abandoned-uploads" # the monthly 120 GB planet upload is multipart; a failed run must not leave parts billing
+    id         = "abandoned-uploads"
     enabled    = true
     conditions = { prefix = "" }
     abort_multipart_uploads_transition = {
-      condition = { type = "Age", max_age = 2 * local.day }
+      condition = { type = "Age", max_age = 7 * local.day }
     }
   }]
 }

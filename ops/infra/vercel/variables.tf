@@ -17,14 +17,9 @@ variable "app_repository" {
 }
 
 variable "settings" {
-  description = "Non-secret environment variables for production and preview, by name."
+  description = "Boot settings for production and preview, by name. Everything else is a setting in Admin › Settings (stored in the database)."
   type        = map(string)
   default = {
-    BETTER_AUTH_URL     = "https://internetadventurer.com"
-    RESEND_EMAIL_DOMAIN = "internetadventurer.com"
-    R2_BUCKET           = "internetadventurer"
-    R2_ARCHIVE_BUCKET   = "internetadventurer-archive"
-    IA_BURST_PER_MINUTE = "3000"
-    TILES_BUCKET        = "internetadventurer-tiles" # private; the app streams it at /tiles/
+    BETTER_AUTH_URL = "https://internetadventurer.com"
   }
 }

@@ -1,0 +1,16 @@
+# @purpose CloudNativePG: the app's Postgres in the cluster, three instances, with continuous WAL archiving and base backups to the backup bucket.
+# @why  The same operator on Hetzner and Google keeps the database private and portable; point-in-time recovery replaces Neon's branching.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata: { name: ia-db, namespace: internetadventurer }
+spec:
+  instances: 3
+  imageName: ghcr.io/cloudnative-pg/postgresql:18
+  storage: { size: 20Gi }
+  bootstrap: { initdb: { database: internetadventurer, owner: ia } }
+  postgresql:
+    parameters: { max_connections: "200" }
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters: { barmanObjectName: ia-backup }
