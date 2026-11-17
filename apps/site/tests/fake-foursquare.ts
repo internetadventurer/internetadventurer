@@ -60,6 +60,8 @@ export class FakeFoursquare {
   owner: any = { id: "1", firstName: "D", lastName: "Owner", homeCity: "Madrid, Spain", contact: { email: "owner@example.com" } };
   /** who the next authorization code signs in as */
   nextWho = "owner";
+  /** Accounts Foursquare won't issue a token for (like a real app not yet open to them): 400 access_denied. */
+  refused = new Set<string>();
   /** redirect_uri sent to /authenticate, per code (the token exchange must repeat it) */
   redirects = new Map<string, string>();
   url = "";
@@ -125,6 +127,7 @@ export class FakeFoursquare {
       const sent = this.redirects.get(String(code));
       if (!sent || c.req.query("redirect_uri") !== sent) return c.json({ error: "redirect_uri_mismatch" }, 400);
       if (c.req.query("client_secret") !== process.env.FOURSQUARE_CLIENT_SECRET) return c.json({ error: "invalid_client" }, 400);
+      if (this.refused.has(String(code).replace(/^code-/, ""))) return c.json({ error: "access_denied" }, 400);
       return c.json({ access_token: `tok-${String(code).replace(/^code-/, "")}` });
     });
     // geoBoundaries

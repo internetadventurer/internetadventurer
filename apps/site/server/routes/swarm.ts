@@ -25,10 +25,20 @@ const parse = (v: unknown): any => {
 export function swarmRoutes() {
   const app = new Hono();
 
-  app.get(OAUTH_CALLBACK_PATH, (c) => {
+  // Better Auth reports any failed code exchange as error=invalid_code. When Foursquare refused the token outright
+  // (access_denied: the app isn't open to this account yet), say so instead of suggesting a retry would help.
+  app.get(OAUTH_CALLBACK_PATH, async (c) => {
     const url = new URL(c.req.url);
     url.pathname = `/api/authentication/callback/${PROVIDER}`;
-    return signInContext.run({}, () => auth.handler(new Request(url, c.req.raw)));
+    const store: { refused?: string } = {};
+    const res = await signInContext.run(store, () => auth.handler(new Request(url, c.req.raw)));
+    const to = res.headers.get("location");
+    if (store.refused && to?.includes("error=invalid_code")) {
+      const h = new Headers(res.headers);
+      h.set("location", to.replace("error=invalid_code", "error=foursquare_access_denied"));
+      return new Response(res.body, { status: res.status, headers: h });
+    }
+    return res;
   });
 
   app.post(WEBHOOK_PATH, async (c) => {

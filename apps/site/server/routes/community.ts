@@ -13,6 +13,7 @@ import * as search from "../features/search.js";
 import * as analytics from "../features/analytics.js";
 import { isApproved } from "../auth.js";
 import { env, siteUrl } from "../env.js";
+import { setting } from "../config.js";
 import * as stickers from "../features/stickers.js";
 import { countries, countryName } from "../geo/taxonomy.js";
 import { BOARD_METRICS, cdn, epoch, PUBLIC_MEMBER, statCols } from "./helpers.js";
@@ -27,11 +28,11 @@ export function communityRoutes() {
   // them). Cached at the CDN for a few minutes at most, so a switch in Admin takes effect quickly.
   app.get("/robots.txt", async (c) => {
     cdn(c, 300, false);
-    return c.text(settings.robotsTxt(await settings.indexing(), siteUrl()));
+    return c.text(settings.robotsTxt(await settings.effectiveIndexing(), siteUrl()));
   });
   app.get("/sitemap.xml", async (c) => {
     cdn(c, 3600, false);
-    const ix = await settings.indexing();
+    const ix = await settings.effectiveIndexing();
     const explorers = ix.site && ix.people ? await communityCached("sitemap:explorers", async () => (await db().select({ handle: user.handle, updated: userStats.updatedAt })
       .from(user).innerJoin(userStats, eq(userStats.userId, user.id)).where(PUBLIC_MEMBER).orderBy(asc(user.handle)).limit(45_000))
       .filter((r): r is { handle: string; updated: number | null } => Boolean(r.handle)), 3600) : [];
@@ -39,7 +40,13 @@ export function communityRoutes() {
   });
   app.get("/api/v1/public/indexing", async (c) => {
     cdn(c, 60, false);
-    return c.json({ ...(await settings.indexing()), ...settings.PATHS });
+    return c.json({ ...(await settings.effectiveIndexing()), ...settings.PATHS });
+  });
+  // whether the public site is disabled: read by the routing middleware (middleware.ts) for signed-out visitors and by
+  // the app. Cached briefly at the CDN, so a switch in Admin reaches every visitor within about a minute.
+  app.get("/api/v1/public/site", (c) => {
+    cdn(c, 30, false);
+    return c.json({ disabled: setting<boolean>("site.disabled") });
   });
 
   // what the app can hand off to Google (the OAuth client ID is public by design)

@@ -12,8 +12,8 @@ const REASONS: Record<string, string> = {
   state_not_found: "That sign-in link expired. Please try again.",
   please_restart_the_process: "That sign-in link expired. Please try again.",
   invalid_code: "Foursquare didn't accept the sign-in. Please try again.",
-  // the code exchange was refused: today that's Foursquare not yet allowing other accounts to connect to this app
-  oauth_code_verification_failed: "Foursquare didn't let this account connect yet: new sign-ups are waiting on Foursquare to open access for Internet Adventurer. Please try again in a few days.",
+  // Foursquare refused to issue a token (access_denied): the app isn't open to this account yet (server/routes/swarm.ts)
+  foursquare_access_denied: "Foursquare didn't let this account connect yet: new sign-ups are waiting on Foursquare to open access for Internet Adventurer. Please try again in a few days.",
   unable_to_get_user_info: "We couldn't finish signing you in. Please try again.",
   token_error: "Foursquare didn't accept the sign-in. Please try again.",
   signin_error: "We couldn't finish signing you in. Please try again.",

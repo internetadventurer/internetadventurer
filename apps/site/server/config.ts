@@ -20,6 +20,7 @@ type Def = { key: string; group: string; label: string; help: string; type: Type
   min?: number; max?: number };
 
 const GROUPS = [
+  { id: "site", label: "Public site", help: "What signed-out visitors can see." },
   { id: "email", label: "Email", help: "How the site's mail looks to people who get it." },
   { id: "map", label: "Map", help: "Self-hosted Protomaps tiles. The map style (OpenFreeMap, Protomaps, Mapbox) is chosen under Map." },
   { id: "limits", label: "Limits and safety", help: "Caps on paid services and how traffic is limited." },
@@ -29,6 +30,7 @@ const GROUPS = [
 ] as const;
 
 const SETTINGS: Def[] = [
+  { key: "site.disabled", group: "site", label: "Disable the public site", help: "Signed-out visitors see only the logo, every public page sends them back to it, and search engines are shut out. Approved members sign in at /authentication/login and use everything as usual. Takes effect within about a minute.", type: "bool", default: false },
   { key: "email.domain", group: "email", label: "Sending domain", help: "The domain verified with Resend; mail comes from hello@ this domain unless a sender is set.", type: "string", default: "internetadventurer.com" },
   { key: "email.from", group: "email", label: "Sender", help: "Name and address, e.g. Internet Adventurer <hello@internetadventurer.com>. Empty: hello@ the sending domain.", type: "sender", default: "" },
   { key: "email.reply_to", group: "email", label: "Reply-to address", help: "Where replies go. Empty: the sender.", type: "email", default: "" },

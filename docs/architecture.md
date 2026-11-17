@@ -268,6 +268,14 @@ comes from public endpoints the CDN keeps (`s-maxage` with stale-while-revalidat
 `?as=guest` copy; and the one per-visitor call, "who am I?", is answered by the routing middleware when there is no session
 cookie. Members' own data is never cached at the CDN.
 
+**The public site can be switched off** (Admin › Settings › Public site, off by default). Visitors then see only the logo,
+like a shop with its shutters down: the routing middleware serves `off.html` at `/` and sends every other public page
+back there with a 307 (never cached, so pages return the moment it's switched on). Search engines get a closed
+`robots.txt`, an empty sitemap and `noindex`. Sign-in (`/authentication/…`) and shared journal links (`/j/…`) stay
+open, and approved members use everything as usual; the app applies the same rule to in-app links and to accounts not
+yet approved. The middleware reads the switch from `/api/v1/public/site` (CDN-cached for 30 seconds) and remembers it
+for 15, so it costs no database query and takes effect within about a minute.
+
 **Search engines** get `/sitemap.xml` (the content pages, the community and every public explorer, following the admin's
 indexing switches), a `Sitemap:` line in robots.txt, and on every page a title, description, canonical address, Open Graph
 and Twitter cards and schema.org JSON-LD, from one list (`web/src/lib/seo.ts`) shared by the prerender and the app.

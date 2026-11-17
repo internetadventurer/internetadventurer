@@ -78,7 +78,12 @@ test("the login page explains a failed sign-in", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Continue with Foursquare" })).toBeVisible();
   await page.goto("/api/v1/integrations/swarm/callback?code=x&state=forged");
   await expect(page).toHaveURL(/\/authentication\/login\?error=/);
-  await expect(page.getByRole("alert")).toContainText(/expired|try again/);
+  await expect(page.getByRole("alert")).toContainText(/expired|try again/);  // Foursquare refusing the token (the app isn't open to this account yet) says so, rather than "try again"
+  await page.request.post("/_fake/next-user", { data: { who: "max", refused: true } });
+  await page.goto("/api/authentication/foursquare");
+  await expect(page).toHaveURL(/\/authentication\/login\?error=foursquare_access_denied/);
+  await expect(page.getByRole("alert")).toContainText("didn't let this account connect yet");
+  await page.request.post("/_fake/next-user", { data: { who: "owner" } });
 });
 
 test("member pages load without content-security-policy violations", async ({ page }) => {

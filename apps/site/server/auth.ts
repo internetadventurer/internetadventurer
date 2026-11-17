@@ -62,7 +62,7 @@ async function freeHandle(p: FsqUser): Promise<string> {
 }
 
 /** The Foursquare profile of the sign-in in progress: the create hook reads it to fill server-only fields. */
-export const signInContext = new AsyncLocalStorage<{ profile?: FsqUser }>();
+export const signInContext = new AsyncLocalStorage<{ profile?: FsqUser; refused?: string }>();
 
 const decrypt = (data: string) => symmetricDecrypt({ key: secret(), data });
 
@@ -182,8 +182,12 @@ export const auth = betterAuth({
             grant_type: "authorization_code", redirect_uri: fsq.redirectUri(), code }).toString();
           const r = await fetch(url);
           const body = (await r.json().catch(() => ({}))) as { access_token?: string; error?: string; meta?: { errorType?: string } };
-          if (!r.ok || !body.access_token)
-            throw new Error(`Foursquare token exchange failed (${r.status} ${body.error ?? body.meta?.errorType ?? "no token"})`);
+          if (!r.ok || !body.access_token) {
+            const why = body.error ?? body.meta?.errorType ?? "no token";
+            const store = signInContext.getStore();
+            if (store && why === "access_denied") store.refused = why;   // the callback route turns this into its own message
+            throw new Error(`Foursquare token exchange failed (${r.status} ${why})`);
+          }
           return { accessToken: body.access_token, tokenType: "bearer" };
         },
         async getUserInfo(tokens) {

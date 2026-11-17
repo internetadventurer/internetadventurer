@@ -14,7 +14,7 @@ describe("signed-out visitors", () => {
     expect(hasSession("theme=dark; ia_x=1")).toBe(false);
     expect(hasSession("theme=dark; __Secure-better-auth.session_token=abc")).toBe(true);
     expect(hasSession("better-auth.session_token=abc")).toBe(true);
-    const r = middleware(new Request("https://internetadventurer.com/api/v1/session")) as Response;
+    const r = await middleware(new Request("https://internetadventurer.com/api/v1/session"));
     expect(r.headers.get("x-ia-answered-by")).toBe("middleware");
     expect(r.headers.get("cache-control")).toBe("private, no-store");
     const app = await h.newClient().json("/api/v1/session");

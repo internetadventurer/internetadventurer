@@ -40,15 +40,23 @@ export async function selfHosted(opts: { root?: string; local?: boolean } = {}) 
 
   const app = new Hono();
   app.get("/healthz", (c) => c.text("ok"));
-  // headers: every matching vercel.json rule (as Vercel applies them), then the computed policy on pages
+  // pages run the routing middleware first, as on Vercel: it may answer (a redirect while the site is disabled) or rewrite
+  // (/ to off.html); then every matching vercel.json header rule, then the computed policy on pages
   app.use("*", async (c, next) => {
-    await next();
-    if (c.req.path === "/healthz" || c.req.path.startsWith("/_fake")) return;
+    if (c.req.path === "/healthz" || c.req.path.startsWith("/_fake")) return next();
+    const mw = pageMatch.test(c.req.path) ? await middleware.default(c.req.raw) : null;
+    if (mw && mw.status >= 300 && mw.status < 400) return new Response(null, { status: mw.status, headers: mw.headers });
+    const to = mw?.headers.get("x-middleware-rewrite");
+    if (to) {
+      const file = `${dist}${new URL(to).pathname}`;
+      c.res = new Response(existsSync(file) ? readFileSync(file, "utf8") : "", { headers: { "Content-Type": "text/html; charset=utf-8" } });
+    } else await next();
     for (const r of headerRules) if (r.re.test(c.req.path))
       for (const h of r.headers) { if (opts.local && h.key === "Strict-Transport-Security") continue; c.res.headers.set(h.key, tidy(h.key, h.value)); }
-    if (pageMatch.test(c.req.path))
-      for (const [k, v] of middleware.default(c.req.raw).headers)
-        if (/^(content-security-policy|reporting-endpoints)/.test(k)) c.res.headers.append(k, tidy(k.replace(/(^|-)([a-z])/g, (_m, a, b) => a + b.toUpperCase()), v));
+    if (mw) for (const [k, v] of mw.headers) {
+      if (/^(content-security-policy|reporting-endpoints)/.test(k)) c.res.headers.append(k, tidy(k.replace(/(^|-)([a-z])/g, (_m: string, a: string, b: string) => a + b.toUpperCase()), v));
+      else if (/^(cache-control|x-robots-tag|x-ia-answered-by)$/.test(k) && to) c.res.headers.set(k, v);
+    }
   });
   for (const r of vercel.redirects ?? []) app.get(r.source, (c) => c.redirect(r.destination!, r.permanent ? 308 : 307));
   app.get("/_vercel/*", (c) => c.body("", 200, { "Content-Type": "text/javascript" }));   // Speed Insights exists only on Vercel

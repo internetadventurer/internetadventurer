@@ -1,5 +1,5 @@
 /** The Content-Security-Policy is built from the configured services: allowed hosts follow the features that are on. */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { API_POLICY, pageHeaders, summary } from "../server/security/csp.js";
 
 const policy = (env: Record<string, string | undefined>, key = "Content-Security-Policy") => pageHeaders(env).find((h) => h.key === key)!.value;
@@ -51,7 +51,10 @@ describe("content security policy", () => {
     expect(baseline()).not.toContain("*.");                                      // no wildcard hosts, even in the baseline
     process.env.MAPBOX_PUBLIC_TOKEN = "pk.test";
     const mw = await import("../middleware.js");
-    const res = mw.default(new Request("https://internetadventurer.com/atlas"));
+    vi.stubGlobal("fetch", async () => Response.json({ disabled: false }));   // the site switch (middleware reads it for visitors)
+    mw.forgetSiteFlag();
+    const res = await mw.default(new Request("https://internetadventurer.com/atlas"));
+    vi.unstubAllGlobals();
     expect(res.headers.get("content-security-policy")).toContain("https://api.mapbox.com");
     expect(res.headers.get("content-security-policy-report-only")).toContain("require-trusted-types-for 'script'");
     delete process.env.MAPBOX_PUBLIC_TOKEN;

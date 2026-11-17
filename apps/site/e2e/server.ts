@@ -49,7 +49,12 @@ const { selfHosted } = await import("../server/node.js");
 // header rules and redirects, plus the Routing Middleware's computed policy), so the browser suite runs under both
 // policies at once, like a real browser on the real site
 const app = new Hono();
-app.post("/_fake/next-user", async (c) => { fake.nextWho = (await c.req.json()).who; return c.json({ next: fake.nextWho }); });
+app.post("/_fake/next-user", async (c) => {
+  const b = await c.req.json();
+  fake.nextWho = b.who;
+  if (b.refused) fake.refused.add(b.who); else fake.refused.delete(b.who);   // Foursquare refusing this account's token
+  return c.json({ next: fake.nextWho });
+});
 app.post("/_fake/rate-limit", async (c) => { fake.rateLimit = Number((await c.req.json()).limit); fake.calls = 0; return c.json({ limit: fake.rateLimit }); });
 app.post("/_fake/sync-error", async (c) => {
   const b = await c.req.json();

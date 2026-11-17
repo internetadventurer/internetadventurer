@@ -170,7 +170,14 @@ export function Layout() {
     try { nav.sendBeacon("/api/v1/public/beacon", JSON.stringify({ path, from })); } catch { /* never in the way */ }
   });
   const active = (to: string) => (to === "/" ? loc().pathname === "/" : loc().pathname.startsWith(to));
+  // the public site switched off (Admin › Settings › Public site): anyone who isn't an approved member sees only the logo,
+  // and in-app links land back on it. The routing middleware does the same for page loads; this covers navigation inside
+  // the app and signed-in accounts that aren't approved yet. Sign-in and shared journals stay open.
+  const site = useQuery(() => ({ queryKey: ["site"], queryFn: () => get<{ disabled: boolean }>("/api/v1/public/site"), staleTime: 60_000 }));
+  const off = () => site.status === "success" && site.data.disabled && !approved(ses.data) && !/^\/(authentication|j)\//.test(loc().pathname);
+  createEffect(() => off() && loc().pathname !== "/", (go) => { if (go) void router.navigate({ to: "/", replace: true }); });
   return (
+    <Show when={!off()} fallback={<SiteOff />}>
     <div class="flex min-h-screen">
       <aside class="topo sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r bg-card/60 px-3 py-5 backdrop-blur md:flex">
         <Link to="/" class="mb-6 px-2"><Wordmark /></Link>
@@ -311,6 +318,16 @@ export function Layout() {
         </footer>
       </main>
     </div>
+    </Show>
+  );
+}
+
+/** All a visitor sees while the public site is disabled: the logo (the same as off.html, which page loads get). */
+function SiteOff() {
+  return (
+    <main class="grid min-h-screen place-items-center bg-background" data-testid="site-off">
+      <Logo class="h-24 w-24" title={SITE_NAME} />
+    </main>
   );
 }
 

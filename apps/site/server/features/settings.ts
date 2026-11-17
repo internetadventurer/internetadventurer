@@ -2,6 +2,7 @@
 import { sql } from "drizzle-orm";
 import { db } from "../db/client.js";
 import { nowInt } from "../db/kv.js";
+import { setting } from "../config.js";
 
 export async function stateGet<T = any>(k: string, fallback: T): Promise<T> {
   const r = (await db().execute(sql`select v from app_state where k = ${k}`)).rows[0] as any;
@@ -27,6 +28,12 @@ export const indexing = (): Promise<Indexing> => {
 const PEOPLE_PATHS = ["/u/", "/community", "/story/compare/"];
 /** Never indexed: private share links and signed-in pages. */
 const PRIVATE_PATHS = ["/api/", "/integrations/", "/j/", "/account", "/admin", "/administration", "/authentication/"];
+
+/** Search indexing as it applies right now: everything off while the public site is disabled (Admin › Settings › Public site). */
+export async function effectiveIndexing(): Promise<Indexing> {
+  const ix = await indexing();
+  return setting<boolean>("site.disabled") ? { ...ix, site: false, people: false } : ix;
+}
 
 export function robotsTxt(ix: Indexing, origin: string): string {
   if (!ix.site) return "# Search indexing is turned off for this site.\nUser-agent: *\nDisallow: /\n";
