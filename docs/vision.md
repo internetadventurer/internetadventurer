@@ -1,0 +1,70 @@
+# Vision and roadmap
+
+Where Internet Adventurer is going, and the phases that get it there. The full proposal (with research, sources and the
+decisions behind each choice) is kept in the product proposal doc; this page is the short version that lives with the code.
+
+## The end goal
+
+**Everywhere you've been, everything worth seeing, and the people you'd go with. Free, open source, open data, yours.**
+
+Members bring their past from anywhere (Foursquare, Google Timeline, Arc, any GPS tracker, KML, GeoJSON, their photo
+library). Internet Adventurer turns it into one life map of real places, compares it with the world's parks, wonders,
+trails and best-of lists and with a community that chose to share, plans the next trip from what's left, and ticks it off
+when they go. Members check in from our own apps, share in circles at the precision each circle deserves, and the whole
+platform federates over ActivityPub. Everything we resolve from open data is given back as an API and an archive, and
+anyone can run their own copy.
+
+## Principles
+
+- **Import, not sync, at the product level.** The member's history is theirs; connections only make re-imports easy.
+- **Open data first, every fact credited.** Each field keeps its source, license, URL and retrieval date; place pages show them.
+- **Defensible by default.** Links out and open data are always on. Risky uses (stored Foursquare ratings, copied editorial
+  lists, Places API discovery, Google details beyond place ids, AI summaries of third-party pages) each have an admin switch
+  that takes effect in seconds, and a separate purge.
+- **Private first.** Nothing public until a member opts in; community data is published only as aggregates above a minimum
+  group size.
+- **AI in the open.** Open models where possible (the Mac ops app with MLX, or a member's own key), labelled, cited, and never
+  trained on member data.
+
+## Layers
+
+1. **Location:** raw points, stays and trips from every import, private, in PostGIS (feature parity with Dawarich).
+2. **Resolved places:** each stay matched to our open place index with a confidence, a reason and a member override.
+3. **Knowledge:** designations, parks, trails, lists, awards and links, each fact with its source.
+4. **Community:** opted-in rankings, visits and lists, as aggregates.
+5. **Social:** circles (public, friends, close friends, family, custom) and check-ins over ActivityPub.
+
+## Phases
+
+| Phase | Delivers |
+|---|---|
+| 1. Ops and admin | Status page and health checks, operations dashboard, feature switches, the admin redesign, place pages from world to city, the sources model |
+| 2. Location platform | Raw location layer, resolved places, every import, timeline editing |
+| 3. Circles | Our own friend graph, precision levels, live sharing |
+| 4. Check-ins | Our own check-ins over ActivityPub |
+| 5. Open data out | Public API and monthly archive with a license manifest |
+| 6. Mobile apps | A shared Kotlin Multiplatform core, then iOS (SwiftUI) and Android (Jetpack Compose) |
+| 7. Mac ops app | SwiftUI console, and a local AI and processing worker on MLX, alongside the web admin |
+| 8. Watch apps | watchOS and Wear OS: check in and see friends nearby |
+
+Every API from phase 1 on is designed for the clients that come later: small, offline-first, resumable, and the same for the
+web, phones, watches and the Mac ops app. Each phase ships on its own, once the full test gate is green.
+
+## AI features
+
+| Feature | What it does |
+|---|---|
+| Resolver | Raw points, photo locations and messy exports to places, with a confidence and a reason; dedupes across sources |
+| Photo memory | Landmarks and scenes recognised on the member's own machine; nothing uploaded |
+| Ask your history | Natural-language questions over your own timeline; answers link the visits |
+| Trip planner | Day plans from open sources, community bests and your gaps, every stop cited |
+| Taste match | Compare-rankings to places and members you'd like, with the reason |
+| Storyteller | Trip and year recaps, captions and photo-book text from your own data |
+| Data steward | Proposes fixes to Wikidata and OpenStreetMap from resolved history, for a human to send upstream |
+| Source keeper | Checks links out and list freshness |
+
+## Views
+
+Life map (fog of war, globe, time slider) · completion atlas for any designation · then and now · overlap with a friend
+(both opt in) · biomes, climates and elevations you've stood in · distance rings and antipode · life calendar and seasons ·
+city compare · the constellation of lists and awards on every place page.

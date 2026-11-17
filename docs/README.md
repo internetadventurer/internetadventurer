@@ -2,6 +2,12 @@
 
 Pick the shelf for what you're doing. Each guide stands on its own, and links to the others where they meet.
 
+## Where it's going
+
+| Guide | What's in it |
+|---|---|
+| [Vision and roadmap](vision.md) | the end goal, the principles, the five layers, the eight phases, AI features and views |
+
 ## Using it
 
 | Guide | What's in it |

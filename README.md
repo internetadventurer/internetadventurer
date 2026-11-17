@@ -3,6 +3,7 @@
 <p align="center">
   <a href="https://internetadventurer.com"><b>internetadventurer.com</b></a> ·
   <a href="docs/README.md">Docs</a> ·
+  <a href="docs/vision.md">Vision</a> ·
   <a href="docs/development.md">Development</a> ·
   <a href="docs/architecture.md">Architecture</a> ·
   <a href="https://internetadventurer.com/built-with">Built with</a> ·
@@ -10,10 +11,15 @@
   <a href="https://internetadventurer.com/terms-of-use">Terms</a>
 </p>
 
-Internet Adventurer turns years of Foursquare and Swarm checkins into a world atlas, trips with journals, best-of
-lists, a story of your travels, games built from real places, and a complete archive you can take anywhere. Members
-sign in with Foursquare; the first account becomes the administrator and approves everyone else (the site is in beta).
-It is a free, strictly non-commercial project by Dustin Whittle.
+Internet Adventurer is a free, open-source, open-data home for your location history. Today it turns years of
+Foursquare and Swarm checkins into a world atlas, trips with journals, best-of lists, a story of your travels, games
+built from real places, and a complete archive you can take anywhere. Members sign in with Foursquare; the first account
+becomes the administrator and approves everyone else (the site is in beta). It is a free, strictly non-commercial
+project by Dustin Whittle.
+
+Where it's going: every import in one timeline, place pages from the globe to the street, circles for friends and family,
+our own check-ins over ActivityPub, open data given back as an API, and iOS, Android, watch and Mac ops apps. See
+[Vision and roadmap](docs/vision.md).
 
 > [!NOTE]
 > *Travel Insights* is the tagline, not the name. **Internet Adventurer** is what people read, `internetadventurer` is

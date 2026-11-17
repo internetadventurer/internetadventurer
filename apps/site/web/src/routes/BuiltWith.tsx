@@ -46,6 +46,16 @@ LEAN.push(
   { icon: ShieldCheck, title: "Errors you can act on", body: "Every failure says what broke and what to do, with a reference that matches the server log (RFC 9457 problem details), whether it's the database, Foursquare, storage, a timeout or the network." },
   { icon: Lock, title: "A policy built from what's switched on", body: "The Content-Security-Policy is computed from the services this deployment uses, with a stricter report-only successor whose reports land in Admin › Security." },
 );
+/** The platform we're building towards (see the roadmap on /use-cases): planned, not yet live. */
+const PLANNED: Item[] = [
+  { name: "PostGIS", url: "https://postgis.net", what: "The location layer: every member's raw points, stays and trips, private, with resolved places on top" },
+  { name: "ActivityPub", url: "https://www.w3.org/TR/activitypub/", what: "Our own federated check-ins: members as actors, check-ins as Arrive activities on Places, friends as approved follows" },
+  { name: "Kotlin Multiplatform", url: "https://kotlinlang.org/docs/multiplatform.html", what: "One shared mobile core (API client, offline store and sync, check-in queue, location) under native apps" },
+  { name: "SwiftUI & Jetpack Compose", url: "https://developer.apple.com/xcode/swiftui/", what: "Native iPhone and Android apps, then watchOS and Wear OS for check-ins and friends nearby" },
+  { name: "MLX", url: "https://github.com/ml-explore/mlx", what: "The Mac ops app runs open models on Apple silicon: resolving places, photo memory and recaps, at no cloud cost" },
+  { name: "Open data API & archive", url: "https://opendatacommons.org", what: "Everything we resolve from open data, given back as a free API and a monthly archive, with every source and license" },
+];
+
 const STACK: { group: string; items: Item[] }[] = [
   { group: "Web app", items: [
     { name: "SolidJS 2", url: "https://www.solidjs.com", what: "Fine-grained reactive UI" },
@@ -161,8 +171,9 @@ export default function BuiltWith() {
       <section class="night topo rounded-[28px] p-7 text-white ring-1 ring-white/10 md:p-10">
         <div class="eyebrow text-mint">Built with</div>
         <h1 class="font-display mt-2 text-4xl font-semibold md:text-5xl">How Internet Adventurer is made</h1>
-        <p class="mt-3 max-w-2xl text-white/75">A small, non-commercial app that turns Foursquare &amp; Swarm checkins into a living atlas. It runs on a
-          modern open-source stack and open data, and was built together with Claude.</p>
+        <p class="mt-3 max-w-2xl text-white/75">A free, open-source, open-data home for your location history: bring years of checkins, see them as
+          one map of real places, and compare them with the world's parks, wonders and best-of lists, and with explorers who chose to share.
+          Non-commercial, with no ads, built together with Claude.</p>
         <Show when={nums.data}>{(d) => (
           <div class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-7" data-testid="numbers">
             <For each={[[d().explorers, "public explorers"], [d().checkins, "checkins"], [d().places, "places"], [d().countries, "countries"],
@@ -189,8 +200,8 @@ export default function BuiltWith() {
       <section class="rounded-[24px] border bg-card p-5 md:p-6">
         <div class="eyebrow text-glow"><Workflow class="mr-1 inline h-3.5 w-3.5" />Architecture at a glance</div>
         <div class="mt-4 overflow-x-auto"><div class="min-w-[640px]"><Architecture /></div></div>
-        <p class="mt-3 text-sm text-muted-foreground">Signing in connects your Foursquare account. A queued, rate-limit-aware sync copies your history into
-          Postgres, where row-level security keeps every member's rows apart. Reference data (parks, wonders, boundaries) comes from open
+        <p class="mt-3 text-sm text-muted-foreground">Signing in connects your Foursquare account. A queued, rate-limit-aware import copies your history into
+          Postgres, where row-level security keeps every member's rows apart, and matches every place to open data. Reference data (parks, wonders, boundaries) comes from open
           sources, with a budgeted research run once a week. Only summary stats reach the community pages.</p>
         <p class="mt-2 text-sm text-muted-foreground"><ShieldCheck class="mr-1 inline h-3.5 w-3.5" />Built to outlast its dependencies: every table is
           backed up to Cloudflare R2 every day (3 daily, 4 weekly, 6 monthly and every yearly copy kept, and always the newest), with a daily
@@ -218,6 +229,13 @@ export default function BuiltWith() {
         </div>
       </section>
 
+      <section class="rounded-[24px] border border-dashed bg-card p-5 md:p-6" data-testid="planned">
+        <div class="eyebrow text-glow"><Compass class="mr-1 inline h-3.5 w-3.5" />Where it's headed</div>
+        <p class="mt-2 text-sm text-muted-foreground">An open-source, open-data, federated location platform, built in phases. Risky data uses sit behind
+          admin switches that turn them off in seconds; links out and open data always stay on. Planned, not live yet:</p>
+        <div class="mt-4"><Grid items={PLANNED} /></div>
+      </section>
+
       <section class="rounded-[24px] border bg-card p-5 md:p-6">
         <div class="eyebrow text-glow"><Database class="mr-1 inline h-3.5 w-3.5" />Data sources &amp; credits</div>
         <p class="mt-2 text-sm text-muted-foreground">Open and free sources come first, each credited under its license.</p>
@@ -233,7 +251,7 @@ export default function BuiltWith() {
           <p>Every change goes through the same loop: server tests against a fake Foursquare, browser tests with Playwright, an unused-code
             check, then a deploy to Vercel. Your data stays yours. Each member's rows are isolated in Postgres, search engines are kept out
             unless the administrator allows them, and only summary stats ever appear publicly.</p>
-          <p class="flex items-center gap-1.5"><Globe2 class="h-4 w-4 text-primary" />Free, with no ads, and nothing sold.</p>
+          <p class="flex items-center gap-1.5"><Globe2 class="h-4 w-4 text-primary" />Free and open source, with no ads, and nothing sold.</p>
         </div>
       </section>
     </div>
