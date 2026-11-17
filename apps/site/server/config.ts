@@ -33,7 +33,7 @@ const SETTINGS: Def[] = [
   { key: "email.from", group: "email", label: "Sender", help: "Name and address, e.g. Internet Adventurer <hello@internetadventurer.com>. Empty: hello@ the sending domain.", type: "sender", default: "" },
   { key: "email.reply_to", group: "email", label: "Reply-to address", help: "Where replies go. Empty: the sender.", type: "email", default: "" },
   { key: "map.tiles_path", group: "map", label: "Protomaps tiles", help: "Path of the planet file the site serves from the primary bucket's tiles/ folder, e.g. /tiles/planet.pmtiles. Empty: Protomaps is not offered.", type: "path", default: "" },
-  { key: "limits.google_places_daily", group: "limits", label: "Google Places requests a day", help: "Stops paid Google Places lookups for the day at this count.", type: "int", default: 20000, min: 0, max: 1_000_000 },
+  { key: "limits.google_places_daily", group: "limits", label: "Google Places requests a day", help: "Stops the free Google Places ID lookups for the day at this count (a guard against runaway use; they cost nothing).", type: "int", default: 20000, min: 0, max: 1_000_000 },
   { key: "limits.firecrawl_weekly_credits", group: "limits", label: "Firecrawl credits a week", help: "Research stops for the week at this many credits.", type: "int", default: 240, min: 0, max: 100_000 },
   { key: "limits.burst_per_minute", group: "limits", label: "Burst guard (requests a minute)", help: "Requests a minute on one server that switch on low-cost mode at once.", type: "int", default: 3000, min: 100, max: 1_000_000 },
   { key: "limits.rate_limit_scale", group: "limits", label: "Rate-limit scale", help: "Multiplies every per-address rate limit (2 doubles them, 0.5 halves them).", type: "number", default: 1, min: 0.1, max: 100 },

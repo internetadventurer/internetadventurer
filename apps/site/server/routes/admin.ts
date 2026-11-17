@@ -1,5 +1,6 @@
 /** Administrator: beta access decisions, operations, per-member tools, search-engine settings, weekly research. */
 import * as paid from "../features/paidplaces.js";
+import * as gmaps from "../features/gmaps.js";
 import * as datasources from "../features/datasources.js";
 import * as freshness from "../features/freshness.js";
 import * as opstokens from "../features/opstokens.js";
@@ -104,11 +105,16 @@ export function adminRoutes() {
   });
   // paid Foursquare Places API: master switch (off by default), features, monthly cap, and re-sync after an estimate
   // Admin › Places: open data (free) freshness and refresh; paid and commercial data (Foursquare Places API, Mapbox)
-  const placesView = async () => ({ ...(await paid.overview()), open: await datasources.overview(),
+  const placesView = async () => ({ ...(await paid.overview()), google: await gmaps.overview(), open: await datasources.overview(),
     mapbox: { tiles: (await basemap.publicConfig()).provider === "mapbox", search: Boolean(key("MAPBOX_SECRET_TOKEN")) } });
   app.get("/api/v1/admin/places", async (c) => c.json(await placesView()));
   app.post("/api/v1/admin/places/settings", async (c) => {
     try { await paid.saveSettings(await c.req.json().catch(() => ({}))); } catch (e: any) { return c.json({ detail: e.message }, e.status ?? 400); }
+    return c.json(await placesView());
+  });
+  // paid Google Places calls: their own switch (off by default) and monthly cap, beside Foursquare's in Paid APIs
+  app.post("/api/v1/admin/places/google", async (c) => {
+    try { await gmaps.savePaidSettings(await c.req.json().catch(() => ({}))); } catch (e: any) { return c.json({ detail: e.message }, e.status ?? 400); }
     return c.json(await placesView());
   });
   app.post("/api/v1/admin/places/open-refresh", async (c) => {

@@ -653,6 +653,17 @@ test("scenarios: O2 browse offline, O3 remove the copy, J16 sign out clears it, 
   await expect(paid.getByTestId("paid-master")).not.toBeChecked();
   await expect(paid).toContainText("Off: no paid calls at all");
   await expect(paid.getByTestId("paid-spend")).toContainText("of $40.00");
+  // Google's paid calls sit beside Foursquare's: off by default, with their own cap
+  await expect(paid.getByRole("heading", { name: "Paid APIs" })).toBeVisible();
+  await expect(paid.getByTestId("paid-google-master")).not.toBeChecked();
+  await expect(paid.getByTestId("paid-google")).toContainText("Off: only free calls");
+  await paid.getByTestId("paid-google-cap").fill("25");
+  await paid.getByTestId("paid-google-cap").press("Enter");
+  await expect(paid.getByTestId("paid-google-spend")).toContainText("$0.00 of $25.00");
+  await paid.getByTestId("paid-google-master").check();
+  await expect(paid.getByTestId("paid-google")).toContainText("On: paid Google features may call");
+  await paid.getByTestId("paid-google-master").uncheck();
+  await expect(paid.getByTestId("paid-google-master")).not.toBeChecked();
 });
 
 test("rewire: hubs, mission-control search, mobile tab bar, features and use cases", async ({ page, browser }) => {

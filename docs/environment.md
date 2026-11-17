@@ -30,7 +30,7 @@ expect keep their usual form: `DATABASE_URL`, `BETTER_AUTH_*`, `CRON_SECRET`, `G
 | `MAPBOX_PUBLIC_TOKEN` | secret | Mapbox map styles (public `pk.` token, URL-restricted) | [Mapbox tokens](https://console.mapbox.com/account/access-tokens/) | missing (optional) | create only to offer Mapbox |
 | `MAPBOX_SECRET_TOKEN` | secret | Mapbox search from the server | Mapbox tokens | missing (optional) | optional |
 | `GOOGLE_CLIENT_ID` | secret | saving exports to Google Drive | [Google Cloud credentials](https://console.cloud.google.com/apis/credentials) | missing (optional) | optional |
-| `GOOGLE_PLACES_API_KEY` | secret | matching places to Google place IDs | Google Cloud credentials | missing (optional) | optional |
+| `GOOGLE_PLACES_API_KEY` | secret | matching places to Google place IDs (free ID lookups; paid calls stay off until Admin › Data › Paid APIs allows them) | Google Cloud credentials | set | — |
 | `FIRECRAWL_API_KEY` | secret | weekly web research | [Firecrawl keys](https://www.firecrawl.dev/app/api-keys) | set | — |
 | `GITHUB_TOKEN` | secret | source in backups; starting the data jobs from Admin › Data | [GitHub fine-grained token](https://github.com/settings/personal-access-tokens) (Contents: read, Actions: write) | missing (optional) | optional |
 | `VERCEL_API_TOKEN` | secret | builds, domains and billed spend in Admin | [Vercel tokens](https://vercel.com/account/settings/tokens) (read-only) | set | — |

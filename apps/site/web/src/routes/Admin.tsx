@@ -802,17 +802,23 @@ function OpenDataPanel() {
 }
 
 /**
- * Admin › Operations › Paid Foursquare data. Paid Places API calls are off by default; when allowed, each place or
- * search is fetched once ever and shared, within a monthly dollar cap. Re-sync clears stored answers after an estimate.
+ * Admin › Data › Paid APIs: every paid call to Foursquare's Places API and Google's Places API, each provider with its
+ * own switch (both off by default) and monthly dollar cap. A paid Foursquare answer is fetched once ever and shared;
+ * re-sync clears stored answers after an estimate. Google's free ID lookups (exact Maps links) run regardless.
  */
 function PaidPlacesPanel() {
   const qc = useQueryClient();
   const q = useQuery(() => ({ queryKey: ["admin-places"], queryFn: () => get("/api/v1/admin/places") }));
-  const [err, setErr] = createSignal(""), [cap, setCap] = createSignal(""), [pending, setPending] = createSignal<string | null>(null);
+  const [err, setErr] = createSignal(""), [cap, setCap] = createSignal(""), [gcap, setGcap] = createSignal(""), [pending, setPending] = createSignal<string | null>(null);
   const usd = (x: number) => `$${x.toFixed(2)}`;
   const save = async (b: Record<string, unknown>) => {
     setErr("");
     try { qc.setQueryData(["admin-places"], await post("/api/v1/admin/places/settings", b)); }
+    catch (e: any) { setErr(`Couldn\'t save. ${errText(e)}`); }
+  };
+  const saveGoogle = async (b: Record<string, unknown>) => {
+    setErr("");
+    try { qc.setQueryData(["admin-places"], await post("/api/v1/admin/places/google", b)); }
     catch (e: any) { setErr(`Couldn\'t save. ${errText(e)}`); }
   };
   const resync = async (scope: string) => {
@@ -828,9 +834,10 @@ function PaidPlacesPanel() {
   ];
   const SCOPES: [string, string][] = [["discovery", "City lists"], ["sites", "Site matches"], ["details", "Place details"], ["all", "Everything"]];
   return (
-    <Card class="mb-6" data-testid="admin-places"><CardHeader title="Paid & commercial place data"
-      subtitle="Everything members sync with their own Foursquare login is free. The paid Places API is only for the extras below: off by default, each answer fetched once and shared, within a monthly cap." />
+    <Card class="mb-6" data-testid="admin-places"><CardHeader title="Paid APIs"
+      subtitle="Every API call that costs money, by provider. Both are off by default and each has its own monthly cap. Members' own Foursquare sync and Google's ID lookups for exact Maps links are free and always on." />
       <CardContent><Show when={q.data}>{(d) => (<div class="space-y-4 text-sm">
+        <h3 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Foursquare Places API</h3>
         <label class="flex items-start gap-3 rounded-2xl border p-4">
           <input type="checkbox" data-testid="paid-master" checked={d().settings.enabled} onChange={(e) => save({ enabled: e.currentTarget.checked })} class="mt-1" />
           <span><b>Allow paid Foursquare calls</b>
@@ -856,7 +863,27 @@ function PaidPlacesPanel() {
           </form>
           <div class="text-xs text-muted-foreground">Stored: {d().stored.places.toLocaleString()} places · {d().stored.discovery_cities.toLocaleString()} cities · {d().stored.sites.toLocaleString()} sites</div>
         </div>
-        <p class="text-xs text-muted-foreground"><b>Mapbox</b> (commercial): tiles {d().mapbox?.tiles ? "in use" : "not in use"} (see Map tiles) · world search {d().mapbox?.search ? "on" : "off"} ·
+        <h3 class="border-t pt-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Google Places API</h3>
+        <label class="flex items-start gap-3 rounded-2xl border p-4" data-testid="paid-google">
+          <input type="checkbox" data-testid="paid-google-master" checked={d().google.settings.enabled} onChange={(e) => saveGoogle({ enabled: e.currentTarget.checked })} class="mt-1" />
+          <span><b>Allow paid Google Places calls</b>
+            <span class="block text-xs text-muted-foreground">{d().google.settings.enabled
+              ? "On: paid Google features may call, within the cap. None use it yet; this is the gate any future one must pass."
+              : "Off: only free calls. Nothing paid is made."}{d().google.key ? "" : " No Places API key (GOOGLE_PLACES_API_KEY) is set."}</span>
+            <span class="mt-1 block text-[11px] uppercase tracking-wide text-muted-foreground">{d().google.blocked ?? "may call"}</span></span>
+        </label>
+        <div class="flex flex-wrap items-end gap-4">
+          <div><div class="text-xs text-muted-foreground">Paid this month ({d().google.spend.month})</div>
+            <div class="font-display text-2xl font-semibold tabular-nums" data-testid="paid-google-spend">{usd(d().google.spend.usd)} <span class="text-sm text-muted-foreground">of {usd(d().google.settings.cap_usd)}</span></div></div>
+          <form class="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); void saveGoogle({ cap_usd: Number(gcap() || d().google.settings.cap_usd) }); setGcap(""); }}>
+            <label class="text-xs text-muted-foreground">Monthly cap ($)<input type="number" min="0" step="1" data-testid="paid-google-cap" value={gcap() || d().google.settings.cap_usd}
+              onInput={(e) => setGcap(e.currentTarget.value)} class="mt-1 block w-24 rounded-lg border bg-background px-2 py-1 text-sm text-foreground" /></label>
+            <button type="submit" class="rounded-full px-3 py-1.5 text-xs ring-1 ring-border hover:bg-muted">Save cap</button>
+          </form>
+          <div class="text-xs text-muted-foreground tabular-nums">Free ID lookups today: {d().google.free.today.toLocaleString()} of {d().google.free.daily_cap.toLocaleString()} ·
+            {` ${d().google.free.stored.toLocaleString()}`} places linked exactly</div>
+        </div>
+        <p class="border-t pt-4 text-xs text-muted-foreground"><b>Mapbox</b> (commercial): tiles {d().mapbox?.tiles ? "in use" : "not in use"} (see Map tiles) · world search {d().mapbox?.search ? "on" : "off"} ·
           {` ${(d().open?.open_places.mapbox ?? 0).toLocaleString()}`} places named by its permanent geocoding (the ia-places job with --only mapbox, capped by --max-usd).</p>
         <div><div class="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Re-sync stored data</div>
           <p class="mb-2 text-xs text-muted-foreground">Nothing is ever re-fetched on its own. Re-syncing clears what's stored so each item is fetched again, once, when a member needs it, with the switches and the cap still applying.</p>

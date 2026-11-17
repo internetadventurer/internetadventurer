@@ -194,6 +194,14 @@ the status, a short code and a reference that matches the server log line. Failu
 storage, outside services, timeouts and bad input are named specifically; administrators also see the raw message of
 an unexpected error, with credentials scrubbed. The app shows the same detail wherever an error appears.
 
+**Error pages share one scene** (`web/src/components/ErrorScene.tsx`, words in `web/src/lib/lost.ts`): a lost explorer
+on a folded map. An unknown address is "off the map" (404): it guesses a mistyped page, offers four places to go, is
+never indexed, and shows even to signed-out visitors. A failed page is a storm (500), or "a fresh map" after a deploy,
+or "no signal" when offline. Each shows a travel fact and, when there is one, a request reference with a copy button.
+The same scene is built into static `404.html` (missing files) and `500.html`. Vercel serves `500.html` for platform
+errors only on Enterprise plans (custom error pages) and fills in its `::vercel:REQUEST_ID::` token. The self-hosted
+server serves both pages itself and fills in the token. Motion lasts a few seconds and is skipped for reduced motion.
+
 ## 6. Processing
 
 - **Trips** are inferred from checkins: home areas are learned from where a member checks in most, and a trip is a
@@ -264,9 +272,12 @@ cookie. Members' own data is never cached at the CDN.
 indexing switches), a `Sitemap:` line in robots.txt, and on every page a title, description, canonical address, Open Graph
 and Twitter cards and schema.org JSON-LD, from one list (`web/src/lib/seo.ts`) shared by the prerender and the app.
 
-**Paid place data** has its own gate (`server/features/paidplaces.ts`), like interlibrary loans: the first request is
-ordered and paid for, then stays on the shelf for everyone. Before any call: the master switch (off by default), the
-feature's switch, the cost mode and a monthly dollar cap, reserved atomically.
+**Paid APIs** each have a gate, all set in Admin › Data › Paid APIs. Paid Foursquare place data
+(`server/features/paidplaces.ts`) works like interlibrary loans: the first request is ordered and paid for, then stays on
+the shelf for everyone. Before any call: the master switch (off by default), the feature's switch, the cost mode and a
+monthly dollar cap, reserved atomically. Paid Google Places calls (`server/features/gmaps.ts`, `reservePaid()`) have the
+same kind of switch (off by default), cost-mode check and monthly cap; none are made yet. Google's free ID lookups for
+exact Maps links aren't paid, so they run in every cost mode, limited only by a daily count.
 
 ## 11. Security
 

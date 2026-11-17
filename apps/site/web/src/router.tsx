@@ -1,5 +1,9 @@
 import { errText } from "./lib/api";
-import { createRootRoute, createRoute, createRouter, lazyRouteComponent, redirect } from "@tanstack/solid-router";
+import { createRootRoute, createRoute, createRouter, lazyRouteComponent, Link, redirect, useLocation } from "@tanstack/solid-router";
+import type { JSX } from "@solidjs/web";
+import { onCleanup } from "solid-js";
+import { ErrorScene, setOffMap } from "./components/ErrorScene";
+import { closest, kindOf } from "./lib/lost";
 import { Layout } from "./components/Layout";
 // every page is its own chunk, fetched on first visit (or on hover, see defaultPreload)
 const page = (load: () => Promise<any>, name = "default") => lazyRouteComponent(load, name);
@@ -106,15 +110,21 @@ const routeTree = root.addChildren([routes.overview, routes.you, routes.play, ro
   routes.list, routes.account, routes.privacy, routes.terms, routes.builtWith, routes.community, routes.explorer, routes.admin, routes.adminTab, routes.adminOld, routes.adminOldTab, routes.login, routes.trips, routes.journal, routes.friends, routes.habits, routes.story, routes.storyCompare, routes.wonders, routes.tastes, routes.journeys,
   routes.games, routes.guess, routes.room, routes.challenge, routes.higherLower,
   routes.passport, routes.year, routes.timeMachine, routes.day, routes.bingo, routes.labs]);
+/** Any page that fails to load or render: a stale build after a deploy, no network, or a plain failure. */
 function ErrorView(props: { error: Error; reset: () => void }) {
-  return (
-    <div class="mx-auto mt-24 max-w-md rounded-xl border bg-card p-8 text-center glow">
-      <div class="vibrant-text text-2xl font-bold">Can't reach Internet Adventurer</div>
-      <p class="mt-2 break-words text-sm text-muted-foreground" data-testid="route-error">{errText(props.error)}</p>
-      <button class="vibrant mt-5 rounded-full px-5 py-2 text-sm font-medium text-white" onClick={() => { props.reset(); location.reload(); }}>Retry</button>
-    </div>
-  );
+  const e = props.error as Error & { requestId?: string | null };
+  const kind = kindOf(e);
+  return <ErrorScene kind={kind} detail={kind === "server" ? errText(e, { ref: false }) : undefined} reference={e.requestId}
+    link={routerLink} onRetry={() => { props.reset(); location.reload(); }} />;
 }
+/** An address no route matches: off the map, with a guess at what was meant and places to go instead. */
+function NotFound() {
+  const loc = useLocation();
+  setOffMap(true);
+  onCleanup(() => setOffMap(false));
+  return <ErrorScene kind="not-found" suggestion={closest(loc().pathname, Object.keys(router.routesByPath))} link={routerLink} />;
+}
+const routerLink = (p: { href: string; class: string; children: JSX.Element }) => <Link to={p.href} class={p.class}>{p.children}</Link>;
 function Pending() {
   return (
     <div class="space-y-6">
@@ -124,6 +134,6 @@ function Pending() {
     </div>
   );
 }
-export const router = createRouter({ routeTree, defaultPreload: "intent", defaultViewTransition: true, defaultErrorComponent: ErrorView as any,
+export const router = createRouter({ routeTree, defaultPreload: "intent", defaultViewTransition: true, defaultErrorComponent: ErrorView as any, defaultNotFoundComponent: NotFound,
   defaultPendingComponent: Pending, defaultPendingMs: 150 });
 declare module "@tanstack/solid-router" { interface Register { router: typeof router } }

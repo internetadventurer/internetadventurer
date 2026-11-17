@@ -1,4 +1,4 @@
-import { Link, Outlet, useLocation } from "@tanstack/solid-router";
+import { Link, Outlet, useLocation, useRouter } from "@tanstack/solid-router";
 import { authApi } from "~/lib/auth";
 import { cancelJob, dismissJob, job } from "~/lib/jobs";
 import { useQuery, useQueryClient } from "@tanstack/solid-query";
@@ -19,6 +19,8 @@ import { cn } from "~/lib/utils";
 import { activePause, resumes } from "~/lib/sync-pause";
 import { ADMIN_GROUPS, adminPath, adminSectionOf } from "~/lib/admin-nav";
 import { AdminLink } from "~/components/Links";
+import { offMap } from "~/components/ErrorScene";
+import { isKnownPath } from "~/lib/lost";
 
 /** For administrators: where each part of the site is managed (section id, label). */
 const ADMIN_FOR: [RegExp, [string, string]][] = [
@@ -67,7 +69,8 @@ const LIVE_KEYS = new Set(["session", "status", "progress", "sync-health", "auth
  * around (the first page arrives with them prerendered; lib/seo.ts is the one list both use). */
 function useHeadMeta() {
   const loc = useLocation();
-  createEffect(() => loc().pathname, (path) => {
+  createEffect(() => [loc().pathname, offMap()] as const, ([path, lost]) => {
+    if (lost) { document.title = fullTitle("Off the map"); return; }
     const handle = path.match(/^\/u\/([^/]+)/)?.[1];
     const meta = PAGES[path] ?? (handle ? { title: decodeURIComponent(handle), description: `${decodeURIComponent(handle)}'s travels on ${SITE_NAME}: countries, cities and checkins.` }
       : { title: SITE_NAME, description: DEFAULT_DESCRIPTION });
@@ -88,9 +91,9 @@ function useHeadMeta() {
 function useRobotsMeta() {
   const loc = useLocation();
   const ix = useQuery(() => ({ queryKey: ["indexing"], queryFn: () => get("/api/v1/public/indexing"), staleTime: 600_000 }));
-  createEffect(() => [loc().pathname, ix.data] as const, ([path, x]) => {
+  createEffect(() => [loc().pathname, ix.data, offMap()] as const, ([path, x, lost]) => {
     const under = (xs?: string[]) => (xs ?? []).some((p) => path.startsWith(p));
-    const ok = !!x?.site && !under(x.private_paths) && (x.people || !under(x.people_paths));
+    const ok = !lost && !!x?.site && !under(x.private_paths) && (x.people || !under(x.people_paths));
     let m = document.querySelector('meta[name="robots"]') as HTMLMetaElement | null;
     if (!m) { m = document.createElement("meta"); m.name = "robots"; document.head.append(m); }
     m.content = ok ? "index, follow" : "noindex, nofollow";
@@ -149,6 +152,7 @@ export function Layout() {
   const [online, setOnline] = createSignal(typeof navigator === "undefined" ? true : navigator.onLine);
   addEventListener("online", () => setOnline(true)); addEventListener("offline", () => setOnline(false));
   const loc = useLocation();
+  const router = useRouter();
   const [dark, setDark] = createSignal(document.documentElement.classList.contains("dark"));
   const toggle = () => {
     const d = !dark(); setDark(d);
@@ -173,7 +177,7 @@ export function Layout() {
         <SearchButton label class="mb-3" />
         <nav class="flex flex-col gap-0.5" aria-label="Main">
           <For each={HUBS}>{(h) => {
-            const on = () => hub().id === h.id;
+            const on = () => !offMap() && hub().id === h.id;   // a 404 belongs to no hub
             return (<>
               <Link to={h.to as any} data-active={on() ? "true" : undefined} class={cn("flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm transition",
                 on() ? "bg-primary/10 font-semibold text-primary shadow-[inset_3px_0_0_var(--emerald)]" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
@@ -266,7 +270,8 @@ export function Layout() {
           </div>
         </Show>
         <div class="mx-auto w-full max-w-7xl flex-1 px-5 py-8 md:px-8">
-          <Show when={approved(ses.data) || isPublic(loc().pathname) || (!!ses.data?.user && loc().pathname === "/account")}
+          <Show when={approved(ses.data) || isPublic(loc().pathname) || !isKnownPath(loc().pathname, Object.keys(router.routesByPath))
+            || (!!ses.data?.user && loc().pathname === "/account")}
             fallback={<SignInCard pending={!!ses.data?.user} />}>
             <Show when={!loc().pathname.startsWith("/administration") && adminFor(loc().pathname)}>{(m) => (
               <div class="-mt-4 mb-4 flex justify-end"><AdminLink to={adminPath(m()[0])} label={`Manage in admin: ${m()[1]}`} /></div>)}</Show>

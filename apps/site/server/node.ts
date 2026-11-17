@@ -54,11 +54,23 @@ export async function selfHosted(opts: { root?: string; local?: boolean } = {}) 
   app.get("/_vercel/*", (c) => c.body("", 200, { "Content-Type": "text/javascript" }));   // Speed Insights exists only on Vercel
   app.all("*", async (c, next) => (toApi.some((re) => re.test(c.req.path)) ? api.fetch(c.req.raw) : next()));
   app.use("/*", serveStatic({ root: dist, dotfiles: true } as any));
-  // cleanUrls (a prerendered /community.html answers /community), then the app shell for every other route
+  // cleanUrls (a prerendered /community.html answers /community), then the app shell for every page address; a missing
+  // file (anything the shell rewrite leaves out, like /assets/…) gets 404.html, as on Vercel
+  const shell = pattern(vercel.rewrites.find((r) => r.destination === "/app.html")!.source);
+  const page = (name: string) => (existsSync(`${dist}/${name}`) ? readFileSync(`${dist}/${name}`, "utf8") : null);
   app.get("*", (c) => {
     const p = c.req.path.replace(/\/$/, "");
     if (p && !p.includes("..") && existsSync(`${dist}${p}.html`)) return c.html(readFileSync(`${dist}${p}.html`, "utf8"));
-    return c.html(readFileSync(existsSync(`${dist}/app.html`) ? `${dist}/app.html` : `${dist}/index.html`, "utf8"));
+    if (!shell.test(c.req.path)) return c.html(page("404.html") ?? "Not found", 404);
+    return c.html(page("app.html") ?? page("index.html")!);
+  });
+  // a crash outside the API (which answers its own errors) gets 500.html with Vercel's tokens filled in, as Vercel does
+  app.onError((err, c) => {
+    const ref = crypto.randomUUID();
+    console.error(`[${ref}] ${c.req.method} ${c.req.path}`, err);
+    const html = (page("500.html") ?? "Something went wrong. Reference ::vercel:REQUEST_ID::")
+      .replaceAll("::vercel:REQUEST_ID::", ref).replaceAll("::vercel:ERROR_CODE::", "INTERNAL_SERVER_ERROR");
+    return c.html(html, 500);
   });
   return app;
 }
