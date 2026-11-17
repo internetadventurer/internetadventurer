@@ -26,7 +26,7 @@ flowchart TB
   end
   subgraph data["Data"]
     PG[("Neon Postgres<br/>row-level security")]
-    R2A[("R2 internetadventurer<br/>media · cache · tiles · recent backups")]
+    R2A[("R2 internetadventurer<br/>media · cache · tiles · places · recent backups")]
     R2B[("R2 internetadventurer-backup<br/>monthly + yearly backups · own key")]
   end
   subgraph outside["Outside services"]
@@ -154,12 +154,12 @@ writes JSON snapshots and prerendered HTML, so public pages stay readable even i
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ACE1AF", "primaryTextColor": "#0B1F4D", "primaryBorderColor": "#6FBF8A", "lineColor": "#1748B5", "secondaryColor": "#A9CCFF", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
 flowchart LR
-  APP["the app"] -->|S3_* keys| A[("internetadventurer<br/>media/ · cache/ · tiles/<br/>daily + weekly backups (Standard)")]
+  APP["the app"] -->|S3_* keys| A[("internetadventurer<br/>media/ · cache/ · tiles/ · places/<br/>daily + weekly backups (Standard)")]
   APP -->|BACKUP_S3_* keys| B[("internetadventurer-backup<br/>monthly + yearly backups<br/>(Infrequent Access)")]
   A -. "long-term backups, once the backup bucket passes its check" .-> B
 ```
 
-- **Two buckets, two keys.** Everything the site uses lives in `internetadventurer`: media, the offline cache, the map
+- **Two buckets, two keys.** Everything the site uses lives in `internetadventurer`: media, the offline cache, the world's places, the map
   tiles and the recent backups. `internetadventurer-backup` is long-term storage only: the monthly and yearly backups, in
   Infrequent Access, with its own token, so a leaked key never opens both.
 - **Short-lived backups stay in Standard.** Infrequent Access bills every object for 30 days and charges for reads, and a

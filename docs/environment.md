@@ -57,10 +57,11 @@ leave it alone. The Neon integration's `PG*`, `POSTGRES_*` and `NEON_PROJECT_ID`
 | `CRON_SECRET` | secret | the places job posting results to the app |
 | `HF_TOKEN`, `NOMINATIM_EMAIL` | secret | open-data downloads and polite Nominatim use |
 | `R2_ACCOUNT_ID` | secret | the R2 endpoint for the Protomaps job |
-| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | secret | the Protomaps job writing `tiles/planet.pmtiles` to the primary bucket (only these names are read) |
+| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | secret | the Protomaps and Foursquare OS Places jobs writing `tiles/` and `places/fsq-os/` in the primary bucket (only these names are read) |
 | `MAPBOX_SECRET_TOKEN` | secret | the places job's opt-in permanent geocoding (optional) |
 | `IA_BOT_TOKEN` | secret | pull requests that run CI (optional) |
 | `TILES_BUCKET`, `UPSTREAM_REPOSITORY` | variable | set by OpenTofu (`ia/infra/github`) |
+| `FSQ_DELTAS` | variable | Foursquare's own delta files for the world import, if you download them (optional; without it the job diffs releases) |
 
 ## Old names
 
