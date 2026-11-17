@@ -93,9 +93,6 @@ export function errText(e: unknown, opts: { ref?: boolean } = {}): string {
     return `${e.detail.replace(/\.?$/, ".")}${e.hint ? ` ${e.hint}` : ""}${meta.length ? ` (${meta.join(" · ")})` : ""}`;
   }
   const m = String((e as any)?.message ?? e ?? "").trim();
-  // older style: "409 {"detail":"…"}"
-  const old = m.match(/^(\d{3}) (\{.*\})$/s);
-  if (old) { try { const j = JSON.parse(old[2]); if (j.detail) return `${j.detail} (HTTP ${old[1]})`; } catch { /* fall through */ } }
   return m || "An unknown error (no message) — reload the page and try again.";
 }
 export const qs = (params: Record<string, unknown>) =>

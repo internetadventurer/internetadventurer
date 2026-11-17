@@ -53,11 +53,7 @@ async function settings(): Promise<PaidSettings> {
 export async function saveSettings(b: Partial<Record<keyof PaidSettings, unknown>>) {
   const s = await settings();
   for (const k of ["enabled", "discovery", "site_search", "details_fallback"] as const) if (typeof b[k] === "boolean") s[k] = b[k] as boolean;
-  if (b.cap_usd != null) {
-    const cap = Number(b.cap_usd);
-    if (!Number.isFinite(cap) || cap < 0 || cap > 10_000) throw Object.assign(new Error("The monthly cap must be between $0 and $10,000."), { status: 400 });
-    s.cap_usd = Math.round(cap * 100) / 100;
-  }
+  if (b.cap_usd != null) s.cap_usd = costs.monthlyCap(b.cap_usd);
   await stateSet(KEY, s);
   return s;
 }

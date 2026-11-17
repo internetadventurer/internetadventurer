@@ -1,0 +1,71 @@
+{
+ "release": "2026-11-11",
+ "imported_at": 1794946664,
+ "places": 3000,
+ "categories": 3,
+ "countries": {
+  "GB": 1500,
+  "US": 1500
+ },
+ "deltas": {
+  "added": 1,
+  "updated": 428,
+  "removed": 0,
+  "merged": 1,
+  "source": "Foursquare delta files + diff"
+ },
+ "files": {
+  "by_id": {
+   "c4": [
+    "places/fsq-os/2026-11-11/by-id/prefix=c4/data_0.parquet"
+   ],
+   "c8": [
+    "places/fsq-os/2026-11-11/by-id/prefix=c8/data_0.parquet"
+   ],
+   "cf": [
+    "places/fsq-os/2026-11-11/by-id/prefix=cf/data_0.parquet"
+   ]
+  },
+  "by_country": {
+   "GB": [
+    "places/fsq-os/2026-11-11/by-country/country=GB/data_0.parquet"
+   ],
+   "US": [
+    "places/fsq-os/2026-11-11/by-country/country=US/data_0.parquet"
+   ]
+  },
+  "categories": "places/fsq-os/2026-11-11/categories.parquet",
+  "deltas": "places/fsq-os/2026-11-11/deltas.parquet",
+  "redirects": "places/fsq-os/2026-11-11/redirects.parquet"
+ },
+ "columns": [
+  "fsq_place_id",
+  "name",
+  "latitude",
+  "longitude",
+  "address",
+  "locality",
+  "region",
+  "postcode",
+  "admin_region",
+  "post_town",
+  "po_box",
+  "country",
+  "date_created",
+  "date_refreshed",
+  "date_closed",
+  "tel",
+  "website",
+  "email",
+  "facebook_id",
+  "instagram",
+  "twitter",
+  "fsq_category_ids",
+  "fsq_category_labels",
+  "placemaker_url",
+  "unresolved_flags",
+  "geom",
+  "bbox"
+ ],
+ "license": "Apache-2.0 (Foursquare Open Source Places)"
+}

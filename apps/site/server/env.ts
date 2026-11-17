@@ -1,14 +1,9 @@
-/** Settings, all from the environment. Secrets are read on use, never kept in module state. */
+/** Keys and boot settings from the environment (everything else is a setting in the database). Read on use, never kept. */
 import { setting } from "./config.js";
 
 export const env = (name: string, fallback?: string): string | undefined => process.env[name] ?? fallback;
 
-/**
- * Keys follow one pattern, <SERVICE>_<THING> (FOURSQUARE_CLIENT_SECRET, S3_ACCESS_KEY_ID, MAPBOX_PUBLIC_TOKEN). Two
- * production keys are still stored under their old names because Vercel can't rename a sensitive variable; each is read
- * under its old name until it is re-entered under the new one, then this list goes. Edge-safe (no database).
- */
-/** A key by its name (only current names are read; older ones are not). */
+/** A key by its name, <SERVICE>_<THING> (FOURSQUARE_CLIENT_SECRET, S3_ACCESS_KEY_ID); empty counts as unset. Edge-safe. */
 export const key = (name: string, e: Record<string, string | undefined> = process.env): string | undefined => e[name] || undefined;
 
 /**

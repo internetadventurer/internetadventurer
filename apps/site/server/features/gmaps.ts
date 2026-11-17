@@ -8,7 +8,7 @@
  * must pass reservePaid(): the admin's "Allow paid Google Places calls" switch (off by default), the cost mode, and a
  * monthly dollar cap, like the Foursquare Places API (paidplaces.ts). Both live in Admin › Data › Paid APIs.
  */
-import { effectsNow } from "./costs.js";
+import { effectsNow, monthlyCap } from "./costs.js";
 import { stateGet, stateSet } from "./settings.js";
 import { setting } from "../config.js";
 import { sql } from "drizzle-orm";
@@ -80,11 +80,7 @@ export async function paidSettings(): Promise<PaidGoogle> {
 export async function savePaidSettings(b: { enabled?: unknown; cap_usd?: unknown }): Promise<PaidGoogle> {
   const s = await paidSettings();
   if (typeof b.enabled === "boolean") s.enabled = b.enabled;
-  if (b.cap_usd != null) {
-    const cap = Number(b.cap_usd);
-    if (!Number.isFinite(cap) || cap < 0 || cap > 10_000) throw Object.assign(new Error("The monthly cap must be between $0 and $10,000."), { status: 400 });
-    s.cap_usd = Math.round(cap * 100) / 100;
-  }
+  if (b.cap_usd != null) s.cap_usd = monthlyCap(b.cap_usd);
   await stateSet(PAID_KEY, s);
   return s;
 }

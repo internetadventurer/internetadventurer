@@ -14,7 +14,6 @@
  *     and checksum), and only then delete the original.
  */
 import { stateGet, stateSet } from "./settings.js";
-import * as relocate from "./relocate.js";
 import * as storage from "./storage.js";
 
 type Migration = { status: "idle" | "running" | "done" | "error"; started?: number; finished?: number; moved: number; bytes: number;
@@ -88,9 +87,6 @@ export async function start(reason = "started by the administrator") {
 export async function step(budgetMs = 15_000): Promise<Migration> {
   let m = await migration();
   if (!storage.configured()) return m;
-  // moving everything in from another bucket comes first (relocate.ts); the layout move waits until that's done
-  const rel = await relocate.step(budgetMs);
-  if (rel?.status === "running") return m;
   const b = await storage.buckets(), last = await storage.backupCheck();
   // keys for the backup bucket appeared or a setting changed: check it (and again hourly after a failure)
   const keyed = b.backup.enabled && storage.hasKeys("backup");
@@ -143,21 +139,22 @@ async function pending() {
 type Row = storage.Area | "long-term";
 const FOLDERS: Record<Row, string> = { media: "Photos and stickers copied from Foursquare",
   backups: "Recent backups: daily, weekly, on-demand, the community roll-ups", "long-term": "Monthly and yearly backups, kept for months",
-  cache: "Offline-mode copies (safe to delete; they rebuild)", tiles: "Self-hosted map tiles (Protomaps)", other: "Anything else" };
+  cache: "Offline-mode copies (safe to delete; they rebuild)", tiles: "Self-hosted map tiles (Protomaps)",
+  places: "Foursquare Open Source Places, the whole world (Parquet, read a few row groups at a time)", other: "Anything else" };
 const PRICE = { STANDARD: 0.015, STANDARD_IA: 0.01 } as const;
 
 export async function overview() {
   const l = await storage.layout(), m = await migration(), b = await storage.buckets(), check = await storage.backupCheck(), active = await storage.backupActive();
   const describe = (id: storage.BucketId) => ({ ...b[id], endpoint_url: storage.endpointOf(b[id]), keys: storage.hasKeys(id),
     key_names: [storage.KEY_NAMES[id].id, storage.KEY_NAMES[id].secret] });
-  const base = { configured: storage.configured(), layout: l, migration: m, relocation: await relocate.overview(),
+  const base = { configured: storage.configured(), layout: l, migration: m,
     buckets: { primary: describe("primary"), backup: { ...describe("backup"), active, check: check && { ...check, current: check.fingerprint === storage.fingerprint(), fingerprint: undefined } } },
     classes: [{ id: "STANDARD", label: "Standard", usd_gb_month: PRICE.STANDARD }, { id: "STANDARD_IA", label: "Infrequent Access", usd_gb_month: PRICE.STANDARD_IA, note: "30-day minimum; $0.01 per GB read" }] };
   if (!storage.configured()) return { ...base, folders: [] };
   const inv = await storage.inventory("");
   const placed = await Promise.all(inv.map(async (o) => ({ ...o, to: await storage.place(o.key) })));
   const rowOf = (o: (typeof placed)[number]): Row => storage.areaOf(o.key) === "backups" && o.to.bucket === "backup" ? "long-term" : storage.areaOf(o.key);
-  const rows: Row[] = ["media", "backups", "long-term", "cache", "tiles", "other"];
+  const rows: Row[] = ["media", "backups", "long-term", "cache", "tiles", "places", "other"];
   const folders = rows.map((row) => {
     const items = placed.filter((o) => rowOf(o) === row);
     const bytes = items.reduce((a, o) => a + o.size, 0);

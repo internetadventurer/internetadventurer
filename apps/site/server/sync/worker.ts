@@ -8,7 +8,7 @@ import { kvDel, kvGet, kvSet, now, nowInt } from "../db/kv.js";
 import { user } from "../db/schema.js";
 import { afterPass, statusSnapshot } from "../features/snapshots.js";
 import { pass, REFRESH_HOURS } from "./engine.js";
-import { registerLocal, wake } from "./queue.js";
+import { notLive, registerLocal, wake } from "./queue.js";
 import { currentRun, enqueue, startRun, WRITE_KINDS, WRITES_OFF } from "./tasks.js";
 
 // seconds of new work per delivery. The function stops at 300 s; the budget is only checked between tasks, and the
@@ -55,6 +55,7 @@ export async function recordSyncError(uid: string, where: string, e: unknown): P
 
 /** One delivery: a pass, snapshots, account state, and the next wake-up. Throws only when it wants a retry. */
 export async function handleSync(uid: string): Promise<void> {
+  if (await notLive()) { await wake(uid); return; }   // an old or preview deployment: hand the member to the live one
   const [u] = await db().select().from(user).where(eq(user.id, uid)).limit(1);
   if (!u || !isApproved(u)) return;               // deleted or not (any more) approved: drop the message
   const lease = await acquireLease(uid);

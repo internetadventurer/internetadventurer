@@ -104,12 +104,16 @@ function BestOf() {
       ? <a href={c.row.original["List URL"] || undefined} target="_blank" rel="noopener" class="inline-flex"><Badge>{c.row.original.List?.replace(/^Best of .*?★[\d.]+\+\s*·?\s*/, "") || "listed"}</Badge></a>
       : <Badge variant="outline">pending</Badge> },
   ];
-  const countryCols: Col[] = [
-    { accessorKey: "country", header: "Country", cell: (c) => <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full" style={{ background: REGION_COLORS[c.row.original.region] }} /><Flag cc={c.row.original.cc} /><span class="font-medium">{c.getValue()}</span><span class="text-xs text-muted-foreground">{c.row.original.region}</span></div> },
+  // the same four columns in the country, province and city tables
+  const progressCols: Col[] = [
     { accessorKey: "places", header: "Places", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
     { accessorKey: "pct", header: "Visited", cell: (c) => <div class="flex min-w-32 items-center gap-2"><Progress value={c.getValue()} /><span class="w-11 text-right text-xs tabular-nums">{c.getValue()}%</span></div> },
     { accessorKey: "to_go", header: "To go", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
     { accessorKey: "avg_rating", header: "Avg ★", cell: (c) => c.getValue()?.toFixed(2), meta: { class: "text-right tabular-nums" } },
+  ];
+  const countryCols: Col[] = [
+    { accessorKey: "country", header: "Country", cell: (c) => <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full" style={{ background: REGION_COLORS[c.row.original.region] }} /><Flag cc={c.row.original.cc} /><span class="font-medium">{c.getValue()}</span><span class="text-xs text-muted-foreground">{c.row.original.region}</span></div> },
+    ...progressCols,
     { accessorKey: "top_group", header: "Mostly", cell: (c) => <span class="text-muted-foreground">{c.getValue()}</span> },
     { id: "lists", header: "Foursquare lists", cell: (c) => <div class="flex flex-wrap gap-1"><For each={c.row.original.lists} fallback={<span class="text-xs text-muted-foreground">pending</span>}>{(l: any) =>
       <a href={l.url || undefined} target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}><Badge>{l.part > 1 ? `part ${l.part}` : "list"} · {l.items ?? 0}</Badge></a>}</For></div> },
@@ -124,10 +128,7 @@ function BestOf() {
   ];
   const provinceCols: Col[] = [
     { accessorKey: "province", header: "Province / county", cell: (c) => <span class="font-medium">{c.getValue()}</span> },
-    { accessorKey: "places", header: "Places", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
-    { accessorKey: "pct", header: "Visited", cell: (c) => <div class="flex min-w-32 items-center gap-2"><Progress value={c.getValue()} /><span class="w-11 text-right text-xs tabular-nums">{c.getValue()}%</span></div> },
-    { accessorKey: "to_go", header: "To go", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
-    { accessorKey: "avg_rating", header: "Avg ★", cell: (c) => c.getValue()?.toFixed(2), meta: { class: "text-right tabular-nums" } },
+    ...progressCols,
   ];
   const cityCols: Col[] = [
     { accessorKey: "city", header: "City", cell: (c) => <span class="font-medium">{c.getValue()}</span> },

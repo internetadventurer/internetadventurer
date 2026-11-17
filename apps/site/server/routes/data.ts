@@ -1,6 +1,7 @@
 /** A member's own data API (checkins, places, best-of, atlas, lists, trips, photos) and its downloads. Every
  * handler runs in withMember, so it can only ever read the signed-in member's rows. */
 import * as paid from "../features/paidplaces.js";
+import * as fsqos from "../features/fsqos.js";
 import * as collections from "../features/collections.js";
 import { memberCached } from "../features/cache.js";
 import * as social from "../features/social.js";
@@ -157,6 +158,15 @@ export function dataRoutes() {
       : [ex.checkinsKml(rs, name), "application/vnd.google-earth.kml+xml"];
     return download(c, body, type, `${name}.${fmt}`);
   }));
+
+  // ------------------------------------------- Foursquare Open Source Places (the whole world, read from the bucket)
+  app.get("/api/v1/places/open/categories", async (c) => c.json(await fsqos.categories(), 200, { "Cache-Control": "private, max-age=3600" }));
+  app.get("/api/v1/places/open/near", async (c) => {
+    const q = c.req.query();
+    return c.json(await fsqos.near({ country: q.country ?? "", lat: Number(q.lat), lng: Number(q.lng),
+      radius: q.radius ? Number(q.radius) : undefined, limit: q.limit ? Number(q.limit) : undefined, closed: q.closed === "1" }));
+  });
+  app.get("/api/v1/places/open/:id", async (c) => c.json(await fsqos.place(c.req.param("id")), 200, { "Cache-Control": "private, max-age=3600" }));
 
   // ------------------------------------------------------------------------------- saved places, top, best
   app.get("/api/v1/places", (c) => member(c, async (tx) => {

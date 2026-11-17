@@ -41,6 +41,8 @@ export function systemRoutes() {
     // budget, and a step with under 5 s left waits for the next tick
     const end = Date.now() + 48_000, left = (cap: number) => Math.min(cap, end - Date.now());
     const skipped = { skipped: "next tick" };
+    // crons run on the live production deployment: record it, so sync wakes from older deployments come here
+    await import("../sync/queue.js").then((q) => q.markLive()).catch(() => null);
     const woke = await schedule();
     // weekly Firecrawl research (one job per tick, within budget); never fails the scheduler
     const r = left(20_000) > 5_000 ? await research.tick(left(20_000)).catch((e) => ({ ran: [], error: String(e?.message ?? e).slice(0, 200) })) : skipped;
@@ -50,8 +52,8 @@ export function systemRoutes() {
     await costs.flush().catch(() => {});
     // weekly safe clean-up (logs, counters, expired tokens) and the 30-day backup scrub of deleted accounts
     const clean = left(15_000) > 5_000 ? await import("../features/storage-audit.js").then((m) => m.weekly(left(15_000))).catch(() => null) : skipped;
-    // the storage layout move (long-term backups to the backup bucket once it passes its check, the rest to the primary) and any
-    // move in from another bucket, a slice a tick
+    // the storage layout move (long-term backups to the backup bucket once it passes its check, the rest to the primary),
+    // a slice a tick
     const moved = left(10_000) > 4_000 ? await import("../features/layout.js").then((l) => l.step(left(10_000))).then((x) => ({ status: x.status, moved: x.moved }))
       .catch((e) => ({ error: String(e?.message ?? e).slice(0, 200) })) : skipped;
     const m = await costs.mode().catch(() => null);

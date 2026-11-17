@@ -169,9 +169,8 @@ flowchart LR
   bucket names and storage classes are set in Admin › Backups › Storage; only the keys are environment variables.
 - **The backup bucket earns its place.** Long-term backups go there only after a check (write, read, delete) passes with
   its own keys. The scheduler runs the check as soon as the keys appear, and again after any change.
-- **Moves are verified.** Moving objects (between the two buckets, or everything out of another bucket
-  with `relocate.ts`) copies server-side, checks the copy has the same size and checksum, and only then deletes the
-  original; files over 5 GB go in 1 GB parts. Reads look in the old place until each object has moved.
+- **Moves are verified.** Moving a backup between the two buckets copies server-side, checks the copy has the same
+  size and checksum, and only then deletes the original. Reads look in the other bucket until each object has moved.
 - **Map tiles from our own origin.** The Protomaps planet sits in `tiles/` and is streamed by the app at `/tiles/` in
   byte ranges, so no bucket is public and no tiles host enters the security policy.
 
@@ -215,6 +214,13 @@ server serves both pages itself and fills in the token. Motion lasts a few secon
   reverse-geocodes each venue once at one request a second. Facts are merged (sources fill gaps, never blank each
   other) into the shared `place_facts`. The job holds no database credentials: it pulls the venue list and posts facts
   back through two endpoints guarded by the cron secret.
+- **Foursquare Open Source Places, the whole world** (monthly, `ia-fsq-os` in internetadventurer-operations): every
+  place (about 100M), the category tree, what changed since the last release and merge redirects, copied into the
+  primary bucket's `places/fsq-os/<release>/` as Parquet shelved twice: by id (256 files, sorted) and by country (thin
+  latitude strips). It never enters Postgres: `server/features/fsqos.ts` reads a file's footer once, then only the row
+  groups whose min/max statistics can hold the answer, like opening one drawer of a card catalogue instead of the
+  whole cabinet. Members can look up any place with every column (`/api/v1/places/open/:id`, following merges), list
+  open places near a point (`/near`) and read the category tree (`/categories`).
 - **Search** is Postgres only: `pg_trgm` for typo-tolerant names, full-text over `place_facts.search_text` for
   neighbourhoods, aliases and kinds. Members search their own places under row security.
 - **Games** draw daily rounds from curated landmarks, the same for everyone each day; live races poll Postgres.

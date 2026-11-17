@@ -2,6 +2,7 @@
 import * as paid from "../features/paidplaces.js";
 import * as gmaps from "../features/gmaps.js";
 import * as datasources from "../features/datasources.js";
+import * as fsqos from "../features/fsqos.js";
 import * as freshness from "../features/freshness.js";
 import * as opstokens from "../features/opstokens.js";
 import * as offline from "../features/offline.js";
@@ -105,7 +106,7 @@ export function adminRoutes() {
   });
   // paid Foursquare Places API: master switch (off by default), features, monthly cap, and re-sync after an estimate
   // Admin › Places: open data (free) freshness and refresh; paid and commercial data (Foursquare Places API, Mapbox)
-  const placesView = async () => ({ ...(await paid.overview()), google: await gmaps.overview(), open: await datasources.overview(),
+  const placesView = async () => ({ ...(await paid.overview()), google: await gmaps.overview(), open: await datasources.overview(), fsq_os: await fsqos.status(),
     mapbox: { tiles: (await basemap.publicConfig()).provider === "mapbox", search: Boolean(key("MAPBOX_SECRET_TOKEN")) } });
   app.get("/api/v1/admin/places", async (c) => c.json(await placesView()));
   app.post("/api/v1/admin/places/settings", async (c) => {
@@ -166,18 +167,6 @@ export function adminRoutes() {
       if (a === "start") await layout.start();
       else if (a === "step") await layout.step(20_000);
       else return c.json({ detail: "action: start or step" }, 400);
-    } catch (e: any) { return fail(c, e); }
-    return c.json(await layout.overview());
-  });
-
-  // moving everything in from another bucket (one-time; see features/relocate.ts)
-  app.post("/api/v1/admin/storage/relocate", async (c) => {
-    const b = await c.req.json().catch(() => ({})), relocate = await import("../features/relocate.js");
-    try {
-      if (b.action === "start") { await relocate.start(b); await relocate.step(20_000); }
-      else if (b.action === "step") await relocate.step(20_000);
-      else if (b.action === "finish") await relocate.finish(b.confirm);
-      else return c.json({ detail: "action: start, step or finish" }, 400);
     } catch (e: any) { return fail(c, e); }
     return c.json(await layout.overview());
   });

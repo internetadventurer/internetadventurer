@@ -25,7 +25,7 @@ describe("storage layout", () => {
     put("media/photos/u1/p1", "jpg"); put("tiles/planet.pmtiles", "tiles");
     expect(await (await storage.get(`backups/database/${ID}/manifest.json`))!.json()).toMatchObject({ id: ID });
     const o = await h.client.json("/api/v1/admin/storage/layout");
-    expect(o.folders.map((f: any) => f.folder)).toEqual(["media/", "backups/", "cache/", "tiles/"]);
+    expect(o.folders.map((f: any) => f.folder)).toEqual(["media/", "backups/", "cache/", "tiles/", "places/"]);
     expect(o.folders.find((f: any) => f.area === "backups")).toMatchObject({ objects: 3, to_move: 0, bucket: "primary", class: "STANDARD", configurable: [] });
     expect(o.folders.every((f: any) => typeof f.monthly_usd === "number")).toBe(true);
     expect((await h.client.req("/api/v1/admin/storage/move", { method: "POST", json: { action: "drop-old-tiles" } })).status).toBe(400);   // gone with the old paths

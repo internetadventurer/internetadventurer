@@ -19,7 +19,6 @@
  *   ia storage                       the bucket's folders (media, backups, cache, tiles): bucket, class, size, the move
  *   ia storage set backups.bucket=archive backups.class=STANDARD_IA media.class=STANDARD
  *   ia storage move [start|step]
- *   ia storage relocate <from> [to]  move everything from another bucket into the primary one (then: relocate step, relocate finish --yes)
  *   ia tokens [create <name> | revoke <id>]
  *   ia api <GET|POST> <path> [json]  anything else in the admin API
  *   ia check                         every check (types, unused code, build, unit and end-to-end tests)
@@ -221,8 +220,6 @@ async function main() {
         console.log(`Backup  ${at(b.backup)} · ${b.backup.active ? "taking backups" : !b.backup.enabled ? "turned off" : b.backup.check?.ok === false ? `check failed: ${b.backup.check.error}` : "not checked yet"}`);
         table([["folder", "bucket", "class", "objects", "size", "per month", "to move"], ...d.folders.map((f: any) =>
           [f.folder, f.bucket, f.class, f.objects, `${(f.bytes / 1e6).toFixed(1)} MB`, usd(f.monthly_usd), f.to_move || ""])]);
-        const r = d.relocation;
-        if (r) console.log(`Relocate ${r.from} → ${r.to}: ${r.status}, ${r.moved} moved (${(r.bytes / 1e9).toFixed(1)} GB)${r.in_old ? `, in the old bucket: ${r.in_old.to_move} to move, ${r.in_old.to_delete} to delete` : ""}${r.empty ? ", old bucket empty" : ""}${r.error ? ` (last error: ${r.error})` : ""}`);
         console.log(`Move: ${d.migration.status}${d.migration.moved ? `, ${d.migration.moved} moved` : ""}${d.migration.error ? ` (last error: ${d.migration.error})` : ""}`);
       });
       if (args[0] === "set") {   // ia storage set backup.bucket=internetadventurer-backup backup.provider=s3 backup.endpoint=https://… backups.class=STANDARD_IA
@@ -237,12 +234,6 @@ async function main() {
         return show_(await call("POST", "/api/v1/admin/storage/layout", b));
       }
       if (args[0] === "check") return show_(await call("POST", "/api/v1/admin/storage/check", { bucket: args[1] ?? "backup" }));
-      if (args[0] === "relocate") {
-        if (args[1] === "step") return show_(await call("POST", "/api/v1/admin/storage/relocate", { action: "step" }));
-        if (args[1] === "finish") { if (args[2] !== "--yes") die("ia storage relocate finish --yes   (deletes everything left in the old bucket: old backups and the offline cache)"); return show_(await call("POST", "/api/v1/admin/storage/relocate", { action: "finish", confirm: "DELETE OLD BACKUPS" })); }
-        if (!args[1]) die("ia storage relocate <from-bucket> [to-bucket]");
-        return show_(await call("POST", "/api/v1/admin/storage/relocate", { action: "start", from: args[1], to: args[2] }));
-      }
       if (args[0] === "move") return show_(await call("POST", "/api/v1/admin/storage/move", { action: args[1] ?? "step" }));
       return show_(await call("GET", "/api/v1/admin/storage/layout"));
     }

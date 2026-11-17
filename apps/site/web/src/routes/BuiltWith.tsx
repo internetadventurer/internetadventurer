@@ -84,7 +84,7 @@ const DATA: Item[] = [
   { name: "Foursquare & Swarm", url: "https://foursquare.com", what: "Your checkins, lists, likes, tips, photos, stickers and place details, through the official APIs with your own sign-in (free). The paid Places API is optional, off by default, and fetches each answer once",
     license: "Foursquare's terms; Foursquare owns the data" },
   { name: "Overture Maps", url: "https://overturemaps.org", what: "Place names, aliases and categories that label your photos and power search", license: "CDLA-Permissive 2.0 / ODbL" },
-  { name: "Foursquare Open Source Places", url: "https://opensource.foursquare.com/os-places/", what: "Locality, categories and closures, matched on the same venue ids", license: "Apache 2.0" },
+  { name: "Foursquare Open Source Places", url: "https://opensource.foursquare.com/os-places/", what: "Every place in the world with its category tree, read from our own copy; locality, categories and closures for your venues", license: "Apache 2.0" },
   { name: "OpenStreetMap Nominatim", url: "https://nominatim.org", what: "Neighborhoods for every place, one polite request a second", license: "ODbL" },
   { name: "OpenFreeMap & Protomaps", url: "https://openfreemap.org", what: "The map under every map: free hosted tiles, or our own copy on R2", license: "ODbL (OpenStreetMap)" },
   { name: "Wikidata", url: "https://www.wikidata.org", what: "UNESCO World Heritage sites, national parks, and notable museums, gardens and landmarks", license: "CC0" },

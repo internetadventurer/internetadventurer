@@ -234,3 +234,10 @@ export const effects = async () => EFFECTS[(await mode()).mode];
 export const effectsNow = () => EFFECTS[memo?.v.mode ?? "normal"];
 /** @public (tests) */
 export const forgetMode = () => { memo = null; burstUntil = 0; burst = { minute: 0, n: 0 }; };
+
+/** A monthly dollar cap for a paid API, from the admin: $0 to $10,000, to the cent. */
+export function monthlyCap(v: unknown): number {
+  const cap = Number(v);
+  if (!Number.isFinite(cap) || cap < 0 || cap > 10_000) throw Object.assign(new Error("The monthly cap must be between $0 and $10,000."), { status: 400 });
+  return Math.round(cap * 100) / 100;
+}

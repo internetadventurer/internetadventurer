@@ -28,12 +28,10 @@ import { AwsClient } from "aws4fetch";
 import { env, key } from "../env.js";
 
 export type BucketId = "primary" | "backup";
-/** A bucket the primary keys can reach: one of the two, or "source", a bucket everything is being moved out of (relocate.ts). */
-export type Where = BucketId | "source";
 type Provider = "r2" | "s3";
 export type StorageClass = "STANDARD" | "STANDARD_IA";
-export type Area = "media" | "backups" | "cache" | "tiles" | "other";
-const AREAS = ["media", "backups", "cache", "tiles"] as const;
+export type Area = "media" | "backups" | "cache" | "tiles" | "places" | "other";
+const AREAS = ["media", "backups", "cache", "tiles", "places"] as const;
 export type BucketSettings = { provider: Provider; account: string | null; endpoint: string | null; region: string; bucket: string };
 export type Buckets = { primary: BucketSettings; backup: BucketSettings & { enabled: boolean } };
 type Layout = { backups: { class: StorageClass }; media: { class: StorageClass } };
@@ -56,20 +54,18 @@ export function defaults(): Buckets {
   return { primary, backup: { ...primary, bucket: "internetadventurer-backup", enabled: true } };
 }
 /** A bucket's keys (read on use; never kept in module state or returned by any API). */
-function keys(b: Where) {
-  const n = KEY_NAMES[b === "source" ? "primary" : b];
+function keys(b: BucketId) {
+  const n = KEY_NAMES[b];
   return { id: key(n.id), secret: key(n.secret) };
 }
 /** @public Are the keys for a bucket set (names only, for the admin and the setup check)? */
-export const hasKeys = (b: Where) => { const k = keys(b); return Boolean(k.id && k.secret); };
+export const hasKeys = (b: BucketId) => { const k = keys(b); return Boolean(k.id && k.secret); };
 export const endpointOf = (s: BucketSettings) =>
   s.provider === "r2" ? (s.account ? `https://${s.account}.r2.cloudflarestorage.com` : null) : s.endpoint?.replace(/\/$/, "") || null;
 
-let memo: { at: number; buckets: Buckets; layout: Layout; check: Check | null; longTerm: Set<string>; source: string | null } | null = null;
-const settings = (b: Where): BucketSettings => { const all = memo?.buckets ?? defaults(); return b === "source" ? { ...all.primary, bucket: memo?.source ?? "" } : all[b]; };
-const ready = (b: Where) => Boolean(endpointOf(settings(b)) && settings(b).bucket && hasKeys(b));
-/** @public (relocate) The bucket being emptied into the primary one, while that runs. */
-export const sourceBucket = async () => (await state()).source;
+let memo: { at: number; buckets: Buckets; layout: Layout; check: Check | null; longTerm: Set<string> } | null = null;
+const settings = (b: BucketId): BucketSettings => (memo?.buckets ?? defaults())[b];
+const ready = (b: BucketId) => Boolean(endpointOf(settings(b)) && settings(b).bucket && hasKeys(b));
 /** The primary bucket can be used (endpoint, bucket and keys known). */
 export const configured = () => ready("primary");
 export const bucketName = (b: BucketId) => settings(b).bucket || null;
@@ -81,14 +77,12 @@ async function state() {
   const { stateGet } = await import("./settings.js");
   const get = <T,>(k: string, d: T) => stateGet<T>(k, d).catch(() => d);
   const d = defaults();
-  const [b, l, check, long, rel] = await Promise.all([get<Partial<Buckets>>("storage_buckets", {}), get<any>("storage_layout", {}),
-    get<Check | null>("storage_backup_check", null), get<string[]>(LONG_TERM, []),
-    get<{ from?: string; status?: string } | null>("storage_relocate", null)]);
+  const [b, l, check, long] = await Promise.all([get<Partial<Buckets>>("storage_buckets", {}), get<any>("storage_layout", {}),
+    get<Check | null>("storage_backup_check", null), get<string[]>(LONG_TERM, [])]);
   memo = { at: Date.now(),
     buckets: { primary: { ...d.primary, ...(b.primary ?? {}) }, backup: { ...d.backup, ...(b.backup ?? {}) } },
     layout: { backups: { class: l.backups?.class ?? DEFAULT_LAYOUT.backups.class }, media: { class: l.media?.class ?? DEFAULT_LAYOUT.media.class } },
-    check, longTerm: new Set(long),
-    source: rel?.from && rel.status !== "done" ? rel.from : null };
+    check, longTerm: new Set(long) };
   return memo;
 }
 /** The database backups kept for the long term (monthly and yearly), by id: these, and only these, go to the backup bucket. */
@@ -114,13 +108,13 @@ export async function backupActive() {
 async function readable(): Promise<BucketId[]> { await state(); return ready("backup") ? ["primary", "backup"] : ["primary"]; }
 
 const clients = new Map<string, AwsClient>();
-function aws(b: Where) {
+function aws(b: BucketId) {
   const k = keys(b), region = settings(b).region || "auto", id = `${b}|${k.id}|${region}`;
   if (!clients.has(id)) clients.set(id, new AwsClient({ accessKeyId: k.id!, secretAccessKey: k.secret!, service: "s3", region }));
   return clients.get(id)!;
 }
 const enc = (key: string) => key.split("/").map(encodeURIComponent).join("/");
-const url = (b: Where, key = "") => `${endpointOf(settings(b))}/${settings(b).bucket}/${enc(key)}`;
+const url = (b: BucketId, key = "") => `${endpointOf(settings(b))}/${settings(b).bucket}/${enc(key)}`;
 async function ok(r: Response, what: string) {
   if (!r.ok) throw new Error(`storage ${what} failed: ${r.status} ${(await r.text().catch(() => "")).slice(0, 200)}`);
   return r;
@@ -146,28 +140,28 @@ export async function place(key: string): Promise<{ bucket: BucketId; cls: Stora
 }
 
 // -------------------------------------------------------------------------------------------- raw calls ---
-async function rawPut(b: Where, key: string, body: Uint8Array | string, type: string, cls: StorageClass) {
+async function rawPut(b: BucketId, key: string, body: Uint8Array | string, type: string, cls: StorageClass) {
   await ok(await aws(b).fetch(url(b, key), { method: "PUT", body: body as BodyInit,
     headers: { "Content-Type": type, ...(cls !== "STANDARD" ? { "x-amz-storage-class": cls } : {}) } }), `put ${key}`);
 }
-async function rawGet(b: Where, key: string): Promise<Response | null> {
+async function rawGet(b: BucketId, key: string): Promise<Response | null> {
   const r = await aws(b).fetch(url(b, key));
   if (r.status === 404) return null;
   return ok(r, `get ${key}`);
 }
 /** Size and ETag of one object, or null when it isn't there. */
-export async function rawHead(b: Where, key: string): Promise<{ size: number; etag: string } | null> {
+export async function rawHead(b: BucketId, key: string): Promise<{ size: number; etag: string } | null> {
   const r = await aws(b).fetch(url(b, key), { method: "HEAD" });
   if (r.status === 404) return null;
   await ok(r, `head ${key}`);
   return { size: Number(r.headers.get("content-length") ?? -1), etag: (r.headers.get("etag") ?? "").replace(/"/g, "") };
 }
-export async function rawDel(b: Where, key: string) {
+export async function rawDel(b: BucketId, key: string) {
   const r = await aws(b).fetch(url(b, key), { method: "DELETE" });
   if (!r.ok && r.status !== 404) await ok(r, `delete ${key}`);
 }
 /** Every object under a prefix in one bucket (ListObjectsV2, paged). */
-export async function rawList(b: Where, prefix: string): Promise<{ key: string; size: number; cls: string }[]> {
+export async function rawList(b: BucketId, prefix: string): Promise<{ key: string; size: number; cls: string }[]> {
   const out: { key: string; size: number; cls: string }[] = [];
   let token: string | null = null;
   do {
@@ -183,9 +177,9 @@ export async function rawList(b: Where, prefix: string): Promise<{ key: string; 
   return out;
 }
 /** Can a copy between these two places be one server-side request? (Same bucket, or both buckets on one account and key.) */
-export const serverSide = (from: Where, to: Where) => from === to || (from === "source" && to === "primary") || sameAccount();
+export const serverSide = (from: BucketId, to: BucketId) => from === to || sameAccount();
 /** Copy one object (server-side when possible; else read and write, which the move limits to objects that fit in memory). */
-export async function rawCopy(from: { bucket: Where; key: string }, to: { bucket: Where; key: string }, cls: StorageClass) {
+export async function rawCopy(from: { bucket: BucketId; key: string }, to: { bucket: BucketId; key: string }, cls: StorageClass) {
   if (serverSide(from.bucket, to.bucket)) {
     const r = await aws(to.bucket).fetch(url(to.bucket, to.key), { method: "PUT",
       headers: { "x-amz-copy-source": `/${settings(from.bucket).bucket}/${enc(from.key)}`, ...(cls !== "STANDARD" ? { "x-amz-storage-class": cls } : {}) } });
@@ -196,41 +190,11 @@ export async function rawCopy(from: { bucket: Where; key: string }, to: { bucket
   await rawPut(to.bucket, to.key, new Uint8Array(await src.arrayBuffer()), src.headers.get("content-type") ?? "application/octet-stream", cls);
 }
 /** Is the copy the same object as the original (same size, and the same ETag when both are single-part)? */
-export async function sameObject(a: { bucket: Where; key: string }, b: { bucket: Where; key: string }) {
+export async function sameObject(a: { bucket: BucketId; key: string }, b: { bucket: BucketId; key: string }) {
   const [x, y] = await Promise.all([rawHead(a.bucket, a.key), rawHead(b.bucket, b.key)]);
   if (!x || !y || x.size !== y.size) return false;
   return x.etag.includes("-") || y.etag.includes("-") || !x.etag || !y.etag ? true : x.etag === y.etag;
 }
-/**
- * @public (relocate) A copy of one object over 5 GB, in parts, server-side: start it, copy each byte range, then finish.
- * Each call is one request, so a long copy can be spread over many scheduler ticks.
- */
-export const multipart = {
-  async start(to: { bucket: Where; key: string }, cls: StorageClass, type: string) {
-    const r = await ok(await aws(to.bucket).fetch(`${url(to.bucket, to.key)}?uploads`, { method: "POST",
-      headers: { "Content-Type": type, ...(cls !== "STANDARD" ? { "x-amz-storage-class": cls } : {}) } }), `start upload ${to.key}`);
-    const id = (await r.text()).match(/<UploadId>([\s\S]*?)<\/UploadId>/)?.[1];
-    if (!id) throw new Error(`storage start upload ${to.key}: no upload id in the answer`);
-    return id;
-  },
-  async part(from: { bucket: Where; key: string }, to: { bucket: Where; key: string }, upload: string, n: number, range: [number, number]) {
-    const r = await ok(await aws(to.bucket).fetch(`${url(to.bucket, to.key)}?partNumber=${n}&uploadId=${encodeURIComponent(upload)}`, { method: "PUT",
-      headers: { "x-amz-copy-source": `/${settings(from.bucket).bucket}/${enc(from.key)}`, "x-amz-copy-source-range": `bytes=${range[0]}-${range[1]}` } }), `copy part ${n} of ${from.key}`);
-    const etag = (await r.text()).match(/<ETag>([\s\S]*?)<\/ETag>/)?.[1]?.replace(/&quot;|"/g, "");
-    if (!etag) throw new Error(`storage copy part ${n} of ${from.key}: no ETag in the answer`);
-    return etag;
-  },
-  async finish(to: { bucket: Where; key: string }, upload: string, parts: { n: number; etag: string }[]) {
-    const xml = `<CompleteMultipartUpload>${parts.map((p) => `<Part><PartNumber>${p.n}</PartNumber><ETag>"${p.etag}"</ETag></Part>`).join("")}</CompleteMultipartUpload>`;
-    const r = await ok(await aws(to.bucket).fetch(`${url(to.bucket, to.key)}?uploadId=${encodeURIComponent(upload)}`, { method: "POST", body: xml,
-      headers: { "Content-Type": "application/xml" } }), `finish upload ${to.key}`);
-    const body = await r.text();
-    if (/<Error>/.test(body)) throw new Error(`storage finish upload ${to.key}: ${body.slice(0, 200)}`);
-  },
-  async abort(to: { bucket: Where; key: string }, upload: string) {
-    await aws(to.bucket).fetch(`${url(to.bucket, to.key)}?uploadId=${encodeURIComponent(upload)}`, { method: "DELETE" }).catch(() => null);
-  },
-};
 /**
  * Check a bucket with its own keys: write a small object, read it back, delete it. Never throws; the error says what failed.
  * @public (admin and the scheduler)
@@ -259,27 +223,31 @@ export async function tilesFetch(name: string, headers: Headers): Promise<Respon
   await state();
   const pass = new Headers();
   for (const h of ["range", "if-none-match", "if-match", "if-modified-since"]) { const v = headers.get(h); if (v) pass.set(h, v); }
-  const r = await aws("primary").fetch(url("primary", `tiles/${name}`), { headers: pass });
-  if (r.status !== 404 || !memo?.source) return r;
-  return aws("source").fetch(url("source", `tiles/${name}`), { headers: pass });   // still being moved in from the source bucket
+  return aws("primary").fetch(url("primary", `tiles/${name}`), { headers: pass });
 }
+
+/** Bytes [start, end) of an object in the primary bucket: the places/ Parquet files are read a few row groups at a time. */
+export async function readRange(key: string, start: number, end: number): Promise<ArrayBuffer> {
+  await state();
+  const r = await ok(await aws("primary").fetch(url("primary", key), { headers: { range: `bytes=${start}-${end - 1}` } }), `get ${key}`);
+  return r.arrayBuffer();
+}
+export const primarySize = async (key: string) => { await state(); return (await rawHead("primary", key))?.size ?? null; };
 
 // ---------------------------------------------------------------------------------------- the interface ---
 export async function put(key: string, body: Uint8Array | string, type = "application/octet-stream") {
   const p = await place(key);
   await rawPut(p.bucket, key, body, type, p.cls);
 }
-/** An object by its key: where the layout says it lives, else the other bucket (while a move between them runs), else the
- * bucket being emptied into the primary one (relocate.ts). */
+/** An object by its key: where the layout says it lives, else the other bucket (while a move between them runs). */
 export async function get(key: string): Promise<Response | null> {
-  const p = await place(key), s = await state();
+  const p = await place(key);
   const hit = await rawGet(p.bucket, key);
   if (hit) return hit;
   for (const b of await readable()) if (b !== p.bucket) { const r = await rawGet(b, key); if (r) return r; }
-  if (s.source) return rawGet("source", key).catch(() => null);
   return null;
 }
-/** Where each object under a prefix actually is (bucket and class), across both buckets. */
+/** BucketId each object under a prefix actually is (bucket and class), across both buckets. */
 async function locate(prefix: string) {
   const seen = new Map<string, { key: string; size: number; bucket: BucketId; stored: string; cls: string }>();
   for (const b of await readable())
@@ -294,7 +262,7 @@ async function locate(prefix: string) {
 export async function list(prefix: string): Promise<{ key: string; size: number }[]> {
   return (await locate(prefix)).map(({ key, size }) => ({ key, size }));
 }
-/** Where everything is stored, for the inventory and the move (bucket, stored key, class). */
+/** BucketId everything is stored, for the inventory and the move (bucket, stored key, class). */
 export const inventory = (prefix = "") => locate(prefix);
 /** @public (layout) The buckets to look through. */
 export const readableBuckets = readable;

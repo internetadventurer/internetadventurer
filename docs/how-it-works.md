@@ -50,6 +50,9 @@ sequenceDiagram
   windows and progress live in Postgres; rate limits re-queue tasks instead of sleeping (90% of each hourly limit).
   A lease in the member's rows keeps overlapping deliveries (retries, a push arriving mid-pass) from running two
   passes at once. Each rate-limit check is one query over the rolling hour; call records are kept for a day.
+  Vercel Queues delivers a message back to the deployment that sent it, so every wake is pinned to the live production
+  deployment (the cron records which one that is), and a delivery that lands on an older deployment hands the member on
+  rather than running old code. Otherwise each deploy would leave another loop running.
 * **Sync status:** members see a plain view on Account: progress, totals, whether they're up to date or waiting on
   Foursquare (and until when), when their last checkin arrived in real time, and the last error if a step failed.
   The administrator gets **Operations** on the Admin page: every member's queue, due work, calls in the last hour
