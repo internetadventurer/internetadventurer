@@ -186,13 +186,11 @@ deleted from the primary bucket. If the check fails, they stay in the primary bu
 `ia storage relocate <from>`) copies every object except old backups and the offline cache into the primary bucket, server-side
 with the primary keys (so that token needs access to both buckets while it runs), files over 5 GB in 1 GB parts. The site keeps
 reading from the old bucket until each file has moved. Then *Delete old backups and check it's empty* (`ia storage relocate finish
---yes`) clears what's left and lists the bucket again. In November 2026 this moved the site from `internetadventurer-backup` to
-`internetadventurer`.
+--yes`) clears what's left and lists the bucket again. On 17 November 2026 this moved the site's 4,665 files from
+`internetadventurer-backup` to `internetadventurer` and deleted the old backups there; the backup bucket then took its own token.
 
-**Old paths.** Before November 2026 objects sat at `backups/<id>/`, `master/`, `ia/offline/` and a root `planet.pmtiles`;
-the layout move takes them to their folders (the line *Move: done* in Admin › Backups › Storage, with no folder showing "to
-move", means it has finished). The code: `server/features/storage.ts` (where each key goes), `layout.ts` (settings and the
-move), `relocate.ts` (bucket to bucket).
+The code: `server/features/storage.ts` (where each key goes), `layout.ts` (settings, and moving backups between the two buckets),
+`relocate.ts` (bucket to bucket).
 
 ## 5. Backups, retention and restore
 
