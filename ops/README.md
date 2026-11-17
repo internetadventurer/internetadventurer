@@ -82,8 +82,8 @@ missing. DNS is additive (`NO_PURGE`) until the live zone has been reviewed.
 - **Core:** `ia-upstream` opens a pull request every Tuesday merging `upstream/main` (the generated docs are rebuilt in the same PR, because
   they include our files). Review what the core changed; our files never conflict.
 - **Our tools and providers:** the core's weekly `lock` job covers mise; bump `ia/mise.toml` and the provider constraints in a PR.
-- **When the core moves to Alroya** (`alroya/operations`, `alroya/operations-bootstrap`): this repository keeps its name. Set
-  `TF_VAR_core_repository=alroya/operations` in the vault item and run `tofu apply` in `ia/infra/github` (it updates the `UPSTREAM_REPOSITORY`
-  variable `ia-upstream` reads), point the local remote at it (`git remote set-url upstream https://github.com/alroya/operations`), and
+- **When the core moves to Alyrova** (`alyrova/operations`, `alyrova/operations-bootstrap`): this repository keeps its name. Set
+  `TF_VAR_core_repository=alyrova/operations` in the vault item and run `tofu apply` in `ia/infra/github` (it updates the `UPSTREAM_REPOSITORY`
+  variable `ia-upstream` reads), point the local remote at it (`git remote set-url upstream https://github.com/alyrova/operations`), and
   update `BOOTSTRAP_TARBALL_URL` to the new bootstrap release. GitHub redirects the old URLs after a transfer, so nothing breaks in between.
 - **Ideas for the core:** anything generic goes upstream as an option, never as a local patch.

@@ -15,7 +15,7 @@ variable "repositories" {
 }
 
 variable "core_repository" {
-  description = "owner/name of the operations core this repository merges from (ia-upstream). Null means operations under var.owner; set it when the core moves to another account, for example alroya/operations."
+  description = "owner/name of the operations core this repository merges from (ia-upstream). Null means operations under var.owner; set it when the core moves to another account, for example alyrova/operations."
   type        = string
   default     = null
 }
