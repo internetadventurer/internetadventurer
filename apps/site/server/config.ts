@@ -27,6 +27,7 @@ const GROUPS = [
   { id: "foursquare", label: "Foursquare", help: "Optional Foursquare features." },
   { id: "services", label: "Open data services", help: "Point these at your own copies (Nominatim, Overpass, Firecrawl) when you self-host." },
   { id: "ops", label: "Operations", help: "Where the data jobs run." },
+  { id: "features", label: "Feature switches", help: "Data uses that aren't plainly defensible, each with its own off switch (Admin › Data › Feature switches shows what each stores and can purge it). Links out, open data and members' own data are always on." },
   { id: "cleanup", label: "Clean-up", help: "What the monthly clean-up keeps in normal mode. Low-cost and minimal modes keep only the bare minimum whatever these say." },
 ] as const;
 
@@ -46,6 +47,9 @@ const SETTINGS: Def[] = [
   { key: "services.wikidata", group: "services", label: "Wikidata SPARQL", help: "Wikidata query endpoint.", type: "url", default: "https://query.wikidata.org/sparql" },
   { key: "services.geoboundaries", group: "services", label: "geoBoundaries", help: "Country boundaries metadata; {iso3} is replaced by the country code.", type: "url", default: "https://www.geoboundaries.org/api/current/gbOpen/{iso3}/ALL/" },
   { key: "services.firecrawl", group: "services", label: "Firecrawl", help: "Firecrawl API (self-hosted Firecrawl works too).", type: "url", default: "https://api.firecrawl.dev" },
+  { key: "features.stored_ratings", group: "features", label: "Stored Foursquare ratings", help: "Ratings, rating counts, price and popularity on members' places, in best-of lists, scores, maps and exports. Off: hidden everywhere at once and no more fetched.", type: "bool", default: true },
+  { key: "features.places_discovery", group: "features", label: "Foursquare Places discovery", help: "Rating-sorted Places searches around members' cities, kept as discovered lists. Off: no more searches, and discovered lists stop showing and counting.", type: "bool", default: true },
+  { key: "features.scraped_catalogs", group: "features", label: "Web research of third-party catalogs", help: "The weekly research run's sticker catalog and ranking checks. Off: those jobs stop; health checks and Wikipedia fills continue.", type: "bool", default: true },
   { key: "cleanup.monthly", group: "cleanup", label: "Monthly clean-up", help: "Remove stale resources on the 1st of each month (deployments, backups past retention, old caches, CI runs, database branches) and email a report.", type: "bool", default: true },
   { key: "cleanup.keep_deployments", group: "cleanup", label: "Deployments to keep", help: "The live deployment plus this many minus one to roll back to.", type: "int", default: 10, min: 2, max: 100 },
   { key: "cleanup.preview_days", group: "cleanup", label: "Preview deployments, days", help: "Preview deployments older than this go.", type: "int", default: 14, min: 0, max: 365 },

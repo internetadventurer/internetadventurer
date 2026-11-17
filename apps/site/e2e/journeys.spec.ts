@@ -680,9 +680,10 @@ test("rewire: hubs, mission-control search, mobile tab bar, features and use cas
   await expect(v.getByTestId("subnav-places").getByRole("link", { name: "Explore map" })).toBeVisible();
   await v.goto("/features");
   await expect(v.getByRole("heading", { name: /it's all free/ })).toBeVisible();
-  await expect(v.getByTestId("free-cta")).toContainText("free");
+  await expect(v.getByTestId("free-cta")).toContainText("Free, open source, open data");
   await v.goto("/use-cases");
-  await expect(v.getByRole("heading", { name: "Never lose a decade of travel" })).toBeVisible();
+  await expect(v.getByRole("heading", { name: "Bring your history, keep it forever" })).toBeVisible();
+  await expect(v.getByTestId("next")).toContainText("Our own check-ins");
   await ctx.close();
 
   // members: ⌘K opens search, results group, Enter goes there, Esc closes

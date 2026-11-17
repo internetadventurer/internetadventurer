@@ -23,6 +23,7 @@ import type { Env } from "./types.js";
 import * as tastes from "../features/tastes.js";
 import { member, visitsFor } from "./helpers.js";
 import { download, exportRoute, fmtOf } from "./downloads.js";
+import { discoveryOn, unrate } from "../features/switches.js";
 
 const tally = <T>(xs: T[]) => { const m = new Map<T, number>(); for (const x of xs) m.set(x, (m.get(x) ?? 0) + 1); return [...m].sort((a, b) => b[1] - a[1]); };
 
@@ -170,10 +171,10 @@ export function dataRoutes() {
 
   // ------------------------------------------------------------------------------- saved places, top, best
   app.get("/api/v1/places", (c) => member(c, async (tx) => {
-    const rs = await queryRows(tx, sql`select v.cc, v.category, cat.top_name, v.rating, v.rating_signals, v.score,
+    const rs = unrate(await queryRows(tx, sql`select v.cc, v.category, cat.top_name, v.rating, v.rating_signals, v.score,
         exists(select 1 from checkins k where k.venue_id = v.id) visited
       from venues v left join categories cat on cat.id = v.category_id
-      where v.is_private = 0 and v.id in (select venue_id from list_items where list_id in ${sql.raw(SAVED_OR_LIKED)})`);
+      where v.is_private = 0 and v.id in (select venue_id from list_items where list_id in ${sql.raw(SAVED_OR_LIKED)})`));
     const by: Record<string, Map<string, any>> = { region: new Map(), country: new Map(), group: new Map() };
     for (const r of rs) {
       const top = ((r.rating ?? 0) >= MAP_MIN_RATING && (r.rating_signals ?? 0) > MIN_RATING_SIGNALS) || (r.score ?? 0) >= TOP_MIN_SCORE;
@@ -194,9 +195,9 @@ export function dataRoutes() {
     const where = scope === "top" ? sql`v.id in (select id from (${sql.raw(TOP_SQL)}) t)`
       : scope === "best" ? sql.raw(BEST_SQL)
       : sql`v.is_private = 0 and v.id in (select venue_id from list_items where list_id in ${sql.raw(SAVED_OR_LIKED)})`;
-    const rs = await queryRows(tx, sql`select v.id, v.name, v.lat, v.lng, v.rating, v.rating_signals, v.score, v.category, v.city, v.cc, cat.top_name,
+    const rs = unrate(await queryRows(tx, sql`select v.id, v.name, v.lat, v.lng, v.rating, v.rating_signals, v.score, v.category, v.city, v.cc, cat.top_name,
       exists(select 1 from checkins k where k.venue_id = v.id) visited from venues v left join categories cat on cat.id = v.category_id
-      where ${where} and v.lat is not null limit 100000`);
+      where ${where} and v.lat is not null limit 100000`));
     return c.json({ type: "FeatureCollection", features: rs.map((r) => {
       const rating = r.rating ?? 0, sig = r.rating_signals ?? 0;
       return { type: "Feature", geometry: { type: "Point", coordinates: [Math.round(r.lng * 1e5) / 1e5, Math.round(r.lat * 1e5) / 1e5] },
@@ -208,10 +209,10 @@ export function dataRoutes() {
 
   app.get("/api/v1/explore/hotspots", (c) => member(c, async (tx) => {
     const limit = Number(c.req.query("limit") ?? 60);
-    const rs = await queryRows(tx, sql`select v.cc, v.city, v.lat, v.lng, v.rating, v.rating_signals, v.score,
+    const rs = unrate(await queryRows(tx, sql`select v.cc, v.city, v.lat, v.lng, v.rating, v.rating_signals, v.score,
         exists(select 1 from checkins k where k.venue_id = v.id) visited
       from venues v where v.is_private = 0 and v.city is not null and v.lat is not null
-        and v.id in (select venue_id from list_items where list_id in ${sql.raw(SAVED_OR_LIKED)})`);
+        and v.id in (select venue_id from list_items where list_id in ${sql.raw(SAVED_OR_LIKED)})`));
     const agg = new Map<string, any>();
     for (const r of rs) {
       const k = `${r.cc}\u0000${r.city}`;
@@ -424,12 +425,12 @@ export function dataRoutes() {
   // Discovery: the best-rated places around your cities (Places search, rating order), with what you've done there.
   app.get("/api/v1/discover", (c) => member(c, async (tx) => {
     const cities = await queryRows(tx, sql`select l.id, l.name, l.raw, l.synced_at, l.item_count from lists l
-      where l.kind = 'discovered' order by l.item_count desc nulls last, l.name`);
+      where l.kind = 'discovered' and ${discoveryOn()} order by l.item_count desc nulls last, l.name`);
     const items = await queryRows(tx, sql`select li.list_id, li.item_id::int rank, v.id, v.name, v.category, v.city, v.lat, v.lng, v.score,
         exists(select 1 from checkins k where k.venue_id = v.id) visited,
         exists(select 1 from list_items s where s.venue_id = v.id and s.list_id in ${sql.raw(SAVED_OR_LIKED)}) saved
       from list_items li join venues v on v.id = li.venue_id join lists l on l.id = li.list_id
-      where l.kind = 'discovered' order by li.list_id, li.item_id::int`);
+      where l.kind = 'discovered' and ${discoveryOn()} order by li.list_id, li.item_id::int`);
     const by = new Map<string, any[]>();
     for (const r of items) by.set(r.list_id, [...(by.get(r.list_id) ?? []), r]);
     const why = await paid.blocked("discovery");

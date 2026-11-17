@@ -42,6 +42,7 @@ import { assetRoutes } from "./routes/assets.js";
 import type { Env } from "./routes/types.js";
 import { describe, problem } from "./errors.js";
 import * as config from "./config.js";
+import * as switches from "./features/switches.js";
 
 const PUBLIC_API = ["/api/v1/session", "/api/v1/security/csp", "/api/v1/public/", "/api/v1/community", "/api/v1/vercel/cron/", "/api/v1/system/places/", "/api/v1/search", "/api/v1/health", "/api/authentication/", SWARM_PATH + "/"];
 const PROTECTED = ["/api/", "/checkins/export", "/top/export", "/best/export", "/atlas/export", "/trips/export", "/lists/export", "/collections/export", "/journeys/export", "/story/export", "/tripplaces/export", "/tastes/export"];
@@ -218,6 +219,17 @@ export function createApp() {
       const job = offline.remember(scope, new URL(c.req.url), body, type).catch(() => {});
       try { waitUntil(job); } catch { /* not on Vercel: the promise just runs */ }
     }
+  });
+
+  // feature switches: with stored ratings off, no response carries them, whatever produced it (cached snapshots included)
+  app.use("/api/v1/*", async (c, next) => {
+    await next();
+    if (switches.ratingsOn() || c.req.path.startsWith("/api/v1/admin/")) return;
+    if (c.res.status !== 200 || !(c.res.headers.get("content-type") ?? "").includes("json")) return;
+    const body = switches.scrub(await c.res.clone().json().catch(() => undefined));
+    if (body === undefined) return;
+    const headers = new Headers(c.res.headers); headers.delete("content-length"); headers.delete("etag");
+    c.res = new Response(JSON.stringify(body), { status: 200, headers });
   });
 
   app.get("/api/v1/health", async (c) => {

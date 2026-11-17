@@ -63,6 +63,20 @@ web, phones, watches and the Mac ops app. Each phase ships on its own, once the 
 | Data steward | Proposes fixes to Wikidata and OpenStreetMap from resolved history, for a human to send upstream |
 | Source keeper | Checks links out and list freshness |
 
+## Safety, trust and openness
+
+- **Safety:** a last-seen page for an emergency circle (last check-in, live point, photo, import, a friend's report, each with
+  time, source and accuracy), Check In with a timer, SOS with a live link; live tracking from phones, watches and every signal
+  we already hold comes later. Free, opt-in, and never auto-calls emergency services.
+- **Trust and provenance:** imports and visits are trusted; every visit records its source, import or device, when it happened
+  and when we got it. Only blatant abuse is held out of community counts (impossible travel, mass check-ins at one moment);
+  late offline batches keep their own times and pass.
+- **Open by design:** /open/philosophy, /open/community, /open/data, /open/platform, /open/source and /open/federated explain it
+  all; /legal maps the whole data pipeline and every provider's terms; /data is the canonical API and data reference.
+- **The world's best places:** UNESCO in full (ids from Wikidata, links to UNESCO), a landing page for every best place,
+  country pages from the final CIA World Factbook archive and World Bank indicators, neighbourhood comparisons (Who's On First,
+  OpenStreetMap) and iconic streets.
+
 ## Views
 
 Life map (fog of war, globe, time slider) · completion atlas for any designation · then and now · overlap with a friend

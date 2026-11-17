@@ -10,6 +10,7 @@ import { sql, type SQL } from "drizzle-orm";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import pg from "pg";
 import { env } from "../env.js";
+import { setting } from "../config.js";
 import * as schema from "./schema.js";
 
 // bigint (COUNT, SUM of integers) and numeric (AVG, SUM) come back as JS numbers
@@ -50,7 +51,9 @@ const ID = /^[A-Za-z0-9_-]{1,64}$/;
 export async function withMember<T>(uid: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
   if (!ID.test(uid)) throw new Error("bad member id");
   return db().transaction(async (tx) => {
-    await tx.execute(sql`select set_config('role', 'ia_member', true), set_config('app.user_id', ${uid}, true)`);
+    // ia.ratings: whether stored third-party ratings may be used in this transaction (Admin › feature switches)
+    await tx.execute(sql`select set_config('role', 'ia_member', true), set_config('app.user_id', ${uid}, true),
+      set_config('ia.ratings', ${setting<boolean>("features.stored_ratings") ? "on" : "off"}, true)`);
     return fn(tx);
   });
 }

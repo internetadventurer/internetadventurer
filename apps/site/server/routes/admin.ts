@@ -4,6 +4,7 @@ import * as gmaps from "../features/gmaps.js";
 import * as datasources from "../features/datasources.js";
 import * as fsqos from "../features/fsqos.js";
 import * as cleanup from "../cleanup/index.js";
+import * as switches from "../features/switches.js";
 import * as freshness from "../features/freshness.js";
 import * as opstokens from "../features/opstokens.js";
 import * as offline from "../features/offline.js";
@@ -123,6 +124,19 @@ export function adminRoutes() {
     return c.json({ run: r, ...(await cleanup.status()) });
   });
   app.post("/api/v1/admin/cleanup/cancel", async (c) => c.json(await cleanup.cancel()));
+
+  // feature switches: risky data uses, each off in seconds; purge only while off, with a typed confirmation
+  app.get("/api/v1/admin/switches", async (c) => c.json({ switches: await switches.overview() }));
+  app.post("/api/v1/admin/switches/:key", async (c) => {
+    const b = await c.req.json().catch(() => ({}));
+    if (typeof b.on !== "boolean") return c.json({ detail: "Send on: true or false." }, 400);
+    return c.json({ switches: await switches.set(c.req.param("key"), b.on) });
+  });
+  app.post("/api/v1/admin/switches/:key/purge", async (c) => {
+    const b = await c.req.json().catch(() => ({}));
+    if (b.confirm !== "PURGE") return c.json({ detail: "Type PURGE to confirm; this deletes what the switch stored, for every member." }, 400);
+    return c.json(await switches.purge(c.req.param("key")));
+  });
   app.post("/api/v1/admin/places/settings", async (c) => {
     try { await paid.saveSettings(await c.req.json().catch(() => ({}))); } catch (e: any) { return c.json({ detail: e.message }, e.status ?? 400); }
     return c.json(await placesView());

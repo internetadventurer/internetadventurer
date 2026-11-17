@@ -6,6 +6,7 @@ import { sql } from "drizzle-orm";
 import { queryRows, type Tx } from "../db/client.js";
 import { SAVED_OR_LIKED } from "../fsq/lists.js";
 import { countryName } from "../geo/taxonomy.js";
+import { discoveryOn, ratingsOn } from "./switches.js";
 
 const TASTES: Record<string, { label: string; re: RegExp }> = {
   // Stay & play
@@ -39,16 +40,16 @@ export async function local(tx: Tx, taste: string, perCity = 4, cities = 24) {
       exists(select 1 from checkins k where k.venue_id = v.id) visited,
       exists(select 1 from list_items s where s.venue_id = v.id and s.list_id in ${sql.raw(SAVED_OR_LIKED)}) saved
     from venues v where v.is_private = 0 and v.lat is not null and v.city is not null and coalesce(v.closed, 0) = 0
-      and (v.id in (select venue_id from list_items where list_id in (select id from lists where kind = 'discovered') or list_id in ${sql.raw(SAVED_OR_LIKED)})
+      and (v.id in (select venue_id from list_items where list_id in (select id from lists where kind = 'discovered' and ${discoveryOn()}) or list_id in ${sql.raw(SAVED_OR_LIKED)})
         or v.id in (select venue_id from checkins))
-      and (coalesce(v.rating, 0) >= 8 or coalesce(v.score, 0) >= 5)`);
+      and ((${ratingsOn()} and coalesce(v.rating, 0) >= 8) or coalesce(v.score, 0) >= 5)`);
   const by = new Map<string, any[]>();
   for (const r of rows) {
     if (!t.re.test(r.category ?? "")) continue;
     const k = `${r.city}\u0000${r.cc}`;
     (by.get(k) ?? by.set(k, []).get(k)!).push(r);
   }
-  const rank = (r: any) => (r.rating ?? 0) * 10 + Math.log10(1 + (r.rating_signals ?? 0)) + (r.score ?? 0) + (r.saved ? 2 : 0);
+  const rank = (r: any) => (ratingsOn() ? r.rating ?? 0 : 0) * 10 + Math.log10(1 + (r.rating_signals ?? 0)) + (r.score ?? 0) + (r.saved ? 2 : 0);
   return { taste, label: t.label, cities: [...by].map(([k, xs]) => { const [city, cc] = k.split("\u0000");
       const places = xs.sort((a, b) => rank(b) - rank(a)).slice(0, perCity).map((r) => ({ id: r.id, name: r.name, category: r.category,
         rating: r.rating, lat: r.lat, lng: r.lng, visited: Boolean(r.visited), saved: Boolean(r.saved) }));

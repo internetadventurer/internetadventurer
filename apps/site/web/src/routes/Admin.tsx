@@ -16,6 +16,7 @@ import { Toggle } from "./Account";
 import { ADMIN_GROUPS, ADMIN_SECTIONS, adminPath } from "~/lib/admin-nav";
 import { External } from "~/components/Links";
 import { billingOf, KEY_SOURCES, PARTIES } from "~/lib/links";
+import { SwitchesPanel } from "~/components/Switches";
 
 
 type Filter = "pending" | "approved" | "rejected" | "all";
@@ -87,7 +88,7 @@ function AdminPanel(props: { tab: string }) {
         <MapPanel />
         <OpsTokensPanel />
       </Show>
-      <Show when={props.tab === "data"}><DataPanel /><OpenDataPanel /><PaidPlacesPanel /></Show>
+      <Show when={props.tab === "data"}><SwitchesPanel /><DataPanel /><OpenDataPanel /><PaidPlacesPanel /></Show>
       <Show when={props.tab === "costs"}><CostsPanel /><HostingPanel /><StoragePanel /></Show>
       <Show when={props.tab === "security"}><SecurityPanel /><SecurityCsp /></Show>
       <Show when={props.tab === "backups"}><ArchivePanel /><StorageLayoutPanel /></Show>

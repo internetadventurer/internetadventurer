@@ -10,6 +10,7 @@ import { kvGet } from "../db/kv.js";
 import { BEST_MIN_RATING, BEST_MIN_SIGNALS, LIST_CAP, TOP_LIST_SIZE, TOP_MIN_RATING, WORLD_LIST_SIZE } from "../env.js";
 import { categoryGroup, countryName, regionOf } from "../geo/taxonomy.js";
 import { BEST_SQL, TOP_SQL } from "../sync/tasks.js";
+import { ratingsOn } from "./switches.js";
 
 const esc = (s: unknown) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -48,7 +49,7 @@ const PLACE_SQL = `select v.*, c.top_name,
 
 const placeRow = (v: any) => ({
   Name: v.name, Latitude: v.lat, Longitude: v.lng, Group: categoryGroup(v.category, v.top_name), Category: v.category ?? "",
-  Rating: v.rating ?? "", Ratings: v.rating_signals ?? "", Price: "$".repeat(v.price_tier ?? 0),
+  Rating: ratingsOn() ? v.rating ?? "" : "", Ratings: ratingsOn() ? v.rating_signals ?? "" : "", Price: ratingsOn() ? "$".repeat(v.price_tier ?? 0) : "",
   Status: v.visited ? "Visited" : "To go", "My checkins": v.my_checkins, Saved: v.saved ? "Yes" : "No",
   Address: v.address ?? "", City: v.city ?? "", Country: countryName(v.cc), Region: regionOf(v.cc), Website: v.url ?? "",
   Foursquare: `https://app.foursquare.com/v/${v.id}`, "On lists": v.on_lists ?? "", fsq_id: v.id });
@@ -106,8 +107,8 @@ async function computeBestRows(tx: Tx): Promise<any[]> {
     const lst = v.best_list ? lists.get(v.best_list) : null;
     return { Rank: rank, "World rank": world.get(v.id) ?? null, Score: v.score, Name: v.name, Province: v.province ?? "",
       Macro: v.macro ?? "", Category: v.category ?? "", Group: categoryGroup(v.category, v.top_name), City: v.city ?? "",
-      State: v.state ?? "", Country: countryName(v.cc), cc: v.cc, Region: regionOf(v.cc), Rating: v.rating,
-      Ratings: v.rating_signals, Price: "$".repeat(v.price_tier ?? 0), Status: v.my_checkins ? "Visited" : "To go",
+      State: v.state ?? "", Country: countryName(v.cc), cc: v.cc, Region: regionOf(v.cc), Rating: ratingsOn() ? v.rating : null,
+      Ratings: ratingsOn() ? v.rating_signals : null, Price: ratingsOn() ? "$".repeat(v.price_tier ?? 0) : "", Status: v.my_checkins ? "Visited" : "To go",
       "My checkins": v.my_checkins, Saved: v.saved ? "Yes" : "No", "On best-of list": v.best_list ? "Yes" : "Pending",
       List: lst?.name ?? "", "List URL": lst?.url ?? "", Address: v.address ?? "", Website: v.url ?? "",
       Foursquare: `https://app.foursquare.com/v/${v.id}`, Latitude: v.lat, Longitude: v.lng, fsq_id: v.id };
@@ -118,8 +119,8 @@ export function agg(rs: any[]) {
   const n = rs.length, vis = rs.filter((r) => r.Status === "Visited").length;
   return { places: n, visited: vis, to_go: n - vis, pct: n ? Math.round((1000 * vis) / n) / 10 : 0,
     saved: rs.filter((r) => r.Saved === "Yes").length, listed: rs.filter((r) => r["On best-of list"] === "Yes").length,
-    avg_rating: n ? Math.round((100 * rs.reduce((s, r) => s + r.Rating, 0)) / n) / 100 : null,
-    best_rating: n ? Math.max(...rs.map((r) => r.Rating)) : null };
+    avg_rating: n && ratingsOn() ? Math.round((100 * rs.reduce((s, r) => s + r.Rating, 0)) / n) / 100 : null,
+    best_rating: n && ratingsOn() ? Math.max(...rs.map((r) => r.Rating)) : null };
 }
 
 const group = <T>(xs: T[], key: (x: T) => string) => {
@@ -249,7 +250,7 @@ export async function checkinRows(tx: Tx, f: Filters, limit?: number) {
       local_time: `${loc.toISOString().slice(0, 10)} ${loc.toISOString().slice(11, 16)}`, year: utc.getUTCFullYear(),
       venue_id: r.vid, venue: r.name, category: r.category, type_group: categoryGroup(r.category, r.top_name), address: r.address,
       city: r.city, state: r.state, country: countryName(r.cc), cc: r.cc, region: regionOf(r.cc), lat: r.lat, lng: r.lng,
-      rating: r.rating, private: Boolean(r.is_private), shout: r.shout, foursquare_url: `https://app.foursquare.com/v/${r.vid}` };
+      rating: ratingsOn() ? r.rating : null, private: Boolean(r.is_private), shout: r.shout, foursquare_url: `https://app.foursquare.com/v/${r.vid}` };
   });
 }
 

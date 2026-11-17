@@ -12,6 +12,7 @@ import { countries, countryName, km } from "../geo/taxonomy.js";
 import { WD_SET } from "./wdsets.js";
 import type { visits as visitsFn } from "./collections.js";
 import * as trips from "./trips.js";
+import { discoveryOn } from "./switches.js";
 
 const rad = (d: number) => (d * Math.PI) / 180;
 type Visits = Awaited<ReturnType<typeof visitsFn>>;
@@ -85,7 +86,7 @@ export async function recommend(tx: Tx, uid: string, v: Visits) {
   const home = homes.at(-1) ?? null;
   const saved = await queryRows(tx, sql`select v.id, v.name, v.lat, v.lng, v.category, v.city, v.score from venues v
     where v.lat is not null and v.is_private = 0 and v.id in (select venue_id from list_items where list_id in ${sql.raw(SAVED_OR_LIKED)}
-      or list_id in (select id from lists where kind = 'discovered'))
+      or list_id in (select id from lists where kind = 'discovered' and ${discoveryOn()}))
       and v.id not in (select venue_id from checkins)`);
   const community = (await db().execute(sql`select cv.venue_id id, max(cv.name) name, avg(cv.lat) lat, avg(cv.lng) lng, max(cv.category) category,
       count(*)::int members, sum(cv.score) score

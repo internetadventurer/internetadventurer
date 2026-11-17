@@ -14,6 +14,7 @@ import { indexPeople, indexStickers, learnStickers, storeCheckin, upsertVenue } 
 import * as atlas from "../features/atlas.js";
 import * as collections from "../features/collections.js";
 import * as publish from "./publish.js";
+import { discoveryOn, ratingsOn } from "../features/switches.js";
 
 const PRIO: Record<string, number> = { profile: 100, categories: 90, atlas_country: 85, lists_index: 80,
   list_page: 70, checkins_page: 70, ml_delete: 49, ml_ensure: 48, ml_remove: 47, save_venue: 40, ml_add: 30, venue_details: 20, collection: 60, discover: 25, collection_ref: 15, site_resolve: 26 };
@@ -211,7 +212,7 @@ const hCollection: Handler = async ({ client }, tx, p) => {
 /** Full details (rating, price, stats) for visited places that came without them, a batch at a time. */
 const DETAILS_BATCH = 200;
 async function planVenueDetails(tx: Tx): Promise<void> {
-  if (!fsq.venueDetails()) return;
+  if (!fsq.venueDetails() || !ratingsOn()) return;
   const r = await tx.execute(sql`select v.id from venues v where v.rating is null and v.is_private = 0
     and v.id in (select venue_id from checkins)
     and not exists (select 1 from tasks t where t.kind = 'venue_details' and t.key = v.id)
@@ -231,6 +232,7 @@ const month = () => new Date().toISOString().slice(0, 7);
 
 /** Once a month: the cities worth searching — saved hotspots, recent travel, the community's favourite cities, home. */
 async function planDiscovery(tx: Tx): Promise<void> {
+  if (!discoveryOn()) return;   // switched off in Admin: no new searches
   if ((await kvGet(tx, "discover_month")) === month()) return;   // planning is free; the paid search happens once per city, ever
   const where = `v.lat is not null and v.city is not null and v.city <> '' and v.is_private = 0`;
   const sources: [string, string][] = [
@@ -275,6 +277,7 @@ const hSiteResolve: Handler = async ({ client }, tx, p) => {
  * Searched once ever per city and shared: a city anyone already discovered costs nothing for the next member.
  */
 const hDiscover: Handler = async ({ client }, tx, p) => {
+  if (!discoveryOn()) return;   // switched off after it was queued
   const m = month(), params = { ll: `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`, radius: 15000, limit: 50 };
   const found = await paid.searchOnce(tx, `discover:${p.cc}:${String(p.city).toLowerCase()}`, "discovery", params, () => client.searchPlaces(params));
   if (!found) return;   // not stored and paid calls not allowed now: skip quietly
@@ -454,13 +457,13 @@ async function recomputeScores(tx: Tx): Promise<number> {
       select li.venue_id, count(distinct li.list_id) filter (where l.kind = 'followed') f,
         count(distinct li.list_id) filter (where l.kind = 'created') c,
         bool_or(l.kind = 'liked') lk, bool_or(l.kind = 'saved') sv,
-        max(case when l.kind = 'discovered' then 4 - 3 * (least(li.item_id::int, 50) - 1) / 49.0 end) d
+        max(case when l.kind = 'discovered' and ${discoveryOn()} then 4 - 3 * (least(li.item_id::int, 50) - 1) / 49.0 end) d
       from list_items li join lists l on l.id = li.list_id group by li.venue_id),
     ck as (select venue_id, count(*) n from checkins group by venue_id),
     s as (select v.id, round((2 * least(coalesce(li.f, 0), 5) + 0.5 * least(coalesce(li.c, 0), 4)
         + 3 * coalesce(li.lk, false)::int + coalesce(li.d, 0)
-        + least(3, log(2, 1 + coalesce(ck.n, 0))) + log(1 + coalesce(v.users_count, 0))
-        + case when v.rating is not null then 2 * greatest(0, v.rating - 8) else 0 end)::numeric, 3)::float8 score
+        + least(3, log(2, 1 + coalesce(ck.n, 0))) + case when ${ratingsOn()} then log(1 + coalesce(v.users_count, 0)) else 0 end
+        + case when ${ratingsOn()} and v.rating is not null then 2 * greatest(0, v.rating - 8) else 0 end)::numeric, 3)::float8 score
       from venues v left join li on li.venue_id = v.id left join ck on ck.venue_id = v.id)
     update venues v set score = s.score from s where s.id = v.id and v.score is distinct from s.score`);
   await kvSet(tx, "scored_run", await currentRun(tx));
@@ -469,7 +472,7 @@ async function recomputeScores(tx: Tx): Promise<number> {
 }
 
 export const TOP_SQL = `select v.* from venues v where v.is_private = 0 and coalesce(v.closed, 0) = 0
-  and ((v.rating >= ${TOP_MIN_RATING} and v.rating_signals > ${MIN_RATING_SIGNALS}) or coalesce(v.score, 0) >= ${TOP_MIN_SCORE})
+  and ((coalesce(current_setting('ia.ratings', true), 'on') = 'on' and v.rating >= ${TOP_MIN_RATING} and v.rating_signals > ${MIN_RATING_SIGNALS}) or coalesce(v.score, 0) >= ${TOP_MIN_SCORE})
   and v.id in (select venue_id from list_items where list_id in ('${SAVED}', '${LIKED}'))
   order by v.score desc nulls last, v.rating_signals desc nulls last, v.users_count desc nulls last`;
 

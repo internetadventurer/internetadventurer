@@ -29,6 +29,7 @@ import { BEST_SQL } from "./best.js";
 import type { FsqClient } from "../fsq/client.js";
 import { admin1Names, admin1Points, tidy } from "../geo/admin1.js";
 import { countries, countryName, MACRO_EN, macroOf, regionOf } from "../geo/taxonomy.js";
+import { ratingsOn } from "./switches.js";
 
 const SIMPLIFY = 0.004;   // degrees (~400 m): plenty for a dashboard choropleth
 const NEAREST = 0.05;     // snap places just off a simplified coastline (~5 km)
@@ -295,8 +296,8 @@ type Stats = { checkins: number; places_visited: number; best_total: number; bes
   best_pct?: number | null };
 const blank = (): Stats => ({ checkins: 0, places_visited: 0, best_total: 0, best_seen: 0, saved_total: 0, saved_left: 0,
   first: null, last: null, top: null, top_unvisited: null });
-const place = (r: any) => ({ id: r.id, name: r.name, category: r.category, city: r.city, rating: r.rating,
-  ratings: r.rating_signals, score: r.score, visited: Boolean(r.n), lat: r.lat, lng: r.lng });
+const place = (r: any) => ({ id: r.id, name: r.name, category: r.category, city: r.city, rating: ratingsOn() ? r.rating : null,
+  ratings: ratingsOn() ? r.rating_signals : null, score: r.score, visited: Boolean(r.n), lat: r.lat, lng: r.lng });
 
 function add(s: Stats, r: any) {
   if (r.n) {
