@@ -64,8 +64,8 @@ leave it alone. The Neon integration's `PG*`, `POSTGRES_*` and `NEON_PROJECT_ID`
 
 ## Old names
 
-Only current names are read. **Delete** `FOURSQUARE_API_KEY_SECRET` from Vercel: it is still set, but nothing reads it since
-`FOURSQUARE_PLACES_API_KEY` replaced it. None of these are read either: `R2_SECRET_ACCESS_KEY`, `R2_ACCESS_KEY_ID`, `MAPBOX_TOKEN`,
+Only current names are read, and as of 17 November 2026 only current names are set. None of these are read:
+`FOURSQUARE_API_KEY_SECRET`, `R2_SECRET_ACCESS_KEY`, `R2_ACCESS_KEY_ID`, `MAPBOX_TOKEN`,
 `MAPBOX_SERVER_TOKEN`, `GOOGLE_MAPS_API_KEY`, `POSTGRES_URL` (the Neon integration's copy is harmless), the `*_ARCHIVE_*` and
 `AWS_*` names, `TILES_BUCKET` (in the app), `PMTILES_GLYPHS`.
 
