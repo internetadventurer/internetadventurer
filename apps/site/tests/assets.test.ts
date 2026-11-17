@@ -4,10 +4,10 @@ import { harness } from "./harness.js";
 import { FAKE_PORT } from "./setup.js";
 
 const fake = `http://127.0.0.1:${FAKE_PORT}`;
-const ENV = { S3_ENDPOINT: `${fake}/s3`, S3_BUCKET: "ia", AWS_ACCESS_KEY_ID: "k", AWS_SECRET_ACCESS_KEY: "s" };
+const ENV = { S3_ENDPOINT: `${fake}/s3`, S3_BUCKET: "ia", S3_ACCESS_KEY_ID: "k", S3_SECRET_ACCESS_KEY: "s" };
 let h: Awaited<ReturnType<typeof harness>>;
 beforeAll(async () => { Object.assign(process.env, ENV); h = await harness(); });
-afterAll(async () => { for (const k of [...Object.keys(ENV), "TILES_BUCKET", "PMTILES_URL"]) delete process.env[k]; await h.close(); });
+afterAll(async () => { for (const k of [...Object.keys(ENV), "PMTILES_URL"]) delete process.env[k]; await h.close(); });
 
 const PLANET = new Uint8Array(Array.from({ length: 1000 }, (_, i) => i % 251));
 
@@ -26,12 +26,7 @@ describe("self-hosted tiles at /tiles/", () => {
     expect((await c.req("/tiles/../backups/latest.json", { headers: { Range: "bytes=0-1" } })).status).toBe(404);
     expect((await c.req("/tiles/missing.pmtiles", { headers: { Range: "bytes=0-1" } })).status).toBe(404);
   });
-  it("reads a separate tiles bucket when TILES_BUCKET is set, and steps down to OpenFreeMap in minimal mode", async () => {
-    process.env.TILES_BUCKET = "ia-tiles";
-    h.fake.bucket("ia-tiles").set("planet.pmtiles", { body: PLANET, type: "application/octet-stream" });
-    const r = await h.newClient().req("/tiles/planet.pmtiles", { headers: { Range: "bytes=0-3" } });
-    expect(r.status).toBe(206);
-    delete process.env.TILES_BUCKET;
+  it("steps down to OpenFreeMap in minimal mode", async () => {
     process.env.PMTILES_URL = "/tiles/planet.pmtiles";
     await h.signIn("owner");
     await h.client.json("/api/v1/admin/map", { method: "POST", json: { provider: "protomaps" } });

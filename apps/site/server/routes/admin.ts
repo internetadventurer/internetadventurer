@@ -132,11 +132,17 @@ export function adminRoutes() {
   });
   app.get("/api/v1/admin/offline", async (c) => c.json(await offline.summary()));
 
-  // the storage layout: which bucket and storage class each folder uses, and the move to the layout
+  // storage: the two buckets (settings here, keys in the environment), each folder's storage class, the backup check and the move
   const fail = (c: any, e: any) => c.json({ detail: e.message }, e.status ?? 400);
   app.get("/api/v1/admin/storage/layout", async (c) => c.json(await layout.overview()));
   app.post("/api/v1/admin/storage/layout", async (c) => {
-    try { await layout.saveLayout(await c.req.json().catch(() => ({}))); } catch (e: any) { return fail(c, e); }
+    try { return c.json(await layout.save(await c.req.json().catch(() => ({})))); } catch (e: any) { return fail(c, e); }
+  });
+  app.post("/api/v1/admin/storage/check", async (c) => {
+    const which = (await c.req.json().catch(() => ({}))).bucket;
+    if (which === "backup") await layout.checkBackup();
+    else if (which === "primary") return c.json({ ...(await import("../features/storage.js").then((s) => s.probe("primary"))), ...(await layout.overview()) });
+    else return c.json({ detail: "bucket: primary or backup" }, 400);
     return c.json(await layout.overview());
   });
   app.post("/api/v1/admin/storage/move", async (c) => {

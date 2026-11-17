@@ -1,61 +1,112 @@
 /**
- * Object storage (Cloudflare R2, or any S3-compatible store) for media, backups, the offline cache and map tiles.
+ * Object storage: two S3-compatible buckets (Cloudflare R2 by default, any S3 store works).
  *
- * Like a filing cabinet with four labelled drawers, every object lives under one top-level folder:
- *   media/     photos/<member>/…, stickers/…              the media archive (copies of Foursquare images)
- *   backups/   database/<backup id>/…, community/<date>…, latest.json   backups and the community roll-ups
- *   cache/     offline/v1/<member or public>/…            the offline-mode cache (safe to delete; it rebuilds)
- *   tiles/     planet.pmtiles                             self-hosted Protomaps map tiles
- * Everything runs from one bucket. A second, archive bucket (R2_ARCHIVE_BUCKET) can take the backups/ drawer later,
- * with a cheaper storage class (R2 Infrequent Access); which bucket and class each drawer uses is chosen in
- * Admin › Backups › Storage layout and kept in app_state. Callers always use these logical keys; this module puts each
- * drawer in its bucket and still finds objects at their old (pre-November 2026) paths or in the other bucket while
- * features/layout.ts moves them, so nothing breaks mid-move.
+ *   primary  internetadventurer         the site's own data: media/, cache/, tiles/ (and backups/ until a backup bucket is ready)
+ *   backup   internetadventurer-backup  long-term backups/, in a cheaper storage class (R2 Infrequent Access by default)
  *
- * Credentials: Cloudflare's names R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY (the endpoint is
- * built from the account id), or generic S3 names S3_ENDPOINT, S3_BUCKET, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY
- * (S3_REGION defaults to "auto"); the S3 names win when both are set. The archive bucket uses the same endpoint and keys
- * unless R2_ARCHIVE_ACCESS_KEY_ID / R2_ARCHIVE_SECRET_ACCESS_KEY (or S3_ARCHIVE_ENDPOINT) say otherwise.
+ * Like a house and an off-site safe: everyday things live in the house; the safe has its own key, so losing one key never
+ * opens both. Inside the primary bucket every object sits under one top-level folder:
+ *   media/     photos/<member>/…, stickers/…                  copies of Foursquare images
+ *   backups/   database/<backup id>/…, community/<date>…, latest.json
+ *   cache/     offline/v1/<member or public>/…                the offline-mode cache (safe to delete; it rebuilds)
+ *   tiles/     planet.pmtiles                                 self-hosted Protomaps map tiles
+ *
+ * What lives where is split in two:
+ *   - keys, only from the environment: S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY for the primary bucket and
+ *     BACKUP_S3_ACCESS_KEY_ID / BACKUP_S3_SECRET_ACCESS_KEY for the backup bucket (two separate tokens, each scoped to one bucket);
+ *   - everything else (provider, account or endpoint, region, bucket name, storage class) in app_state ("storage_buckets",
+ *     "storage_layout"), set in Admin › Backups › Storage. Until it is saved, the defaults come from how things run today.
+ * The backup bucket takes backups only after a check (write, read, delete) has passed with its own keys, so a typo never
+ * loses a backup; until then backups stay in the primary bucket. Callers always use logical keys; this module puts each one
+ * in its bucket and still finds objects at their old paths or in the other bucket while features/layout.ts moves them.
  */
 import { AwsClient } from "aws4fetch";
 import { env } from "../env.js";
 
-export type BucketId = "primary" | "archive";
+export type BucketId = "primary" | "backup";
+type Provider = "r2" | "s3";
 export type StorageClass = "STANDARD" | "STANDARD_IA";
 export type Area = "media" | "backups" | "cache" | "tiles" | "other";
 const AREAS = ["media", "backups", "cache", "tiles"] as const;
-export type Layout = { backups: { bucket: BucketId; class: StorageClass }; media: { class: StorageClass } };
-const DEFAULT_LAYOUT: Layout = { backups: { bucket: "primary", class: "STANDARD" }, media: { class: "STANDARD" } };
+export type BucketSettings = { provider: Provider; account: string | null; endpoint: string | null; region: string; bucket: string };
+export type Buckets = { primary: BucketSettings; backup: BucketSettings & { enabled: boolean } };
+type Layout = { backups: { class: StorageClass }; media: { class: StorageClass } };
+export type Check = { ok: boolean; at: number; error?: string | null; fingerprint: string };
+export const DEFAULT_LAYOUT: Layout = { backups: { class: "STANDARD_IA" }, media: { class: "STANDARD" } };
+
+/** The environment variables that hold each bucket's keys (the only storage settings kept in the environment). */
+export const KEY_NAMES = {
+  primary: { id: "S3_ACCESS_KEY_ID", secret: "S3_SECRET_ACCESS_KEY", legacy: ["R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"] },
+  backup: { id: "BACKUP_S3_ACCESS_KEY_ID", secret: "BACKUP_S3_SECRET_ACCESS_KEY", legacy: [] as string[] },
+} as const;
 
 // ------------------------------------------------------------------------------------------- the buckets ---
-/** A bucket's settings, from whichever names are present (read on use; secrets never kept in module state). */
-const cfg = (b: BucketId) => {
-  const account = env("R2_ACCOUNT_ID")?.trim();
-  const endpoint = env("S3_ENDPOINT") ?? (account ? `https://${account}.r2.cloudflarestorage.com` : undefined);
-  const key = env("AWS_ACCESS_KEY_ID") ?? env("R2_ACCESS_KEY_ID"), secret = env("AWS_SECRET_ACCESS_KEY") ?? env("R2_SECRET_ACCESS_KEY");
-  if (b === "primary") return { endpoint, bucket: env("S3_BUCKET") ?? env("R2_BUCKET"), key, secret };
-  return { endpoint: env("S3_ARCHIVE_ENDPOINT") ?? endpoint, bucket: env("S3_ARCHIVE_BUCKET") ?? env("R2_ARCHIVE_BUCKET"),
-    key: env("R2_ARCHIVE_ACCESS_KEY_ID") ?? key, secret: env("R2_ARCHIVE_SECRET_ACCESS_KEY") ?? secret };
-};
-const ready = (b: BucketId) => { const c = cfg(b); return Boolean(c.endpoint && c.bucket && c.key && c.secret); };
+/** Today's defaults: the account and bucket the site already uses (R2_ACCOUNT_ID, R2_BUCKET or S3_ENDPOINT, S3_BUCKET). */
+export function defaults(): Buckets {
+  const endpoint = env("S3_ENDPOINT")?.trim() || null, account = env("R2_ACCOUNT_ID")?.trim() || null;
+  const primary: BucketSettings = { provider: endpoint ? "s3" : "r2", account, endpoint, region: env("S3_REGION") ?? "auto",
+    bucket: env("S3_BUCKET") ?? env("R2_BUCKET") ?? "internetadventurer" };
+  return { primary, backup: { ...primary, bucket: "internetadventurer-backup", enabled: true } };
+}
+/** A bucket's keys (read on use; never kept in module state or returned by any API). */
+function keys(b: BucketId) {
+  const n = KEY_NAMES[b];
+  const id = env(n.id) ?? (n.legacy[0] ? env(n.legacy[0]) : undefined), secret = env(n.secret) ?? (n.legacy[1] ? env(n.legacy[1]) : undefined);
+  return { id, secret };
+}
+/** @public Are the keys for a bucket set (names only, for the admin and the setup check)? */
+export const hasKeys = (b: BucketId) => { const k = keys(b); return Boolean(k.id && k.secret); };
+export const endpointOf = (s: BucketSettings) =>
+  s.provider === "r2" ? (s.account ? `https://${s.account}.r2.cloudflarestorage.com` : null) : s.endpoint?.replace(/\/$/, "") || null;
+
+let memo: { at: number; buckets: Buckets; layout: Layout; moved: boolean; check: Check | null } | null = null;
+const settings = (b: BucketId): BucketSettings => (memo?.buckets ?? defaults())[b];
+const ready = (b: BucketId) => Boolean(endpointOf(settings(b)) && settings(b).bucket && hasKeys(b));
+/** The primary bucket can be used (endpoint, bucket and keys known). */
 export const configured = () => ready("primary");
-export const archiveConfigured = () => ready("primary") && ready("archive");
-export const bucketName = (b: BucketId) => cfg(b).bucket ?? null;
-/** Do the two buckets share an endpoint and keys (so a copy between them is one server-side request)? */
-const sameAccount = () => { const a = cfg("primary"), b = cfg("archive"); return a.endpoint === b.endpoint && a.key === b.key; };
+export const bucketName = (b: BucketId) => settings(b).bucket || null;
+/** What a successful backup check was made against: a changed setting or key means checking again. */
+export const fingerprint = () => { const s = settings("backup"); return [endpointOf(s), s.bucket, s.region, keys("backup").id ?? ""].join("|"); };
+
+async function state() {
+  if (memo && Date.now() - memo.at < 30_000) return memo;
+  const { stateGet } = await import("./settings.js");
+  const get = <T,>(k: string, d: T) => stateGet<T>(k, d).catch(() => d);
+  const d = defaults(), b = await get<Partial<Buckets>>("storage_buckets", {}), l = await get<any>("storage_layout", {});
+  memo = { at: Date.now(),
+    buckets: { primary: { ...d.primary, ...(b.primary ?? {}) }, backup: { ...d.backup, ...(b.backup ?? {}) } },
+    layout: { backups: { class: l.backups?.class ?? DEFAULT_LAYOUT.backups.class }, media: { class: l.media?.class ?? DEFAULT_LAYOUT.media.class } },
+    moved: (await get<{ status?: string } | null>("storage_migration", null))?.status === "done",
+    check: await get<Check | null>("storage_backup_check", null) };
+  return memo;
+}
+export const layout = async () => (await state()).layout;
+export const buckets = async () => (await state()).buckets;
+export const backupCheck = async () => (await state()).check;
+/** Drop the cached settings (after a save, and in tests). */
+export const forget = () => { memo = null; };
+/** Backups go to the backup bucket: it is enabled, its keys are set and a check passed with the current settings. */
+export async function backupActive() {
+  const s = await state();
+  return s.buckets.backup.enabled && ready("backup") && Boolean(s.check?.ok && s.check.fingerprint === fingerprint());
+}
+/** Buckets that can be read right now (the backup bucket as soon as its keys work, even when not taking new backups). */
+async function readable(): Promise<BucketId[]> { await state(); return ready("backup") ? ["primary", "backup"] : ["primary"]; }
 
 const clients = new Map<string, AwsClient>();
 function aws(b: BucketId) {
-  const c = cfg(b), k = `${c.key}|${env("S3_REGION")}`;
-  if (!clients.has(k)) clients.set(k, new AwsClient({ accessKeyId: c.key!, secretAccessKey: c.secret!, service: "s3", region: env("S3_REGION") ?? "auto" }));
-  return clients.get(k)!;
+  const k = keys(b), region = settings(b).region || "auto", id = `${b}|${k.id}|${region}`;
+  if (!clients.has(id)) clients.set(id, new AwsClient({ accessKeyId: k.id!, secretAccessKey: k.secret!, service: "s3", region }));
+  return clients.get(id)!;
 }
 const enc = (key: string) => key.split("/").map(encodeURIComponent).join("/");
-const url = (b: BucketId, key = "") => { const c = cfg(b); return `${c.endpoint!.replace(/\/$/, "")}/${c.bucket}/${enc(key)}`; };
+const url = (b: BucketId, key = "") => `${endpointOf(settings(b))}/${settings(b).bucket}/${enc(key)}`;
 async function ok(r: Response, what: string) {
   if (!r.ok) throw new Error(`storage ${what} failed: ${r.status} ${(await r.text().catch(() => "")).slice(0, 200)}`);
   return r;
 }
+/** Do the two buckets share an endpoint and keys (so a copy between them is one server-side request)? */
+const sameAccount = () => endpointOf(settings("primary")) === endpointOf(settings("backup")) && keys("primary").id === keys("backup").id;
 
 // ---------------------------------------------------------------------------------------------- the map ---
 /** Where a key belongs in the layout (identity for keys already there; old paths map to their new folder). */
@@ -83,28 +134,14 @@ function legacy(prefix: string): string[] {
 }
 export const areaOf = (key: string): Area => (AREAS as readonly string[]).includes(key.split("/")[0]) ? (key.split("/")[0] as Area) : "other";
 
-// ------------------------------------------------------------------------------------------- the layout ---
-let layoutMemo: { at: number; v: Layout; moved: boolean } | null = null;
-async function state() {
-  if (layoutMemo && Date.now() - layoutMemo.at < 30_000) return layoutMemo;
-  const { stateGet } = await import("./settings.js");
-  const v = await stateGet<Partial<Layout>>("storage_layout", {}).catch((): Partial<Layout> => ({}));
-  const moved = (await stateGet<{ status?: string } | null>("storage_migration", null).catch(() => null))?.status === "done";
-  layoutMemo = { at: Date.now(), v: { backups: { ...DEFAULT_LAYOUT.backups, ...(v.backups ?? {}) }, media: { ...DEFAULT_LAYOUT.media, ...(v.media ?? {}) } }, moved };
-  return layoutMemo;
-}
-export const layout = async () => (await state()).v;
-/** @public (tests and the layout module) */
-export const forgetLayout = () => { layoutMemo = null; };
 /** Which bucket and storage class a (canonical) key goes to. Cache and tiles stay hot: Infrequent Access has a 30-day
  * minimum and retrieval fees, wrong for files rewritten or read all the time. */
 export async function place(key: string): Promise<{ bucket: BucketId; cls: StorageClass }> {
   const l = await layout(), area = areaOf(key);
-  if (area === "backups") return { bucket: l.backups.bucket === "archive" && archiveConfigured() ? "archive" : "primary", cls: l.backups.class };
+  if (area === "backups") return { bucket: (await backupActive()) ? "backup" : "primary", cls: l.backups.class };
   if (area === "media") return { bucket: "primary", cls: l.media.class };
   return { bucket: "primary", cls: "STANDARD" };
 }
-const buckets = (): BucketId[] => (archiveConfigured() ? ["primary", "archive"] : ["primary"]);
 
 // -------------------------------------------------------------------------------------------- raw calls ---
 async function rawPut(b: BucketId, key: string, body: Uint8Array | string, type: string, cls: StorageClass) {
@@ -115,6 +152,13 @@ async function rawGet(b: BucketId, key: string): Promise<Response | null> {
   const r = await aws(b).fetch(url(b, key));
   if (r.status === 404) return null;
   return ok(r, `get ${key}`);
+}
+/** Size and ETag of one object, or null when it isn't there. */
+async function rawHead(b: BucketId, key: string): Promise<{ size: number; etag: string } | null> {
+  const r = await aws(b).fetch(url(b, key), { method: "HEAD" });
+  if (r.status === 404) return null;
+  await ok(r, `head ${key}`);
+  return { size: Number(r.headers.get("content-length") ?? -1), etag: (r.headers.get("etag") ?? "").replace(/"/g, "") };
 }
 export async function rawDel(b: BucketId, key: string) {
   const r = await aws(b).fetch(url(b, key), { method: "DELETE" });
@@ -136,29 +180,54 @@ export async function rawList(b: BucketId, prefix: string): Promise<{ key: strin
   } while (token);
   return out;
 }
-/** Copy one object to another place (server-side when both buckets share an account; else read and write). */
+/** Can a copy between these two places be one server-side request? (Same bucket, or both buckets on one account and key.) */
+export const serverSide = (from: BucketId, to: BucketId) => from === to || sameAccount();
+/** Copy one object (server-side when possible; else read and write, which the move limits to objects that fit in memory). */
 export async function rawCopy(from: { bucket: BucketId; key: string }, to: { bucket: BucketId; key: string }, cls: StorageClass) {
-  if (from.bucket === to.bucket || sameAccount()) {
+  if (serverSide(from.bucket, to.bucket)) {
     const r = await aws(to.bucket).fetch(url(to.bucket, to.key), { method: "PUT",
-      headers: { "x-amz-copy-source": `/${cfg(from.bucket).bucket}/${enc(from.key)}`, ...(cls !== "STANDARD" ? { "x-amz-storage-class": cls } : {}) } });
+      headers: { "x-amz-copy-source": `/${settings(from.bucket).bucket}/${enc(from.key)}`, ...(cls !== "STANDARD" ? { "x-amz-storage-class": cls } : {}) } });
     if (r.ok) return;
   }
   const src = await rawGet(from.bucket, from.key);
   if (!src) throw new Error(`storage copy: ${from.key} is gone`);
   await rawPut(to.bucket, to.key, new Uint8Array(await src.arrayBuffer()), src.headers.get("content-type") ?? "application/octet-stream", cls);
 }
+/** Is the copy the same object as the original (same size, and the same ETag when both are single-part)? */
+export async function sameObject(a: { bucket: BucketId; key: string }, b: { bucket: BucketId; key: string }) {
+  const [x, y] = await Promise.all([rawHead(a.bucket, a.key), rawHead(b.bucket, b.key)]);
+  if (!x || !y || x.size !== y.size) return false;
+  return x.etag.includes("-") || y.etag.includes("-") || !x.etag || !y.etag ? true : x.etag === y.etag;
+}
+/**
+ * Check a bucket with its own keys: write a small object, read it back, delete it. Never throws; the error says what failed.
+ * @public (admin and the scheduler)
+ */
+export async function probe(b: BucketId): Promise<{ ok: boolean; error: string | null }> {
+  await state();
+  if (!endpointOf(settings(b))) return { ok: false, error: settings(b).provider === "r2" ? "The Cloudflare account id is missing." : "The endpoint is missing." };
+  if (!hasKeys(b)) return { ok: false, error: `Set ${KEY_NAMES[b].id} and ${KEY_NAMES[b].secret} in the environment.` };
+  const key = `.ia-check/${Date.now()}`;
+  try {
+    await rawPut(b, key, "ok", "text/plain", "STANDARD");
+    const r = await rawGet(b, key);
+    if ((await r?.text()) !== "ok") throw new Error("the object read back was different");
+    await rawDel(b, key);
+    return { ok: true, error: null };
+  } catch (e: any) {
+    return { ok: false, error: String(e?.message ?? e).slice(0, 300) };
+  }
+}
 
 /**
- * Stream part of a map tiles file for /tiles/: from the tiles bucket when TILES_BUCKET is set (same account and keys),
- * else from the main bucket's tiles/ folder. Range and conditional headers pass through, so the CDN-style 206 answers
- * come straight from R2. Nothing is buffered.
+ * Stream part of a map tiles file for /tiles/ from the primary bucket's tiles/ folder. Range and conditional headers pass
+ * through, so the 206 answers come straight from the bucket. Nothing is buffered.
  */
 export async function tilesFetch(name: string, headers: Headers): Promise<Response> {
+  await state();
   const pass = new Headers();
   for (const h of ["range", "if-none-match", "if-match", "if-modified-since"]) { const v = headers.get(h); if (v) pass.set(h, v); }
-  const c = cfg("primary"), bucket = env("TILES_BUCKET");
-  const target = bucket ? `${c.endpoint!.replace(/\/$/, "")}/${bucket}/${enc(name)}` : url("primary", `tiles/${name}`);
-  return aws("primary").fetch(target, { headers: pass });
+  return aws("primary").fetch(url("primary", `tiles/${name}`), { headers: pass });
 }
 
 // ---------------------------------------------------------------------------------------- the interface ---
@@ -171,7 +240,7 @@ export async function get(key: string): Promise<Response | null> {
   const k = canonical(key), p = await place(k), s = await state();
   const hit = await rawGet(p.bucket, k);
   if (hit) return hit;
-  for (const b of buckets()) {
+  for (const b of await readable()) {
     if (b !== p.bucket) { const r = await rawGet(b, k); if (r) return r; }
     if (!s.moved) for (const old of legacy(k)) { const r = await rawGet(b, old); if (r) return r; }
   }
@@ -181,10 +250,11 @@ export async function get(key: string): Promise<Response | null> {
 async function locate(prefix: string) {
   const p = canonical(prefix), s = await state();
   const seen = new Map<string, { key: string; size: number; bucket: BucketId; stored: string; cls: string }>();
-  for (const b of buckets()) {
+  for (const b of await readable()) {
     const sources = p === "" ? [""] : [p, ...(s.moved ? [] : legacy(p))];
     for (const src of sources)
       for (const o of await rawList(b, src)) {
+        if (o.key.startsWith(".ia-check/")) continue;
         const key = canonical(o.key);
         if (!key.startsWith(p)) continue;
         const prev = seen.get(key);
@@ -199,9 +269,11 @@ export async function list(prefix: string): Promise<{ key: string; size: number 
 }
 /** Where everything is stored, for the inventory and the move (bucket, stored key, class). */
 export const inventory = (prefix = "") => locate(prefix);
+/** @public (layout) The buckets to look through. */
+export const readableBuckets = readable;
 export async function delPrefix(prefix: string) {
   const p = canonical(prefix), s = await state();
-  for (const b of buckets())
+  for (const b of await readable())
     for (const src of [p, ...(s.moved ? [] : legacy(p))])
       for (const o of await rawList(b, src)) if (canonical(o.key).startsWith(p)) await rawDel(b, o.key);
 }

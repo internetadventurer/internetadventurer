@@ -97,6 +97,10 @@ export class FakeFoursquare {
 
   /** Object storage: the "ia" bucket the tests use, and any other bucket by name (e.g. an archive bucket). */
   s3 = new Map<string, { body: Uint8Array; type: string; class?: string }>();
+  /** "<bucket> <access key id>" for every storage request, to prove each bucket signs with its own keys. */
+  s3auth: string[] = [];
+  /** Damage every write to a bucket other than "ia" (to test that the move checks its copies). */
+  corruptCopies = false;
   private buckets = new Map<string, Map<string, { body: Uint8Array; type: string; class?: string }>>();
   bucket(name: string) { if (name === "ia") return this.s3; if (!this.buckets.has(name)) this.buckets.set(name, new Map()); return this.buckets.get(name)!; }
   app() {
@@ -303,6 +307,11 @@ export class FakeFoursquare {
     app.all("/v2/*", (c) => err(c, 404, "not_found", c.req.path));
     // S3-compatible object storage (path style: /s3/<bucket>/<key>), enough for backups and the media archive
     app.get("/img/:name", (c) => new Response(new Uint8Array([137, 80, 78, 71, 1, 2, 3]), { headers: { "Content-Type": "image/png" } }));
+    app.use("/s3/*", async (c, next) => {
+      const id = (c.req.header("authorization") ?? "").match(/Credential=([^/]+)\//)?.[1] ?? "-";
+      this.s3auth.push(`${c.req.path.split("/")[2]} ${id}`);
+      await next();
+    });
     app.get("/s3/:bucket", (c) => {
       const s3 = this.bucket(c.req.param("bucket")), prefix = c.req.query("prefix") ?? "", cut = 0;
       const keys = [...s3.keys()].filter((k) => k.startsWith(prefix)).sort();
@@ -317,9 +326,10 @@ export class FakeFoursquare {
         if (src) {   // "/<bucket>/<key>": a copy within or across buckets
           const [, from, ...rest] = decodeURIComponent(src).split("/"), o = this.bucket(from).get(rest.join("/"));
           if (!o) return c.text("NoSuchKey", 404);
-          s3.set(key, { ...o, class: cls }); return c.text("<CopyObjectResult/>");
+          s3.set(key, { ...o, body: this.corruptCopies && s3 !== this.s3 ? o.body.slice(1) : o.body, class: cls }); return c.text("<CopyObjectResult/>");
         }
-        s3.set(key, { body: new Uint8Array(await c.req.arrayBuffer()), type: c.req.header("content-type") ?? "application/octet-stream", class: cls });
+        const raw = new Uint8Array(await c.req.arrayBuffer());
+        s3.set(key, { body: this.corruptCopies && s3 !== this.s3 && !key.startsWith(".ia-check/") ? raw.slice(1) : raw, type: c.req.header("content-type") ?? "application/octet-stream", class: cls });
         return c.body(null, 200);
       }
       const o = s3.get(key);

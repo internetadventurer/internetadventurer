@@ -5,8 +5,8 @@ import { FAKE_PORT } from "./setup.js";
 import { harness } from "./harness.js";
 
 const fake = `http://127.0.0.1:${FAKE_PORT}`;
-beforeAll(() => { Object.assign(process.env, { S3_ENDPOINT: `${fake}/s3`, S3_BUCKET: "ia", AWS_ACCESS_KEY_ID: "k", AWS_SECRET_ACCESS_KEY: "s" }); });
-afterAll(() => { for (const k of ["S3_ENDPOINT", "S3_BUCKET", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"]) delete process.env[k]; });
+beforeAll(() => { Object.assign(process.env, { S3_ENDPOINT: `${fake}/s3`, S3_BUCKET: "ia", S3_ACCESS_KEY_ID: "k", S3_SECRET_ACCESS_KEY: "s" }); });
+afterAll(() => { for (const k of ["S3_ENDPOINT", "S3_BUCKET", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY"]) delete process.env[k]; });
 let h: Awaited<ReturnType<typeof harness>>;
 beforeEach(async () => { h = await harness(); });
 afterEach(async () => { await h.close(); });

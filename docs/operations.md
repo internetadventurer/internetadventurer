@@ -4,7 +4,7 @@ How Internet Adventurer runs in production, what it costs, what it depends on, a
 Read [architecture.md](architecture.md) first for how the pieces fit together.
 
 > **The short version.** One Vercel project serves the site and the API. One Neon Postgres database holds everything
-> live. One Cloudflare R2 bucket holds four folders: media/, backups/, cache/ and tiles/ (backups can move to an archive bucket). A 30-minute cron drives all
+> live. Two Cloudflare R2 buckets, each with its own key: `internetadventurer` (media/, cache/, tiles/) and `internetadventurer-backup` (long-term backups/, Infrequent Access). A 30-minute cron drives all
 > background work. Admin › Costs & modes watches the bill and steps the site down on its own if the bill climbs.
 
 ---
@@ -136,28 +136,39 @@ enable caching on it, add a CORS rule allowing `GET, HEAD` with the `Range` head
 once (it writes `tiles/planet.pmtiles`), then set `PMTILES_URL` (…/tiles/planet.pmtiles) in Vercel and pick Protomaps in
 Admin › Map tiles.
 
-## Storage layout (one bucket, four folders)
+## Storage (two buckets, four folders)
 
-Like a filing cabinet with labelled drawers, everything in R2 sits under one of four top-level folders, so the bucket is
-browsable as is in the Cloudflare dashboard:
+Like a house and an off-site safe: everyday things live in the primary bucket; backups live in a separate bucket with
+its own key, so a leaked key for one never opens the other. Both are S3-compatible (Cloudflare R2 by default; AWS S3,
+Backblaze B2, Wasabi, Google Cloud Storage or MinIO work too). Inside, every object sits under one top-level folder, so
+each bucket is browsable as is:
 
 | Folder | What | Bucket | Storage class |
 |---|---|---|---|
-| `media/` | `photos/<member>/…`, `stickers/…`: copies of Foursquare images | main | Standard or Infrequent Access (Admin) |
-| `backups/` | `database/<backup id>/…` (manifest, tables, app), `community/<date>.json.gz` and `latest.json.gz` (daily roll-ups), `latest.json` | main, or the archive bucket (Admin) | Standard or Infrequent Access (Admin) |
-| `cache/` | `offline/v1/<member or public>/…`: offline-mode copies; safe to delete, they rebuild | main | Standard (rewritten often) |
-| `tiles/` | `planet.pmtiles` (when tiles share the bucket; better in their own) | main | Standard (read all the time) |
+| `media/` | `photos/<member>/…`, `stickers/…`: copies of Foursquare images | primary | Standard (Admin can pick Infrequent Access) |
+| `backups/` | `database/<backup id>/…` (manifest, tables, app), `community/<date>.json.gz` and `latest.json.gz` (daily roll-ups), `latest.json` | backup (primary until the backup bucket passes its check) | Infrequent Access (Admin) |
+| `cache/` | `offline/v1/<member or public>/…`: offline-mode copies; safe to delete, they rebuild | primary | Standard (rewritten often) |
+| `tiles/` | `planet.pmtiles`, served by the site at `/tiles/` | primary | Standard (read all the time) |
 
-Everything runs from one bucket. To split long-term backups out later: create a second R2 bucket (e.g.
-`internetadventurer-archive`), set `R2_ARCHIVE_BUCKET` in Vercel (same account and keys; or
-`R2_ARCHIVE_ACCESS_KEY_ID` / `R2_ARCHIVE_SECRET_ACCESS_KEY` for a separate token), redeploy, then in Admin › Backups ›
-Storage layout (or `ia storage set backups.bucket=archive backups.class=STANDARD_IA`) pick the archive bucket and
-**Infrequent Access** ($0.01 instead of $0.015 per GB-month; a 30-day minimum and $0.01 per GB read, which suits
-backups that are rarely read). The move runs a slice every 30 minutes (copy, then delete); reads look in both buckets
-and at old paths until it's done, so backups, restores and downloads keep working throughout. Switching back works the
-same way. Before November 2026 the bucket used `backups/<id>/`, `master/`, `ia/offline/` and a root `planet.pmtiles`;
-the first scheduler run after this layout shipped moves them (files over 5 GB, i.e. the tiles, are left to the next
-Protomaps run, after which Admin can delete the old root copy). The code is `server/features/storage.ts` (where each key
+**What is set where.** Each bucket's keys live only in the environment: `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY`
+(primary) and `BACKUP_S3_ACCESS_KEY_ID` / `BACKUP_S3_SECRET_ACCESS_KEY` (backup), each an API token scoped to one
+bucket. Everything else (provider, Cloudflare account id or S3 endpoint, region, bucket name, storage classes) is set in
+Admin › Backups › Storage or with `ia storage set backup.bucket=… backup.provider=s3 backup.endpoint=https://…`. Until
+it's saved, the defaults are what runs today: the account and bucket from `R2_ACCOUNT_ID` / `R2_BUCKET`, and
+`internetadventurer-backup` on the same account.
+
+**Turning on the backup bucket.** Create the bucket, create an R2 API token with Object Read & Write on that bucket only,
+and put its two values in the environment as `BACKUP_S3_*`. The next scheduler run (or **Check now** in Admin, or
+`ia storage check`) writes, reads and deletes a test object with those keys; only when that passes do backups go there.
+The move then runs a slice every 30 minutes: each backup is copied, the copy is checked (same size and checksum) and only
+then deleted from the primary bucket. Reads look in both buckets and at old paths until it's done, so backups, restores
+and downloads keep working. If a check fails, backups stay in the primary bucket and Admin shows the exact error;
+changing a setting or a key checks again. **Turn off** brings backups back the same way. Between two different accounts
+the copy goes through the app, so objects over 1 GB are listed for a manual `rclone copy` instead.
+
+Before November 2026 the bucket used `backups/<id>/`, `master/`, `ia/offline/` and a root `planet.pmtiles`; the first
+scheduler run after the layout shipped moves them (files over 5 GB, i.e. the tiles, are left to the next Protomaps run,
+after which Admin can delete the old root copy). The code is `server/features/storage.ts` (where each key
 goes) and `server/features/layout.ts` (the settings and the move).
 
 ## 5. Backups, retention and restore
@@ -199,8 +210,8 @@ Set in Vercel (Production). Secrets live only there; never in code, commits or l
 | `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | Sessions and sign-in |
 | `FOURSQUARE_CLIENT_ID`, `FOURSQUARE_CLIENT_SECRET`, `FOURSQUARE_WEBHOOK_SECRET`, `FOURSQUARE_API_KEY_SECRET` | Sign-in, sync, real-time push, Places API |
 | `CRON_SECRET` | The scheduler and the enrichment endpoints |
-| `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | R2: the main bucket (media, backups, cache, tiles; the generic `S3_ENDPOINT`, `S3_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` also work and win if set) |
-| `R2_ARCHIVE_BUCKET` (optional `R2_ARCHIVE_ACCESS_KEY_ID`, `R2_ARCHIVE_SECRET_ACCESS_KEY`, `S3_ARCHIVE_ENDPOINT`) | A separate long-term bucket backups can move to (Admin › Backups › Storage layout); same account and keys by default |
+| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Keys for the primary bucket (the older `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` still work until renamed). Account, bucket and region are set in Admin; `R2_ACCOUNT_ID` / `R2_BUCKET` are only the first-run defaults |
+| `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` | Keys for the backup bucket (a separate token scoped to it; optional, backups stay in the primary bucket without them) |
 | `RESEND_API_KEY`, `MAIL_FROM`, `MAIL_REPLY_TO` | Email |
 | `OWNER_EMAIL` | The administrator account |
 | `GOOGLE_CLIENT_ID` | Saving exports to Google Drive (optional) |
@@ -212,8 +223,8 @@ Set in Vercel (Production). Secrets live only there; never in code, commits or l
 | `GITHUB_TOKEN` | Source tarball in backups; starting the Places and Protomaps workflows from Admin › Data (Actions: write; optional) |
 | `IA_BURST_PER_MINUTE` | Requests a minute on one server that trip low-cost mode at once (default 3000; optional) |
 
-GitHub Actions secrets: `CRON_SECRET`, `HF_TOKEN`, `NOMINATIM_EMAIL` (enrichment); `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
-`TILES_BUCKET` (Protomaps; defaults to `R2_BUCKET`).
+GitHub Actions secrets: `CRON_SECRET`, `HF_TOKEN`, `NOMINATIM_EMAIL` (enrichment); `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`
+(Protomaps writes `tiles/planet.pmtiles` into the primary bucket).
 
 ## 8. Scheduled work
 

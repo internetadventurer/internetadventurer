@@ -1,10 +1,10 @@
-/** The storage layout: four folders, old paths still readable, the move, and backups split into an archive bucket. */
+/** The storage layout: four folders, old paths still readable, the move, and backups in their own bucket with their own keys. */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { harness } from "./harness.js";
 import { FAKE_PORT } from "./setup.js";
 
 const fake = `http://127.0.0.1:${FAKE_PORT}`;
-const ENV = { S3_ENDPOINT: `${fake}/s3`, S3_BUCKET: "ia", AWS_ACCESS_KEY_ID: "k", AWS_SECRET_ACCESS_KEY: "s" };
+const ENV = { S3_ENDPOINT: `${fake}/s3`, S3_BUCKET: "ia", S3_ACCESS_KEY_ID: "k", S3_SECRET_ACCESS_KEY: "s" };
 let h: Awaited<ReturnType<typeof harness>>;
 let storage: typeof import("../server/features/storage.js");
 beforeAll(async () => {
@@ -13,7 +13,7 @@ beforeAll(async () => {
   storage = await import("../server/features/storage.js");
   await h.signIn("owner");
 });
-afterAll(async () => { for (const k of [...Object.keys(ENV), "S3_ARCHIVE_BUCKET"]) delete process.env[k]; storage.forgetLayout(); await h.close(); });
+afterAll(async () => { for (const k of [...Object.keys(ENV), "BACKUP_S3_ACCESS_KEY_ID", "BACKUP_S3_SECRET_ACCESS_KEY"]) delete process.env[k]; storage.forget(); await h.close(); });
 
 const put = (k: string, body = "x") => h.fake.s3.set(k, { body: new TextEncoder().encode(body), type: "application/json" });
 const ID = "20200101T000000000Z-full";
@@ -36,7 +36,7 @@ describe("storage layout", () => {
     expect(await (await storage.get(`backups/database/${ID}/manifest.json`))!.json()).toMatchObject({ id: ID });   // found at the old path
     let o = await h.client.json("/api/v1/admin/storage/layout");
     expect(o.folders.map((f: any) => f.folder)).toEqual(["media/", "backups/", "cache/", "tiles/"]);
-    expect(o.folders.find((f: any) => f.area === "backups")).toMatchObject({ objects: 3, at_old_paths: 3, bucket: "primary", configurable: ["bucket", "class"] });
+    expect(o.folders.find((f: any) => f.area === "backups")).toMatchObject({ objects: 3, at_old_paths: 3, bucket: "primary", configurable: ["class"] });
     o = await h.client.json("/api/v1/admin/storage/move", { method: "POST", json: { action: "start" } });
     o = await h.client.json("/api/v1/admin/storage/move", { method: "POST", json: { action: "step" } });
     expect(o.migration).toMatchObject({ status: "done", moved: 5 });
@@ -47,31 +47,57 @@ describe("storage layout", () => {
     expect((await h.client.json("/api/v1/admin/archive")).backups ?? []).toBeDefined();
   });
 
-  it("splits backups into an archive bucket with Infrequent Access, and still reads them", async () => {
-    const no = await h.client.req("/api/v1/admin/storage/layout", { method: "POST", json: { backups: { bucket: "archive" } } });
-    expect(no.status).toBe(400);                                                   // no archive bucket set up yet
-    expect((await no.json()).detail).toMatch(/R2_ARCHIVE_BUCKET/);
-    process.env.S3_ARCHIVE_BUCKET = "ia-archive";
-    let o = await h.client.json("/api/v1/admin/storage/layout", { method: "POST", json: { backups: { bucket: "archive", class: "STANDARD_IA" }, media: { class: "STANDARD_IA" } } });
-    expect(o.layout).toEqual({ backups: { bucket: "archive", class: "STANDARD_IA" }, media: { class: "STANDARD_IA" } });
-    expect(o.migration.status).toBe("running");                                    // a new bucket starts the move again
+  it("moves backups to the backup bucket only after it passes a check with its own keys, verifying each copy", async () => {
+    // keys missing: the bucket is named but backups stay where they are
+    let o = await h.client.json("/api/v1/admin/storage/layout");
+    expect(o.buckets.backup).toMatchObject({ bucket: "internetadventurer-backup", keys: false, active: false, key_names: ["BACKUP_S3_ACCESS_KEY_ID", "BACKUP_S3_SECRET_ACCESS_KEY"] });
+    expect(JSON.stringify(o)).not.toMatch(/"s"|secret-b/);                          // keys are never returned
+    const bad = await h.client.req("/api/v1/admin/storage/layout", { method: "POST", json: { buckets: { backup: { bucket: "Not A Bucket" } } } });
+    expect(bad.status).toBe(400);
+    expect((await bad.json()).detail).toMatch(/backup bucket name must be 3 to 63/);
+    o = await h.client.json("/api/v1/admin/storage/layout", { method: "POST", json: { buckets: { backup: { bucket: "ia-backup" } } } });
+    expect(o.buckets.backup.check).toMatchObject({ ok: false, error: expect.stringMatching(/BACKUP_S3_ACCESS_KEY_ID/) });
+    // its own keys arrive: the scheduler checks it and starts the move
+    Object.assign(process.env, { BACKUP_S3_ACCESS_KEY_ID: "kb", BACKUP_S3_SECRET_ACCESS_KEY: "secret-b" });
+    storage.forget();
+    h.fake.s3auth.length = 0;
     o = await h.client.json("/api/v1/admin/storage/move", { method: "POST", json: { action: "step" } });
+    expect(o.buckets.backup).toMatchObject({ active: true, check: { ok: true, current: true } });
     expect(o.migration.status).toBe("done");
-    const archive = h.fake.bucket("ia-archive");
-    expect(archive.get(`backups/database/${ID}/manifest.json`)).toMatchObject({ class: "STANDARD_IA" });
-    expect([...h.fake.s3.keys()].some((k) => k.startsWith("backups/"))).toBe(false);
+    const backup = h.fake.bucket("ia-backup");
+    expect(backup.get(`backups/database/${ID}/manifest.json`)).toMatchObject({ class: "STANDARD_IA" });   // Infrequent Access by default
+    expect([...h.fake.s3.keys()].some((k) => k.startsWith("backups/"))).toBe(false);                  // deleted from the primary after the check
+    expect([...backup.keys()].some((k) => k.startsWith(".ia-check/"))).toBe(false);
+    // each bucket signs with its own keys
+    expect(new Set(h.fake.s3auth.filter((x) => x.startsWith("ia-backup ")))).toEqual(new Set(["ia-backup kb"]));
+    expect(h.fake.s3auth.some((x) => x === "ia kb")).toBe(false);
     expect(await (await storage.get(`backups/database/${ID}/manifest.json`))!.json()).toMatchObject({ id: ID });
-    // new writes follow the layout: backups to the archive bucket, media with its class
+    // new writes follow: backups to the backup bucket, media stays in the primary with its class
     await storage.put("backups/latest.json", "{\"new\":true}", "application/json");
-    expect(archive.has("backups/latest.json")).toBe(true);
+    expect(backup.has("backups/latest.json")).toBe(true);
+    o = await h.client.json("/api/v1/admin/storage/layout", { method: "POST", json: { layout: { media: { class: "STANDARD_IA" } } } });
     await storage.put("media/photos/u1/p2", "jpg", "image/jpeg");
     expect(h.fake.s3.get("media/photos/u1/p2")).toMatchObject({ class: "STANDARD_IA" });
-    expect((await storage.list("backups/database/")).map((x) => x.key)).toEqual([`backups/database/${ID}/manifest.json`]);
-    // and back again
-    o = await h.client.json("/api/v1/admin/storage/layout", { method: "POST", json: { backups: { bucket: "primary", class: "STANDARD" } } });
+    expect(o.folders.find((f: any) => f.area === "backups")).toMatchObject({ bucket: "backup", at_old_paths: 0 });
+    // turned off: backups come back to the primary bucket
+    o = await h.client.json("/api/v1/admin/storage/layout", { method: "POST", json: { buckets: { backup: { enabled: false } } } });
+    expect(o.migration.status).toBe("running");
     await h.client.json("/api/v1/admin/storage/move", { method: "POST", json: { action: "step" } });
     expect(h.fake.s3.has(`backups/database/${ID}/manifest.json`)).toBe(true);
-    expect(archive.size).toBe(0);
+    expect([...backup.keys()].filter((k) => k.startsWith("backups/"))).toEqual([]);
+  });
+
+  it("keeps the original when a copy doesn't match", async () => {
+    await h.client.json("/api/v1/admin/storage/layout", { method: "POST", json: { buckets: { backup: { enabled: true } } } });
+    put(`backups/database/${ID}/extra.json`, "abc");
+    h.fake.corruptCopies = true;
+    let o = await h.client.json("/api/v1/admin/storage/move", { method: "POST", json: { action: "step" } });
+    expect(o.migration).toMatchObject({ status: "running", error: expect.stringMatching(/doesn't match the original/) });
+    expect(h.fake.s3.has(`backups/database/${ID}/extra.json`)).toBe(true);           // the original is kept
+    h.fake.corruptCopies = false;
+    o = await h.client.json("/api/v1/admin/storage/move", { method: "POST", json: { action: "step" } });
+    expect(o.migration).toMatchObject({ status: "done", error: null });
+    expect(h.fake.s3.has(`backups/database/${ID}/extra.json`)).toBe(false);
   });
 
   it("keeps the old root map tiles until PMTILES_URL points at tiles/", async () => {

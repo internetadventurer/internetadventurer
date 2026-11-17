@@ -92,7 +92,7 @@ const stamp = (d = new Date()) => `${d.toISOString().replace(/[-:]/g, "").replac
 
 /** Start a backup (or a restore, which first takes a safety backup). One job at a time. */
 export async function start(kind: "backup" | "restore", opts: { scope?: "data+app" | "app"; tags?: string[]; by?: string | null; from?: string }) {
-  if (!storage.configured()) throw new Error("Object storage isn't configured (R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY).");
+  if (!storage.configured()) throw new Error("Object storage isn't configured: set S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY, and the bucket in Admin › Backups › Storage.");
   const cur = await current();
   if (cur && !cur.done && !cur.error && nowS() - cur.started < 6 * 3600) throw new Error(`A ${cur.kind} is already running (${cur.id}).`);
   if (kind === "restore") {
@@ -175,7 +175,7 @@ async function appInfo(id: string) {
   for (const m of migrations) { try { files[`drizzle/${m}`] = readFileSync(new URL(`../../drizzle/${m}`, import.meta.url), "utf8"); } catch { /* not bundled */ } }
   const info = { commit: env("VERCEL_GIT_COMMIT_SHA") ?? null, repo: env("VERCEL_GIT_REPO_OWNER") && env("VERCEL_GIT_REPO_SLUG") ? `${env("VERCEL_GIT_REPO_OWNER")}/${env("VERCEL_GIT_REPO_SLUG")}` : null,
     deployment: env("VERCEL_URL") ?? null, migrations, settings: await queryRows(db(), sql`select k, v, at from app_state where k not like 'backup_%'`),
-    env_names: Object.keys(process.env).filter((k) => /^(R2_|S3_|AWS_|RESEND|MAIL_|GOOGLE_|FIRECRAWL|FOURSQUARE|BETTER_AUTH|CRON|DATABASE)/.test(k)).sort() };
+    env_names: Object.keys(process.env).filter((k) => /^(R2_|S3_|BACKUP_S3_|RESEND|MAIL_|GOOGLE_|FIRECRAWL|FOURSQUARE|BETTER_AUTH|CRON|DATABASE)/.test(k)).sort() };
   await storage.put(`backups/database/${id}/app/app.json`, JSON.stringify(info, null, 1), "application/json");
   for (const [k, v] of Object.entries(files)) await storage.put(`backups/database/${id}/app/${k}`, v, "text/plain");
   let source: string | null = null;

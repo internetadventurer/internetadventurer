@@ -211,21 +211,26 @@ async function main() {
     }
     case "storage": {
       const show_ = (d: any) => show(d, () => {
-        console.log(`Main bucket ${d.buckets.primary ?? "—"} · archive bucket ${d.buckets.archive ?? "not set up (R2_ARCHIVE_BUCKET)"}`);
+        const b = d.buckets, at = (x: any) => `${x.bucket} (${x.provider === "r2" ? `R2 ${x.account ?? "account?"}` : x.endpoint ?? "endpoint?"}, ${x.region}) keys ${x.keys ? "set" : `missing: ${x.key_names.join(", ")}`}`;
+        console.log(`Primary ${at(b.primary)}`);
+        console.log(`Backup  ${at(b.backup)} · ${b.backup.active ? "taking backups" : !b.backup.enabled ? "turned off" : b.backup.check?.ok === false ? `check failed: ${b.backup.check.error}` : "not checked yet"}`);
         if (d.exposure?.exposed?.length) console.log(`WARNING: backups are public through the tiles domain (${d.exposure.exposed.join(", ")})`);
-        table([["folder", "bucket", "class", "objects", "size", "per month", "old paths"], ...d.folders.map((f: any) =>
+        table([["folder", "bucket", "class", "objects", "size", "per month", "to move"], ...d.folders.map((f: any) =>
           [f.folder, f.bucket, f.class, f.objects, `${(f.bytes / 1e6).toFixed(1)} MB`, usd(f.monthly_usd), f.at_old_paths || ""])]);
         console.log(`Move: ${d.migration.status}${d.migration.moved ? `, ${d.migration.moved} moved` : ""}${d.migration.error ? ` (last error: ${d.migration.error})` : ""}`);
       });
-      if (args[0] === "set") {
+      if (args[0] === "set") {   // ia storage set backup.bucket=internetadventurer-backup backup.provider=s3 backup.endpoint=https://… backups.class=STANDARD_IA
         const b: any = {};
         for (const kv of args.slice(1)) {
-          const [k, v] = kv.split("="), [area, field] = k.split(".");
-          if (!["backups", "media"].includes(area) || !["bucket", "class"].includes(field) || (area === "media" && field === "bucket")) die(`unknown setting ${k}`);
-          (b[area] ??= {})[field] = v;
+          const i = kv.indexOf("="), k = kv.slice(0, i), v = kv.slice(i + 1), [area, field] = k.split(".");
+          if ((area === "backups" || area === "media") && field === "class") (b.layout ??= {})[area] = { class: v };
+          else if ((area === "primary" || area === "backup") && ["provider", "account", "endpoint", "region", "bucket", "enabled"].includes(field))
+            ((b.buckets ??= {})[area] ??= {})[field] = field === "enabled" ? v === "true" : v;
+          else die(`unknown setting ${k}`);
         }
         return show_(await call("POST", "/api/v1/admin/storage/layout", b));
       }
+      if (args[0] === "check") return show_(await call("POST", "/api/v1/admin/storage/check", { bucket: args[1] ?? "backup" }));
       if (args[0] === "move") return show_(await call("POST", "/api/v1/admin/storage/move", { action: args[1] ?? "step" }));
       return show_(await call("GET", "/api/v1/admin/storage/layout"));
     }

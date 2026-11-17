@@ -50,7 +50,7 @@ export function systemRoutes() {
     await costs.flush().catch(() => {});
     // weekly safe clean-up (logs, counters, expired tokens) and the 30-day backup scrub of deleted accounts
     const clean = left(15_000) > 5_000 ? await import("../features/storage-audit.js").then((m) => m.weekly(left(15_000))).catch(() => null) : skipped;
-    // the storage layout move (old paths → media/ backups/ cache/ tiles/, or backups to the archive bucket), a slice a tick
+    // the storage layout move (old paths → media/ backups/ cache/ tiles/, backups to the backup bucket once it passes its check), a slice a tick
     const moved = left(10_000) > 4_000 ? await import("../features/layout.js").then((l) => l.step(left(10_000))).then((x) => ({ status: x.status, moved: x.moved }))
       .catch((e) => ({ error: String(e?.message ?? e).slice(0, 200) })) : skipped;
     const m = await costs.mode().catch(() => null);

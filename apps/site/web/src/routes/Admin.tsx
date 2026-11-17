@@ -313,6 +313,41 @@ function SecurityPanel() {
  * Admin › Backups › Storage layout: the bucket's four folders (media, backups, cache, tiles), which bucket and storage
  * class each uses, the move from old paths, and a check that backups aren't public through the tiles domain.
  */
+/** One bucket's settings: provider, account or endpoint, region and name. Keys are only ever named, never shown or set here. */
+function BucketForm(props: { id: "primary" | "backup"; b: any; onSave: (v: any) => void; onCheck?: () => void }) {
+  const [v, setV] = createSignal({ provider: props.b.provider, account: props.b.account ?? "", endpoint: props.b.endpoint ?? "", region: props.b.region, bucket: props.b.bucket });
+  const field = "rounded-full border bg-card px-3 py-1";
+  const set = (k: string) => (e: Event) => setV({ ...v(), [k]: (e.currentTarget as HTMLInputElement).value });
+  const label = props.id === "primary" ? "Primary bucket" : "Backup bucket";
+  return (
+    <form class="space-y-2 rounded-2xl border p-3" data-testid={`bucket-${props.id}`} onSubmit={(e) => { e.preventDefault(); props.onSave(v()); }}>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="font-semibold">{label}</div>
+        <span class={`rounded-full px-2 py-0.5 text-xs ${props.b.keys ? "bg-good/10 text-good" : "bg-warn/10 text-warn"}`} data-testid={`bucket-${props.id}-keys`}>
+          {props.b.keys ? "keys set" : `keys missing: ${props.b.key_names.join(", ")}`}</span>
+      </div>
+      <p class="text-xs text-muted-foreground">{props.id === "primary" ? "Media, the offline cache and map tiles (and backups until the backup bucket is ready)." : "Long-term backups only, with its own keys, so a leaked primary key can't touch them."}</p>
+      <div class="grid gap-2 text-xs sm:grid-cols-2">
+        <label class="flex flex-col gap-1">Provider<select aria-label={`${label} provider`} class={field} value={v().provider} onChange={set("provider")}>
+          <option value="r2">Cloudflare R2</option><option value="s3">Any S3-compatible store</option></select></label>
+        <Show when={v().provider === "r2"} fallback={<label class="flex flex-col gap-1">Endpoint<input aria-label={`${label} endpoint`} class={field} value={v().endpoint} onInput={set("endpoint")} placeholder="https://s3.eu-central-1.amazonaws.com" /></label>}>
+          <label class="flex flex-col gap-1">Cloudflare account id<input aria-label={`${label} account id`} class={field} value={v().account} onInput={set("account")} placeholder="32 hexadecimal characters" /></label></Show>
+        <label class="flex flex-col gap-1">Bucket<input aria-label={`${label} name`} class={field} value={v().bucket} onInput={set("bucket")} /></label>
+        <label class="flex flex-col gap-1">Region<input aria-label={`${label} region`} class={field} value={v().region} onInput={set("region")} placeholder="auto" /></label>
+      </div>
+      <Show when={props.id === "backup"}>
+        <p class="text-xs" data-testid="bucket-backup-status">{props.b.active ? "Taking backups." : !props.b.enabled ? "Turned off: backups stay in the primary bucket."
+          : props.b.check?.ok === false ? `Check failed: ${props.b.check.error}` : !props.b.keys ? "Waiting for its keys; backups stay in the primary bucket." : "Not checked yet: the scheduler checks it within 30 minutes."}</p>
+      </Show>
+      <div class="flex flex-wrap gap-2">
+        <Button size="sm" type="submit">Save</Button>
+        <Show when={props.onCheck}><Button size="sm" variant="outline" type="button" onClick={() => props.onCheck!()}>Check now</Button></Show>
+        <Show when={props.id === "backup"}><Button size="sm" variant="ghost" type="button" onClick={() => props.onSave({ enabled: !props.b.enabled })}>{props.b.enabled ? "Turn off" : "Turn on"}</Button></Show>
+      </div>
+    </form>
+  );
+}
+
 function StorageLayoutPanel() {
   const qc = useQueryClient();
   const q = useQuery(() => ({ queryKey: ["admin-layout"], queryFn: () => get("/api/v1/admin/storage/layout"), refetchInterval: 30_000 }));
@@ -322,40 +357,43 @@ function StorageLayoutPanel() {
   };
   const gb = (b: number) => (b >= 1024 ** 3 ? `${(b / 1024 ** 3).toFixed(1)} GB` : `${(b / 1024 ** 2).toFixed(1)} MB`);
   const CLASS: Record<string, string> = { STANDARD: "Standard", STANDARD_IA: "Infrequent Access" };
+  const saveBucket = (id: "primary" | "backup") => (v: any) => act("/api/v1/admin/storage/layout", { buckets: { [id]: v } }, id === "backup" ? "Saved and checked." : "Saved.");
   return (
-    <Card class="mb-6" data-testid="admin-layout"><CardHeader title="Storage layout"
-      subtitle="Everything lives in one bucket, in four folders you can browse in the Cloudflare dashboard. Backups can move to a separate archive bucket later, and backups or media can use R2 Infrequent Access (about a third cheaper; a 30-day minimum and a small fee per read)." />
+    <Card class="mb-6" data-testid="admin-layout"><CardHeader title="Storage"
+      subtitle="Two buckets: the primary one for media, the offline cache and map tiles, and a backup bucket for long-term backups in Infrequent Access (about a third cheaper; a 30-day minimum and a small fee per read). Any S3-compatible store works. Settings live here; each bucket's keys live in the environment." />
       <CardContent><Show when={q.data}>{(d) => (<div class="space-y-4 text-sm">
-        <Show when={!d().configured}><p class="text-muted-foreground">Object storage isn't configured (R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY).</p></Show>
-        <Show when={d().exposure.exposed.length}><p class="rounded-xl bg-bad/10 px-3 py-2 text-bad" data-testid="layout-exposed">Backups are publicly readable through the tiles domain ({d().exposure.exposed.join(", ")}). A custom domain exposes the whole bucket: move the tiles to their own bucket (TILES_BUCKET) or remove the domain.</p></Show>
-        <p class="text-xs text-muted-foreground">Main bucket <code>{d().buckets.primary ?? "—"}</code> · archive bucket {d().buckets.archive ? <code>{d().buckets.archive}</code> : <span>not set up ({d().buckets.archive_hint})</span>}</p>
+        <Show when={!d().configured}><p class="rounded-xl bg-warn/10 px-3 py-2 text-warn">Object storage isn't configured: {!d().buckets.primary.keys
+          ? <>set <code>{d().buckets.primary.key_names[0]}</code> and <code>{d().buckets.primary.key_names[1]}</code> in the environment</>
+          : d().buckets.primary.provider === "r2" ? "enter the Cloudflare account id for the primary bucket below" : "enter the primary bucket's endpoint below"}.</p></Show>
+        <Show when={d().exposure.exposed.length}><p class="rounded-xl bg-bad/10 px-3 py-2 text-bad" data-testid="layout-exposed">Backups are publicly readable through the tiles domain ({d().exposure.exposed.join(", ")}). A custom domain exposes the whole bucket: serve tiles through the site (PMTILES_URL=/tiles/planet.pmtiles) or remove the domain.</p></Show>
+        <div class="grid gap-3 lg:grid-cols-2">
+          <BucketForm id="primary" b={d().buckets.primary} onSave={saveBucket("primary")} onCheck={async () => {
+            try { const r = await post("/api/v1/admin/storage/check", { bucket: "primary" }); qc.setQueryData(["admin-layout"], r); setNote(r.ok ? "Primary bucket: write, read and delete all worked." : `Primary bucket check failed: ${r.error}`); } catch (e: any) { setNote(errText(e)); } }} />
+          <BucketForm id="backup" b={d().buckets.backup} onSave={saveBucket("backup")} onCheck={() => act("/api/v1/admin/storage/check", { bucket: "backup" }, "Checked the backup bucket.")} />
+        </div>
         <div class="overflow-x-auto rounded-2xl border"><table class="w-full text-xs" data-testid="layout-folders">
           <thead class="text-muted-foreground"><tr class="text-left"><th class="px-3 py-2 font-medium">Folder</th><th class="px-3 py-2 font-medium">Bucket</th><th class="px-3 py-2 font-medium">Storage class</th>
             <th class="px-3 py-2 text-right font-medium">Objects</th><th class="px-3 py-2 text-right font-medium">Size</th><th class="px-3 py-2 text-right font-medium">Per month</th></tr></thead>
           <tbody class="divide-y"><For each={d().folders}>{(f: any) => (
             <tr data-testid={`layout-${f.area}`}>
-              <td class="px-3 py-1.5"><code class="font-medium">{f.folder}</code><div class="text-muted-foreground">{f.what}{f.at_old_paths ? ` · ${f.at_old_paths} at old paths` : ""}</div></td>
-              <td class="px-3 py-1.5">{f.configurable.includes("bucket")
-                ? <select aria-label={`${f.folder} bucket`} value={d().layout.backups.bucket} class="rounded-full border bg-card px-2 py-1"
-                    onChange={(e) => act("/api/v1/admin/storage/layout", { backups: { bucket: e.currentTarget.value } }, "Saved: backups will move to that bucket a slice at a time.")}>
-                    <option value="primary">main</option><option value="archive" disabled={!d().buckets.archive}>archive</option></select>
-                : f.bucket === "archive" ? "archive" : "main"}</td>
+              <td class="px-3 py-1.5"><code class="font-medium">{f.folder}</code><div class="text-muted-foreground">{f.what}{f.at_old_paths ? ` · ${f.at_old_paths} to move` : ""}</div></td>
+              <td class="px-3 py-1.5">{f.bucket === "backup" ? "backup" : "primary"}</td>
               <td class="px-3 py-1.5">{f.configurable.includes("class")
                 ? <select aria-label={`${f.folder} storage class`} value={f.area === "backups" ? d().layout.backups.class : d().layout.media.class} class="rounded-full border bg-card px-2 py-1"
-                    onChange={(e) => act("/api/v1/admin/storage/layout", { [f.area]: { class: e.currentTarget.value } }, "Saved: new files use that class.")}>
+                    onChange={(e) => act("/api/v1/admin/storage/layout", { layout: { [f.area]: { class: e.currentTarget.value } } }, "Saved: new files use that class.")}>
                     <option value="STANDARD">Standard</option><option value="STANDARD_IA">Infrequent Access</option></select>
                 : CLASS[f.class]}</td>
               <td class="px-3 py-1.5 text-right tabular-nums">{n2(f.objects)}</td><td class="px-3 py-1.5 text-right tabular-nums">{gb(f.bytes)}</td>
               <td class="px-3 py-1.5 text-right tabular-nums">${f.monthly_usd.toFixed(2)}</td></tr>)}</For></tbody>
         </table></div>
         <div class="flex flex-wrap items-center gap-2 text-xs" data-testid="layout-move">
-          <span>Move to this layout: <b>{d().migration.status}</b>{d().migration.moved ? ` · ${n2(d().migration.moved)} moved (${gb(d().migration.bytes)})` : ""}{d().migration.error ? ` · last error: ${d().migration.error}` : ""}</span>
+          <span>Move: <b>{d().migration.status}</b>{d().migration.moved ? ` · ${n2(d().migration.moved)} moved (${gb(d().migration.bytes)})` : ""}{d().migration.error ? ` · last error: ${d().migration.error}` : ""}</span>
           <Button size="sm" variant="outline" onClick={() => act("/api/v1/admin/storage/move", { action: d().migration.status === "running" ? "step" : "start" }, "Moved a slice; the scheduler carries on every 30 minutes.")}>
             {d().migration.status === "running" ? "Move a slice now" : "Check and move"}</Button>
           <Show when={d().migration.skipped.some((s: any) => s.key === "planet.pmtiles")}>
             <Button size="sm" variant="outline" onClick={() => act("/api/v1/admin/storage/move", { action: "drop-old-tiles" }, "Deleted the old root copy of the map tiles.")}>Delete old root planet.pmtiles</Button></Show>
         </div>
-        <p class="text-xs text-muted-foreground">Copies first, then deletes; reads find files at their old paths until they've moved. The 120 GB map tiles move with the next monthly Protomaps run (it writes <code>tiles/planet.pmtiles</code>): then point PMTILES_URL at it and delete the old copy here. Same from a terminal: <code>ia storage</code>.</p>
+        <p class="text-xs text-muted-foreground">Each object is copied, checked (size and checksum) and only then deleted; reads find files wherever they are until they've moved. Same from a terminal: <code>ia storage</code>, <code>ia storage set backup.bucket=…</code>, <code>ia storage check</code>.</p>
         <Show when={note()}><p class="text-xs text-muted-foreground" role="status" data-testid="layout-note">{note()}</p></Show>
       </div>)}</Show></CardContent></Card>
   );
@@ -388,7 +426,7 @@ function ArchivePanel() {
       subtitle="Everything needed to run without Foursquare: full database backups to object storage (R2), the daily master copy, an archive of your photos and every sticker image, and email sign-in for emergencies." />
       <CardContent class="space-y-5">
         <Show when={q.data}>{(d) => <>
-          <Show when={!d().configured}><p class="rounded-xl bg-warn/10 p-3 text-sm text-warn">Object storage isn't set up. Add <code>R2_ACCOUNT_ID</code>, <code>R2_BUCKET</code>, <code>R2_ACCESS_KEY_ID</code> and <code>R2_SECRET_ACCESS_KEY</code> in Vercel (an R2 API token with Object Read &amp; Write on that bucket), then redeploy.</p></Show>
+          <Show when={!d().configured}><p class="rounded-xl bg-warn/10 p-3 text-sm text-warn">Object storage isn't set up. Put the primary bucket's keys in the environment (<code>S3_ACCESS_KEY_ID</code>, <code>S3_SECRET_ACCESS_KEY</code>: an R2 API token with Object Read &amp; Write on that bucket) and its account and name under Storage below.</p></Show>
           <div class="grid gap-5 lg:grid-cols-3">
             <div class="space-y-2 text-sm">
               <div class="font-semibold">Schedule</div>

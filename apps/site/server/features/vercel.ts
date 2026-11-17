@@ -15,10 +15,8 @@ const REQUIRED: { name: string; any?: string[]; why: string }[] = [
   { name: "FOURSQUARE_CLIENT_SECRET", why: "Foursquare sign-in" },
   { name: "CRON_SECRET", why: "the scheduler" },
   { name: "RESEND_API_KEY", why: "email" },
-  { name: "R2_BUCKET", any: ["R2_BUCKET", "S3_BUCKET"], why: "backups and the media archive" },
-  { name: "R2_ACCESS_KEY_ID", any: ["R2_ACCESS_KEY_ID", "AWS_ACCESS_KEY_ID"], why: "backups and the media archive" },
-  { name: "R2_SECRET_ACCESS_KEY", any: ["R2_SECRET_ACCESS_KEY", "AWS_SECRET_ACCESS_KEY"], why: "backups and the media archive" },
-  { name: "R2_ACCOUNT_ID", any: ["R2_ACCOUNT_ID", "S3_ENDPOINT"], why: "backups and the media archive" },
+  { name: "S3_ACCESS_KEY_ID", any: ["S3_ACCESS_KEY_ID", "R2_ACCESS_KEY_ID"], why: "the primary bucket (media, cache, tiles)" },
+  { name: "S3_SECRET_ACCESS_KEY", any: ["S3_SECRET_ACCESS_KEY", "R2_SECRET_ACCESS_KEY"], why: "the primary bucket (media, cache, tiles)" },
 ];
 
 let memo: { at: number; value: any } | undefined;
