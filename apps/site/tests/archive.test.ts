@@ -151,6 +151,10 @@ describe("archive", () => {
     const until = new Date(Date.now() + 7 * 86400_000).toISOString();
     let s = await h.client.json("/api/v1/admin/archive/settings", { method: "POST", json: { paused_until: until } });
     expect(s.settings.paused_until).toBe(Math.floor(Date.parse(until) / 1000));
+    expect(s.next_run).toBeGreaterThanOrEqual(s.settings.paused_until);                // the next run waits for the pause
+    const { nextRun } = await import("../server/features/archive.js");
+    const base = { schedule: "weekly", hour: 3, weekday: 1, paused_until: null } as any;
+    expect(new Date(nextRun(base, new Date("2026-11-17T12:00:00Z"))! * 1000).toISOString()).toBe("2026-11-23T03:00:00.000Z");
     const bad = await h.client.req("/api/v1/admin/archive/settings", { method: "POST", json: { paused_until: "2001-01-01T00:00:00Z" } });
     expect((await bad.json()).detail).toBe("The pause has to end in the future.");
     const archive = await import("../server/features/archive.js");

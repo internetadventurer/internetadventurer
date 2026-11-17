@@ -23,7 +23,7 @@ async function status() {
   const [s, job, last, backups, media, health, emailSignin, daily, lastRestore] = await Promise.all([
     archive.settings(), archive.current(), stateGet("backup_last", null), archive.index(), archive.mediaStats().catch(() => []),
     stateGet("fsq_health", { fails: 0 }), stateGet("email_signin", false), stateGet("archive_daily", {}), stateGet("backup_last_restore", null)]);
-  return { configured: storage.configured(), mail: mailer.configured(), settings: s, job: archive.summary(job), last: archive.summary(last as any), backups,
+  return { configured: storage.configured(), mail: mailer.configured(), settings: s, next_run: archive.nextRun(s), job: archive.summary(job), last: archive.summary(last as any), backups,
     media, foursquare: { ...(health as any), down: (health as any).fails >= 3 }, email_signin: emailSignin, daily, last_restore: lastRestore };
 }
 

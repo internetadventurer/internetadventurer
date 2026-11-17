@@ -17,6 +17,14 @@ import { PoweredByFoursquare } from "~/components/Legal";
 import { cn } from "~/lib/utils";
 import { activePause, resumes } from "~/lib/sync-pause";
 import { ADMIN_GROUPS, adminPath, adminSectionOf } from "~/lib/admin-nav";
+import { AdminLink } from "~/components/Links";
+
+/** For administrators: where each part of the site is managed (section id, label). */
+const ADMIN_FOR: [RegExp, [string, string]][] = [
+  [/^\/(community|u\/)/, ["members", "Members"]], [/^\/(wonders|atlas|passport)/, ["data", "Data"]], [/^\/(explore|places)/, ["operations", "Map and sync"]],
+  [/^\/(games|play)/, ["analytics", "Analytics"]], [/^\/(checkins|lists|trips|journal)/, ["operations", "Sync fleet"]], [/^\/account/, ["backups", "Backups"]],
+  [/^\/(built-with|privacy-policy|terms-of-use)/, ["settings", "Settings"]]];
+const adminFor = (path: string) => ADMIN_FOR.find(([re]) => re.test(path))?.[1] ?? null;
 
 /** Member navigation, grouped: your story, places to go, and your data. Section is the label shown above a group. */
 const ACCOUNT = { to: "/account", label: "Account", icon: Settings };
@@ -237,7 +245,19 @@ export function Layout() {
         <div class="mx-auto w-full max-w-7xl flex-1 px-5 py-8 md:px-8">
           <Show when={approved(ses.data) || isPublic(loc().pathname) || (!!ses.data?.user && loc().pathname === "/account")}
             fallback={<SignInCard pending={!!ses.data?.user} />}>
+            <Show when={!loc().pathname.startsWith("/administration") && adminFor(loc().pathname)}>{(m) => (
+              <div class="-mt-4 mb-4 flex justify-end"><AdminLink to={adminPath(m()[0])} label={`Manage in admin: ${m()[1]}`} /></div>)}</Show>
             <Outlet />
+            <Show when={!loc().pathname.startsWith("/administration") && hub().pages.filter((p) => !active(p.to)).length}>
+              <nav class="mt-12 border-t pt-5 text-sm" aria-label={`More in ${hub().label}`} data-testid="related">
+                <div class="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">More in {hub().label}</div>
+                <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  <For each={hub().pages.filter((p) => !active(p.to)).slice(0, 6)}>{(p) => (
+                    <Link to={p.to as any} class="rounded-2xl border p-3 transition hover:border-primary/40">
+                      <div class="font-medium">{p.label}</div><div class="mt-0.5 text-xs text-muted-foreground">{p.blurb}</div></Link>)}</For>
+                </div>
+              </nav>
+            </Show>
             <JobPanel />
           </Show>
         </div>

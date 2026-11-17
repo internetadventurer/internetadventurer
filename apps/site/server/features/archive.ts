@@ -359,6 +359,19 @@ async function due(s: Settings) {
   return { day, tags };
 }
 
+/** When the next scheduled backup runs (unix seconds; the scheduler ticks every 30 minutes), or null when the schedule is off. */
+export function nextRun(s: Settings, now = new Date()): number | null {
+  if (s.schedule === "off") return null;
+  const from = s.paused_until && s.paused_until * 1000 > now.getTime() ? new Date(s.paused_until * 1000) : now;
+  for (let d = 0; d < 9; d++) {
+    const c = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate() + d, s.hour));
+    if (c < from) continue;
+    if (s.schedule === "weekly" && c.getUTCDay() !== s.weekday) continue;
+    return Math.floor(c.getTime() / 1000);
+  }
+  return null;
+}
+
 /** One cron tick: carry on the running job, or start the scheduled backup; refresh the master copy and media daily. */
 export async function tick(budgetMs = 35_000) {
   const out: any = { health: await probeFoursquare().catch(() => null) };

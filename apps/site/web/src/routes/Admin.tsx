@@ -13,6 +13,8 @@ import { PageHeader } from "~/components/Stat";
 import { date } from "~/lib/utils";
 import { Toggle } from "./Account";
 import { ADMIN_GROUPS, ADMIN_SECTIONS, adminPath } from "~/lib/admin-nav";
+import { External } from "~/components/Links";
+import { billingOf, KEY_SOURCES, PARTIES } from "~/lib/links";
 
 
 type Filter = "pending" | "approved" | "rejected" | "all";
@@ -113,7 +115,9 @@ function AdminPanel(props: { tab: string }) {
                 <div class="flex flex-wrap items-center gap-3">
                   <Show when={x.photo} fallback={<div class="h-9 w-9 rounded-full bg-muted" />}><img src={x.photo} alt="" class="h-9 w-9 rounded-full" referrerpolicy="no-referrer" /></Show>
                   <div class="min-w-0 flex-1">
-                    <div class="truncate font-medium">{x.name} <span class="text-muted-foreground">@{x.handle}</span></div>
+                    <div class="truncate font-medium">{x.name} <span class="text-muted-foreground">@{x.handle}</span>
+                      <Show when={x.status === "approved" && x.public}><Link to={`/u/${x.handle}` as any} class="ml-2 text-xs font-normal text-primary hover:underline">public page</Link></Show>
+                      <Show when={x.fsq_id}><External href={`https://foursquare.com/user/${x.fsq_id}`} class="ml-2 text-xs font-normal">Foursquare</External></Show></div>
                     <div class="text-xs text-muted-foreground">{[x.email ?? "no email on file", x.home_city, `joined ${date(x.created_at)}`, x.sync_state].filter(Boolean).join(" · ")}</div>
                     <Show when={x.status === "rejected" && x.status_reason}><div class="mt-0.5 text-xs text-bad">Denied: {x.status_reason}</div></Show>
                   </div>
@@ -334,7 +338,8 @@ function BucketForm(props: { id: "primary" | "backup"; b: any; onSave: (v: any) 
         <span class={`rounded-full px-2 py-0.5 text-xs ${props.b.keys ? "bg-good/10 text-good" : "bg-warn/10 text-warn"}`} data-testid={`bucket-${props.id}-keys`}>
           {props.b.keys ? "keys set" : `keys missing: ${props.b.key_names.join(", ")}`}</span>
       </div>
-      <p class="text-xs text-muted-foreground">{props.id === "primary" ? "Media, the offline cache and map tiles (and backups until the backup bucket is ready)." : "Long-term backups only, with its own keys, so a leaked primary key can't touch them."}</p>
+      <p class="text-xs text-muted-foreground">{props.id === "primary" ? "Media, the offline cache and map tiles (and backups until the backup bucket is ready)." : "Long-term backups only, with its own keys, so a leaked primary key can't touch them."}
+        <Show when={props.b.provider === "r2"}> <External href={PARTIES.cloudflare.console!}>Open R2</External> · <External href={PARTIES.cloudflare.keys!}>create a token for this bucket</External></Show></p>
       <div class="grid gap-2 text-xs sm:grid-cols-2">
         <label class="flex flex-col gap-1">Provider<select aria-label={`${label} provider`} class={field} value={v().provider} onChange={set("provider")}>
           <option value="r2">Cloudflare R2</option><option value="s3">Any S3-compatible store</option></select></label>
@@ -477,11 +482,13 @@ function SettingsPanel() {
     <Card class="mb-6" data-testid="admin-environment"><CardHeader title="Environment" subtitle="Keys, client ids and the few boot settings. Set them in Vercel (or your Kubernetes Secret); values are never shown here." />
       <CardContent class="space-y-4 text-sm">
         <div class="overflow-x-auto rounded-2xl border"><table class="w-full text-xs">
-          <thead class="text-muted-foreground"><tr class="text-left"><th class="px-3 py-2 font-medium">Name</th><th class="px-3 py-2 font-medium">For</th><th class="px-3 py-2 font-medium">Kind</th><th class="px-3 py-2 font-medium">Status</th></tr></thead>
+          <thead class="text-muted-foreground"><tr class="text-left"><th class="px-3 py-2 font-medium">Name</th><th class="px-3 py-2 font-medium">For</th><th class="px-3 py-2 font-medium">Kind</th><th class="px-3 py-2 font-medium">Status</th><th class="px-3 py-2 font-medium">Get or rotate</th></tr></thead>
           <tbody class="divide-y"><For each={d().environment}>{(e: any) => (
             <tr data-testid={`env-${e.name}`}><td class="px-3 py-1.5"><code>{e.name}</code></td><td class="px-3 py-1.5 text-muted-foreground">{e.why}</td><td class="px-3 py-1.5">{e.kind}</td>
-              <td class={`px-3 py-1.5 ${e.set ? "text-ok" : e.required ? "text-bad" : "text-muted-foreground"}`}>{e.set ? (e.via ? `set (as ${e.via})` : "set") : e.required ? "missing" : "not set"}</td></tr>)}</For></tbody>
+              <td class={`px-3 py-1.5 ${e.set ? "text-ok" : e.required ? "text-bad" : "text-muted-foreground"}`}>{e.set ? (e.via ? `set (as ${e.via})` : "set") : e.required ? "missing" : "not set"}</td>
+              <td class="px-3 py-1.5"><Show when={PARTIES[KEY_SOURCES[e.name]]}>{(pt) => <External href={pt().keys ?? pt().console ?? pt().site}>{pt().name}</External>}</Show></td></tr>)}</For></tbody>
         </table></div>
+        <p class="text-xs text-muted-foreground">Set and change these in the <External href={`${PARTIES.vercel.console}/settings/environment-variables`}>Vercel project's environment variables</External>; a change takes effect on the next deploy.</p>
         <Show when={d().stale.length}><div class="rounded-xl bg-warn/10 p-3 text-xs" data-testid="env-stale"><div class="font-medium">Safe to delete from the environment</div>
           <ul class="mt-1 list-disc pl-5"><For each={d().stale}>{(s: any) => <li><code>{s.name}</code>: {s.why}</li>}</For></ul></div></Show>
         <Show when={d().renames.length}><div class="rounded-xl bg-muted p-3 text-xs"><div class="font-medium">Older names in use</div>
@@ -531,6 +538,8 @@ function ArchivePanel() {
                 <select aria-label="Backup scope" class="rounded-full border bg-card px-2 py-1" value={d().settings.scope} onChange={(e) => act("settings", { scope: e.currentTarget.value })}>
                   <option value="data+app">Data + app</option><option value="app">App only</option></select>
               </div>
+              <p class="text-xs text-muted-foreground" data-testid="backup-next">{d().next_run ? `Next scheduled backup: ${new Date(d().next_run * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC` : "No scheduled backups (on demand only)."}
+                {d().backups?.[0] ? ` · newest: ${date(d().backups[0].at, 16).replace("T", " ")} UTC` : " · no backups yet"}</p>
               <div class="flex flex-wrap items-center gap-2 text-xs" data-testid="backup-pause">
                 <Show when={d().settings.paused_until && d().settings.paused_until * 1000 > Date.now()} fallback={<>
                   <label class="flex items-center gap-1">Pause until <input type="datetime-local" aria-label="Pause backups until" class="rounded-full border bg-card px-2 py-1"
@@ -939,7 +948,8 @@ function CostsPanel() {
               <thead class="text-muted-foreground"><tr class="text-left"><th class="px-3 py-2 font-medium">Provider</th><th class="px-3 py-2 text-right font-medium">Plan / month</th>
                 <th class="px-3 py-2 text-right font-medium">Usage so far</th><th class="px-3 py-2 text-right font-medium">Total so far</th><th class="px-3 py-2 text-right font-medium">Month end</th><th class="px-3 py-2 text-right font-medium">Run rate / month</th></tr></thead>
               <tbody class="divide-y"><For each={d().spend.providers}>{(p: any) => (
-                <tr><td class="px-3 py-1.5">{p.name}{p.billed != null ? <span class="ml-1 text-muted-foreground">(billed {usd(p.billed)})</span> : null}</td>
+                <tr><td class="px-3 py-1.5">{p.name}{p.billed != null ? <span class="ml-1 text-muted-foreground">(billed {usd(p.billed)})</span> : null}
+                  <Show when={billingOf(p.id)}>{(u) => <External href={u()} class="ml-2">billing</External>}</Show></td>
                   <td class="px-3 py-1.5 text-right">$<input aria-label={`${p.name} plan per month`} inputmode="decimal" value={field(`fixed.${p.id}`, p.fixed)} onInput={(e) => set(`fixed.${p.id}`, e.currentTarget.value)}
                     onBlur={(e) => { if (e.currentTarget.value !== String(p.fixed)) save({ fixed: { [p.id]: e.currentTarget.value } }); }} class="w-16 rounded-full border bg-card px-2 py-0.5 text-right" /></td>
                   <td class="px-3 py-1.5 text-right">{usd(p.metered)}</td><td class="px-3 py-1.5 text-right">{usd(p.mtd)}</td><td class="px-3 py-1.5 text-right">{usd(p.month_end)}</td><td class="px-3 py-1.5 text-right">{usd(p.monthly_run_rate)}</td></tr>)}</For></tbody>
@@ -952,6 +962,14 @@ function CostsPanel() {
       </CardContent></Card>
   );
 }
+
+/** Where each dataset shows up on the site, and who provides it (Admin › Data links both ways). */
+const USED_ON: Record<string, [string, string]> = { admin1: ["/atlas", "Atlas"], countries: ["/atlas", "Atlas"], regions: ["/atlas", "Atlas"],
+  collections: ["/wonders", "Wonders"], globe: ["/", "the home globe"], wikidata: ["/wonders", "Wonders"], nominatim: ["/explore", "Explore map"],
+  open: ["/explore", "Explore map"], foursquare_paid: ["/explore", "Explore map"], tiles: ["/explore", "every map"], backups: ["/administration/backups", "Backups"],
+  offline: ["/", "every page, when the database is down"], foursquare: ["/checkins", "Checkins"] };
+const SOURCE_OF: Record<string, string> = { wikidata: "wikidata", nominatim: "openstreetmap", open: "overture", foursquare_paid: "foursquare", tiles: "protomaps",
+  backups: "cloudflare", offline: "cloudflare", foursquare: "foursquare", admin1: "geoboundaries", regions: "geoboundaries", collections: "wikidata" };
 
 /** Admin › Data: everything Internet Adventurer depends on, how fresh it is, and a refresh for each. */
 function DataPanel() {
@@ -983,6 +1001,9 @@ function DataPanel() {
                     <div class="font-medium text-foreground">{i.name}</div>
                     <div class="text-muted-foreground">{i.source}{i.detail ? ` · ${i.detail}` : ""}{i.upstream_version ? ` · latest upstream ${i.upstream_version}` : ""}</div>
                     <div class="text-muted-foreground"><code>{i.how}</code></div>
+                    <div class="mt-0.5 flex flex-wrap gap-x-3 text-muted-foreground">
+                      <Show when={USED_ON[i.id]}>{(u) => <span>Used on <Link to={u()[0] as any} class="text-primary hover:underline">{u()[1]}</Link></span>}</Show>
+                      <Show when={PARTIES[SOURCE_OF[i.id]]}>{(pt) => <External href={pt().console ?? pt().site}>{pt().name}</External>}</Show></div>
                   </div>
                   <div class="flex items-center gap-2 tabular-nums">
                     <span class={`font-medium capitalize ${TONE[i.status]}`}>{i.status}</span>
@@ -1038,8 +1059,10 @@ function Overview(props: { users: any[]; decide: (id: string, status: "approved"
   const approveAll = () => { for (const u of pending()) props.decide(u.id, "approved"); setAllArmed(false); };
   const setMode = async (mode: string) => qc.setQueryData(["admin-costs"], await post("/api/v1/admin/costs", { mode }));
   const usd = (x: number) => `$${(x ?? 0).toFixed(2)}`;
+  const setup = useQuery(() => ({ queryKey: ["admin-setup"], queryFn: () => get("/api/v1/admin/setup"), staleTime: 300_000 }));
   const alerts = () => {
     const out: { text: string; to: string }[] = [];
+    if (setup.data?.remaining) out.push({ text: `${setup.data.remaining} setup step${setup.data.remaining === 1 ? "" : "s"} still open: ${setup.data.steps.filter((s: any) => s.status === "todo").map((s: any) => s.title).join(", ")}`, to: "/administration/setup" });
     if (props.mail && !props.mail.configured) out.push({ text: "Email isn't configured: approvals aren't emailed", to: "/administration/members" });
     const failing = props.users.filter((u: any) => ["error", "auth_error"].includes(u.sync_state)).length;
     if (failing) out.push({ text: `${failing} member sync${failing === 1 ? "" : "s"} failing`, to: "/administration/operations" });
@@ -1061,6 +1084,10 @@ function Overview(props: { users: any[]; decide: (id: string, status: "approved"
     </Link>);
   return (
     <div class="space-y-6" data-testid="admin-overview">
+      <nav class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-label="Jump to" data-testid="admin-jump">
+        <span>On the site: <Link to="/" class="text-primary hover:underline">Home</Link> · <Link to="/community" class="text-primary hover:underline">Community</Link> · <Link to="/explore" class="text-primary hover:underline">Explore</Link> · <Link to="/built-with" class="text-primary hover:underline">Built with</Link></span>
+        <span>Consoles: <For each={["vercel", "neon", "cloudflare", "resend", "foursquare", "github"]}>{(k, i) => <>{i() ? " · " : ""}<External href={PARTIES[k].console!}>{PARTIES[k].name}</External></>}</For></span>
+      </nav>
       <div class="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Tile label="Waiting" value={pending().length} sub="sign-up requests" to="/administration/members" />
         <Tile label="Members" value={an.data?.members.approved} sub={an.data ? `${an.data.members.new_7d} new this week` : undefined} to="/administration/members" />

@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/solid-router";
 import { CONTACT, LegalPage } from "~/components/Legal";
+import { External } from "~/components/Links";
 
 export default function Privacy() {
   return (
@@ -90,13 +91,13 @@ export default function Privacy() {
           <p>We share data only with service providers that run the Service on our behalf, under their own security and privacy
             commitments:</p>
           <ul class="list-disc space-y-1 pl-5">
-            <li><b>Foursquare</b>: the data source; we call its APIs on your behalf.</li>
-            <li><b>Vercel</b>: website hosting, compute, background job queues and caching, and anonymous performance metrics (Speed Insights).</li>
-            <li><b>Neon</b>: the Postgres database where your data and stats are stored (United States).</li>
-            <li><b>Resend</b>: sends account emails and sign-in links (your name and email address, and the message).</li>
-            <li><b>Cloudflare R2</b>: encrypted storage in two separate buckets, each with its own key: one for the media archive,
+            <li><b><External href="https://foursquare.com/legal/privacy">Foursquare</External></b>: the data source; we call its APIs on your behalf.</li>
+            <li><b><External href="https://vercel.com/legal/privacy-policy">Vercel</External></b>: website hosting, compute, background job queues and caching, and anonymous performance metrics (Speed Insights).</li>
+            <li><b><External href="https://neon.tech/privacy-policy">Neon</External></b>: the Postgres database where your data and stats are stored (United States).</li>
+            <li><b><External href="https://resend.com/legal/privacy-policy">Resend</External></b>: sends account emails and sign-in links (your name and email address, and the message).</li>
+            <li><b><External href="https://www.cloudflare.com/privacypolicy/">Cloudflare R2</External></b>: encrypted storage in two separate buckets, each with its own key: one for the media archive,
               offline copies and map tiles, and one for backups of the database.</li>
-            <li><b>Wikimedia Commons</b>: photos of famous places in the games load from Wikimedia, which sees your IP address.</li>
+            <li><b><External href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy">Wikimedia Commons</External></b>: photos of famous places in the games load from Wikimedia, which sees your IP address.</li>
             <li><b>Map tiles</b>: maps load their background from OpenFreeMap (the default), from Mapbox, or from our own copy of the
               Protomaps map served by internetadventurer.com itself, whichever the administrator has chosen. OpenFreeMap or Mapbox sees
               your IP address and which part of the map you're looking at, not who you are; with our own copy, no map provider does. Map
@@ -109,11 +110,11 @@ export default function Privacy() {
               open data couldn't name, by coordinates only, never who visited them.</li>
             <li><b>Wikidata, OpenStreetMap Overpass, geoBoundaries</b>: open lists of parks, wonders and boundaries, fetched by the
               server; they never receive member data.</li>
-            <li><b>Firecrawl</b>: a weekly research run reads public web pages (sticker lists, park lists, top-100 lists); it never
+            <li><b><External href="https://www.firecrawl.dev/privacy-policy">Firecrawl</External></b>: a weekly research run reads public web pages (sticker lists, park lists, top-100 lists); it never
               receives member data.</li>
-            <li><b>Google Places</b> (when the administrator adds a key): to link a place to Google Maps, its name and coordinates are
+            <li><b><External href="https://policies.google.com/privacy">Google Places</External></b> (when the administrator adds a key): to link a place to Google Maps, its name and coordinates are
               sent from our server to find its Google place ID, once per place. Never who visited it or when.</li>
-            <li><b>GitHub</b>: runs our monthly map and place-data jobs; it receives place ids and coordinates, never member data. Backups
+            <li><b><External href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub</External></b>: runs our monthly map and place-data jobs; it receives place ids and coordinates, never member data. Backups
               may include the site's source code from GitHub, never the other way round.</li>
           </ul>
           <p>We may disclose information if required by law or to protect the Service and its users. If the Service is discontinued, data

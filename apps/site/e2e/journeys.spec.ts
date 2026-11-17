@@ -43,7 +43,7 @@ test("the first account is the administrator and syncs in the background", async
   await settled(page);
   await page.goto("/");
   await expect(page.getByText("Every day, every year")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Admin" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Admin", exact: true })).toBeVisible();
   await page.goto("/account");
   await expect(page.getByRole("heading", { name: "Administrator" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Delete my account" })).toHaveCount(0);
@@ -164,7 +164,7 @@ test("a new sign-up waits for approval", async ({ page }) => {
   expect((await session(page)).status).toBe("pending");
   await page.goto("/checkins");
   await expect(page.getByRole("heading", { name: "Almost there" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Admin" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Admin", exact: true })).toHaveCount(0);
   expect((await page.request.get("/api/v1/admin/users")).status()).toBe(403);
   await page.goto("/account");
   await expect(page.getByText("waiting for approval")).toBeVisible();
@@ -880,4 +880,19 @@ test("the admin's sections open under Admin in the sidebar, grouped, with the cu
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto("/administration/setup");
   await expect(page.getByTestId("admin-tabs").getByRole("link", { name: "Setup" })).toHaveAttribute("aria-current", "page");
+});
+
+test("links run both ways: site pages jump to their admin section, admin views link back and out", async ({ page }) => {
+  await signIn(page, "owner");
+  await page.goto("/wonders");
+  await expect(page.getByTestId("admin-link")).toHaveText("Manage in admin: Data");
+  await expect(page.getByTestId("related")).toBeVisible();                       // more pages in the same part of the site
+  await page.getByTestId("admin-link").click();
+  await expect(page).toHaveURL(/\/administration\/data$/);
+  await expect(page.getByTestId("admin-data").getByRole("link", { name: "Wonders" }).first()).toBeVisible();
+  await page.goto("/administration");
+  await expect(page.getByTestId("admin-jump").getByRole("link", { name: "Community" })).toBeVisible();
+  await expect(page.getByTestId("admin-jump").getByRole("link", { name: /Vercel/ })).toHaveAttribute("target", "_blank");
+  await page.goto("/administration/settings");
+  await expect(page.getByTestId("env-RESEND_API_KEY").getByRole("link", { name: /Resend/ })).toHaveAttribute("href", "https://resend.com/api-keys");
 });
