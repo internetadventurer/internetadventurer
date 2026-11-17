@@ -2,7 +2,7 @@
  * Two things browsers fetch from us that aren't pages or the API proper:
  *   /tiles/<file>.pmtiles   self-hosted map tiles, streamed from R2 with HTTP range requests, so the map is served from
  *                           internetadventurer.com itself (no tiles host to allow in the Content-Security-Policy, no
- *                           public bucket, no DNS change). PMTILES_URL=/tiles/planet.pmtiles switches it on.
+ *                           public bucket, no DNS change). The tiles path setting (/tiles/planet.pmtiles) switches it on.
  *   /api/v1/security/csp    Content-Security-Policy violation reports (both the Reporting API and the older report-uri
  *                           format), sampled into the security log so Admin › Security shows what a policy blocks.
  */

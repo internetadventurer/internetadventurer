@@ -71,12 +71,13 @@ async function state() {
   if (memo && Date.now() - memo.at < 30_000) return memo;
   const { stateGet } = await import("./settings.js");
   const get = <T,>(k: string, d: T) => stateGet<T>(k, d).catch(() => d);
-  const d = defaults(), b = await get<Partial<Buckets>>("storage_buckets", {}), l = await get<any>("storage_layout", {});
+  const d = defaults();
+  const [b, l, m, check] = await Promise.all([get<Partial<Buckets>>("storage_buckets", {}), get<any>("storage_layout", {}),
+    get<{ status?: string } | null>("storage_migration", null), get<Check | null>("storage_backup_check", null)]);
   memo = { at: Date.now(),
     buckets: { primary: { ...d.primary, ...(b.primary ?? {}) }, backup: { ...d.backup, ...(b.backup ?? {}) } },
     layout: { backups: { class: l.backups?.class ?? DEFAULT_LAYOUT.backups.class }, media: { class: l.media?.class ?? DEFAULT_LAYOUT.media.class } },
-    moved: (await get<{ status?: string } | null>("storage_migration", null))?.status === "done",
-    check: await get<Check | null>("storage_backup_check", null) };
+    moved: m?.status === "done", check };
   return memo;
 }
 export const layout = async () => (await state()).layout;

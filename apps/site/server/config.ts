@@ -144,10 +144,16 @@ export function load(force = false): Promise<void> {
   return loading;
 }
 
-/** A setting's current value: saved, else (before the first load) an old environment value, else the default. */
+/** In-process overrides, never saved (the deploy-time prerender turns rate limits off for itself). */
+const overrides = new Map<string, string | number | boolean>();
+/** @public (scripts/snapshot.ts) Override a setting in this process only. */
+export const override = (key: string, value: string | number | boolean) => { if (!BY_KEY.has(key)) throw new Error(`unknown setting ${key}`); overrides.set(key, value); };
+
+/** A setting's current value: overridden in this process, saved, else (before the first load) an old environment value, else the default. */
 export function setting<T extends string | number | boolean = string>(key: string): T {
   const d = BY_KEY.get(key);
   if (!d) throw new Error(`unknown setting ${key}`);
+  if (overrides.has(key)) return overrides.get(key) as T;
   if (memo) return (key in memo.values ? memo.values[key] : d.default) as T;
   return (legacyValue(d) ?? d.default) as T;
 }

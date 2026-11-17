@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { harness } from "./harness.js";
 
 let h: Awaited<ReturnType<typeof harness>>;
-beforeEach(async () => { h = await harness(); process.env.RATE_LIMIT_SCALE = "1"; });
-afterEach(async () => { process.env.RATE_LIMIT_SCALE = "50"; await h.close(); });
+beforeEach(async () => { h = await harness(); (await import("../server/config.js")).override("limits.rate_limit_scale", 1); });
+afterEach(async () => { (await import("../server/config.js")).override("limits.rate_limit_scale", 50); await h.close(); });
 
 const from = (ip: string) => ({ headers: { "x-real-ip": ip } });
 

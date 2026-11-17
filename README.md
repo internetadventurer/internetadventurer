@@ -98,8 +98,8 @@ member's account and republishes their selection.
    ever and shared by every member, within a monthly dollar cap (default $40).
 5. Favorites score for every place, then (with writes on) saves and best-of lists on Foursquare.
 
-Place details (rating, price, stats) are paid lookups, off unless `FOURSQUARE_VENUE_DETAILS=1`. Each lookup uses the
-member's own token first, then the Places API service key (`FOURSQUARE_API_KEY_SECRET`) in its own `places` window.
+Place details (rating, price, stats) are paid lookups, off unless Admin › Settings › Foursquare turns them on. Each lookup
+uses the member's own token first, then the Places API service key (`FOURSQUARE_PLACES_API_KEY`) in its own `places` window.
 
 ## Favorites score and best places
 

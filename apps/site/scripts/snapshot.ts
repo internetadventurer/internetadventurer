@@ -36,7 +36,7 @@ async function main() {
   const manifest: { generated_at: string; files: string[]; error?: string } = { generated_at: new Date().toISOString(), files: [] };
   if (!process.env.DATABASE_URL) { manifest.error = "no DATABASE_URL at build"; write("snapshot/index.json", JSON.stringify(manifest)); console.log("snapshot: no database, shell only"); return; }
 
-  process.env.RATE_LIMIT_SCALE = "0";
+  (await import("../server/config.js")).override("limits.rate_limit_scale", 0);   // no rate limits for the prerender itself (never saved)
   const { createApp } = await import("../server/app.js");
   const { BOARD_METRICS } = await import("../server/routes/helpers.js");
   const { db } = await import("../server/db/client.js");

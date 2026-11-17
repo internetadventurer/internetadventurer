@@ -17,6 +17,8 @@ const REQUIRED: { name: string; any?: string[]; why: string }[] = [
   { name: "RESEND_API_KEY", why: "email" },
   { name: "S3_ACCESS_KEY_ID", any: ["S3_ACCESS_KEY_ID", "R2_ACCESS_KEY_ID"], why: "the primary bucket (media, cache, tiles)" },
   { name: "S3_SECRET_ACCESS_KEY", any: ["S3_SECRET_ACCESS_KEY", "R2_SECRET_ACCESS_KEY"], why: "the primary bucket (media, cache, tiles)" },
+  { name: "BETTER_AUTH_URL", why: "the site's own address" },
+  { name: "OWNER_EMAIL", why: "the administrator" },
 ];
 
 let memo: { at: number; value: any } | undefined;

@@ -12,7 +12,7 @@ import { setting } from "../config.js";
 import { db, queryOne, queryRows } from "../db/client.js";
 
 const now = () => Math.floor(Date.now() / 1000);
-/** RATE_LIMIT_SCALE multiplies every limit (tests run with generous limits; 0 turns them off). */
+/** The rate-limit scale setting multiplies every limit (tests run with generous limits; the prerender overrides it to 0, which turns them off). */
 const scale = () => setting<number>("limits.rate_limit_scale");
 
 export type Rule = { name: string; limit: number; window: number; by: "ip" | "actor"; match: (method: string, path: string) => boolean };
