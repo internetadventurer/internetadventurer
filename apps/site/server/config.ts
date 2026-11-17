@@ -143,8 +143,6 @@ export function load(force = false): Promise<void> {
   })();
   return loading;
 }
-/** Drop the cache (after a save, and in tests). */
-const forget = () => { memo = null; };
 
 /** A setting's current value: saved, else (before the first load) an old environment value, else the default. */
 export function setting<T extends string | number | boolean = string>(key: string): T {
