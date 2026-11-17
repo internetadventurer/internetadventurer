@@ -16,6 +16,7 @@ import { AUTHOR, Logo, Wordmark } from "~/components/Logo";
 import { PoweredByFoursquare } from "~/components/Legal";
 import { cn } from "~/lib/utils";
 import { activePause, resumes } from "~/lib/sync-pause";
+import { ADMIN_GROUPS, adminPath, adminSectionOf } from "~/lib/admin-nav";
 
 /** Member navigation, grouped: your story, places to go, and your data. Section is the label shown above a group. */
 const ACCOUNT = { to: "/account", label: "Account", icon: Settings };
@@ -155,12 +156,24 @@ export function Layout() {
             </>);
           }}</For>
           <div class="my-2 border-t" />
-          <For each={extras()}>{(item) => (
-            <Link to={item.to} class={cn("flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition",
+          <For each={extras()}>{(item) => (<>
+            <Link to={item.to} aria-current={active(item.to) ? "page" : undefined} class={cn("flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition",
               active(item.to) ? "bg-primary/10 font-semibold text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
               <item.icon class="h-4 w-4" />{item.label}
               <Show when={item.to === "/account" && approved(ses.data) && ["auth_error", "error"].includes(status.data?.engine?.state)}><span class="ml-auto h-2 w-2 rounded-full bg-bad" /></Show>
-            </Link>)}</For>
+            </Link>
+            {/* inside the admin, its sections open under it, grouped by the job at hand */}
+            <Show when={item.to === "/administration" && adminSectionOf(loc().pathname)}>{(cur) => (
+              <div class="mb-1 ml-5 flex flex-col border-l pl-2" data-testid="subnav-admin" aria-label="Admin sections">
+                <For each={ADMIN_GROUPS}>{(g) => (<>
+                  <div class="px-2.5 pb-0.5 pt-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">{g.label}</div>
+                  <For each={g.sections}>{(s) => (
+                    <Link to={adminPath(s.id) as any} aria-current={cur().id === s.id ? "page" : undefined} title={s.what}
+                      class={cn("flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] transition", cur().id === s.id ? "bg-muted font-semibold text-foreground" : "text-muted-foreground hover:text-foreground")}>
+                      <s.icon class="h-3.5 w-3.5" />{s.label}</Link>)}</For>
+                </>)}</For>
+              </div>)}</Show>
+          </>)}</For>
         </nav>
         <div class="mt-auto space-y-3 px-1">
           <Show when={approved(ses.data) && status.data}>

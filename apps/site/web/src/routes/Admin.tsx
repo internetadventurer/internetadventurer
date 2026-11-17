@@ -12,6 +12,7 @@ import { Badge } from "~/components/ui/badge";
 import { PageHeader } from "~/components/Stat";
 import { date } from "~/lib/utils";
 import { Toggle } from "./Account";
+import { ADMIN_GROUPS, ADMIN_SECTIONS, adminPath } from "~/lib/admin-nav";
 
 
 type Filter = "pending" | "approved" | "rejected" | "all";
@@ -29,6 +30,7 @@ export default function Admin() {
 
 function AdminPanel(props: { tab: string }) {
   const qc = useQueryClient();
+  const section = () => ADMIN_SECTIONS.find((s) => s.id === props.tab) ?? ADMIN_SECTIONS[0];
   const q = useQuery(() => ({ queryKey: ["admin-users"], queryFn: () => get("/api/v1/admin/users"), refetchInterval: 60_000 }));
   const [filter, setFilter] = createSignal<Filter>("pending");
   const [term, setTerm] = createSignal("");
@@ -53,12 +55,16 @@ function AdminPanel(props: { tab: string }) {
     (!term() || `${u.name} ${u.handle} ${u.email ?? ""} ${u.home_city ?? ""}`.toLowerCase().includes(term().toLowerCase())));
   return (
     <>
-      <PageHeader title="Admin" subtitle="Your jump-off point: who's waiting, how the site is doing, what it costs, and everything that keeps it running." />
-      <nav class="-mt-2 mb-6 flex gap-1.5 overflow-x-auto" aria-label="Admin sections" data-testid="admin-tabs">
-        <For each={ADMIN_TABS}>{([id, label]) => (
-          <Link to={(id === "overview" ? "/administration" : `/administration/${id}`) as any} data-active={props.tab === id ? "true" : undefined}
-            class={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm ring-1 ring-border transition ${props.tab === id ? "bg-primary text-primary-foreground ring-primary" : "hover:bg-muted"}`}>
-            {label}{id === "members" && count("pending") ? <span class="ml-1.5 rounded-full bg-warn px-1.5 text-[11px] text-white">{count("pending")}</span> : null}</Link>)}</For>
+      <PageHeader title={section().id === "overview" ? "Admin" : section().label} subtitle={section().what} />
+      {/* phones (no sidebar): the sections as a scrollable, grouped tab bar; on larger screens the sidebar holds them */}
+      <nav class="-mt-2 mb-6 flex items-center gap-1.5 overflow-x-auto md:hidden" aria-label="Admin sections" data-testid="admin-tabs">
+        <For each={ADMIN_GROUPS}>{(g, gi) => (<>
+          <Show when={gi() > 0}><span class="mx-1 h-5 w-px shrink-0 bg-border" aria-hidden="true" /></Show>
+          <For each={g.sections}>{(s) => (
+            <Link to={adminPath(s.id) as any} aria-current={props.tab === s.id ? "page" : undefined}
+              class={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm ring-1 ring-border transition ${props.tab === s.id ? "bg-primary text-primary-foreground ring-primary" : "hover:bg-muted"}`}>
+              {s.label}{s.id === "members" && count("pending") ? <span class="ml-1.5 rounded-full bg-warn px-1.5 text-[11px] text-white">{count("pending")}</span> : null}</Link>)}</For>
+        </>)}</For>
       </nav>
       <Show when={props.tab === "overview"}><Overview users={all()} decide={(id, status) => decide.mutate({ id, status })} busy={decide.isPending} mail={q.data?.mail} /></Show>
       <Show when={props.tab === "members" && q.data && !q.data.mail.configured}>
@@ -1018,8 +1024,7 @@ function OpsTokensPanel() {
 }
 
 // ---------------------------------------------------------------------------------------------- overview ---
-const ADMIN_TABS = [["overview", "Overview"], ["setup", "Setup"], ["members", "Members"], ["analytics", "Analytics"], ["operations", "Operations"],
-  ["data", "Data"], ["costs", "Costs"], ["security", "Security"], ["backups", "Backups"], ["settings", "Settings"]] as const;
+const ADMIN_TABS = ADMIN_SECTIONS.map((s) => [s.id, s.label] as const);
 
 /** The landing: who's waiting (approve in one tap), the vital signs, spend and mode, and what needs attention. */
 function Overview(props: { users: any[]; decide: (id: string, status: "approved" | "rejected") => void; busy: boolean; mail?: any }) {

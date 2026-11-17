@@ -635,7 +635,7 @@ test("scenarios: O2 browse offline, O3 remove the copy, J16 sign out clears it, 
   await expect(tokens.getByTestId("token-once")).toContainText("ia_");
   await expect(tokens).toContainText("e2e laptop");
   // data: everything we depend on, with freshness; open data and paid Foursquare calls (off by default, $40 cap)
-  await page.getByTestId("admin-tabs").getByRole("link", { name: "Data" }).click();
+  await page.getByTestId("subnav-admin").getByRole("link", { name: "Data" }).click();
   await expect(page.getByTestId("data-admin1")).toContainText("GeoNames");
   await expect(page.getByTestId("data-offline")).toContainText("saved reads");
   await page.getByTestId("data-wikidata").getByRole("button", { name: "Refresh all" }).click();
@@ -755,7 +755,7 @@ test("admin overview: a jump-off point with quick approve, cost mode, alerts and
   await expect(page).toHaveURL(/\/administration$/);
   const ov = page.getByTestId("admin-overview");
   await expect(ov).toBeVisible();
-  await expect(page.getByTestId("admin-tabs").getByRole("link")).toHaveCount(10);
+  await expect(page.getByTestId("subnav-admin").getByRole("link")).toHaveCount(10);
   await expect(page.getByTestId("admin-alerts")).toBeVisible();
   const quick = page.getByTestId("quick-approve");
   const row = quick.locator('[data-testid^="quick-"]').first();
@@ -771,7 +771,7 @@ test("admin overview: a jump-off point with quick approve, cost mode, alerts and
   await cost.getByRole("radio", { name: "Automatic" }).click();
   await expect(cost).toContainText(/Now normal/i);
   // analytics: pages and flows from the visitor above (counted anonymously)
-  await page.getByTestId("admin-tabs").getByRole("link", { name: "Analytics" }).click();
+  await page.getByTestId("subnav-admin").getByRole("link", { name: "Analytics" }).click();
   await expect(page).toHaveURL(/\/administration\/analytics$/);
   await expect(page.getByTestId("top-pages")).toContainText("views", { ignoreCase: true }).catch(() => {});
   await expect.poll(async () => (await (await page.request.get("/api/v1/admin/analytics?days=7")).json()).pages.map((p: any) => p.page), { timeout: 20_000 })
@@ -780,7 +780,7 @@ test("admin overview: a jump-off point with quick approve, cost mode, alerts and
   expect(report.flows).toEqual(expect.arrayContaining([expect.objectContaining({ from: "/use-cases", to: "/features" })]));
   await expect(page.getByTestId("top-flows")).toBeVisible();
   // operations: builds, domains and environments say what to set when Vercel isn't connected
-  await page.getByTestId("admin-tabs").getByRole("link", { name: "Operations" }).click();
+  await page.getByTestId("subnav-admin").getByRole("link", { name: "Operations" }).click();
   await expect(page.getByTestId("admin-vercel")).toContainText("VERCEL_API_TOKEN");
   await expect(page.getByTestId("ops-fleet")).toBeVisible();
 });
@@ -849,7 +849,7 @@ test("the administrator gets started from a checklist and changes settings, with
   const setup = page.getByTestId("admin-setup");
   await expect(setup.getByTestId("setup-foursquare")).toContainText("done");
   await expect(setup.getByTestId("setup-backup")).toContainText(/optional/);
-  await page.getByTestId("admin-tabs").getByRole("link", { name: "Settings" }).click();
+  await page.getByTestId("subnav-admin").getByRole("link", { name: "Settings" }).click();
   const s = page.getByTestId("admin-settings");
   await s.getByLabel("Google Places requests a day").fill("-3");
   await s.getByRole("button", { name: /^Save/ }).click();
@@ -860,4 +860,24 @@ test("the administrator gets started from a checklist and changes settings, with
   await expect(s.getByTestId("setting-limits.google_places_daily")).toContainText("admin");
   await expect(page.getByTestId("env-BETTER_AUTH_SECRET")).toContainText("set");
   await expect(page.getByTestId("admin-environment")).not.toContainText("e".repeat(40));    // never a value
+});
+
+test("the admin's sections open under Admin in the sidebar, grouped, with the current one marked; phones get tabs", async ({ page }) => {
+  await signIn(page, "owner");
+  await page.goto("/administration/costs");
+  const sub = page.getByTestId("subnav-admin");
+  await expect(sub).toBeVisible();
+  await expect(sub).toContainText("Start");
+  await expect(sub).toContainText("Protect");
+  await expect(sub.getByRole("link", { name: "Costs" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Costs");
+  await sub.getByRole("link", { name: "Backups" }).click();
+  await expect(page).toHaveURL(/\/administration\/backups$/);
+  await expect(sub.getByRole("link", { name: "Backups" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByTestId("admin-tabs")).toBeHidden();                    // no duplicate tabs beside the sidebar
+  await page.goto("/atlas");
+  await expect(page.getByTestId("subnav-admin")).toHaveCount(0);                // closed outside the admin
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/administration/setup");
+  await expect(page.getByTestId("admin-tabs").getByRole("link", { name: "Setup" })).toHaveAttribute("aria-current", "page");
 });
