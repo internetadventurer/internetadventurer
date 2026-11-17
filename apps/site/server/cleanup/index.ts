@@ -28,7 +28,7 @@ import { vercel } from "./providers/vercel.js";
 import { nowS, type Finding, type Policy, type Provider } from "./types.js";
 
 /** Every provider, cloud-independent first. Each decides for itself whether it applies here. */
-export const PROVIDERS: Provider[] = [app, objectStore, vercel, kubernetes, neonBranches, githubActions];
+const PROVIDERS: Provider[] = [app, objectStore, vercel, kubernetes, neonBranches, githubActions];
 
 export function policy(mode: string): Policy {
   const aggressive = mode === "low" || mode === "minimal";
