@@ -246,6 +246,16 @@
   ],
   "redirects": [
     {
+      "source": "/privacy",
+      "destination": "/privacy-policy",
+      "permanent": true
+    },
+    {
+      "source": "/terms",
+      "destination": "/terms-of-use",
+      "permanent": true
+    },
+    {
       "source": "/.well-known/change-password",
       "destination": "/account",
       "permanent": false

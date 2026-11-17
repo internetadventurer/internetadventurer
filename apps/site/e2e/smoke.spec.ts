@@ -36,6 +36,11 @@ test("well-known files, the app manifest and security headers @smoke", async ({ 
   const cp = await request.get("/.well-known/change-password", { maxRedirects: 0 });
   expect([301, 302, 307, 308]).toContain(cp.status());
   expect(cp.headers()["location"]).toMatch(/\/account$/);
+  for (const [short, page] of [["/privacy", "/privacy-policy"], ["/terms", "/terms-of-use"]]) {   // short legal addresses
+    const r = await request.get(short, { maxRedirects: 0 });
+    expect(r.status(), short).toBe(308);
+    expect(r.headers()["location"]).toMatch(new RegExp(`${page}$`));
+  }
   const home = await request.get("/");
   expect(home.headers()["content-security-policy"]).toMatch(/default-src 'self'/);
   expect(home.headers()["content-security-policy"]).not.toMatch(/\*\.internetadventurer\.com/);   // built from configured services
