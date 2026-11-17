@@ -137,7 +137,7 @@ describe("scenarios", () => {
 
     // retention: 3 daily kept; the newest data backup and every yearly one always kept
     const archive = await import("../server/features/archive.js");
-    const put = (id: string, at: number, tags: string[], scope = "data+app") => h.fake.s3.set(`backups/${id}/manifest.json`,
+    const put = (id: string, at: number, tags: string[], scope = "data+app") => h.fake.s3.set(`backups/database/${id}/manifest.json`,
       { body: new TextEncoder().encode(JSON.stringify({ id, at, scope, tags, rows: 1, bytes: 1 })), type: "application/json" });
     put("20200101T000000000Z-full", 1577836800, ["daily", "yearly"]);
     for (let i = 2; i <= 9; i++) put(`2020010${i}T000000000Z-full`, 1577836800 + i * 86400, ["daily"]);
@@ -234,18 +234,18 @@ describe("scenarios", () => {
     await d().execute(sql`insert into place_facts(venue_id, sources, at, neighborhood) values ('gone-venue', '{nominatim}', 1, 'Nowhere')`);
     const put = (k: string, n: number) => h.fake.s3.set(k, { body: new Uint8Array(n), type: "application/octet-stream" });
     put("media/photos/someone-who-left/p1", 5000);
-    put("backups/20190101T000000000Zabcd-full/data/x.jsonl.gz", 7000);          // no manifest: an unfinished backup
-    put("master/community-2020-03-04.json.gz", 3000); put("master/community-2020-03-01.json.gz", 3000);
+    put("backups/database/20190101T000000000Zabcd-full/data/x.jsonl.gz", 7000);   // no manifest: an unfinished backup
+    put("backups/community/2020-03-04.json.gz", 3000); put("backups/community/2020-03-01.json.gz", 3000);
     let o = await h.client.json("/api/v1/admin/storage");
     expect(o.r2.configured).toBe(true);
-    expect(o.r2.shelves.map((x: any) => x.label)).toEqual(expect.arrayContaining(["media/photos: photo archive", "backups/database: database backups", "backups/community: community roll-ups"]));   // old paths count under their new folder
+    expect(o.r2.shelves.map((x: any) => x.label)).toEqual(expect.arrayContaining(["media/photos: photo archive", "backups/database: database backups", "backups/community: community roll-ups"]));
     expect(o.postgres.bytes).toBeGreaterThan(0);
     const ids = o.items.map((i: any) => i.id);
     expect(ids).toEqual(expect.arrayContaining(["security_events", "place_facts", "media_orphans", "backups_partial", "master_daily"]));
     for (const i of o.items) expect(i.monthly_saving).toBeGreaterThanOrEqual(0);
     o = await h.client.json("/api/v1/admin/storage/optimize", { method: "POST", json: { ids } });
     expect(o.removed).toMatchObject({ security_events: 1, place_facts: 1, media_orphans: 1, backups_partial: 1, master_daily: 1 });
-    expect(h.fake.s3.has("master/community-2020-03-01.json.gz")).toBe(true);          // the monthly copy stays
+    expect(h.fake.s3.has("backups/community/2020-03-01.json.gz")).toBe(true);          // the monthly copy stays
     expect(h.fake.s3.has("media/photos/someone-who-left/p1")).toBe(false);
     expect(o.items.map((i: any) => i.id)).not.toContain("security_events");
     expect((await h.newClient().get("/api/v1/admin/storage")).status).toBe(401);
@@ -263,10 +263,10 @@ describe("scenarios", () => {
     await expect(archive.start("backup", { by: "test" })).rejects.toThrow(/already running/);  // holds the slot
     j = await h.client.json("/api/v1/admin/archive/job/resume", { method: "POST", json: {} });
     expect(j.job.state).toBe("running");
-    put(`backups/${j.job.id}/data/partial.jsonl.gz`, 100);                                  // as if a few parts were written
+    put(`backups/database/${j.job.id}/data/partial.jsonl.gz`, 100);                                  // as if a few parts were written
     j = await h.client.json("/api/v1/admin/archive/job/stop", { method: "POST", json: {} });
     expect(j.job.state).toBe("stopped");
-    expect([...h.fake.s3.keys()].some((k) => k.startsWith(`backups/${j.job.id}/`))).toBe(false);   // no half-backup left
+    expect([...h.fake.s3.keys()].some((k) => k.startsWith(`backups/database/${j.job.id}/`))).toBe(false);   // no half-backup left
     await archive.start("backup", { scope: "app", tags: ["manual"], by: "test" });            // a new one can start
     await archive.step(30_000);
     expect((await archive.current())!.done).toBeTruthy();
@@ -286,7 +286,7 @@ describe("scenarios", () => {
     await archive.start("backup", { scope: "data+app", tags: ["manual"], by: "test" });
     for (let i = 0; i < 20 && !(await archive.current())!.done; i++) await archive.step(30_000);
     const id = (await archive.current())!.id;
-    const hasEve = async () => { const m = await (await import("../server/features/storage.js")).get(`backups/${id}/manifest.json`).then((r) => r!.json());
+    const hasEve = async () => { const m = await (await import("../server/features/storage.js")).get(`backups/database/${id}/manifest.json`).then((r) => r!.json());
       const zlib = await import("node:zlib");
       for (const [, t] of Object.entries<any>(m.tables)) for (const k of t.files) {
         if (k.includes(`.${eid}.`)) return true;

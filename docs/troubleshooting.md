@@ -39,5 +39,5 @@ Symptoms first, then the likely cause and the fix. Running the service (site dow
 | Sign-in loops back to the login page locally | Missing Foursquare id and secret, or the redirect URI isn't registered | Fill `FOURSQUARE_CLIENT_ID` / `FOURSQUARE_CLIENT_SECRET` in `.env`; register `http://localhost:8000/api/v1/integrations/swarm/callback` |
 | "Object storage refused the keys (put …)" | The bucket's token is wrong or doesn't cover that bucket | Check `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` (or the `BACKUP_S3_*` pair) and the bucket in Admin › Backups › Storage |
 | Admin › Backups: "Check failed" on the backup bucket | Its keys, name or endpoint don't match | The message names the step that failed; fix it and press *Check now*. Backups stay in the primary bucket meanwhile |
-| A setting in the environment has no effect | It's an admin setting now; the environment value was copied in once | Change it in Admin › Settings; delete the old name (listed under "Safe to delete") |
+| A setting in the environment has no effect | Settings are never read from the environment | Change it in Admin › Settings and delete the variable |
 | `scripts/docs.ts --check` fails | A doc lost its banner, or a relative link points at a missing file | Run `npx tsx scripts/docs.ts`, keep the banner as the first line, fix the link |

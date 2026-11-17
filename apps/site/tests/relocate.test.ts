@@ -25,7 +25,7 @@ const path = "/api/v1/admin/storage/relocate";
 describe("relocate", () => {
   it("moves the site's files into the primary bucket and deletes the old backups only when asked", async () => {
     const old = h.fake.bucket("ia-old");
-    old.set("media/photos/u1/p1", bytes("jpg")); old.set("planet.pmtiles", bytes("0123456789abcdefghij"));   // 20 bytes: 5 parts
+    old.set("media/photos/u1/p1", bytes("jpg")); old.set("tiles/planet.pmtiles", bytes("0123456789abcdefghij"));   // 20 bytes: 5 parts
     old.set("backups/database/20200101T000000000Z-full/manifest.json", bytes("{}")); old.set("cache/offline/v1/public/a.json", bytes("{}"));
     const bad = await h.client.req(path, { method: "POST", json: { action: "start", from: "ia-old", to: "ia-old" } });
     expect(bad.status).toBe(400);

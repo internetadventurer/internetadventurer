@@ -117,8 +117,8 @@ Migrations start from `drizzle/0000_baseline.sql`; never edit one that has shipp
 <summary><b>A setting</b></summary>
 
 Add it to `SETTINGS` in `server/config.ts` (key, group, label, help, type, default, limits). It appears in
-Admin › Settings with validation; read it with `setting("group.name")`. If it replaces an environment variable, give
-the old name as `legacy`: the value is copied in once and the admin lists the old name as safe to delete.
+Admin › Settings with validation; read it with `setting("group.name")`. Settings are never read from the
+environment; tests point them at fakes with `override()` (see `tests/setup.ts`).
 </details>
 
 <details>

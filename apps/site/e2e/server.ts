@@ -7,19 +7,22 @@
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import pg from "pg";
-import { FakeFoursquare, PEOPLE } from "../tests/fake-foursquare.js";
+import { FakeFoursquare, PEOPLE, fakeServices } from "../tests/fake-foursquare.js";
 
 const port = Number(process.argv[2] ?? 4173);
 const base = `http://127.0.0.1:${port}`;
 const dbUrl = process.env.E2E_DATABASE_URL ?? "postgresql://postgres@localhost:5433/ia_e2e";
 Object.assign(process.env, {
   DATABASE_URL: dbUrl, BETTER_AUTH_URL: base,
-  BETTER_AUTH_SECRET: "e".repeat(40), CRON_SECRET: "e2e-cron", MAIL_CAPTURE: "1", RATE_LIMIT_SCALE: "50", QUEUE_MODE: "local", QUEUE_AUTORUN: "1",
+  BETTER_AUTH_SECRET: "e".repeat(40), CRON_SECRET: "e2e-cron", MAIL_CAPTURE: "1", QUEUE_MODE: "local", QUEUE_AUTORUN: "1",
   FOURSQUARE_API_BASE: `${base}/_fake/v2`, FOURSQUARE_AUTH_URL: `${base}/_fake/oauth2/authenticate`,
-  FOURSQUARE_TOKEN_URL: `${base}/_fake/oauth2/access_token`, BOUNDARIES_META_URL: `${base}/_fake/gb/{iso3}/ALL/`, OSM_SEARCH_URL: `${base}/_fake/osm/search`, WIKIDATA_SPARQL_URL: `${base}/_fake/wikidata/sparql`,
-  OVERPASS_URL: `${base}/_fake/overpass`, NPM_REGISTRY_URL: `${base}/_fake/npm`, PYPI_URL: `${base}/_fake/pypi`,
+  FOURSQUARE_TOKEN_URL: `${base}/_fake/oauth2/access_token`, NPM_REGISTRY_URL: `${base}/_fake/npm`, PYPI_URL: `${base}/_fake/pypi`,
   FOURSQUARE_CLIENT_ID: "e2e-client", FOURSQUARE_CLIENT_SECRET: "e2e-secret", RESEND_API_KEY: "re_e2e", MAPBOX_PUBLIC_TOKEN: "pk.e2e",
 });
+
+// settings live in the database, never the environment: the open-data services point at the fakes for this process only
+const { override } = await import("../server/config.js");
+for (const [k, v] of Object.entries({ ...fakeServices(`${base}/_fake`), "limits.rate_limit_scale": 50 })) override(k, v);
 
 // a fresh database for every run
 const u = new URL(dbUrl), name = u.pathname.slice(1);

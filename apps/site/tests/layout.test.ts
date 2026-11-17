@@ -1,4 +1,4 @@
-/** The storage layout: four folders, old paths still readable, the move, and long-term backups in their own bucket with their own keys. */
+/** The storage layout: four folders, and long-term backups moved to their own bucket with their own keys, each copy verified. */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { harness } from "./harness.js";
 import { FAKE_PORT } from "./setup.js";
@@ -19,32 +19,16 @@ const put = (k: string, body = "x") => h.fake.s3.set(k, { body: new TextEncoder(
 const ID = "20200101T000000000Z-full", DAILY = "20200102T000000000Z-full";   // ID is a monthly backup (long-term)
 
 describe("storage layout", () => {
-  it("maps every old path to its folder", () => {
-    expect(storage.canonical(`backups/${ID}/manifest.json`)).toBe(`backups/database/${ID}/manifest.json`);
-    expect(storage.canonical("master/backup-latest.json")).toBe("backups/latest.json");
-    expect(storage.canonical("master/community-2026-11-01.json.gz")).toBe("backups/community/2026-11-01.json.gz");
-    expect(storage.canonical("ia/offline/v1/public/abc.json")).toBe("cache/offline/v1/public/abc.json");
-    expect(storage.canonical("planet.pmtiles")).toBe("tiles/planet.pmtiles");
-    expect(storage.canonical("media/photos/u1/p1")).toBe("media/photos/u1/p1");
-    expect(storage.canonical(`backups/database/${ID}/x`)).toBe(`backups/database/${ID}/x`);
-  });
-
-  it("reads old paths until they move, then moves everything into media/ backups/ cache/ tiles/", async () => {
-    put(`backups/${ID}/manifest.json`, JSON.stringify({ id: ID, at: 1577836800, scope: "data+app", tags: ["daily", "monthly"], rows: 1, bytes: 1 }));
-    put("master/backup-latest.json", "{}"); put("master/community-latest.json.gz", "z"); put("ia/offline/v1/public/abc.json", "{}");
-    put("media/photos/u1/p1", "jpg"); put("planet.pmtiles", "tiles");
-    expect(await (await storage.get(`backups/database/${ID}/manifest.json`))!.json()).toMatchObject({ id: ID });   // found at the old path
-    let o = await h.client.json("/api/v1/admin/storage/layout");
+  it("shows each folder in its bucket, priced, with nothing to move", async () => {
+    put(`backups/database/${ID}/manifest.json`, JSON.stringify({ id: ID, at: 1577836800, scope: "data+app", tags: ["daily", "monthly"], rows: 1, bytes: 1 }));
+    put("backups/latest.json", "{}"); put("backups/community/latest.json.gz", "z"); put("cache/offline/v1/public/abc.json", "{}");
+    put("media/photos/u1/p1", "jpg"); put("tiles/planet.pmtiles", "tiles");
+    expect(await (await storage.get(`backups/database/${ID}/manifest.json`))!.json()).toMatchObject({ id: ID });
+    const o = await h.client.json("/api/v1/admin/storage/layout");
     expect(o.folders.map((f: any) => f.folder)).toEqual(["media/", "backups/", "cache/", "tiles/"]);
-    expect(o.folders.find((f: any) => f.area === "backups")).toMatchObject({ objects: 3, at_old_paths: 3, bucket: "primary", class: "STANDARD", configurable: [] });
-    o = await h.client.json("/api/v1/admin/storage/move", { method: "POST", json: { action: "start" } });
-    o = await h.client.json("/api/v1/admin/storage/move", { method: "POST", json: { action: "step" } });
-    expect(o.migration).toMatchObject({ status: "done", moved: 5 });
-    const keys = [...h.fake.s3.keys()].sort();
-    expect(keys).toEqual(["backups/community/latest.json.gz", `backups/database/${ID}/manifest.json`, "backups/latest.json",
-      "cache/offline/v1/public/abc.json", "media/photos/u1/p1", "tiles/planet.pmtiles"]);
-    expect(keys.every((k) => ["media", "backups", "cache", "tiles"].includes(k.split("/")[0]))).toBe(true);
-    expect((await h.client.json("/api/v1/admin/archive")).backups ?? []).toBeDefined();
+    expect(o.folders.find((f: any) => f.area === "backups")).toMatchObject({ objects: 3, to_move: 0, bucket: "primary", class: "STANDARD", configurable: [] });
+    expect(o.folders.every((f: any) => typeof f.monthly_usd === "number")).toBe(true);
+    expect((await h.client.req("/api/v1/admin/storage/move", { method: "POST", json: { action: "drop-old-tiles" } })).status).toBe(400);   // gone with the old paths
   });
 
   it("moves only the long-term backups to the backup bucket, after it passes a check with its own keys, verifying each copy", async () => {
@@ -86,8 +70,8 @@ describe("storage layout", () => {
     o = await h.client.json("/api/v1/admin/storage/layout", { method: "POST", json: { layout: { media: { class: "STANDARD_IA" } } } });
     await storage.put("media/photos/u1/p2", "jpg", "image/jpeg");
     expect(h.fake.s3.get("media/photos/u1/p2")).toMatchObject({ class: "STANDARD_IA" });
-    expect(o.folders.find((f: any) => f.area === "long-term")).toMatchObject({ bucket: "backup", class: "STANDARD_IA", at_old_paths: 0, configurable: ["class"] });
-    expect(o.folders.find((f: any) => f.area === "backups")).toMatchObject({ bucket: "primary", class: "STANDARD", at_old_paths: 0 });
+    expect(o.folders.find((f: any) => f.area === "long-term")).toMatchObject({ bucket: "backup", class: "STANDARD_IA", to_move: 0, configurable: ["class"] });
+    expect(o.folders.find((f: any) => f.area === "backups")).toMatchObject({ bucket: "primary", class: "STANDARD", to_move: 0 });
     // turned off: long-term backups come back to the primary bucket
     o = await h.client.json("/api/v1/admin/storage/layout", { method: "POST", json: { buckets: { backup: { enabled: false } } } });
     expect(o.migration.status).toBe("running");
@@ -109,9 +93,7 @@ describe("storage layout", () => {
     expect(h.fake.s3.has(`backups/database/${ID}/extra.json`)).toBe(false);
   });
 
-  it("keeps the old root map tiles until the tiles path setting points at tiles/", async () => {
-    const r = await h.client.req("/api/v1/admin/storage/move", { method: "POST", json: { action: "drop-old-tiles" } });
-    expect(r.status).toBe(409);
+  it("is admin-only", async () => {
     expect((await h.newClient().get("/api/v1/admin/storage/layout")).status).toBe(401);
   });
 });

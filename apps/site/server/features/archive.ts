@@ -304,7 +304,7 @@ export async function prune(dry = false) {
   return gone.map((b) => b.id);
 }
 /**
- * Delete backups for good, in both buckets and at old paths. Refused while a backup or restore runs.
+ * Delete backups for good, in both buckets. Refused while a backup or restore runs.
  *   olderThanS omitted: everything under backups/ (every database backup, the community roll-ups and latest.json)
  *   olderThanS given:   only database backups and dated roll-ups older than that, so a fresh backup can start clean
  * Returns how many objects were deleted and their size.

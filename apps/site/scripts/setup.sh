@@ -99,7 +99,7 @@ CRON_SECRET=$(secret)
 OWNER_EMAIL=$(git config user.email || true)
 FOURSQUARE_CLIENT_ID=
 FOURSQUARE_CLIENT_SECRET=
-# local S3 (compose.yaml): imported once into Admin › Backups › Storage as both buckets' location
+# local S3 (compose.yaml): the storage defaults until Admin › Backups › Storage is saved
 S3_ENDPOINT=http://127.0.0.1:${IA_S3_PORT:-9000}
 S3_BUCKET=internetadventurer
 S3_REGION=us-east-1

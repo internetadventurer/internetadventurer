@@ -324,7 +324,7 @@ function SecurityPanel() {
 
 /**
  * Admin › Backups › Storage layout: the bucket's four folders (media, backups, cache, tiles), which bucket and storage
- * class each uses, the move from old paths, and a check that backups aren't public through the tiles domain.
+ * class each uses, the move of backups between them, and moving everything in from another bucket.
  */
 /** One bucket's settings: provider, account or endpoint, region and name. Keys are only ever named, never shown or set here. */
 function BucketForm(props: { id: "primary" | "backup"; b: any; onSave: (v: any) => void; onCheck?: () => void }) {
@@ -427,7 +427,7 @@ function StorageLayoutPanel() {
             <th class="px-3 py-2 text-right font-medium">Objects</th><th class="px-3 py-2 text-right font-medium">Size</th><th class="px-3 py-2 text-right font-medium">Per month</th></tr></thead>
           <tbody class="divide-y"><For each={d().folders}>{(f: any) => (
             <tr data-testid={`layout-${f.area}`}>
-              <td class="px-3 py-1.5"><code class="font-medium">{f.folder}</code><div class="text-muted-foreground">{f.what}{f.at_old_paths ? ` · ${f.at_old_paths} to move` : ""}</div></td>
+              <td class="px-3 py-1.5"><code class="font-medium">{f.folder}</code><div class="text-muted-foreground">{f.what}{f.to_move ? ` · ${f.to_move} to move` : ""}</div></td>
               <td class="px-3 py-1.5">{f.bucket === "backup" ? "backup" : "primary"}</td>
               <td class="px-3 py-1.5">{f.configurable.includes("class")
                 ? <select aria-label={`${f.folder} storage class`} value={f.area === "long-term" ? d().layout.backups.class : d().layout.media.class} class="rounded-full border bg-card px-2 py-1"
@@ -442,10 +442,8 @@ function StorageLayoutPanel() {
           <span>Move: <b>{d().migration.status}</b>{d().migration.moved ? ` · ${n2(d().migration.moved)} moved (${gb(d().migration.bytes)})` : ""}{d().migration.error ? ` · last error: ${d().migration.error}` : ""}</span>
           <Button size="sm" variant="outline" onClick={() => act("/api/v1/admin/storage/move", { action: d().migration.status === "running" ? "step" : "start" }, "Moved a slice; the scheduler carries on every 30 minutes.")}>
             {d().migration.status === "running" ? "Move a slice now" : "Check and move"}</Button>
-          <Show when={d().migration.skipped.some((s: any) => s.key === "planet.pmtiles")}>
-            <Button size="sm" variant="outline" onClick={() => act("/api/v1/admin/storage/move", { action: "drop-old-tiles" }, "Deleted the old root copy of the map tiles.")}>Delete old root planet.pmtiles</Button></Show>
         </div>
-        <p class="text-xs text-muted-foreground">Each object is copied, checked (size and checksum) and only then deleted; reads find files wherever they are until they've moved. Same from a terminal: <code>ia storage</code>, <code>ia storage set backup.bucket=…</code>, <code>ia storage check</code>.</p>
+        <p class="text-xs text-muted-foreground">Backups move between the buckets as their place changes: each is copied, checked (size and checksum) and only then deleted; reads find it in either bucket until it has moved. Same from a terminal: <code>ia storage</code>, <code>ia storage set backup.bucket=…</code>, <code>ia storage check</code>.</p>
         <Show when={note()}><p class="text-xs text-muted-foreground" role="status" data-testid="layout-note">{note()}</p></Show>
       </div>)}</Show></CardContent></Card>
   );
@@ -529,8 +527,6 @@ function SettingsPanel() {
               <td class="px-3 py-1.5"><Show when={PARTIES[KEY_SOURCES[e.name]]}>{(pt) => <External href={pt().keys ?? pt().console ?? pt().site}>{pt().name}</External>}</Show></td></tr>)}</For></tbody>
         </table></div>
         <p class="text-xs text-muted-foreground">Set and change these in the <External href={`${PARTIES.vercel.console}/settings/environment-variables`}>Vercel project's environment variables</External>; a change takes effect on the next deploy.</p>
-        <Show when={d().stale.length}><div class="rounded-xl bg-warn/10 p-3 text-xs" data-testid="env-stale"><div class="font-medium">Safe to delete from the environment</div>
-          <ul class="mt-1 list-disc pl-5"><For each={d().stale}>{(s: any) => <li><code>{s.name}</code>: {s.why}</li>}</For></ul></div></Show>
         <Show when={d().renames.length}><div class="rounded-xl bg-muted p-3 text-xs"><div class="font-medium">Older names in use</div>
           <ul class="mt-1 list-disc pl-5"><For each={d().renames}>{(r: any) => <li><code>{r.from}</code> works as <code>{r.to}</code>; use the new name when you next rotate the key.</li>}</For></ul></div></Show>
       </CardContent></Card>

@@ -18,7 +18,7 @@
  *   ia backup [start]                backups, or start one now
  *   ia storage                       the bucket's folders (media, backups, cache, tiles): bucket, class, size, the move
  *   ia storage set backups.bucket=archive backups.class=STANDARD_IA media.class=STANDARD
- *   ia storage move [start|step|drop-old-tiles]
+ *   ia storage move [start|step]
  *   ia storage relocate <from> [to]  move everything from another bucket into the primary one (then: relocate step, relocate finish --yes)
  *   ia tokens [create <name> | revoke <id>]
  *   ia api <GET|POST> <path> [json]  anything else in the admin API
@@ -220,7 +220,7 @@ async function main() {
         console.log(`Primary ${at(b.primary)}`);
         console.log(`Backup  ${at(b.backup)} · ${b.backup.active ? "taking backups" : !b.backup.enabled ? "turned off" : b.backup.check?.ok === false ? `check failed: ${b.backup.check.error}` : "not checked yet"}`);
         table([["folder", "bucket", "class", "objects", "size", "per month", "to move"], ...d.folders.map((f: any) =>
-          [f.folder, f.bucket, f.class, f.objects, `${(f.bytes / 1e6).toFixed(1)} MB`, usd(f.monthly_usd), f.at_old_paths || ""])]);
+          [f.folder, f.bucket, f.class, f.objects, `${(f.bytes / 1e6).toFixed(1)} MB`, usd(f.monthly_usd), f.to_move || ""])]);
         const r = d.relocation;
         if (r) console.log(`Relocate ${r.from} → ${r.to}: ${r.status}, ${r.moved} moved (${(r.bytes / 1e9).toFixed(1)} GB)${r.in_old ? `, in the old bucket: ${r.in_old.to_move} to move, ${r.in_old.to_delete} to delete` : ""}${r.empty ? ", old bucket empty" : ""}${r.error ? ` (last error: ${r.error})` : ""}`);
         console.log(`Move: ${d.migration.status}${d.migration.moved ? `, ${d.migration.moved} moved` : ""}${d.migration.error ? ` (last error: ${d.migration.error})` : ""}`);

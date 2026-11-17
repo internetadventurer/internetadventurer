@@ -159,8 +159,7 @@ export function adminRoutes() {
     try {
       if (a === "start") await layout.start();
       else if (a === "step") await layout.step(20_000);
-      else if (a === "drop-old-tiles") await layout.dropOldTiles();
-      else return c.json({ detail: "start, step or drop-old-tiles" }, 400);
+      else return c.json({ detail: "action: start or step" }, 400);
     } catch (e: any) { return fail(c, e); }
     return c.json(await layout.overview());
   });

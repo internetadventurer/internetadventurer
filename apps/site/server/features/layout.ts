@@ -9,12 +9,10 @@
  *     backups are always Standard: they are deleted within weeks.
  *   - the backup check: a write, read and delete with the backup bucket's own keys. Long-term backups go to the backup bucket only
  *     after it passes; the scheduler runs it on its own once the keys appear, and again after any change.
- *   - the move: a resumable job, run a slice at a time by the scheduler, that takes every object from its old path
- *     (backups/<id>/, master/, ia/offline/) or the wrong bucket to where the layout says: copy, check the copy is the same
- *     object (size and checksum), and only then delete the original. Files over 5 GB (the map tiles) aren't copied: the
- *     monthly Protomaps run writes tiles/planet.pmtiles itself, then the old root copy can be deleted here.
+ *   - the move: a resumable job, run a slice at a time by the scheduler, that takes each backup to the bucket the layout
+ *     says (long-term ones to the backup bucket, the rest to the primary): copy, check the copy is the same object (size
+ *     and checksum), and only then delete the original.
  */
-import { setting } from "../config.js";
 import { stateGet, stateSet } from "./settings.js";
 import * as relocate from "./relocate.js";
 import * as storage from "./storage.js";
@@ -101,10 +99,10 @@ export async function step(budgetMs = 15_000): Promise<Migration> {
     const was = await storage.backupActive(), c = await checkBackup();
     if (c.ok && !was) m = await start("the backup bucket passed its check");
   }
-  // not running: start on its own if anything movable sits at an old path or in the wrong bucket
+  // not running: start on its own if any backup sits in the wrong bucket
   if (m.status !== "running") {
     if (!(await pending()).some((o) => !o.why)) return m;
-    m = await start(m.status === "idle" ? "objects found at their old paths" : "objects found in the wrong bucket");
+    m = await start("backups found in the wrong bucket");
   }
   const until = Date.now() + budgetMs;
   try {
@@ -127,32 +125,20 @@ export async function step(budgetMs = 15_000): Promise<Migration> {
   return m;
 }
 
-/** Objects not where the layout says (old path, or the other bucket), each with where it goes and why it can't move, if so. */
+/** Backups not in the bucket the layout says, each with where it goes and why it can't move, if so. */
 async function pending() {
   const out: { key: string; size: number; bucket: storage.BucketId; stored: string; to: { bucket: storage.BucketId; cls: storage.StorageClass }; why: string | null }[] = [];
   for (const b of await storage.readableBuckets())
-    for (const prefix of ["backups/", "master/", "ia/", "planet.pmtiles"])
-      for (const o of await storage.rawList(b, prefix)) {
-        const key = storage.canonical(o.key), to = await storage.place(key);
-        if (o.key === key && to.bucket === b) continue;
-        const why = o.size > MAX_COPY ? "over 5 GB: rewritten by its own job"
-          : !storage.serverSide(b, to.bucket) && o.size > MAX_BUFFERED ? "over 1 GB between two accounts: copy it with rclone" : null;
-        out.push({ key, size: o.size, bucket: b, stored: o.key, to, why });
-      }
+    for (const o of await storage.rawList(b, "backups/")) {
+      const to = await storage.place(o.key);
+      if (to.bucket === b) continue;
+      const why = o.size > MAX_COPY ? "over 5 GB: copy it with rclone"
+        : !storage.serverSide(b, to.bucket) && o.size > MAX_BUFFERED ? "over 1 GB between two accounts: copy it with rclone" : null;
+      out.push({ key: o.key, size: o.size, bucket: b, stored: o.key, to, why });
+    }
   return out;
 }
 
-/** Delete the old root copy of the map tiles once the tiles path setting points at /tiles/planet.pmtiles. */
-export async function dropOldTiles() {
-  if (setting("map.tiles_path") !== "/tiles/planet.pmtiles")
-    throw Object.assign(new Error("Set the Protomaps tiles path to /tiles/planet.pmtiles in Admin › Settings first (after the next Protomaps run), so the map never loses its tiles."), { status: 409 });
-  if (!(await storage.rawList("primary", "tiles/planet.pmtiles")).length)
-    throw Object.assign(new Error("tiles/planet.pmtiles isn't there yet: run the Protomaps workflow first."), { status: 409 });
-  await storage.rawDel("primary", "planet.pmtiles");
-  const m = await migration();
-  await stateSet(KEY, { ...m, skipped: m.skipped.filter((s) => s.key !== "planet.pmtiles") });
-  return { deleted: "planet.pmtiles" };
-}
 
 type Row = storage.Area | "long-term";
 const FOLDERS: Record<Row, string> = { media: "Photos and stickers copied from Foursquare",
@@ -179,7 +165,7 @@ export async function overview() {
     const klass: storage.StorageClass = row === "long-term" ? (active ? l.backups.class : "STANDARD") : row === "media" ? l.media.class : "STANDARD";
     return { area: row, folder: row === "other" ? "(other)" : row === "long-term" ? "backups/ (long-term)" : `${row}/`, what: FOLDERS[row], objects: items.length, bytes, bucket, class: klass,
       configurable: row === "long-term" || row === "media" ? ["class"] : [],
-      at_old_paths: items.filter((o) => o.stored !== o.key || o.bucket !== o.to.bucket).length,
+      to_move: items.filter((o) => o.bucket !== o.to.bucket).length,
       monthly_usd: Math.round((bytes / 1024 ** 3) * PRICE[klass] * 100) / 100 };
   }).filter((f) => (f.area !== "other" && f.area !== "long-term") || f.objects || (f.area === "long-term" && active));
   return { ...base, folders };

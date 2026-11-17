@@ -23,10 +23,10 @@ expect keep their usual form: `DATABASE_URL`, `BETTER_AUTH_*`, `CRON_SECRET`, `G
 | `FOURSQUARE_WEBHOOK_SECRET` | secret | real-time check-in pushes | Foursquare developer console | set | — |
 | `FOURSQUARE_PLACES_API_KEY` | secret | the paid Places API (optional) | Foursquare developer console | set as `FOURSQUARE_API_KEY_SECRET` | **create** under the new name when you next rotate it, then delete the old one |
 | `RESEND_API_KEY` | secret | sending mail | [Resend API keys](https://resend.com/api-keys) | set (integration) | — |
-| `S3_ACCESS_KEY_ID` | secret | the primary bucket, `internetadventurer` | [R2 API tokens](https://dash.cloudflare.com/?to=/:account/r2/api-tokens), scoped to `internetadventurer` | set | while moving out of `internetadventurer-backup`, give this token both buckets; afterwards, `internetadventurer` only |
+| `S3_ACCESS_KEY_ID` | secret | the primary bucket, `internetadventurer` | [R2 API tokens](https://dash.cloudflare.com/?to=/:account/r2/api-tokens), scoped to `internetadventurer` | set | — |
 | `S3_SECRET_ACCESS_KEY` | secret | the primary bucket | same token | set as `R2_SECRET_ACCESS_KEY` (Vercel can't rename sensitive variables) | **create** at the next rotation, then delete the old one |
-| `BACKUP_S3_ACCESS_KEY_ID` | secret | the backup bucket, `internetadventurer-backup` (long-term backups only) | a second R2 token, scoped to `internetadventurer-backup` | missing | **create** once the move is done (then the backup bucket checks itself and takes the monthly and yearly backups) |
-| `BACKUP_S3_SECRET_ACCESS_KEY` | secret | the backup bucket | same token | missing | **create** |
+| `BACKUP_S3_ACCESS_KEY_ID` | secret | the backup bucket, `internetadventurer-backup` (long-term backups only) | a second R2 token, scoped to `internetadventurer-backup` | set | — (checked: takes the monthly and yearly backups) |
+| `BACKUP_S3_SECRET_ACCESS_KEY` | secret | the backup bucket | same token | set | — |
 | `MAPBOX_PUBLIC_TOKEN` | secret | Mapbox map styles (public `pk.` token, URL-restricted) | [Mapbox tokens](https://console.mapbox.com/account/access-tokens/) | missing (optional) | create only to offer Mapbox |
 | `MAPBOX_SECRET_TOKEN` | secret | Mapbox search from the server | Mapbox tokens | missing (optional) | optional |
 | `GOOGLE_CLIENT_ID` | secret | saving exports to Google Drive | [Google Cloud credentials](https://console.cloud.google.com/apis/credentials) | missing (optional) | optional |
@@ -35,10 +35,8 @@ expect keep their usual form: `DATABASE_URL`, `BETTER_AUTH_*`, `CRON_SECRET`, `G
 | `GITHUB_TOKEN` | secret | source in backups; starting the data jobs from Admin › Data | [GitHub fine-grained token](https://github.com/settings/personal-access-tokens) (Contents: read, Actions: write) | missing (optional) | optional |
 | `VERCEL_API_TOKEN` | secret | builds, domains and billed spend in Admin | [Vercel tokens](https://vercel.com/account/settings/tokens) (read-only) | set | — |
 
-**Better in the admin, delete after the bucket move:** `R2_ACCOUNT_ID` and `R2_BUCKET`. They are settings, not secrets: they only
-seed Admin › Backups › Storage until it is saved, and the move into `internetadventurer` saves the primary bucket there. Once
-Storage shows `internetadventurer` as the primary and the move is done, delete both from Vercel. The backup bucket's name lives only
-in the admin.
+**Bucket names live in the admin:** `R2_ACCOUNT_ID` and `R2_BUCKET` are no longer read; both buckets (`internetadventurer`,
+`internetadventurer-backup`), the account and the storage classes are set in Admin › Backups › Storage.
 
 `RESEND_EMAIL_DOMAIN` is managed by the Resend integration. It's copied into Settings › Email once and then ignored, so
 leave it alone. The Neon integration's `PG*`, `POSTGRES_*` and `NEON_PROJECT_ID` are unused but harmless; the integration manages them.
@@ -72,7 +70,8 @@ under the new name at its next rotation, then delete the old one. Every other ol
 `MAPBOX_TOKEN`, `MAPBOX_SERVER_TOKEN`, `GOOGLE_MAPS_API_KEY`, `POSTGRES_URL`, the `*_ARCHIVE_*` and `AWS_*` names, `TILES_BUCKET`
 (in the app), `PMTILES_GLYPHS`.
 
-These became settings, each imported once if set: `PMTILES_URL`, `MAIL_FROM`, `MAIL_REPLY_TO`, `RESEND_EMAIL_DOMAIN`,
-`GOOGLE_PLACES_DAILY_CAP`, `FIRECRAWL_WEEKLY_CREDITS`, `IA_BURST_PER_MINUTE`, `RATE_LIMIT_SCALE`, `FOURSQUARE_VENUE_DETAILS`,
-`OSM_SEARCH_URL`, `OVERPASS_URL`, `WIKIDATA_SPARQL_URL`, `BOUNDARIES_META_URL`, `FIRECRAWL_URL`, `IA_OPS_REPOSITORY`, and for
-storage `R2_ACCOUNT_ID`, `R2_BUCKET`, `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION` (the endpoint names are also how the tests point at fakes).
+These are settings now, set only in Admin › Settings or Admin › Backups › Storage, and never read from the environment; delete
+any that are still set: `PMTILES_URL`, `MAIL_FROM`, `MAIL_REPLY_TO`, `GOOGLE_PLACES_DAILY_CAP`, `FIRECRAWL_WEEKLY_CREDITS`,
+`IA_BURST_PER_MINUTE`, `RATE_LIMIT_SCALE`, `FOURSQUARE_VENUE_DETAILS`, `OSM_SEARCH_URL`, `OVERPASS_URL`, `WIKIDATA_SPARQL_URL`,
+`BOUNDARIES_META_URL`, `FIRECRAWL_URL`, `IA_OPS_REPOSITORY`, `R2_ACCOUNT_ID`, `R2_BUCKET` (`RESEND_EMAIL_DOMAIN` belongs to the Resend
+integration: leave it). `S3_ENDPOINT`, `S3_BUCKET` and `S3_REGION` only seed local development (compose) and the tests.

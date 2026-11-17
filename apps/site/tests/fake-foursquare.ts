@@ -1,7 +1,8 @@
 /**
  * A fake Foursquare (v2 API + OAuth) and geoBoundaries, served over real HTTP so the unit tests and the browser
  * tests drive the app exactly as production does. Accounts: "owner" (600 checkins, lists, saves, photos, friends),
- * "eve" and "max" (new, empty histories). Point FOURSQUARE_API_BASE / _AUTH_URL / _TOKEN_URL / BOUNDARIES_META_URL at it.
+ * "eve" and "max" (new, empty histories). Point FOURSQUARE_API_BASE / _AUTH_URL / _TOKEN_URL at it, and the open-data
+ * services with fakeServices().
  */
 import { serve, type ServerType } from "@hono/node-server";
 import { Hono } from "hono";
@@ -382,13 +383,12 @@ export class FakeFoursquare {
 
   async stop() { await new Promise((r) => this.server?.close(r)); }
 
-  /** Environment that points the app at this fake. */
-  env(): Record<string, string> {
-    return { FOURSQUARE_API_BASE: `${this.url}/v2`, FOURSQUARE_AUTH_URL: `${this.url}/oauth2/authenticate`,
-      FOURSQUARE_TOKEN_URL: `${this.url}/oauth2/access_token`, BOUNDARIES_META_URL: `${this.url}/gb/{iso3}/ALL/`, OSM_SEARCH_URL: `${this.url}/osm/search`, WIKIDATA_SPARQL_URL: `${this.url}/wikidata/sparql`,
-      OVERPASS_URL: `${this.url}/overpass`, FIRECRAWL_URL: `${this.url}/firecrawl`, GOOGLE_PLACES_URL: `${this.url}/gplaces`,
-      FOURSQUARE_CLIENT_ID: "CID", FOURSQUARE_CLIENT_SECRET: "CSEC" };
-  }
 }
+
+/** The settings that point the app's open-data services at a fake (set per process with config.override, never saved). */
+export const fakeServices = (url: string): Record<string, string> => ({
+  "services.geoboundaries": `${url}/gb/{iso3}/ALL/`, "services.nominatim": `${url}/osm/search`, "services.wikidata": `${url}/wikidata/sparql`,
+  "services.overpass": `${url}/overpass`, "services.firecrawl": `${url}/firecrawl`,
+});
 
 const range = (a: number, b: number) => Array.from({ length: b - a }, (_, i) => `v${a + i}`);

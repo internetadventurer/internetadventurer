@@ -36,9 +36,8 @@ async function steps(): Promise<Step[]> {
   out.push({ id: "costs", title: "Budget", status: costs ? "done" : "todo", fix: { tab: "costs", label: "Costs" },
     detail: costs ? `Monthly budget $${costs.budget ?? 50}, low-cost mode from $${costs.threshold ?? 35}.` : "Confirm the monthly budget and the low-cost threshold (defaults: $50 and $35)." });
   const cfg = await configOverview();
-  out.push({ id: "environment", title: "Environment clean-up", status: cfg.stale.length || cfg.renames.length ? "optional" : "done", fix: { tab: "settings", label: "Settings" },
-    detail: cfg.stale.length || cfg.renames.length ? [cfg.stale.length ? `Safe to delete: ${cfg.stale.map((s) => s.name).join(", ")}.` : "",
-      cfg.renames.length ? `Rename when you next rotate: ${cfg.renames.map((r) => `${r.from} → ${r.to}`).join(", ")}.` : ""].filter(Boolean).join(" ") : "Only current names are set." });
+  out.push({ id: "environment", title: "Environment clean-up", status: cfg.renames.length ? "optional" : "done", fix: { tab: "settings", label: "Settings" },
+    detail: cfg.renames.length ? `Rename when you next rotate: ${cfg.renames.map((r) => `${r.from} → ${r.to}`).join(", ")}.` : "Only current names are set." });
   return out;
 }
 

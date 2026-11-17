@@ -17,12 +17,12 @@
  *   - keys, only from the environment: S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY for the primary bucket and
  *     BACKUP_S3_ACCESS_KEY_ID / BACKUP_S3_SECRET_ACCESS_KEY for the backup bucket (two separate tokens, each scoped to one bucket);
  *   - everything else (provider, account or endpoint, region, bucket name, storage class) in app_state ("storage_buckets",
- *     "storage_layout"), set in Admin › Backups › Storage. Until it is saved, the defaults come from how things run today.
+ *     "storage_layout"), set in Admin › Backups › Storage.
  * Why the split by age: Infrequent Access bills every object for at least 30 days, and daily backups are pruned after a few
  * days, so short-lived backups are cheaper in Standard; only backups kept for months belong in the cheaper class.
  * The backup bucket takes long-term backups only after a check (write, read, delete) has passed with its own keys, so a typo
- * never loses a backup; until then they stay in the primary bucket. Callers always use logical keys; this module puts each one
- * in its bucket and still finds objects at their old paths or in the other bucket while features/layout.ts moves them.
+ * never loses a backup; until then they stay in the primary bucket. Callers use keys only; this module puts each one in its
+ * bucket and still finds it in the other bucket while features/layout.ts moves it there.
  */
 import { AwsClient } from "aws4fetch";
 import { env, key } from "../env.js";
@@ -47,11 +47,12 @@ export const KEY_NAMES = {
 } as const;
 
 // ------------------------------------------------------------------------------------------- the buckets ---
-/** Today's defaults: the account and bucket the site already uses (R2_ACCOUNT_ID, R2_BUCKET or S3_ENDPOINT, S3_BUCKET). */
+/** The defaults until Admin › Backups › Storage is saved: Cloudflare R2 with no account yet, or, for local development and
+ * tests, the S3_ENDPOINT / S3_BUCKET / S3_REGION a container or test points at. */
 export function defaults(): Buckets {
-  const endpoint = env("S3_ENDPOINT")?.trim() || null, account = env("R2_ACCOUNT_ID")?.trim() || null;
+  const endpoint = env("S3_ENDPOINT")?.trim() || null, account = null;
   const primary: BucketSettings = { provider: endpoint ? "s3" : "r2", account, endpoint, region: env("S3_REGION") ?? "auto",
-    bucket: env("S3_BUCKET") ?? env("R2_BUCKET") ?? "internetadventurer" };
+    bucket: env("S3_BUCKET") ?? "internetadventurer" };
   return { primary, backup: { ...primary, bucket: "internetadventurer-backup", enabled: true } };
 }
 /** A bucket's keys (read on use; never kept in module state or returned by any API). */
@@ -64,7 +65,7 @@ export const hasKeys = (b: Where) => { const k = keys(b); return Boolean(k.id &&
 export const endpointOf = (s: BucketSettings) =>
   s.provider === "r2" ? (s.account ? `https://${s.account}.r2.cloudflarestorage.com` : null) : s.endpoint?.replace(/\/$/, "") || null;
 
-let memo: { at: number; buckets: Buckets; layout: Layout; moved: boolean; check: Check | null; longTerm: Set<string>; source: string | null } | null = null;
+let memo: { at: number; buckets: Buckets; layout: Layout; check: Check | null; longTerm: Set<string>; source: string | null } | null = null;
 const settings = (b: Where): BucketSettings => { const all = memo?.buckets ?? defaults(); return b === "source" ? { ...all.primary, bucket: memo?.source ?? "" } : all[b]; };
 const ready = (b: Where) => Boolean(endpointOf(settings(b)) && settings(b).bucket && hasKeys(b));
 /** @public (relocate) The bucket being emptied into the primary one, while that runs. */
@@ -80,13 +81,13 @@ async function state() {
   const { stateGet } = await import("./settings.js");
   const get = <T,>(k: string, d: T) => stateGet<T>(k, d).catch(() => d);
   const d = defaults();
-  const [b, l, m, check, long, rel] = await Promise.all([get<Partial<Buckets>>("storage_buckets", {}), get<any>("storage_layout", {}),
-    get<{ status?: string } | null>("storage_migration", null), get<Check | null>("storage_backup_check", null), get<string[]>(LONG_TERM, []),
+  const [b, l, check, long, rel] = await Promise.all([get<Partial<Buckets>>("storage_buckets", {}), get<any>("storage_layout", {}),
+    get<Check | null>("storage_backup_check", null), get<string[]>(LONG_TERM, []),
     get<{ from?: string; status?: string } | null>("storage_relocate", null)]);
   memo = { at: Date.now(),
     buckets: { primary: { ...d.primary, ...(b.primary ?? {}) }, backup: { ...d.backup, ...(b.backup ?? {}) } },
     layout: { backups: { class: l.backups?.class ?? DEFAULT_LAYOUT.backups.class }, media: { class: l.media?.class ?? DEFAULT_LAYOUT.media.class } },
-    moved: m?.status === "done", check, longTerm: new Set(long),
+    check, longTerm: new Set(long),
     source: rel?.from && rel.status !== "done" ? rel.from : null };
   return memo;
 }
@@ -128,32 +129,9 @@ async function ok(r: Response, what: string) {
 const sameAccount = () => endpointOf(settings("primary")) === endpointOf(settings("backup")) && keys("primary").id === keys("backup").id;
 
 // ---------------------------------------------------------------------------------------------- the map ---
-/** Where a key belongs in the layout (identity for keys already there; old paths map to their new folder). */
-export function canonical(key: string): string {
-  let m: RegExpMatchArray | null;
-  if (/^backups\/(database|community)\//.test(key) || key === "backups/latest.json") return key;
-  if ((m = key.match(/^backups\/(.+)$/))) return `backups/database/${m[1]}`;          // backups/<id>/…
-  if (key === "master/backup-latest.json") return "backups/latest.json";
-  if ((m = key.match(/^master\/community-(.*)$/))) return `backups/community/${m[1]}`;
-  if ((m = key.match(/^ia\/offline\/(.*)$/))) return `cache/offline/${m[1]}`;
-  if (key === "planet.pmtiles") return "tiles/planet.pmtiles";
-  return key;
-}
-/** The old paths a key (or prefix) under the layout had, to look in while the move runs. */
-function legacy(prefix: string): string[] {
-  let m: RegExpMatchArray | null;
-  if (prefix === "") return [];
-  if (prefix === "backups/" || prefix === "backups") return ["backups/", "master/"];
-  if ((m = prefix.match(/^backups\/database\/(.*)$/))) return [`backups/${m[1]}`];
-  if (prefix === "backups/latest.json") return ["master/backup-latest.json"];
-  if ((m = prefix.match(/^backups\/community\/(.*)$/))) return [`master/community-${m[1]}`];
-  if ((m = prefix.match(/^cache\/(.*)$/))) return [`ia/${m[1]}`];
-  if (prefix.startsWith("tiles/")) return [prefix.slice(6)];
-  return [];
-}
 export const areaOf = (key: string): Area => (AREAS as readonly string[]).includes(key.split("/")[0]) ? (key.split("/")[0] as Area) : "other";
 
-/** Which bucket and storage class a (canonical) key goes to. Everything is in the primary bucket in Standard except the
+/** Which bucket and storage class a key goes to. Everything is in the primary bucket in Standard except the
  * long-term backups: Infrequent Access has a 30-day minimum and retrieval fees, wrong for anything rewritten, read often or
  * deleted within weeks (cache, tiles, daily and weekly backups). */
 export async function place(key: string): Promise<{ bucket: BucketId; cls: StorageClass }> {
@@ -283,43 +261,33 @@ export async function tilesFetch(name: string, headers: Headers): Promise<Respon
   for (const h of ["range", "if-none-match", "if-match", "if-modified-since"]) { const v = headers.get(h); if (v) pass.set(h, v); }
   const r = await aws("primary").fetch(url("primary", `tiles/${name}`), { headers: pass });
   if (r.status !== 404 || !memo?.source) return r;
-  // still being moved in from the source bucket: serve it from there (at its new path or the old root one)
-  const old = await aws("source").fetch(url("source", `tiles/${name}`), { headers: pass });
-  return old.status !== 404 ? old : aws("source").fetch(url("source", name), { headers: pass });
+  return aws("source").fetch(url("source", `tiles/${name}`), { headers: pass });   // still being moved in from the source bucket
 }
 
 // ---------------------------------------------------------------------------------------- the interface ---
 export async function put(key: string, body: Uint8Array | string, type = "application/octet-stream") {
-  const k = canonical(key), p = await place(k);
-  await rawPut(p.bucket, k, body, type, p.cls);
+  const p = await place(key);
+  await rawPut(p.bucket, key, body, type, p.cls);
 }
-/** An object by its logical key: where the layout says it lives, else the other bucket, else its old path. */
+/** An object by its key: where the layout says it lives, else the other bucket (while a move between them runs), else the
+ * bucket being emptied into the primary one (relocate.ts). */
 export async function get(key: string): Promise<Response | null> {
-  const k = canonical(key), p = await place(k), s = await state();
-  const hit = await rawGet(p.bucket, k);
+  const p = await place(key), s = await state();
+  const hit = await rawGet(p.bucket, key);
   if (hit) return hit;
-  for (const b of await readable()) {
-    if (b !== p.bucket) { const r = await rawGet(b, k); if (r) return r; }
-    if (!s.moved) for (const old of legacy(k)) { const r = await rawGet(b, old); if (r) return r; }
-  }
-  if (s.source) for (const k2 of [k, ...legacy(k)]) { const r = await rawGet("source", k2).catch(() => null); if (r) return r; }   // not moved in yet
+  for (const b of await readable()) if (b !== p.bucket) { const r = await rawGet(b, key); if (r) return r; }
+  if (s.source) return rawGet("source", key).catch(() => null);
   return null;
 }
-/** Where each object under a logical prefix actually is (canonical key, bucket, stored key), old paths included. */
+/** Where each object under a prefix actually is (bucket and class), across both buckets. */
 async function locate(prefix: string) {
-  const p = canonical(prefix), s = await state();
   const seen = new Map<string, { key: string; size: number; bucket: BucketId; stored: string; cls: string }>();
-  for (const b of await readable()) {
-    const sources = p === "" ? [""] : [p, ...(s.moved ? [] : legacy(p))];
-    for (const src of sources)
-      for (const o of await rawList(b, src)) {
-        if (o.key.startsWith(".ia-check/")) continue;
-        const key = canonical(o.key);
-        if (!key.startsWith(p)) continue;
-        const prev = seen.get(key);
-        if (!prev || (prev.stored !== key && o.key === key)) seen.set(key, { key, size: o.size, bucket: b, stored: o.key, cls: o.cls });   // the new path wins
-      }
-  }
+  for (const b of await readable())
+    for (const o of await rawList(b, prefix)) {
+      if (o.key.startsWith(".ia-check/")) continue;
+      const prev = seen.get(o.key);
+      if (!prev || b === (await place(o.key)).bucket) seen.set(o.key, { key: o.key, size: o.size, bucket: b, stored: o.key, cls: o.cls });   // where it belongs wins
+    }
   return [...seen.values()].sort((a, b) => (a.key < b.key ? -1 : 1));
 }
 /** Every object under a logical prefix, by logical key (wherever it is stored right now). */
@@ -331,8 +299,5 @@ export const inventory = (prefix = "") => locate(prefix);
 /** @public (layout) The buckets to look through. */
 export const readableBuckets = readable;
 export async function delPrefix(prefix: string) {
-  const p = canonical(prefix), s = await state();
-  for (const b of await readable())
-    for (const src of [p, ...(s.moved ? [] : legacy(p))])
-      for (const o of await rawList(b, src)) if (canonical(o.key).startsWith(p)) await rawDel(b, o.key);
+  for (const b of await readable()) for (const o of await rawList(b, prefix)) await rawDel(b, o.key);
 }

@@ -169,7 +169,7 @@ flowchart LR
   bucket names and storage classes are set in Admin › Backups › Storage; only the keys are environment variables.
 - **The backup bucket earns its place.** Long-term backups go there only after a check (write, read, delete) passes with
   its own keys. The scheduler runs the check as soon as the keys appear, and again after any change.
-- **Moves are verified.** Moving objects (from old paths, between the two buckets, or everything out of another bucket
+- **Moves are verified.** Moving objects (between the two buckets, or everything out of another bucket
   with `relocate.ts`) copies server-side, checks the copy has the same size and checksum, and only then deletes the
   original; files over 5 GB go in 1 GB parts. Reads look in the old place until each object has moved.
 - **Map tiles from our own origin.** The Protomaps planet sits in `tiles/` and is streamed by the app at `/tiles/` in
@@ -186,8 +186,8 @@ the wall (a few boot settings), and the furniture is arranged by whoever lives t
 | Boot settings | `DATABASE_URL`, `BETTER_AUTH_URL`, `OWNER_EMAIL` | environment | the same |
 | Settings | email sender, map tiles path, limits, open-data endpoints, buckets | `app_state` in Postgres | Admin › Setup, then Admin › Settings |
 
-`setting()` is synchronous: each server caches settings for 30 seconds and reloads them at the start of a request. An
-old environment value is copied into the database once and then listed as safe to delete.
+`setting()` is synchronous: each server caches settings for 30 seconds and reloads them at the start of a request.
+Settings are never read from the environment.
 
 **Errors people can act on.** Every failed request answers with a problem object (RFC 9457): what broke, what to do,
 the status, a short code and a reference that matches the server log line. Failures of the database, Foursquare,

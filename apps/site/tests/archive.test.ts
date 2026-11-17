@@ -71,7 +71,7 @@ describe("archive", () => {
 
     // retention: daily backups beyond 7 go
     const archive = await import("../server/features/archive.js");
-    for (let i = 0; i < 9; i++) h.fake.s3.set(`backups/2020010${i}T000000000Z-full/manifest.json`, { body: new TextEncoder().encode(JSON.stringify({ id: `2020010${i}T000000000Z-full`, at: 1577836800 + i * 86400, scope: "data+app", tags: ["daily"], rows: 1, bytes: 1 })), type: "application/json" });
+    for (let i = 0; i < 9; i++) h.fake.s3.set(`backups/database/2020010${i}T000000000Z-full/manifest.json`, { body: new TextEncoder().encode(JSON.stringify({ id: `2020010${i}T000000000Z-full`, at: 1577836800 + i * 86400, scope: "data+app", tags: ["daily"], rows: 1, bytes: 1 })), type: "application/json" });
     const gone = await archive.prune();
     expect(gone.length).toBe(6);   // 9 daily, keep 3 (and the newest data backup, which is a newer real one)
 
@@ -158,7 +158,6 @@ describe("archive", () => {
     await h.signIn("owner");
     await run(await h.client.post("/api/v1/admin/archive/backup", { scope: "app" }).then(() => h.client));
     h.fake.s3.set("backups/community/2026-11-01.json.gz", { body: new Uint8Array([1]), type: "application/gzip" });
-    h.fake.s3.set("master/backup-latest.json", { body: new Uint8Array([1]), type: "application/json" });     // an old path too
     h.fake.s3.set("media/photos/u1/p1", { body: new Uint8Array([1]), type: "image/jpeg" });
     const until = new Date(Date.now() + 7 * 86400_000).toISOString();
     let s = await h.client.json("/api/v1/admin/archive/settings", { method: "POST", json: { paused_until: until } });
@@ -181,7 +180,7 @@ describe("archive", () => {
     const r = await h.client.json("/api/v1/admin/archive/delete-all", { method: "POST", json: { confirm: "DELETE ALL BACKUPS" } });
     expect(r.deleted).toBeGreaterThan(2);
     expect(r.backups).toEqual([]);
-    expect([...h.fake.s3.keys()].filter((k) => k.startsWith("backups/") || k.startsWith("master/"))).toEqual([]);
+    expect([...h.fake.s3.keys()].filter((k) => k.startsWith("backups/"))).toEqual([]);
     expect(h.fake.s3.has("media/photos/u1/p1")).toBe(true);                           // media is not a backup
     s = await h.client.json("/api/v1/admin/archive/settings", { method: "POST", json: { paused_until: null } });
     expect(s.settings.paused_until).toBeNull();

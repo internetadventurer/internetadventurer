@@ -30,7 +30,7 @@ export const current = () => stateGet<Relocation | null>(KEY, null);
 /** Save the job; `reload` when the bucket the site reads from changes (start and the end), not after every part. */
 const save = async (r: Relocation, reload = true) => { await stateSet(KEY, r); if (reload) storage.forget(); return r; };
 /** Left behind on purpose until finish: old backups and the offline cache (it rebuilds). */
-const stays = (key: string) => key.startsWith(".ia-check/") || ["backups", "cache"].includes(storage.areaOf(storage.canonical(key)));
+const stays = (key: string) => key.startsWith(".ia-check/") || ["backups", "cache"].includes(storage.areaOf(key));
 
 /** A specific message for the usual failure: the primary keys can't reach the other bucket. */
 function explain(e: any, from: string) {
@@ -60,7 +60,7 @@ export async function step(budgetMs = 15_000): Promise<Relocation | null> {
     if (r.big) r = await bigStep(r, until);
     const all = (await storage.rawList("source", "")).filter((o) => !stays(o.key));
     const one = async (o: (typeof all)[number]) => {
-      const dest = storage.canonical(o.key), to = await storage.place(dest);
+      const dest = o.key, to = await storage.place(dest);
       const src = { bucket: "source" as const, key: o.key }, dst = { bucket: to.bucket, key: dest };
       const there = await storage.rawHead(to.bucket, dest);
       if (!there || there.size !== o.size) await storage.rawCopy(src, dst, to.cls);
@@ -71,7 +71,7 @@ export async function step(budgetMs = 15_000): Promise<Relocation | null> {
     // files over 5 GB one at a time, in parts; everything else PARALLEL at once (each copy is server-side, so this is waiting, not work)
     const big = all.find((o) => o.size > LIMITS.maxCopy);
     if (big && !r.big) {
-      const dest = storage.canonical(big.key), to = await storage.place(dest);
+      const dest = big.key, to = await storage.place(dest);
       r.big = { key: big.key, dest, size: big.size, upload: await storage.multipart.start({ bucket: to.bucket, key: dest }, to.cls, "application/octet-stream"), parts: [] };
       r = await bigStep(r, until);
     }
