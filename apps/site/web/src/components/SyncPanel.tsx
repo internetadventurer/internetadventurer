@@ -1,4 +1,5 @@
 // Per-member sync controls, live progress and best-of list publishing. Used on Account (yourself) and Admin (any member).
+import { errText } from "../lib/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { ExternalLink, ListPlus, RefreshCw, RotateCcw } from "@lucide/solid";
@@ -182,7 +183,7 @@ export function SyncProgress(props: { target: Target }) {
           </Show>
         </div>
         <Show when={confirmFull()}><p class="text-xs text-muted-foreground">Re-reads every checkin and list from Foursquare. Your data stays in place and is updated as it arrives; a big history takes a few hours.</p></Show>
-        <Show when={restart.isError}><p class="text-xs text-bad">{String(restart.error?.message ?? "").replace(/^\d+ /, "")}</p></Show>
+        <Show when={restart.isError}><p class="text-xs text-bad">{errText(restart.error)}</p></Show>
       </div>
     </Show>
   );
@@ -259,7 +260,7 @@ export function ListPublisher(props: { target: Target; writes: boolean }) {
             <Button disabled={dispatch.isPending || !changed()} onClick={() => dispatch.mutate()}><ListPlus class="h-4 w-4" />
               {dispatch.isPending ? "Queuing…" : `Publish ${sel().size} selection${sel().size === 1 ? "" : "s"}`}</Button>
             <Show when={dispatch.data}><span role="status" class="text-muted-foreground">{n(dispatch.data.queued)} list updates queued</span></Show>
-            <Show when={dispatch.isError}><span class="text-bad">{String(dispatch.error?.message ?? "").replace(/^\d+ /, "").replace(/^\{"detail":"|"\}$/g, "")}</span></Show>
+            <Show when={dispatch.isError}><span class="text-bad">{errText(dispatch.error)}</span></Show>
           </div>
           <p class="text-xs text-muted-foreground">Unticking a list stops updating it; it stays on Foursquare until you delete it there.</p>
           <Show when={published() || recreate.data}>
@@ -274,7 +275,7 @@ export function ListPublisher(props: { target: Target; writes: boolean }) {
                 </div>
               </Show>
               <Show when={recreate.data}><p role="status" class="mt-2 text-xs text-muted-foreground">Deleting {recreate.data.deleting} lists; fresh ones are queued after.</p></Show>
-              <Show when={recreate.isError}><p class="mt-2 text-xs text-bad">{String(recreate.error?.message ?? "").replace(/^\d+ /, "")}</p></Show>
+              <Show when={recreate.isError}><p class="mt-2 text-xs text-bad">{errText(recreate.error)}</p></Show>
             </div>
           </Show>
         </Show>

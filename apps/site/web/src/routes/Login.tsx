@@ -30,7 +30,9 @@ export default function Login() {
   const ses = useSession();
   const error = () => {
     const e = search().error;
-    return e ? REASONS[e.split(":")[0]] ?? "Sign-in failed. Please try again." : null;
+    if (!e) return null;
+    const [code, ...more] = e.split(":"), extra = (search().error_description ?? more.join(":")).replace(/_/g, " ").trim();
+    return REASONS[code] ?? `Sign-in failed: ${code.replace(/_/g, " ")}${extra ? ` (${extra})` : ""}. Try again; if it keeps happening, quote this message.`;
   };
   return (
     <div class="night topo mx-auto mt-10 max-w-xl rounded-[24px] p-8 text-center text-white ring-1 ring-white/10">
@@ -67,7 +69,11 @@ function EmailSignIn(props: { forced: boolean }) {
     const r = await fetch("/api/authentication/sign-in/magic-link", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email: email().trim(), callbackURL: "/", errorCallbackURL: "/authentication/login?method=email" }) }).catch(() => null);
     if (r?.ok) { setState("sent"); return; }
-    setState("error"); setMsg(r?.status === 429 ? "Too many requests. Wait a few minutes and try again." : "Couldn't send the link. Try again in a moment.");
+    setState("error");
+    if (!r) { setMsg(navigator.onLine === false ? "You're offline: connect to the internet, then send the link again." : "Couldn't reach the server to send the link. Check your connection and try again."); return; }
+    const j = await r.json().catch(() => null), why = j?.detail ?? j?.message ?? j?.error?.message ?? "";
+    setMsg(r.status === 429 ? "Too many requests from your connection. Wait a few minutes and try again."
+      : `Couldn't send the link${why ? `: ${why}` : ""} (HTTP ${r.status}${r.headers.get("x-request-id") ? ` · ref ${r.headers.get("x-request-id")!.slice(0, 12)}` : ""}).`);
   };
   return (
     <Show when={props.forced || opts.data?.email}>

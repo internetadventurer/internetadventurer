@@ -1,3 +1,4 @@
+import { errText } from "./lib/api";
 import { createRootRoute, createRoute, createRouter, lazyRouteComponent, redirect } from "@tanstack/solid-router";
 import { Layout } from "./components/Layout";
 // every page is its own chunk, fetched on first visit (or on hover, see defaultPreload)
@@ -109,8 +110,7 @@ function ErrorView(props: { error: Error; reset: () => void }) {
   return (
     <div class="mx-auto mt-24 max-w-md rounded-xl border bg-card p-8 text-center glow">
       <div class="vibrant-text text-2xl font-bold">Can't reach Internet Adventurer</div>
-      <p class="mt-2 text-sm text-muted-foreground">The server didn't answer. Try again in a moment.</p>
-      <p class="mt-2 break-words text-xs text-muted-foreground">{String(props.error?.message ?? props.error).slice(0, 200)}</p>
+      <p class="mt-2 break-words text-sm text-muted-foreground" data-testid="route-error">{errText(props.error)}</p>
       <button class="vibrant mt-5 rounded-full px-5 py-2 text-sm font-medium text-white" onClick={() => { props.reset(); location.reload(); }}>Retry</button>
     </div>
   );

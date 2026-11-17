@@ -44,7 +44,7 @@ function AdminPanel(props: { tab: string }) {
         : `${who} ${r.user.status === "approved" ? "approved" : "denied"} · email not sent (${r.email.skipped ?? r.email.error})` });
       setDenying(null); setReason("");
     },
-    onError: (e: Error) => setNote({ ok: false, text: e.message.replace(/^\d+ /, "") }),
+    onError: (e: Error) => setNote({ ok: false, text: errText(e) }),
     onSettled: () => qc.invalidateQueries({ queryKey: ["admin-users"] }),
   }));
   const all = () => q.data?.users ?? [];
@@ -265,7 +265,7 @@ function SecurityPanel() {
   const [ip, setIp] = createSignal("");
   const [mins, setMins] = createSignal("60");
   const [err, setErr] = createSignal("");
-  const act = async (path: string, body: any) => { setErr(""); try { qc.setQueryData(["admin-security"], { ...(q.data ?? {}), ...(await post(`/api/v1/admin/security/${path}`, body)) }); } catch (e: any) { setErr(e.message.replace(/^\d+ /, "")); } };
+  const act = async (path: string, body: any) => { setErr(""); try { qc.setQueryData(["admin-security"], { ...(q.data ?? {}), ...(await post(`/api/v1/admin/security/${path}`, body)) }); } catch (e: any) { setErr(errText(e)); } };
   const when = (t: number) => new Date(t * 1000).toLocaleString();
   return (
     <Card class="mb-6" data-testid="admin-security"><CardHeader title={<><ShieldCheck class="mr-1.5 inline h-4 w-4" />Security</>}
@@ -408,7 +408,7 @@ function ArchivePanel() {
   const [mailConfirm, setMailConfirm] = createSignal("");
   const [mailed, setMailed] = createSignal<any>(null);
   const set = (d: any) => qc.setQueryData(["admin-archive"], d);
-  const act = async (path: string, body?: any) => { setErr(""); try { const d = await post(`/api/v1/admin/archive/${path}`, body); set(d); return d; } catch (e: any) { setErr(e.message.replace(/^\d+ /, "").replace(/^\{"detail":"|"\}$/g, "")); } };
+  const act = async (path: string, body?: any) => { setErr(""); try { const d = await post(`/api/v1/admin/archive/${path}`, body); set(d); return d; } catch (e: any) { setErr(errText(e)); } };
   // while a job runs, keep it moving (each call does ~40 s of work)
   let driving = false;
   const drive = async () => { if (driving) return; driving = true; try { for (let i = 0; i < 200; i++) { const d = await act("step"); if (!d?.job || d.job.done || d.job.error || d.job.paused) break; } } finally { driving = false; } };
@@ -417,7 +417,7 @@ function ArchivePanel() {
   const jobCtl = async (action: "pause" | "resume" | "stop") => {
     setErr("");
     try { await post(`/api/v1/admin/archive/job/${action}`, {}); await qc.invalidateQueries({ queryKey: ["admin-archive"] }); qc.invalidateQueries({ queryKey: ["admin-storage"] }); if (action === "resume") drive(); }
-    catch (e: any) { setErr(String(e.message).replace(/^\d+ /, "").replace(/^\{"detail":"|"\}$/g, "")); }
+    catch (e: any) { setErr(errText(e)); }
   };
   const mb = (b: number) => (b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.round(b / 1e3)} kB`);
   const when = (t: number) => new Date(t * 1000).toLocaleString();
@@ -599,7 +599,7 @@ function OpenDataPanel() {
       const r = await post("/api/v1/admin/places/open-refresh", { provider, ...(source ? { source } : {}) });
       qc.setQueryData(["admin-places"], r);
       setNote(`Marked ${r.done.marked.toLocaleString()} for refresh: ${r.done.when}.`);
-    } catch (e: any) { setNote(e?.message ?? "Couldn't mark for refresh."); }
+    } catch (e: any) { setNote(`Couldn\'t mark for refresh. ${errText(e)}`); }
   };
   return (
     <Card class="mb-6" data-testid="admin-open-data"><CardHeader title="Open place data (free)"
@@ -651,13 +651,13 @@ function PaidPlacesPanel() {
   const save = async (b: Record<string, unknown>) => {
     setErr("");
     try { qc.setQueryData(["admin-places"], await post("/api/v1/admin/places/settings", b)); }
-    catch (e: any) { setErr(e?.message ?? "Couldn't save."); }
+    catch (e: any) { setErr(`Couldn\'t save. ${errText(e)}`); }
   };
   const resync = async (scope: string) => {
     const est = q.data!.estimates[scope];
     setErr("");
     try { qc.setQueryData(["admin-places"], await post("/api/v1/admin/places/resync", { scope, confirm: `RESYNC ${scope} ${usd(est.usd)}` })); setPending(null); }
-    catch (e: any) { setErr(e?.message ?? "Couldn't re-sync."); }
+    catch (e: any) { setErr(`Couldn\'t re-sync. ${errText(e)}`); }
   };
   const FEATURES: [string, string, string][] = [
     ["discovery", "Top-rated city lists", "One search per city, ever, shared by every member (Pro, $15 per 1,000)."],
@@ -728,7 +728,7 @@ function MapPanel() {
   const pick = async (provider: string, mapbox_style?: string) => {
     setErr("");
     try { qc.setQueryData(["admin-map"], await post("/api/v1/admin/map", { provider, ...(mapbox_style ? { mapbox_style } : {}) })); qc.invalidateQueries({ queryKey: ["public-config"] }); }
-    catch (e: any) { setErr(e?.message ?? "Couldn't switch."); }
+    catch (e: any) { setErr(`Couldn\'t switch. ${errText(e)}`); }
   };
   const INFO: Record<string, [string, string, string]> = {
     openfreemap: ["OpenFreeMap", "Free hosted vector tiles. No key, no bill, but a third party we depend on.", "always available"],
@@ -775,7 +775,7 @@ function CostsPanel() {
   const q = useQuery(() => ({ queryKey: ["admin-costs"], queryFn: () => get("/api/v1/admin/costs"), refetchInterval: 60_000 }));
   const [form, setForm] = createSignal<Record<string, string>>({});
   const [note, setNote] = createSignal("");
-  const save = async (b: any) => { try { qc.setQueryData(["admin-costs"], await post("/api/v1/admin/costs", b)); setNote("Saved."); } catch (e: any) { setNote(e.message); } };
+  const save = async (b: any) => { try { qc.setQueryData(["admin-costs"], await post("/api/v1/admin/costs", b)); setNote("Saved."); } catch (e: any) { setNote(errText(e)); } };
   const usd = (x: number) => `$${(x ?? 0).toFixed(2)}`;
   const MODES = [["auto", "Automatic (threshold, forecast, spikes, budget)"], ["normal", "Normal"], ["low", "Low cost"], ["minimal", "Minimal"]] as const;
   const what = { normal: "Everything on.", low: "Caches held 12× longer, syncs refresh every 3 days, paid extras (Firecrawl, Google Places, Mapbox, paid Foursquare, new photo lookups) paused, slower game polling.",
@@ -848,7 +848,7 @@ function DataPanel() {
   };
   const refresh = async (id: string) => {
     try { const r = await post("/api/v1/admin/data/refresh", { id }); qc.setQueryData(["admin-data"], r); setNote(r.message); }
-    catch (e: any) { setNote(String(e.message).replace(/^\d+ /, "").replace(/^\{"ok":false,"message":"([^"]*)".*$/, "$1")); }
+    catch (e: any) { setNote(errText(e)); }
   };
   const TONE: Record<string, string> = { fresh: "text-ok", live: "text-ok", due: "text-warn", stale: "text-bad", unknown: "text-muted-foreground", off: "text-muted-foreground" };
   const GROUPS = [["bundled", "Shipped with the app"], ["database", "Refreshed by the app"], ["hosted", "Hosted copies"], ["live", "Live sources"]] as const;

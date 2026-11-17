@@ -2,6 +2,7 @@
  * Rich export for a view: Google Earth and Google Maps first (look at the area right away, or bring every place in as
  * a layer), Google Drive, then the files (CSV, KML, JSON, GeoJSON).
  */
+import { errText } from "../lib/api";
 import { createSignal, For, onCleanup, Show } from "solid-js";
 import { Portal } from "@solidjs/web";
 import { ChevronDown, Download, Earth, HardDriveUpload, Layers, Map as MapIcon, Navigation } from "@lucide/solid";
@@ -83,7 +84,7 @@ export function ExportLinks(props: { href: (fmt: string) => string; formats?: re
       if (!r.ok) throw new Error(`export failed (${r.status})`);
       const f = await saveToDrive(`${base()}.kml`, await r.blob(), "application/vnd.google-earth.kml+xml");
       setNote({ text: `Saved ${base()}.kml to your Drive. In Google Earth: New → Import file → Import from Drive.`, link: f.url, earth: true });
-    } catch (e: any) { setNote({ text: String(e?.message ?? e) }); }
+    } catch (e: any) { setNote({ text: errText(e) }); }
     finally { setBusy(false); }
   };
   return (

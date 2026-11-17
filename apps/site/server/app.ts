@@ -40,6 +40,7 @@ import { funRoutes } from "./routes/fun.js";
 import { archiveRoutes } from "./routes/archive.js";
 import { assetRoutes } from "./routes/assets.js";
 import type { Env } from "./routes/types.js";
+import { describe, problem } from "./errors.js";
 
 const PUBLIC_API = ["/api/v1/session", "/api/v1/security/csp", "/api/v1/public/", "/api/v1/community", "/api/v1/vercel/cron/", "/api/v1/system/places/", "/api/v1/search", "/api/v1/health", "/api/authentication/", SWARM_PATH + "/"];
 const PROTECTED = ["/api/", "/checkins/export", "/top/export", "/best/export", "/atlas/export", "/trips/export", "/lists/export", "/collections/export", "/journeys/export", "/story/export", "/tripplaces/export", "/tastes/export"];
@@ -78,17 +79,27 @@ async function provenByLink(token?: string) {
 export function createApp() {
   const app = new Hono<Env>();
 
+  // every response carries a reference that matches its log line (Vercel's own id when there is one)
+  app.use("*", async (c, next) => {
+    const id = (c.req.header("x-vercel-id")?.split("::").pop() ?? crypto.randomUUID()).slice(0, 36);
+    c.set("requestId", id);
+    await next();
+    c.header("X-Request-Id", id);
+  });
   app.onError((err, c) => {
-    if (err instanceof HTTPException) return c.json({ detail: err.message }, err.status);
+    const id = c.get("requestId");
     // the database (or the network to it) is down: trip the breaker; reads are answered from the offline cache
-    if (offline.isDbError(err)) {
+    if (!(err instanceof HTTPException) && offline.isDbError(err)) {
       offline.markDown();
-      c.header("Retry-After", "30");
-      c.header("X-IA-Database", "down");
-      return c.json({ detail: "The database isn't answering right now. Showing saved data where we have it; changes are paused." }, 503);
+      return problem(c, { title: "Database unavailable", status: 503, code: "database_down",
+        detail: `The database isn't answering (${String((err as any)?.code ?? (err as any)?.cause?.code ?? "no connection")}).`,
+        hint: "Showing saved data where we have it; changes are paused until it's back, usually within minutes." },
+        { "Retry-After": "30", "X-IA-Database": "down", "X-Request-Id": id });
     }
-    console.error(err);
-    return c.json({ detail: "Something went wrong on our side." }, 500);
+    const u = c.get("maybeUser") as Member | undefined;
+    const p = describe(err, Boolean(u && isAdmin(u)));
+    if (p.status >= 500) console.error(`[${id}] ${c.req.method} ${c.req.path}: ${p.code}`, err);
+    return problem(c, p, { "X-Request-Id": id, ...(p.status === 503 || p.status === 429 ? { "Retry-After": "30" } : {}) });
   });
 
   // ------------------------------------------------------------------------------------------- auth + access
@@ -232,7 +243,7 @@ export function createApp() {
   app.route("/", tripRoutes());
   app.route("/", dataRoutes());
   app.route("/", assetRoutes());
-  app.notFound((c) => c.json({ detail: "Not Found" }, 404));
+  app.notFound((c) => problem(c, { title: "Not found", status: 404, code: "no_route", detail: `There is no ${c.req.method} ${c.req.path}.` }));
   return app;
 }
 

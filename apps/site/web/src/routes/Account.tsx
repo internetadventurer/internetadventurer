@@ -1,3 +1,4 @@
+import { errText } from "../lib/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
 import { historyUrl, userUrl } from "~/lib/fsq";
 import { Link, useRouter } from "@tanstack/solid-router";
@@ -37,7 +38,7 @@ export default function Account() {
   const [confirmDelete, setConfirmDelete] = createSignal(false);
   const del = useMutation(() => ({ mutationFn: () => authApi.deleteAccount(), onSuccess: () => { location.href = "/"; } }));
   const delError = () => del.error instanceof AuthError && del.error.code === "SESSION_EXPIRED"
-    ? "For safety, deleting needs a recent sign-in. Sign in again, then delete." : del.error ? String(del.error.message).slice(0, 160) : "";
+    ? "For safety, deleting needs a recent sign-in. Sign in again, then delete." : del.error ? errText(del.error) : "";
   const busy = () => job()?.status === "running";
   const exp = useMutation(() => ({ mutationFn: (photos: boolean) => startJob(photos ? "Full backup with photos" : "Data backup", { kind: "backup", photos }) }));
   return (
@@ -101,7 +102,7 @@ export default function Account() {
               <Button variant="outline" disabled={busy()} onClick={() => exp.mutate(false)}><Download class="h-4 w-4" />Data only (smaller)</Button>
               <a href="/api/v1/account/life.pdf" class="inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm ring-1 ring-border hover:bg-muted"><Download class="h-4 w-4" />Life on Foursquare (PDF)</a>
               <a href="/api/v1/public/archive/community.json" download="internetadventurer-community.json" class="inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm ring-1 ring-border hover:bg-muted"><Download class="h-4 w-4" />Community roll-up (JSON)</a>
-              <Show when={exp.isError}><span class="text-bad">Backup failed: {String(exp.error?.message ?? "").slice(0, 120)}</span></Show>
+              <Show when={exp.isError}><span class="text-bad">Backup failed: {errText(exp.error)}</span></Show>
             </div>
           </CardContent></Card>
 
@@ -177,7 +178,7 @@ function ProfileCard(props: { user: any }) {
           <div class="flex items-center gap-3">
             <Button type="submit" disabled={!dirty() || save.isPending}>{save.isPending ? "Saving…" : "Save profile"}</Button>
             <Show when={save.isSuccess && !dirty()}><span role="status" class="text-muted-foreground">Saved.</span></Show>
-            <Show when={save.isError}><span role="alert" class="text-bad">{String(save.error?.message ?? "")}</span></Show>
+            <Show when={save.isError}><span role="alert" class="text-bad">{errText(save.error)}</span></Show>
           </div>
         </form>
       </CardContent></Card>
@@ -203,7 +204,7 @@ function EmailCard(props: { user: any }) {
             <Button type="submit" variant="outline" disabled={change.isPending || !next().includes("@")}>{change.isPending ? "Sending…" : "Change"}</Button>
           </form>
         </Show>
-        <Show when={change.isError}><p role="alert" class="text-bad">{String(change.error?.message ?? "")}</p></Show>
+        <Show when={change.isError}><p role="alert" class="text-bad">{errText(change.error)}</p></Show>
       </CardContent></Card>
   );
 }
