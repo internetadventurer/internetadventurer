@@ -182,15 +182,12 @@ and set it as `BACKUP_S3_*`. The scheduler (or **Check now**, or `ia storage che
 with those keys; only when that passes do long-term backups go there, each copied, checked (size and checksum) and only then
 deleted from the primary bucket. If the check fails, they stay in the primary bucket and Admin shows the exact error.
 
-**Moving everything from one bucket to another.** Admin › Backups › Storage › *Move everything in from another bucket* (or
-`ia storage relocate <from>`) copies every object except old backups and the offline cache into the primary bucket, server-side
-with the primary keys (so that token needs access to both buckets while it runs), files over 5 GB in 1 GB parts. The site keeps
-reading from the old bucket until each file has moved. Then *Delete old backups and check it's empty* (`ia storage relocate finish
---yes`) clears what's left and lists the bucket again. On 17 November 2026 this moved the site's 4,665 files from
-`internetadventurer-backup` to `internetadventurer` and deleted the old backups there; the backup bucket then took its own token.
+**The November 2026 bucket move.** On 17 November 2026 the site's 4,665 files moved from `internetadventurer-backup` to
+`internetadventurer`, the old backups there were deleted, and the backup bucket took its own token. The one-off tool that did
+it has since been removed; moving buckets again means copying with `rclone` (or the R2 dashboard) and saving the new name
+in Admin › Backups › Storage.
 
-The code: `server/features/storage.ts` (where each key goes), `layout.ts` (settings, and moving backups between the two buckets),
-`relocate.ts` (bucket to bucket).
+The code: `server/features/storage.ts` (where each key goes), `layout.ts` (settings, and moving backups between the two buckets).
 
 ## 5. Backups, retention and restore
 
@@ -243,7 +240,19 @@ Settings shows which are set and which old names are safe to delete.
 
 GitHub Actions secrets in this repository: `CRON_SECRET`, `HF_TOKEN`, `NOMINATIM_EMAIL`, `MAPBOX_SECRET_TOKEN` (enrichment);
 `R2_ACCOUNT_ID`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` (the primary bucket's token, for the tiles upload), and the `TILES_BUCKET`
-variable naming the primary bucket (Protomaps writes `tiles/planet.pmtiles` there).
+variable naming the primary bucket (Protomaps writes `tiles/planet.pmtiles` there, the Foursquare import `places/fsq-os/`).
+The optional `FSQ_DELTAS` variable points the import at Foursquare's own delta files (a path DuckDB can read, such as a
+Places Portal download); without it the import works out what changed by comparing the new release with the last one.
+
+**Foursquare Open Source Places, the whole world.** `ia-fsq-os` copies each monthly release (about 100M places,
+10 GB, Apache 2.0) into the primary bucket's `places/fsq-os/<release>/` as Parquet, shelved twice: by id (256 files by
+the first two hex characters, sorted, 4,096-row groups) and by country (thin latitude strips run west to east), plus the
+category tree, what changed since the last release (added, updated, removed, merged) and merge redirects carried
+forward. `latest.json` switches to the new release only after the upload, and the release before it is kept. The app
+never copies it into Postgres: `server/features/fsqos.ts` reads a file's footer once and then only the row groups a
+query needs (one place is about 1 MB of reads), behind `/api/v1/places/open/:id`, `/near` and `/categories`. Storage
+is about two copies of the release, roughly $0.30 a month on R2. Admin › Data shows the live release and its changes,
+and Data freshness has Import now.
 
 ## 8. Scheduled work
 
@@ -252,6 +261,7 @@ variable naming the primary bucket (Protomaps writes `tiles/planet.pmtiles` ther
 | Sync steps, research, backups, master roll-up, media archive, cost meter, weekly clean-up, deleted-account scrub | Vercel Cron → `/api/v1/vercel/cron/schedule` | every 30 minutes |
 | Open places enrichment | `.github/workflows/ia-places.yml` (internetadventurer-operations) (or `uv run ia/jobs/places/enrich.py` on a Mac) | monthly, 7th |
 | Protomaps planet to R2 | `.github/workflows/ia-protomaps.yml` (internetadventurer-operations) | monthly, 3rd |
+| Foursquare Open Source Places (the whole world) to R2 | `.github/workflows/ia-fsq-os.yml` (internetadventurer-operations) (or `uv run ia/jobs/places/fsq_os_to_r2.py`) | monthly, 12th |
 | External link audit | `.github/workflows/links.yml` (the app) | weekly, Mondays |
 | Tests, types, lint, e2e | `.github/workflows/ci.yml` | every push |
 

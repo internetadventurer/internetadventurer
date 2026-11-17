@@ -18,13 +18,14 @@ ia/
     dns/                         internetadventurer.com on Google Cloud DNS (dnscontrol): the site, Resend email, DMARC
   jobs/                          scheduled data jobs that talk to the app over its cron-secret API
     places/enrich.py             open places enrichment (monthly)
+    places/fsq_os_to_r2.py       Foursquare Open Source Places, the whole world, into the bucket (monthly)
     protomaps-to-r2.sh           map tiles refresh (monthly)
   docs/
     hosting.md                   the three designs, what each costs, failing over to Hetzner and the quarterly drill
     operations.md                running the service: dependencies, cost modes, storage, offline mode, backups, the ia CLI, scheduled work
     runbook.md                   symptom → cause → fix, for whoever is on call
     models/                      cost models: hosting.py (designs), forecast.py (growth), paid_places_model.py
-.github/workflows/ia-*.yml       ia-places, ia-protomaps (the jobs), ia-ci (checks for this layer), ia-upstream (weekly core merge)
+.github/workflows/ia-*.yml       ia-places, ia-protomaps, ia-fsq-os (the jobs), ia-ci (checks for this layer), ia-upstream (weekly core merge)
 ```
 
 ## Three streams, one direction of dependency

@@ -17,7 +17,7 @@ For how things work, see [operations.md](operations.md).
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| Any data looks old | Its refresh hasn't run | `ia data` lists what's due or stale; `ia data refresh <id>` (starts `ia-places` or `ia-protomaps` here) |
+| Any data looks old | Its refresh hasn't run | `ia data` lists what's due or stale; `ia data refresh <id>` (starts `ia-places`, `ia-protomaps` or `ia-fsq-os` here) |
 | Backups "already running" forever | A paused or stuck job holds the slot | Admin › Backups › Resume, or Stop (deletes its partial files) |
 | Backup files without a manifest | A stopped or crashed run | Admin › Costs › Storage & budget › Unfinished backups |
 | Objects still at old paths | The layout move hasn't finished | `ia storage`; `ia storage move step`; it continues every 30 minutes |
@@ -33,6 +33,8 @@ For how things work, see [operations.md](operations.md).
 | `ia-places` 401 | Wrong `CRON_SECRET` in this repository's Actions secrets | Copy it from the vault into Settings › Secrets |
 | Nominatim 429 / blocked | Over one request a second, or no contact address | The job waits; set `NOMINATIM_EMAIL` |
 | Wikidata requests fail | Querying through a proxy | Wikimedia blocks proxies; the app queries from its own servers |
+| Open places API answers 404 "hasn't been imported yet" | `ia-fsq-os` hasn't run, or `places/fsq-os/latest.json` is missing | Run `ia-fsq-os` (Admin › Data › Import now); the app picks the release up within ten minutes |
+| `ia-fsq-os` runs out of disk | The release grew past the runner's `/mnt` | Set `DUCKDB_MEMORY` lower and re-run, or run it on a Hetzner box with `WORK_DIR` on a big volume |
 | `ia-protomaps` fails with parts left over | A failed multipart upload | The tiles bucket's lifecycle rule aborts parts after two days; re-run |
 | Admin › Data "Refresh" can't start a job | The app's `GITHUB_TOKEN` lacks Actions: write on this repository | Give the fine-grained token access to this repository |
 
