@@ -82,7 +82,7 @@ flowchart TB
 | Every error says what broke and what to do | people can act on it | `server/errors.ts`; the UI shows `errText(e)` |
 | Keys only in the environment; everything else is a setting | one place for each kind of value | the registry in `server/config.ts`; tests |
 | Member tables have forced row-level security | a bug can't read someone else's rows | migrations; `tests/` |
-| Paid APIs go through a gate (switch, cap, fetch once, store) | a spike can't kill the budget | `features/paidplaces.ts`, the cost guard |
+| Paid APIs go through a gate (switch off by default, cap, fetch once, store) | a spike can't kill the budget | `features/paidplaces.ts` (Foursquare), `reservePaid()` in `features/gmaps.ts` (Google), the cost guard |
 | Outside links open in a new tab and say so | consistent, accessible | `External` in `web/src/components/Links.tsx` |
 | Every doc starts with its banner; relative links resolve | the docs stay whole | `scripts/docs.ts --check`, `tests/docs.test.ts` |
 
@@ -150,8 +150,8 @@ Everything runs against a real Postgres and fakes for Foursquare, S3, mail and t
 (`tests/fake-foursquare.ts`), so the suites are fast and need no network.
 
 ```sh
-npm test                                   # Vitest: 115 tests (features, scenarios, security, settings, storage)
-(cd web && npm run build) && npm run e2e   # Playwright: 49 journeys, through server/node.ts like a container
+npm test                                   # Vitest: 136 tests (features, scenarios, security, settings, storage)
+(cd web && npm run build) && npm run e2e   # Playwright: 55 journeys, through server/node.ts like a container
 BASE_URL=https://internetadventurer.com npm run e2e -- e2e/smoke.spec.ts   # read-only production smoke
 npx tsx scripts/check-links.ts             # outside links (needs the internet)
 ```
