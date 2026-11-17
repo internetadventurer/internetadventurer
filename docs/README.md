@@ -1,16 +1,57 @@
-# Internet Adventurer docs
+<img src="assets/banner-docs.svg" alt="Documentation: Every guide in one place: using it, building it, running it." width="100%" />
 
-| Doc | For |
+Pick the shelf for what you're doing. Each guide stands on its own, and links to the others where they meet.
+
+## Using it
+
+| Guide | What's in it |
 |---|---|
-| [getting-started.md](getting-started.md) | Explorers using the site; developers running it locally |
-| [architecture.md](architecture.md) | How it's built: platforms, data flows, processing, media library, backup and restore |
-| [operations guide](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/operations.md) and [runbook](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/runbook.md) | Running it (in **internetadventurer-operations**, with the infrastructure code and scheduled jobs): dependencies, cost modes, forecast, storage, offline mode, backups, paid place data |
-| [troubleshooting.md](troubleshooting.md) | Symptoms, causes and fixes for explorers and developers (operators: the runbook) |
-| [account-guide.md](account-guide.md) | Accounts, privacy, exports and deletion, in plain words |
-| [specs/](specs/) | Feature specs by hub: [places](specs/places.md), [story](specs/story.md), [play](specs/play.md), [community](specs/community.md), [platform](specs/platform.md) |
-| [cost models](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/models/) | The yearly forecast and the paid-places model (internetadventurer-operations) |
+| [Getting started](getting-started.md) | signing in, the first sync, the five hubs, search, exports |
+| [Accounts & privacy](account-guide.md) | your account, what's public, exports and deletion, in plain words |
+| [Troubleshooting](troubleshooting.md) | what you see, why, and what to do |
 
-**Where things live.** This repository is the product: the app and its runtime operations (Admin, the `ia` CLI, the cost
-guard, offline mode, backups, the storage layout). [internetadventurer-operations](https://github.com/dustinwhittle/internetadventurer-operations)
-is the organisation layer on top of the shared operations core: infrastructure as code (R2, Vercel, GitHub, DNS), the
-scheduled data jobs (open places enrichment, map tiles), machine setup, and the operations guide and runbook.
+## Building it
+
+| Guide | What's in it |
+|---|---|
+| [Development](development.md) | from a fresh clone to a running site; containers; conventions; where to change things; tests |
+| [Architecture](architecture.md) | the platforms, the code by layer, data flows, storage, security, cost control and fault tolerance, with diagrams |
+| [How it works](how-it-works.md) | the sync engine, trips, favourites and best-of lists, regions, the API layout |
+
+## Running it
+
+| Guide | What's in it |
+|---|---|
+| [Environment](environment.md) | every key and boot setting: where to get it, its status, what to do |
+| [Self-hosting](self-hosting.md) | the container, the Helm chart, Hetzner and Google |
+| [Operations guide](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/operations.md) | dependencies, costs and cost modes, storage, offline mode, backups (in internetadventurer-operations) |
+| [Runbook](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/runbook.md) | incidents, step by step (in internetadventurer-operations) |
+
+## Specs
+
+One per hub: its promise, who it's for, what it does, and the tests that prove it.
+
+| Spec | Promise |
+|---|---|
+| [Map & places](specs/places.md) | everywhere you've been and want to go, on one map, ranked and ready to route |
+| [Story & stats](specs/story.md) | your travels told back to you as a story |
+| [Play](specs/play.md) | games built from real places, alone or racing friends |
+| [Community](specs/community.md) | how far everyone has gone, totals only |
+| [Platform](specs/platform.md) | your history is safe, yours to take anywhere, and keeps working when things break |
+
+## Where things live
+
+This repository is the product: the app and its runtime operations (Admin, the `ia` CLI, the cost guard, offline
+mode, backups, storage). [internetadventurer-operations](https://github.com/dustinwhittle/internetadventurer-operations)
+is the organisation layer on the shared operations core: infrastructure as code (R2, Vercel, GitHub, DNS), the monthly
+data jobs (open places, map tiles), the Kubernetes examples, machine setup, the operations guide and the runbook.
+
+## How these docs are written
+
+- **Plain words first, detail second.** Each page opens with what it's for; tables and diagrams carry the detail.
+- **One look.** Every page starts with a banner in the site's style, drawn by `scripts/docs.ts`; diagrams use the
+  site's palette (celadon `#ACE1AF`, emerald `#6FBF8A`, dark blue `#1748B5`, night `#0A1A45`).
+- **Always current.** `npx tsx scripts/docs.ts --check` (also run by the tests) fails on a missing banner or a broken
+  relative link. A change that alters behaviour updates its doc in the same commit.
+- **Names as people read them.** Admin paths are written Admin › Section, commands in `code`, products by their own
+  names and linked where they're first mentioned.

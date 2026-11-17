@@ -1,4 +1,4 @@
-# Self-hosting (private cloud)
+<img src="assets/banner-self-hosting.svg" alt="Self-hosting: The same site on your own Kubernetes cluster, Vercel optional." width="100%" />
 
 Internet Adventurer runs on **Vercel by default**: push to `main`, Vercel builds and deploys, Vercel Cron runs the
 scheduler and Vercel Queues run the sync. Nothing here changes that. This page is the second path: the same app from a

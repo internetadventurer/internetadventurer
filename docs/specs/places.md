@@ -1,4 +1,4 @@
-# Spec: Map & places
+<img src="../assets/banner-spec-places.svg" alt="Map &amp; places: What it does, for whom, and how we know it works." width="100%" />
 
 **Promise:** *Everywhere you've been, and everywhere you want to go, on one map, ranked, and ready to route.*
 **For:** long-time Foursquare/Swarm users with hundreds to tens of thousands of checkins and saved places.

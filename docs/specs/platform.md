@@ -1,4 +1,4 @@
-# Spec: Platform
+<img src="../assets/banner-spec-platform.svg" alt="Platform: What it does, for whom, and how we know it works." width="100%" />
 
 **Promise:** *Your history is safe here, yours to take anywhere, and it keeps working when things break.*
 **For:** every member, and the administrator who runs it.

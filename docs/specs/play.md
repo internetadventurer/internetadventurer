@@ -1,4 +1,4 @@
-# Spec: Play
+<img src="../assets/banner-spec-play.svg" alt="Play: What it does, for whom, and how we know it works." width="100%" />
 
 **Promise:** *Games built from real places: play alone in a minute, or race friends live.*
 **For:** everyone, with or without an account (accounts add boards and races).

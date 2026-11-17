@@ -1,4 +1,4 @@
-# Working with Foursquare's developer terms
+<img src="docs/assets/banner-compliance.svg" alt="Foursquare compliance: How the site stays within Foursquare's terms." width="100%" />
 
 Reviewed 2026-11-14 against Foursquare's Developer Master Terms, Platform & Acceptable Use Policy, Places API EULA,
 Usage Guidelines and Visual Crediting Policy. Public pages:

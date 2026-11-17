@@ -1,4 +1,4 @@
-# Spec: Story & stats
+<img src="../assets/banner-spec-story.svg" alt="Story &amp; stats: What it does, for whom, and how we know it works." width="100%" />
 
 **Promise:** *Your travels, told back to you as a story, without lifting a finger.*
 **For:** anyone who has checked in for years and forgotten most of it.

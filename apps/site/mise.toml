@@ -9,16 +9,24 @@ uv = "latest"
 gh = "latest"
 
 [tasks.setup]
-description = "Install dependencies and the Playwright browser"
-run = ["npm ci", "cd web && npm ci", "npx playwright install chromium"]
+description = "Packages, Playwright, local services in containers, .env and the database (scripts/setup.sh)"
+run = "./scripts/setup.sh --no-system"
 
 [tasks.dev]
-description = "Run the site locally (API :8000, web :5173)"
+description = "Run the site locally on http://localhost:8000 (API on :8001 behind it)"
 run = "npm run dev"
 
 [tasks.check]
 description = "Every check that gates a deploy (types, unused code, build, unit and browser tests)"
 run = "npx tsx bin/ia.ts check"
+
+[tasks.services]
+description = "Start Postgres and the S3 store in containers (compose.yaml)"
+run = "docker compose up -d --wait db storage && docker compose run --rm buckets"
+
+[tasks.docs]
+description = "Redraw the docs' banners and check every doc"
+run = ["npx tsx scripts/docs.ts", "npx tsx scripts/docs.ts --check"]
 
 [tasks.ia]
 description = "The ops command line: mise run ia -- status"

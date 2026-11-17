@@ -1,4 +1,4 @@
-# Environment variables: the canonical list
+<img src="assets/banner-environment.svg" alt="Environment: Keys in the environment, everything else in the admin." width="100%" />
 
 Only **keys** (secrets, tokens, client ids) and a few **boot settings** live in the environment. Everything else is a
 setting in Admin › Settings, stored in the database. The admin's Settings tab shows the same list live. It shows each

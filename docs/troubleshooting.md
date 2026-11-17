@@ -1,4 +1,4 @@
-# Troubleshooting
+<img src="assets/banner-troubleshooting.svg" alt="Troubleshooting: Symptoms, causes and fixes." width="100%" />
 
 Symptoms first, then the likely cause and the fix. Running the service (site down, bill rising, offline mode, data jobs, infrastructure): the [runbook](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/runbook.md) in internetadventurer-operations.
 
@@ -9,7 +9,7 @@ Symptoms first, then the likely cause and the fix. Running the service (site dow
 | "Your beta access is pending approval" | New accounts are approved by hand | Wait for the email; nothing to do |
 | "No checkins yet" | Your first sync is still running | Watch progress on Account; big histories take an hour or two |
 | "Rate limited · resumes 3:40 pm" in the sidebar | Foursquare asked us to slow down | It resumes on its own at that time |
-| A page shows "Couldn't load this part · Try again" | One section failed; the rest of the page is fine | Tap *Try again*; if it persists, the service may be busy |
+| A part of a page says "couldn't load" with a reason | That one section failed; the rest of the page is fine | The message says what failed and what to do; tap *Try again*. If it keeps happening, quote the reference (ref …) to the administrator |
 | "You're offline: showing the copy saved on this device" | No connection; you saved an offline copy | Everything you saved still works; changes wait until you're back |
 | Maps are blank or grey | Map tiles couldn't load | They switch to a backup map automatically; reload once |
 | Photos missing | Foursquare's photo server didn't answer | Archived photos still load; others come back when Foursquare does |
@@ -29,8 +29,15 @@ Symptoms first, then the likely cause and the fix. Running the service (site dow
 | Member query returns nothing for a new shared table | `ia_member` role lacks a grant | Add `GRANT SELECT ON <table> TO ia_member` in a migration |
 | `drizzle-kit generate` produces an index on an expression that fails | Function in the expression isn't immutable (e.g. `array_to_string`) | Store a computed column and index that |
 | Playwright `page.route` doesn't intercept an API call | The service worker answered first | Create the context with `serviceWorkers: "block"` |
-| Tests flake on rate limits | Limits too tight for a fast suite | `RATE_LIMIT_SCALE` (50 in tests) |
+| Tests flake on rate limits | Limits too tight for a fast suite | The rate-limit scale setting (50 in tests); change it with `override()` from `server/config.ts`, not an environment variable |
 | Weekly "Dead external links" issue | A site moved | Update the link in the file named in the issue |
 | A paid call happened but nothing was stored | The `ia_member` role lacks a grant on `paid_places` / `paid_searches` | Grants live in the migrations: `SELECT, INSERT, UPDATE` on `paid_places`, `SELECT, INSERT` on `paid_searches` |
 | `tsc` fails with "declared but its value is never read" | `noUnusedLocals` is on in both projects | Remove the leftover import or variable (it's dead code) |
 | `npm run unused:prod` lists `server/dev.ts` | It's the local dev server, never deployed | Expected; nothing to do |
+| `./scripts/setup.sh` stops at "Docker isn't running" | No container runtime started | Start OrbStack or Docker Desktop (macOS) or `sudo systemctl start docker` (Ubuntu), then run it again |
+| `docker compose up` fails: port is already allocated | Something else uses 5433, 9000 or 9001 | Set `IA_DB_PORT`, `IA_S3_PORT` or `IA_S3_CONSOLE_PORT` and run setup again (it writes the new port into `.env` only on a fresh `.env`) |
+| Sign-in loops back to the login page locally | Missing Foursquare id and secret, or the redirect URI isn't registered | Fill `FOURSQUARE_CLIENT_ID` / `FOURSQUARE_CLIENT_SECRET` in `.env`; register `http://localhost:8000/api/v1/integrations/swarm/callback` |
+| "Object storage refused the keys (put …)" | The bucket's token is wrong or doesn't cover that bucket | Check `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` (or the `BACKUP_S3_*` pair) and the bucket in Admin › Backups › Storage |
+| Admin › Backups: "Check failed" on the backup bucket | Its keys, name or endpoint don't match | The message names the step that failed; fix it and press *Check now*. Backups stay in the primary bucket meanwhile |
+| A setting in the environment has no effect | It's an admin setting now; the environment value was copied in once | Change it in Admin › Settings; delete the old name (listed under "Safe to delete") |
+| `scripts/docs.ts --check` fails | A doc lost its banner, or a relative link points at a missing file | Run `npx tsx scripts/docs.ts`, keep the banner as the first line, fix the link |

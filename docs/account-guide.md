@@ -1,4 +1,4 @@
-# Your account: a guide
+<img src="assets/banner-account-guide.svg" alt="Accounts &amp; privacy: Your account, your data and your choices, in plain words." width="100%" />
 
 Everything on your Account page, and the policies behind it, in plain words. The [privacy policy](https://internetadventurer.com/privacy-policy)
 is the formal version; if the two ever disagree, the policy wins.

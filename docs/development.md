@@ -1,0 +1,173 @@
+<img src="assets/banner-development.svg" alt="Development: From a fresh clone to a running site, and how to change it well." width="100%" />
+
+Everything you need to work on Internet Adventurer: setting up a machine, the local services, how the code is laid out,
+the conventions the build enforces, and where to make each kind of change.
+
+## Set up
+
+```sh
+gh repo clone dustinwhittle/internetadventurer.com && cd internetadventurer.com && ./scripts/setup.sh
+```
+
+The [README](../README.md#quick-start) covers macOS, Ubuntu and a managed machine. Setup leaves you with the
+toolchain from `mise.toml`, every package, Postgres and an S3 store in containers, a migrated database and a `.env`
+with fresh secrets. Add your Foursquare app's id and secret to `.env`, then:
+
+```sh
+mise run dev     # http://localhost:8000
+```
+
+Sign in with Foursquare: the first account becomes the administrator, and **Admin › Setup** shows what's left to
+configure. `mise run dev` runs Vite on `:8000` with hot reload and the API on `:8001` behind it; background work (the
+sync queue) runs in the same process.
+
+### Local services, in containers
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ACE1AF", "primaryTextColor": "#0B1F4D", "primaryBorderColor": "#6FBF8A", "lineColor": "#1748B5", "secondaryColor": "#A9CCFF", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
+flowchart LR
+  subgraph host["Your machine"]
+    DEV["mise run dev<br/>:8000 web · :8001 API"]
+    T["npm test · npm run e2e"]
+  end
+  subgraph compose["docker compose"]
+    DB[("Postgres 18<br/>:5433 · ia_dev")]
+    S3[("MinIO S3<br/>:9000 · console :9001<br/>internetadventurer<br/>internetadventurer-backup")]
+    APP["app (profile)<br/>production image · :3000"]
+  end
+  DEV --> DB & S3
+  T --> DB
+  APP --> DB & S3
+```
+
+| Service | Address | Notes |
+|---|---|---|
+| Postgres 18 | `postgresql://postgres@127.0.0.1:5433/ia_dev` | the tests create `ia_test…` and `ia_e2e` beside it |
+| MinIO (S3) | `http://127.0.0.1:9000`, console `http://127.0.0.1:9001` (`ia-local` / `ia-local-secret`) | both buckets; the first run copies the endpoint into Admin › Backups › Storage |
+| The app (optional) | `http://localhost:3000` | `docker compose --profile app up --build`: the production image, migrations first |
+
+Ports clash with something else? Set `IA_DB_PORT`, `IA_S3_PORT`, `IA_S3_CONSOLE_PORT` or `IA_APP_PORT` before
+`docker compose up` (and setup). `docker compose down -v` starts clean.
+
+## The code
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ACE1AF", "primaryTextColor": "#0B1F4D", "primaryBorderColor": "#6FBF8A", "lineColor": "#1748B5", "secondaryColor": "#A9CCFF", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
+flowchart TB
+  R["web/src/routes · one page each"] --> L["web/src/lib/api.ts · get · post · errText"]
+  L -->|HTTP| A["server/app.ts · middleware"]
+  A --> RT["server/routes · thin handlers"]
+  RT --> FE["server/features · the logic"]
+  FE --> DB["server/db · Drizzle · withMember()"]
+  FE --> ST["features/storage.ts · two buckets"]
+  FE --> CF["server/config.ts · settings"]
+  SY["server/sync · the Foursquare engine"] --> DB
+```
+
+- **Pages** (`web/src/routes/`) read data with `get()` and TanStack Query. Navigation is data:
+  `web/src/lib/hubs.ts` drives the sidebar, the phone tab bar and search; `web/src/lib/admin-nav.ts` the admin's
+  sections.
+- **Handlers** (`server/routes/`) only parse and answer; the logic lives in **features** (`server/features/`), one
+  module per area.
+- **Member data** is read and written through `withMember(uid, tx => …)`, which sets the `ia_member` role and
+  `app.user_id` for the transaction, so row-level security shows only that member's rows. Shared tables use `db()`.
+- **Settings** come from `setting("key")` (`server/config.ts`); keys from `key("NAME")` or `env("NAME")`
+  (`server/env.ts`).
+
+## Conventions the build enforces
+
+| Rule | Why | Enforced by |
+|---|---|---|
+| No unused imports, variables, files, exports or dependencies | dead code can't pile up | `noUnusedLocals`, knip |
+| Every error says what broke and what to do | people can act on it | `server/errors.ts`; the UI shows `errText(e)` |
+| Keys only in the environment; everything else is a setting | one place for each kind of value | the registry in `server/config.ts`; tests |
+| Member tables have forced row-level security | a bug can't read someone else's rows | migrations; `tests/` |
+| Paid APIs go through a gate (switch, cap, fetch once, store) | a spike can't kill the budget | `features/paidplaces.ts`, the cost guard |
+| Outside links open in a new tab and say so | consistent, accessible | `External` in `web/src/components/Links.tsx` |
+| Every doc starts with its banner; relative links resolve | the docs stay whole | `scripts/docs.ts --check`, `tests/docs.test.ts` |
+
+## Where to change things
+
+<details>
+<summary><b>A page or a hub</b></summary>
+
+Add the route in `web/src/router.tsx` (lazy, with `page(() => import(...))`), the file in `web/src/routes/`, and the
+entry in `web/src/lib/hubs.ts` so it appears in the sidebar, the tab bar, search and the "More in …" strip. Public
+pages also go in `PUBLIC_PATHS` in `web/src/components/Layout.tsx`, and their API paths in `PUBLIC_API` in
+`server/app.ts`.
+</details>
+
+<details>
+<summary><b>An API endpoint</b></summary>
+
+A handler in `server/routes/` calling a function in `server/features/`. Throw an error with a `status` (and a
+`hint` when there's something to do) for anything the caller got wrong: `server/errors.ts` turns it into a problem
+response with a reference. Admin endpoints live under `/api/v1/admin/` and are refused to non-administrators.
+</details>
+
+<details>
+<summary><b>A table</b></summary>
+
+Edit `server/db/schema.ts`, then `npm run db:generate -- --name <what>`. Member tables need row-level security (copy
+an existing one); shared tables that member sync steps write need grants for `ia_member` (`--custom` for SQL).
+Migrations start from `drizzle/0000_baseline.sql`; never edit one that has shipped.
+</details>
+
+<details>
+<summary><b>A setting</b></summary>
+
+Add it to `SETTINGS` in `server/config.ts` (key, group, label, help, type, default, limits). It appears in
+Admin › Settings with validation; read it with `setting("group.name")`. If it replaces an environment variable, give
+the old name as `legacy`: the value is copied in once and the admin lists the old name as safe to delete.
+</details>
+
+<details>
+<summary><b>A key (secret, token, client id)</b></summary>
+
+Add it to `ENVIRONMENT` in `server/config.ts` (name, kind, what for) so Admin › Settings shows it, to
+[environment.md](environment.md), and to `KEY_SOURCES` in `web/src/lib/links.ts` so the admin links to where it's
+made. Name it `<SERVICE>_<THING>`. Renaming one: add the old name to `KEY_ALIASES` in `server/env.ts`.
+</details>
+
+<details>
+<summary><b>An admin section or panel</b></summary>
+
+Sections are listed once in `web/src/lib/admin-nav.ts` (group, label, icon, what it's for): the sidebar sub-menu, the
+phone tabs and the page header follow. Panels live in `web/src/routes/Admin.tsx`; link to the site with `Link` and to
+providers with `External` and `PARTIES` (`web/src/lib/links.ts`).
+</details>
+
+<details>
+<summary><b>Costs and modes</b></summary>
+
+`server/features/costs.ts` meters requests and CPU, prices the month, and picks normal, low-cost or minimal mode; a
+feature reads `effectsNow()` to scale itself down. The cost models live in internetadventurer-operations.
+</details>
+
+## Tests
+
+Everything runs against a real Postgres and fakes for Foursquare, S3, mail and the open-data services
+(`tests/fake-foursquare.ts`), so the suites are fast and need no network.
+
+```sh
+npm test                                   # Vitest: 115 tests (features, scenarios, security, settings, storage)
+(cd web && npm run build) && npm run e2e   # Playwright: 49 journeys, through server/node.ts like a container
+BASE_URL=https://internetadventurer.com npm run e2e -- e2e/smoke.spec.ts   # read-only production smoke
+npx tsx scripts/check-links.ts             # outside links (needs the internet)
+```
+
+`TEST_DATABASE_URL` and `E2E_DATABASE_URL` pick the test databases (default `…@localhost:5433/…`, the compose
+Postgres). Tests change settings through the admin API or `override()` from `server/config.ts`, never by setting
+environment variables after start-up.
+
+## Shipping
+
+```sh
+mise run check   # types, unused code, server tests, build, browser tests, in order
+ia deploy        # the same checks, then push main (Vercel deploys it)
+```
+
+Commit messages say what changed and why. A change in behaviour updates its doc in the same commit.
+
+Read next: [Architecture](architecture.md) · [How it works](how-it-works.md) · [Environment](environment.md) ·
+[Troubleshooting](troubleshooting.md)

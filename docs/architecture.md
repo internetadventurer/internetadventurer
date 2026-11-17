@@ -1,176 +1,281 @@
-# Architecture
+<img src="assets/banner-architecture.svg" alt="Architecture: How it's built and why, from the browser down to the bucket." width="100%" />
 
-Internet Adventurer turns a person's Foursquare and Swarm history into a map, a story, an archive and a game.
-This document walks through how it's built and why, from the browser down to the bucket.
+Internet Adventurer turns a person's Foursquare and Swarm history into a map, a story, an archive and a game. This is
+how it's built and why, from the browser down to the bucket. For the step-by-step detail (the sync engine, trips,
+scores), see [How it works](how-it-works.md).
 
-> **One-line mental model.** A library with one front desk: Vercel is the desk (it answers every request and runs the
-> clock), Postgres is the stacks (everything live, each member's shelf locked to them), R2 is the off-site archive
-> (backups, photos, the map), and Foursquare is the publisher whose books we keep a careful copy of.
+> [!TIP]
+> **One mental model.** A library with one front desk. Vercel is the desk: it answers every request and runs the
+> clock. Postgres is the stacks: everything live, each member's shelf locked to them. The two R2 buckets are the
+> reading room and the off-site safe: media, the offline copy and the map in one, backups with their own key in the
+> other. Foursquare is the publisher whose books we keep a careful copy of.
 
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ACE1AF", "primaryTextColor": "#0B1F4D", "primaryBorderColor": "#6FBF8A", "lineColor": "#1748B5", "secondaryColor": "#A9CCFF", "tertiaryColor": "#F2F7FF", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
+flowchart TB
+  subgraph client["Browser"]
+    APP["SolidJS app<br/>service worker · device copy"]
+  end
+  subgraph vercel["Vercel"]
+    CDN["CDN<br/>assets · prerendered pages · snapshots"]
+    MW["Routing Middleware<br/>computed security policy"]
+    FN["Functions<br/>Hono API · Node 26"]
+    CRON["Cron · every 30 min"]
+    QUEUE["Queues · sync passes"]
+  end
+  subgraph data["Data"]
+    PG[("Neon Postgres<br/>row-level security")]
+    R2A[("R2 internetadventurer<br/>media · cache · tiles")]
+    R2B[("R2 internetadventurer-backup<br/>backups · own key")]
+  end
+  subgraph outside["Outside services"]
+    FSQ["Foursquare<br/>OAuth · API · push"]
+    MAIL["Resend"]
+    OPEN["Open data<br/>Overture · OSM · Wikidata"]
+    MAPS["OpenFreeMap · Mapbox"]
+  end
+  APP --> CDN & MW
+  APP -->|/api| FN
+  APP --> MAPS
+  CRON & QUEUE --> FN
+  FN --> PG & R2A & R2B
+  FN <--> FSQ
+  FN --> MAIL & OPEN
 ```
- Browser (SolidJS app, service worker, offline cache)
-    │  HTML / JS / prerendered pages / JSON snapshots  ◄── Vercel CDN (deploy-time build)
-    │  /api/v1/*  (Hono)
-    ▼
- Vercel Functions (Fluid compute, Node 26) ── Vercel Cron (30 min) ── Vercel Queues (sync steps)
-    │                     │                          │
-    ▼                     ▼                          ▼
- Neon Postgres       Cloudflare R2              Outside services
- (row-level security) (backups, media,          Foursquare (OAuth, API, push) · Resend (email)
-                      master roll-ups,          OpenFreeMap / Protomaps / Mapbox (tiles)
-                      Protomaps planet)         Overture · FSQ Open Places · Nominatim (enrichment)
-                                                Wikidata · Firecrawl · Google Places (extras)
-```
 
-## 1. The platforms and how they work together
+## 1. The platforms
 
 | Platform | Role | Why this one |
 |---|---|---|
-| **Vercel** | Hosting, functions, cron, queues, CDN, firewall | One deploy unit for the app and API; Fluid compute shares instances across requests so idle I/O (waiting on Foursquare) is nearly free; built-in cron and queues mean no extra worker service |
-| **Neon Postgres** | The database | Serverless Postgres that scales to zero; branches for previews; real Postgres features we lean on: row-level security, `pg_trgm`, full-text search, JSONB |
-| **Cloudflare R2** | Object storage | S3-compatible with **zero egress fees**, so downloading backups and serving map tiles costs nothing per byte |
-| **Foursquare** | Identity and data | The source of truth for each member's history; OAuth gives us a token per member; real-time push tells us about new checkins |
-| **Resend** | Email | Magic links and notices with good deliverability on a small free tier |
-| **GitHub Actions** | Monthly data jobs, CI | Long-running, scheduled work (DuckDB enrichment, the 120 GB map copy) that doesn't fit in a function |
+| [Vercel](https://vercel.com) | hosting, functions, cron, queues, CDN, firewall, routing middleware | one deploy unit for the app and API; Fluid compute shares instances, so time spent waiting on Foursquare is nearly free; built-in cron and queues mean no extra worker service |
+| [Neon](https://neon.tech) Postgres | the database | serverless Postgres that scales to zero; real Postgres features we lean on: row-level security, `pg_trgm`, full-text search, JSONB |
+| [Cloudflare R2](https://developers.cloudflare.com/r2/) | object storage, two buckets | S3-compatible with **no egress fees**, so serving map tiles and downloading backups costs nothing per byte; any S3 store works instead |
+| [Foursquare](https://foursquare.com/developers/home) | identity and data | the source of each member's history; OAuth gives a token per member; push announces new checkins |
+| [Resend](https://resend.com) | email | approvals, sign-in links and notices |
+| [GitHub Actions](https://github.com/features/actions) | CI and the monthly data jobs | long-running work (the open-places enrichment, the 120 GB map copy) that doesn't fit in a function; the jobs live in internetadventurer-operations |
+
+Vercel is the default and only live deployment. The same app also runs as one container on Kubernetes
+([self-hosting](self-hosting.md)), so nothing in the code depends on Vercel being there.
 
 ## 2. The code, by layer
 
-- `web/`: SolidJS 2 + TanStack Router/Query + Tailwind 4. MapLibre 6 for every map (lazy-loaded). A service worker caches
-  the shell and, on request, the member's data for offline use.
-  - `lib/hubs.ts`: the app's own map (five hubs, each a shelf of pages) drives the sidebar, the mobile tab bar, hub
-    pages and search, so navigation can't drift.
-  - `lib/api.ts`: one `get()`; public paths fall back to deploy-time snapshots on a network error or 5xx.
-  - `lib/basemap.ts`: one place decides the map tiles; falls back to OpenFreeMap on error.
-- `server/`: Hono on Node. `app.ts` wires middleware (security, cost meter, auth, origin checks) and the routes.
-  - `routes/`: thin HTTP handlers.
-  - `features/`: the logic, one module per area (`trips`, `atlas`, `games`, `archive`, `costs`, `places`, `search`...).
-  - `db/`: Drizzle schema, the client, and `withMember()` (row security scope).
-  - `sync/`: the Foursquare sync engine.
-- `scripts/`: build-time and maintenance scripts (snapshots, link audit, enrichment, Protomaps copy).
-- `drizzle/`: SQL migrations, applied on every deploy before the build. `0000_baseline.sql` is the whole schema (roles,
-  tables, row-level security, grants), squashed from the first 22 migrations in Nov 2026. It carries the timestamp of the
-  last migration it replaced, so databases that already ran those skip it; new databases build from it. New changes
-  go in new migrations after it (`npm run db:generate`, or `--custom` for SQL such as grants).
-- `tests/` (Vitest, against a real Postgres and a fake Foursquare/S3) and `e2e/` (Playwright, the whole app).
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ACE1AF", "primaryTextColor": "#0B1F4D", "primaryBorderColor": "#6FBF8A", "lineColor": "#1748B5", "secondaryColor": "#A9CCFF", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
+flowchart LR
+  subgraph web["web/"]
+    RO["routes/"] --> LI["lib/ api · hubs · admin-nav · links"]
+    RO --> CO["components/"]
+  end
+  subgraph server["server/"]
+    AP["app.ts<br/>middleware"] --> RT["routes/"] --> FE["features/"]
+    FE --> DBL["db/ withMember()"]
+    FE --> CFG["config.ts settings"]
+    FE --> ERR["errors.ts problems"]
+    SY["sync/ engine"] --> DBL
+  end
+  LI -->|HTTP| AP
+  EP["api/ · middleware.ts · node.ts<br/>entry points"] --> AP
+```
+
+| Where | What lives there |
+|---|---|
+| `web/src/routes/` | one file per page, lazy-loaded |
+| `web/src/lib/` | `api.ts` (one `get`/`post`, snapshot fallback for public pages, `ApiError` and `errText`), `hubs.ts` (the five hubs: sidebar, tab bar, search and "More in…" all follow it), `admin-nav.ts` (the admin's sections), `links.ts` (every third party: site, console, keys, billing), `basemap.ts` (one place decides the map tiles, falling back to OpenFreeMap) |
+| `web/src/components/` | shared UI: maps, charts, `Safe` error boundaries, `External`/`AdminLink`, the layout |
+| `server/app.ts` | the middleware chain: request ids, settings load, cost meter, body limits, origin checks, sessions, offline mode, the problem-response error handler |
+| `server/routes/` | thin HTTP handlers |
+| `server/features/` | the logic, one module per area (`trips`, `atlas`, `archive`, `storage`, `layout`, `costs`, `offline`, `search`, `setup`…) |
+| `server/db/` | the Drizzle schema, the client and `withMember()` |
+| `server/sync/` | the Foursquare sync engine |
+| `server/config.ts` | the settings registry: every setting's default and validation, and which environment names hold keys |
+| `server/errors.ts` | turns any error into a specific, safe problem response |
+| `api/`, `middleware.ts`, `server/node.ts` | entry points: Vercel Functions, Vercel Routing Middleware, and the self-hosted server |
+| `drizzle/` | SQL migrations, applied on every deploy; `0000_baseline.sql` is the whole schema up to Nov 2026, squashed |
 
 ## 3. Data flows
 
 ### Signing up and the first sync
-1. The member taps *Sign in with Foursquare*; Better Auth runs the OAuth dance and stores the token in Neon
-   (encrypted on disk by Neon, never sent to the browser).
-2. The administrator approves the beta request in Admin › Members.
-3. The sync engine plans the work as **steps** (checkins page by page, venues, lists, photos, tips, friends) and puts
-   them on a Vercel Queue. Each step is small (a few seconds), idempotent and resumable: think of a librarian
-   copying a book one chapter at a time and bookmarking where they stopped.
+
+1. The member taps *Sign in with Foursquare*. Better Auth runs OAuth and stores the token in Neon (encrypted, never
+   sent to the browser).
+2. The administrator approves the request in Admin › Members, and an email goes out.
+3. The sync engine plans the work as small, idempotent, resumable steps (checkins page by page, venues, lists,
+   photos, tips, friends) and runs them as budgeted passes from Vercel Queues: a librarian copying a book one chapter
+   at a time, bookmarking where they stopped.
 4. Rate limits are respected per member: when Foursquare says *slow down*, the step records when to resume and the
-   member's sidebar shows it.
+   sidebar shows it.
 5. When the steps finish, derived views (trips, atlas, stats) are rebuilt and cached by data version.
 
 ### Staying current
-- **Real-time push**: Foursquare calls our webhook (signed with `FOURSQUARE_WEBHOOK_SECRET`) on each new checkin.
-- **Refresh**: every 20 hours (72 in low-cost mode, a week in minimal) a light pass picks up edits and deletions.
-- The browser polls `/api/v1/status` every 20 seconds while open; a changed `data_version` refreshes only the views
-  that depend on data.
+
+- **Real-time push:** Foursquare calls our webhook (signed with `FOURSQUARE_WEBHOOK_SECRET`) on each new checkin.
+- **Refresh:** every 20 hours (72 in low-cost mode, a week in minimal) a light pass picks up edits and deletions.
+- The browser polls `/api/v1/status` while open; a changed `data_version` refreshes only the views that depend on it.
 
 ### Reading a page
-Browser → CDN (static, cached) → function → `withMember(uid)` opens a transaction as the `ia_member` role with
-`app.user_id` set → Postgres row-level security shows only that member's rows → the feature module computes the
-view (often from a per-version cache in `kv`) → JSON with ETag (a repeat read is a cheap 304).
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ACE1AF", "primaryTextColor": "#0B1F4D", "primaryBorderColor": "#6FBF8A", "lineColor": "#1748B5", "secondaryColor": "#A9CCFF", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
+sequenceDiagram
+  participant B as Browser
+  participant C as CDN
+  participant A as API
+  participant P as Postgres
+  participant O as Offline cache (R2)
+  B->>C: the app (cached)
+  B->>A: GET /api/v1/… (If-None-Match)
+  A->>P: withMember(uid): role ia_member, app.user_id
+  P-->>A: only this member's rows
+  A->>O: save a copy (at most every 6 hours)
+  A-->>B: JSON with ETag, or 304
+  Note over A,O: database down? answer from the copy, mark it X-IA-Offline
+```
 
 ### Public pages
+
 Public views (home, community, explorer profiles, games, features) use only aggregates of members whose page is
-public (the default), cached at the CDN (`s-maxage`, scaled up in low-cost/minimal mode). At deploy time `scripts/snapshot.ts` also
-writes JSON snapshots and prerendered HTML for them: the site keeps working, readable, even if the API or
-database is down.
+public (the default), cached at the CDN and scaled up in low-cost modes. At deploy time `scripts/snapshot.ts` also
+writes JSON snapshots and prerendered HTML, so public pages stay readable even if the API or database is down.
 
-## 4. Processing
+## 4. Storage: two buckets
 
-- **Trips** are inferred from checkins: a member's home areas are learned from where they check in most, and a trip is a
-  run of checkins away from home, split at long gaps. Members can rename, merge, split and hide trips.
-- **Atlas** maps venues to countries, admin-1 regions and cities (normalizing Foursquare's free-text states against
-  Natural Earth boundaries).
-- **Best of / scores** blend Foursquare ratings, the member's own visits and popularity.
-- **Wonders / collections** match venues to curated landmark sets (UNESCO, wonders, national parks...) by distance.
-- **Open places enrichment** (monthly, `ia/jobs/places/enrich.py` in internetadventurer-operations): DuckDB reads only the Parquet row groups whose
-  bounding boxes touch our venues in Overture and Foursquare Open Source Places; Nominatim reverse-geocodes each venue
-  once at 1 request/second. Facts are merged (sources fill gaps, never blank each other) into `place_facts`, a shared
-  table keyed by venue id. The job never holds database credentials: it pulls the venue list and posts facts back
-  through two endpoints guarded by the cron secret.
-- **Search** is Postgres only: `pg_trgm` trigram indexes give typo-tolerant name matching (explorers, venues, lists,
-  landmarks); a full-text index over `place_facts.search_text` finds venues by neighborhood, alias or kind. Members
-  search their own places under row security; visitors see public explorers and landmarks.
-- **Games** draw daily rounds from curated landmarks, fixed per day for everyone; live races poll Postgres.
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ACE1AF", "primaryTextColor": "#0B1F4D", "primaryBorderColor": "#6FBF8A", "lineColor": "#1748B5", "secondaryColor": "#A9CCFF", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
+flowchart LR
+  APP["the app"] -->|S3_* keys| A[("internetadventurer<br/>media/ · cache/ · tiles/")]
+  APP -->|BACKUP_S3_* keys| B[("internetadventurer-backup<br/>backups/ · Infrequent Access")]
+  A -. "backups/ until the backup bucket passes its check" .-> B
+```
 
-## 5. The media library
+- **Two buckets, two keys.** Media, the offline cache and the map tiles live in `internetadventurer`; long-term
+  backups in `internetadventurer-backup`, a cheaper Infrequent Access bucket with its own token, so a leaked key never
+  opens both.
+- **Settings in the admin, keys in the environment.** Provider (R2 or any S3 store), account or endpoint, region,
+  bucket names and storage classes are set in Admin › Backups › Storage; only the keys are environment variables.
+- **The backup bucket earns its place.** Backups go there only after a check (write, read, delete) passes with its
+  own keys. The scheduler runs the check as soon as the keys appear, and again after any change.
+- **Moves are verified.** Moving objects (from old paths, or between buckets) copies, checks the copy has the same
+  size and checksum, and only then deletes the original. Reads look everywhere until the move is done.
+- **Map tiles from our own origin.** The Protomaps planet sits in `tiles/` and is streamed by the app at `/tiles/` in
+  byte ranges, so no bucket is public and no tiles host enters the security policy.
 
-- Photos are the member's own Foursquare photos. By default the app proxies them from Foursquare's CDN.
-- The **media archive** copies, nightly, every sticker image and the photos of the administrators (and anyone the
-  administrator lists) into R2 at `media/photos/<member>/<photo>`; `media_archive` records each copy.
-- Serving a photo tries the archived original first (it outlives Foursquare's CDN), then Foursquare, then the
-  archive again for thumbnails. Another member can never read someone else's archived photo.
-- Photos are labelled with the open-data landmark and neighborhood of their venue (journal captions, alt text).
-- Admin › Storage & budget shows the library's size and clears photos of deleted accounts.
+## 5. Settings, keys and errors
 
-## 6. Backup and restore
+**Where each value lives.** Like a building: the keys are held by the locksmith (the environment), the floor plan is on
+the wall (a few boot settings), and the furniture is arranged by whoever lives there (settings in the database).
 
-- A backup is a **job** stored in `app_state.backup_job`, advanced a little at a time by the cron (or by the
-  administrator's *Keep going*): one step per table, and per member for member tables (read under that member's row
-  security), written in parts of gzip'd JSON Lines to `backups/database/<id>/tables/`. A manifest completes it.
-- The app section (settings, migrations, optionally the source tarball) means a backup can rebuild the app, not just
-  the data.
-- **Pause / resume / stop**: a paused backup holds its slot (nothing else starts) and resumes from the same step;
-  stopping deletes its partial files. Restores can't be paused or stopped.
-- **Restore** first takes a safety backup, then truncates and reloads tables in foreign-key order, skipping accounts
-  deleted since (`deleted_users`).
-- **Retention**: 3 daily, 4 weekly, 6 monthly, all yearly, always the newest data backup and every manual one.
-- **Deleted accounts** are scrubbed from every backup 30 days after deletion.
-- **Daily master roll-up**: one gzip'd JSON of all public aggregates (`backups/community/<day>.json.gz` and
-  `latest.json.gz`), the "if everything else disappears" copy.
-- **Disaster mode**: if Foursquare sign-in fails two probes in a row (one per 30-minute tick, so about an hour),
-  magic-link sign-in turns on so members can still reach and download their copy.
+| Kind | Examples | Where | Changed in |
+|---|---|---|---|
+| Keys | `FOURSQUARE_CLIENT_SECRET`, `S3_ACCESS_KEY_ID`, `RESEND_API_KEY` | environment | Vercel (or a Kubernetes Secret); see [environment.md](environment.md) |
+| Boot settings | `DATABASE_URL`, `BETTER_AUTH_URL`, `OWNER_EMAIL` | environment | the same |
+| Settings | email sender, map tiles path, limits, open-data endpoints, buckets | `app_state` in Postgres | Admin › Setup, then Admin › Settings |
 
-## 7. Cost control
+`setting()` is synchronous: each server caches settings for 30 seconds and reloads them at the start of a request. An
+old environment value is copied into the database once and then listed as safe to delete.
 
-A meter in the request middleware counts requests and CPU time; mailers and Firecrawl count their own units. Every 30
-seconds the counts flush to `usage_daily`. `costs.mode()` prices the month at list rates and picks normal, low-cost or
-minimal against the budget; the mode's **effects** (cache multiplier, refresh interval, paid extras, rooms, polling,
-snapshots) are read synchronously wherever they matter, and published to the browser in `/api/v1/public/config`.
-See the [operations guide](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/operations.md) §3 for the scenarios and §4 for the forecast.
+**Errors people can act on.** Every failed request answers with a problem object (RFC 9457): what broke, what to do,
+the status, a short code and a reference that matches the server log line. Failures of the database, Foursquare,
+storage, outside services, timeouts and bad input are named specifically; administrators also see the raw message of
+an unexpected error, with credentials scrubbed. The app shows the same detail wherever an error appears.
 
-**Paid place data** has its own gate (`server/features/paidplaces.ts`), like a library's interlibrary loans: the first
-request for a book is ordered and paid for, then it stays on the shelf for everyone. Every paid Foursquare Places answer
-(a city's top-rated search, a collection site's match, a place's details) is stored in `paid_places` / `paid_searches`
-and shared by all members; nothing re-fetches on its own. Before any call: the master switch (off by default), the
-feature's switch, the cost mode, and a monthly dollar cap (default $40) priced with Foursquare's tiers and reserved
-atomically in `service_quota`. Admin › Operations shows spend and re-syncs only after quoting an estimate. Open data
-freshness (Nominatim, Overture, FSQ OS Places, Wikidata) lives in `server/features/datasources.ts`, with a forced
-refresh that marks a provider stale for its next run. The cost analysis is in the [operations guide](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/operations.md).
+## 6. Processing
 
-## 8. Security
+- **Trips** are inferred from checkins: home areas are learned from where a member checks in most, and a trip is a
+  run of checkins away from home, split at long gaps. Members rename, merge, split and hide them.
+- **Atlas** maps venues to countries, admin-1 regions and cities, normalising Foursquare's free-text states against
+  boundaries.
+- **Best of / scores** blend ratings, the member's own visits and lists, and popularity.
+- **Wonders / collections** match venues to curated landmark sets (UNESCO, national parks, wonders…) by distance.
+- **Open places enrichment** (monthly, `ia-places` in internetadventurer-operations): DuckDB reads only the Parquet
+  row groups whose bounding boxes touch our venues in Overture and Foursquare Open Source Places; Nominatim
+  reverse-geocodes each venue once at one request a second. Facts are merged (sources fill gaps, never blank each
+  other) into the shared `place_facts`. The job holds no database credentials: it pulls the venue list and posts facts
+  back through two endpoints guarded by the cron secret.
+- **Search** is Postgres only: `pg_trgm` for typo-tolerant names, full-text over `place_facts.search_text` for
+  neighbourhoods, aliases and kinds. Members search their own places under row security.
+- **Games** draw daily rounds from curated landmarks, the same for everyone each day; live races poll Postgres.
 
-- **Row-level security** with `FORCE` on every member table: even a bug in a query can't read another member's rows.
-- **Rate limits and auto-blocks** per IP and per member (sign-in, magic links, game answers, public reads, search,
-  exports, writes), escalating on repeat offences; Admin › Security shows and lifts them.
-- **Origin checks** on writes; signed webhooks; secrets only in Vercel environment variables.
-- **Content-Security-Policy built from what's configured** (`server/security/csp.ts`, applied by `vercel.ts` at each
-  deploy, served by the CDN): like a guest list drawn up from the invitations actually sent, a host is allowed only while
-  its feature is on (Mapbox with `MAPBOX_PUBLIC_TOKEN`, Google sign-in and Drive with `GOOGLE_CLIENT_ID`; tiles always come from the site
-  itself); no wildcards, no inline scripts, `frame-ancestors 'none'`, `object-src 'none'`.
-  A stricter successor (images only from Foursquare's CDN and Wikimedia, Trusted Types) runs as
-  `Content-Security-Policy-Report-Only`; browsers report what either would block to `/api/v1/security/csp`, sampled into
-  the security log and shown in Admin › Security with the policy in force. API responses get `default-src 'none'`.
-- **Map tiles from our own origin**: with the tiles path setting at `/tiles/planet.pmtiles` the app streams byte ranges of the planet
-  from a private R2 bucket at `/tiles/`, so no tiles host enters the policy, no bucket is public and no DNS change is
-  needed. Whole-file requests are refused (map clients always ask for ranges); minimal cost mode switches maps to
-  OpenFreeMap, which costs us nothing.
-- **Least exposure**: public pages show only totals (countries, places, scores); checkins, times and homes are never public, and a member can make even the totals private.
+## 7. Media library
 
-## 9. Fault tolerance, in one list
+- Photos are the member's own Foursquare photos, proxied from Foursquare's CDN by default.
+- The **media archive** copies, nightly, every sticker image and the photos of the administrator (and anyone the
+  administrator lists) into `media/photos/<member>/<photo>` in the primary bucket.
+- Serving a photo tries the archived original first, then Foursquare. Nobody can read someone else's archived photo.
+- Photos are labelled with the landmark and neighbourhood of their venue (journal captions, alt text).
 
-- Public pages: CDN cache → deploy-time snapshot → prerendered HTML.
-- Database down: 503 with Retry-After; snapshots serve public pages.
-- Foursquare down: sync pauses; magic-link sign-in; archived photos.
-- Map tiles down: automatic fallback to OpenFreeMap.
-- A section of a page fails: `<Safe>` boundaries show a small "Try again" instead of a blank page.
-- Offline: the member's saved copy in the service worker cache.
-- A deploy goes bad: Vercel instant rollback; migrations are additive.
+## 8. Backup and restore
+
+- A backup is a **job**, advanced a slice at a time by the scheduler: one step per table, and per member for member
+  tables (read under that member's row security), written as gzip'd JSON Lines under `backups/database/<id>/`. A
+  manifest completes it; the app section (settings, migrations, optionally the source) means it can rebuild the app.
+- **Pause, resume, stop** a running backup; **pause the schedule until a date**; **purge backups older than a day and
+  start fresh**; or **delete every backup** (typed confirmation). Restores can't be paused or stopped.
+- **Restore** first takes a safety backup, then reloads tables in foreign-key order, skipping accounts deleted since.
+- **Retention:** 3 daily, 4 weekly, 6 monthly, all yearly, always the newest data backup and every manual one.
+- **Deleted accounts** leave every backup 30 days after deletion, and their offline copies at once.
+- **Daily community roll-up:** one gzip'd JSON of all public aggregates, the "if everything else disappears" copy.
+
+## 9. Offline mode and fault tolerance
+
+When the database stops answering, a circuit breaker trips: reads are answered from the offline copies in the
+primary bucket (marked with `X-IA-Offline`, and a banner in the app), members stay signed in through a signed cookie,
+and writes get a clear 503 with Retry-After until it's back.
+
+| What fails | What happens |
+|---|---|
+| The database | offline copies serve reads; writes wait; public pages come from snapshots |
+| Foursquare | sync pauses; after two failed probes, email sign-in turns on; archived photos still load |
+| Map tiles | maps fall back to OpenFreeMap on their own |
+| One part of a page | a `Safe` boundary shows that part's specific error and *Try again*; the rest stays |
+| The network | the member's saved copy on their device |
+| A bad deploy | Vercel instant rollback; migrations are additive |
+| A traffic spike or a rising bill | the cost guard switches to low-cost or minimal mode on its own |
+
+## 10. Cost control
+
+A meter in the middleware counts requests and CPU time; mailers, Firecrawl and tile serving count their own units.
+Counts flush to `usage_daily` and `usage_hourly`. `costs.mode()` prices the month at list rates plus each provider's
+plan and picks normal, low-cost or minimal against the budget, the forecast and spikes; a burst guard trips low-cost
+mode within a minute. The mode's **effects** (cache lifetimes, refresh interval, paid extras, rooms, polling,
+snapshots) are read wherever they matter and sent to the browser in `/api/v1/public/config`.
+
+**Paid place data** has its own gate (`server/features/paidplaces.ts`), like interlibrary loans: the first request is
+ordered and paid for, then stays on the shelf for everyone. Before any call: the master switch (off by default), the
+feature's switch, the cost mode and a monthly dollar cap, reserved atomically.
+
+## 11. Security
+
+- **Row-level security**, forced on every member table: even a bug in a query can't read another member's rows.
+- **Rate limits and automatic blocks** per address and per member, escalating on repeats; Admin › Security shows and
+  lifts them.
+- **Origin checks** on writes; signed webhooks; keys only in the environment, shown by name only.
+- **A Content-Security-Policy built from what's configured** (`server/security/csp.ts`), sent by the Routing
+  Middleware on every page over a static baseline in `vercel.json`: a host is allowed only while its feature is on
+  (Mapbox with `MAPBOX_PUBLIC_TOKEN`, Google with `GOOGLE_CLIENT_ID`). No wildcards, no inline scripts,
+  `frame-ancestors 'none'`. A stricter successor runs report-only; reports land in Admin › Security. API responses
+  get `default-src 'none'`.
+- **Least exposure:** public pages show only totals; checkins, times and homes are never public, and one switch hides
+  even the totals.
+
+## 12. Deploying
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ACE1AF", "primaryTextColor": "#0B1F4D", "primaryBorderColor": "#6FBF8A", "lineColor": "#1748B5", "secondaryColor": "#A9CCFF", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
+flowchart LR
+  DEV["mise run check"] --> PUSH["push main"]
+  PUSH --> CI["GitHub Actions CI<br/>types · knip · tests · build · e2e"]
+  PUSH --> VB["Vercel build<br/>migrate · build · snapshots"]
+  VB --> PROD["internetadventurer.com"]
+  PUSH -. "manual" .-> IMG["Container image (GHCR)"] -.-> K8S["Kubernetes<br/>Talos on Hetzner · GKE"]
+```
+
+Vercel deploys every push to `main`; branches get previews. The container path builds the same code into one image
+(`deploy/Containerfile`), with a Helm chart for Kubernetes; `server/node.ts` reads `vercel.json`, so routing and
+headers match, and the browser tests run through it on every change.
+
+## 13. The admin
+
+Admin is grouped by job: **Start** (Overview, Setup), **People** (Members, Analytics), **Run** (Operations, Data,
+Costs), **Protect** (Security, Backups), **Configure** (Settings). Inside Admin the sidebar opens these as sub-items;
+every view links to the parts of the site it manages and to each provider's console, and site pages show
+administrators where they're managed. The `ia` CLI calls the same admin API.

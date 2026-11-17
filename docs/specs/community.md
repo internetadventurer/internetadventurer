@@ -1,4 +1,4 @@
-# Spec: Community
+<img src="../assets/banner-spec-community.svg" alt="Community: What it does, for whom, and how we know it works." width="100%" />
 
 **Promise:** *See how far everyone has gone, and show how far you've gone, totals only, and only while you want to.*
 **For:** members (pages are public by default, with totals only; one switch makes them private); visitors deciding whether to join.
