@@ -121,6 +121,7 @@ export async function start(kind: "backup" | "restore", opts: { scope?: "data+ap
     return safety;
   }
   const j = await newBackup(opts.scope ?? "data+app", opts.tags ?? ["manual"], opts.by ?? null);
+  if (longTerm(j.tags)) await storage.setLongTerm([...(await index()).filter((b) => longTerm(b.tags)).map((b) => b.id), j.id]);
   await save(j);
   return j;
 }
@@ -271,6 +272,8 @@ async function manifest(id: string): Promise<any | null> {
   const r = await storage.get(`backups/database/${id}/manifest.json`);
   return r ? r.json() : null;
 }
+/** Monthly and yearly backups are kept for months: they live in the backup bucket (see storage.place). */
+const longTerm = (tags: string[] = []) => tags.includes("monthly") || tags.includes("yearly");
 /** The list of backups (kept in app_state for a quick Admin view; rebuilt from storage after each backup). */
 export async function index(refresh = false): Promise<any[]> {
   if (!refresh) return stateGet<any[]>("backups", []);
@@ -279,6 +282,8 @@ export async function index(refresh = false): Promise<any[]> {
   for (const k of keys) { const m = await (await storage.get(k.key))?.json().catch(() => null); if (m) out.push({ id: m.id, at: m.at, scope: m.scope, tags: m.tags, rows: m.rows, bytes: m.bytes, commit: m.app?.commit ?? null }); }
   out.sort((a, b) => b.at - a.at);
   await stateSet("backups", out);
+  const run = await current();   // a long-term backup still being written has no manifest yet
+  await storage.setLongTerm([...out.filter((b) => longTerm(b.tags)).map((b) => b.id), ...(run && !run.done && !run.error && longTerm(run.tags) ? [run.id] : [])]);
   return out;
 }
 /** Retention (relaxed, configurable; defaults 3 daily, 4 weekly, 6 monthly, every yearly): on-demand and pre-restore

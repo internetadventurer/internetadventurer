@@ -57,7 +57,7 @@ describe("cost guard", () => {
     expect(c.mode).toBe("normal");
     c = await h.client.json("/api/v1/admin/costs", { method: "POST", json: { mode: "low" } });
     expect(c).toMatchObject({ mode: "low", trigger: "manual" });
-    c = await h.client.json("/api/v1/admin/costs", { method: "POST", json: { mode: "light" } });   // the old name still works
+    c = await h.client.json("/api/v1/admin/costs", { method: "POST", json: { mode: "bogus" } });   // unknown modes are ignored
     expect(c.settings.mode).toBe("low");
     await h.client.json("/api/v1/admin/costs", { method: "POST", json: { mode: "auto" } });
   });

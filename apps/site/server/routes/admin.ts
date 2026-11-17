@@ -163,6 +163,18 @@ export function adminRoutes() {
     return c.json(await layout.overview());
   });
 
+  // moving everything in from another bucket (one-time; see features/relocate.ts)
+  app.post("/api/v1/admin/storage/relocate", async (c) => {
+    const b = await c.req.json().catch(() => ({})), relocate = await import("../features/relocate.js");
+    try {
+      if (b.action === "start") { await relocate.start(b); await relocate.step(20_000); }
+      else if (b.action === "step") await relocate.step(20_000);
+      else if (b.action === "finish") await relocate.finish(b.confirm);
+      else return c.json({ detail: "action: start, step or finish" }, 400);
+    } catch (e: any) { return fail(c, e); }
+    return c.json(await layout.overview());
+  });
+
   // ops tokens for the `ia` command line (shown once at creation; only a hash is kept)
   app.get("/api/v1/admin/tokens", async (c) => c.json({ tokens: await opstokens.all() }));
   app.post("/api/v1/admin/tokens", async (c) => {

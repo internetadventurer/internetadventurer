@@ -4,11 +4,11 @@ import { harness } from "./harness.js";
 
 let h: Awaited<ReturnType<typeof harness>>;
 beforeAll(async () => {
-  Object.assign(process.env, { MAIL_REPLY_TO: "replies@example.com", GOOGLE_PLACES_DAILY_CAP: "500", TILES_BUCKET: "old", PMTILES_URL: "https://tiles.example.com/x.pmtiles" });
+  Object.assign(process.env, { MAIL_REPLY_TO: "replies@example.com", GOOGLE_PLACES_DAILY_CAP: "500", PMTILES_URL: "https://tiles.example.com/x.pmtiles" });
   h = await harness();
   await h.signIn("owner");
 });
-afterAll(async () => { for (const k of ["MAIL_REPLY_TO", "GOOGLE_PLACES_DAILY_CAP", "TILES_BUCKET", "PMTILES_URL"]) delete process.env[k]; await h.close(); });
+afterAll(async () => { for (const k of ["MAIL_REPLY_TO", "GOOGLE_PLACES_DAILY_CAP", "PMTILES_URL"]) delete process.env[k]; await h.close(); });
 const values = async () => Object.fromEntries((await h.client.json("/api/v1/admin/settings")).settings.map((s: any) => [s.key, s]));
 
 describe("settings", () => {
@@ -20,8 +20,7 @@ describe("settings", () => {
     expect(s["map.tiles_path"]).toMatchObject({ value: "", source: "default" });      // an off-site tiles URL isn't supported any more
     expect(s["services.nominatim"].value).toMatch(/\/osm\/search$/);                 // the test fakes, imported the same way
     const stale = o.stale.map((x: any) => x.name);
-    expect(stale).toEqual(expect.arrayContaining(["MAIL_REPLY_TO", "GOOGLE_PLACES_DAILY_CAP", "TILES_BUCKET"]));
-    expect(o.stale.find((x: any) => x.name === "TILES_BUCKET").why).toBe("no longer used");
+    expect(stale).toEqual(expect.arrayContaining(["MAIL_REPLY_TO", "GOOGLE_PLACES_DAILY_CAP"]));
     // changing the environment afterwards changes nothing: the setting lives in the database now
     process.env.MAIL_REPLY_TO = "other@example.com";
     expect((await values())["email.reply_to"].value).toBe("replies@example.com");

@@ -338,7 +338,7 @@ function BucketForm(props: { id: "primary" | "backup"; b: any; onSave: (v: any) 
         <span class={`rounded-full px-2 py-0.5 text-xs ${props.b.keys ? "bg-good/10 text-good" : "bg-warn/10 text-warn"}`} data-testid={`bucket-${props.id}-keys`}>
           {props.b.keys ? "keys set" : `keys missing: ${props.b.key_names.join(", ")}`}</span>
       </div>
-      <p class="text-xs text-muted-foreground">{props.id === "primary" ? "Media, the offline cache and map tiles (and backups until the backup bucket is ready)." : "Long-term backups only, with its own keys, so a leaked primary key can't touch them."}
+      <p class="text-xs text-muted-foreground">{props.id === "primary" ? "Everything the site uses: media, the offline cache, map tiles and recent backups (daily, weekly, on-demand), all in Standard." : "Long-term storage only: the monthly and yearly backups, with its own keys, so a leaked primary key can't touch them."}
         <Show when={props.b.provider === "r2"}> <External href={PARTIES.cloudflare.console!}>Open R2</External> · <External href={PARTIES.cloudflare.keys!}>create a token for this bucket</External></Show></p>
       <div class="grid gap-2 text-xs sm:grid-cols-2">
         <label class="flex flex-col gap-1">Provider<select aria-label={`${label} provider`} class={field} value={v().provider} onChange={set("provider")}>
@@ -349,8 +349,8 @@ function BucketForm(props: { id: "primary" | "backup"; b: any; onSave: (v: any) 
         <label class="flex flex-col gap-1">Region<input aria-label={`${label} region`} class={field} value={v().region} onInput={set("region")} placeholder="auto" /></label>
       </div>
       <Show when={props.id === "backup"}>
-        <p class="text-xs" data-testid="bucket-backup-status">{props.b.active ? "Taking backups." : !props.b.enabled ? "Turned off: backups stay in the primary bucket."
-          : props.b.check?.ok === false ? `Check failed: ${props.b.check.error}` : !props.b.keys ? "Waiting for its keys; backups stay in the primary bucket." : "Not checked yet: the scheduler checks it within 30 minutes."}</p>
+        <p class="text-xs" data-testid="bucket-backup-status">{props.b.active ? "Taking the monthly and yearly backups." : !props.b.enabled ? "Turned off: long-term backups stay in the primary bucket."
+          : props.b.check?.ok === false ? `Check failed: ${props.b.check.error}` : !props.b.keys ? "Waiting for its keys; long-term backups stay in the primary bucket." : "Not checked yet: the scheduler checks it within 30 minutes."}</p>
       </Show>
       <div class="flex flex-wrap gap-2">
         <Button size="sm" type="submit">Save</Button>
@@ -358,6 +358,40 @@ function BucketForm(props: { id: "primary" | "backup"; b: any; onSave: (v: any) 
         <Show when={props.id === "backup"}><Button size="sm" variant="ghost" type="button" onClick={() => props.onSave({ enabled: !props.b.enabled })}>{props.b.enabled ? "Turn off" : "Turn on"}</Button></Show>
       </div>
     </form>
+  );
+}
+
+/** Moving everything in from another bucket: start it, watch it, then delete what's left (old backups, cache) and confirm the bucket is empty. */
+function RelocatePanel(props: { d: any; act: (path: string, body: any, ok: string) => Promise<void>; gb: (b: number) => string }) {
+  const r = () => props.d.relocation;
+  const [from, setFrom] = createSignal(props.d.buckets.backup.bucket);
+  const [confirm, setConfirm] = createSignal("");
+  const path = "/api/v1/admin/storage/relocate", field = "rounded-full border bg-card px-3 py-1";
+  return (
+    <div class="space-y-2 rounded-2xl border p-3 text-xs" data-testid="relocate">
+      <div class="font-semibold text-sm">Move everything in from another bucket</div>
+      <Show when={r()} fallback={<>
+        <p class="text-muted-foreground">For files that live in the wrong bucket: every object except old backups and the offline cache is copied into <b>{props.d.buckets.primary.bucket}</b>, checked, then deleted from the old bucket. The site keeps reading from the old bucket until each file has moved. The token behind <code>S3_ACCESS_KEY_ID</code> needs access to both buckets while this runs.</p>
+        <form class="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); props.act(path, { action: "start", from: from() }, "Started; the scheduler moves a slice every 30 minutes."); }}>
+          <label class="flex items-center gap-1">From <input aria-label="Bucket to empty" class={field} value={from()} onInput={(e) => setFrom(e.currentTarget.value)} /></label>
+          <span>into <b>{props.d.buckets.primary.bucket}</b></span>
+          <Button size="sm" type="submit">Start the move</Button>
+        </form></>}>
+        {(x) => (<>
+          <p data-testid="relocate-status"><b>{x().from}</b> → <b>{x().to}</b>: <b>{x().status === "running" ? "moving" : x().status === "moved" ? "moved; old backups left to delete" : "done"}</b>
+            {` · ${n2(x().moved)} moved (${props.gb(x().bytes)})`}{x().big ? ` · copying ${x().big.key} in parts: ${x().big.parts.length} of ${Math.ceil(x().big.size / 1024 ** 3)}` : ""}
+            {x().in_old ? ` · left in the old bucket: ${n2(x().in_old.to_move)} to move, ${n2(x().in_old.to_delete)} to delete (${props.gb(x().in_old.to_delete_bytes)})` : ""}</p>
+          <Show when={x().error}><p class="rounded-xl bg-bad/10 px-3 py-2 text-bad" role="alert">{x().error}</p></Show>
+          <Show when={x().status === "running"}><Button size="sm" variant="outline" onClick={() => props.act(path, { action: "step" }, "Moved a slice.")}>Move a slice now</Button></Show>
+          <Show when={x().status === "moved"}>
+            <form class="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); props.act(path, { action: "finish", confirm: confirm() }, "Deleted what was left and checked the old bucket."); }}>
+              <label class="flex items-center gap-1">Type <code>DELETE OLD BACKUPS</code><input aria-label="Confirm deleting the old backups" class={field} value={confirm()} onInput={(e) => setConfirm(e.currentTarget.value)} /></label>
+              <Button size="sm" variant="outline" type="submit" class="text-bad">Delete old backups and check it's empty</Button>
+            </form></Show>
+          <Show when={x().status === "done"}><p class="text-ok">{x().from} is empty (checked {new Date(x().checked_at * 1000).toLocaleString()}): {n2(x().deleted ?? 0)} old files deleted. It can now be the backup bucket, with its own token.</p></Show>
+        </>)}
+      </Show>
+    </div>
   );
 }
 
@@ -373,7 +407,7 @@ function StorageLayoutPanel() {
   const saveBucket = (id: "primary" | "backup") => (v: any) => act("/api/v1/admin/storage/layout", { buckets: { [id]: v } }, id === "backup" ? "Saved and checked." : "Saved.");
   return (
     <Card class="mb-6" data-testid="admin-layout"><CardHeader title="Storage"
-      subtitle="Two buckets: the primary one for media, the offline cache and map tiles, and a backup bucket for long-term backups in Infrequent Access (about a third cheaper; a 30-day minimum and a small fee per read). Any S3-compatible store works. Settings live here; each bucket's keys live in the environment." />
+      subtitle="Two buckets: the primary one for everything the site uses, recent backups included, and a backup bucket for long-term storage only (monthly and yearly backups) in Infrequent Access: about a third cheaper, but every object is billed for at least 30 days, so short-lived daily backups stay in Standard. Any S3-compatible store works. Settings live here; each bucket's keys live in the environment." />
       <CardContent><Show when={q.data}>{(d) => (<div class="space-y-4 text-sm">
         <Show when={!d().configured}><p class="rounded-xl bg-warn/10 px-3 py-2 text-warn">Object storage isn't configured: {!d().buckets.primary.keys
           ? <>set <code>{d().buckets.primary.key_names[0]}</code> and <code>{d().buckets.primary.key_names[1]}</code> in the environment</>
@@ -391,13 +425,14 @@ function StorageLayoutPanel() {
               <td class="px-3 py-1.5"><code class="font-medium">{f.folder}</code><div class="text-muted-foreground">{f.what}{f.at_old_paths ? ` · ${f.at_old_paths} to move` : ""}</div></td>
               <td class="px-3 py-1.5">{f.bucket === "backup" ? "backup" : "primary"}</td>
               <td class="px-3 py-1.5">{f.configurable.includes("class")
-                ? <select aria-label={`${f.folder} storage class`} value={f.area === "backups" ? d().layout.backups.class : d().layout.media.class} class="rounded-full border bg-card px-2 py-1"
-                    onChange={(e) => act("/api/v1/admin/storage/layout", { layout: { [f.area]: { class: e.currentTarget.value } } }, "Saved: new files use that class.")}>
+                ? <select aria-label={`${f.folder} storage class`} value={f.area === "long-term" ? d().layout.backups.class : d().layout.media.class} class="rounded-full border bg-card px-2 py-1"
+                    onChange={(e) => act("/api/v1/admin/storage/layout", { layout: { [f.area === "long-term" ? "backups" : f.area]: { class: e.currentTarget.value } } }, "Saved: new files use that class.")}>
                     <option value="STANDARD">Standard</option><option value="STANDARD_IA">Infrequent Access</option></select>
                 : CLASS[f.class]}</td>
               <td class="px-3 py-1.5 text-right tabular-nums">{n2(f.objects)}</td><td class="px-3 py-1.5 text-right tabular-nums">{gb(f.bytes)}</td>
               <td class="px-3 py-1.5 text-right tabular-nums">${f.monthly_usd.toFixed(2)}</td></tr>)}</For></tbody>
         </table></div>
+        <RelocatePanel d={d()} act={act} gb={gb} />
         <div class="flex flex-wrap items-center gap-2 text-xs" data-testid="layout-move">
           <span>Move: <b>{d().migration.status}</b>{d().migration.moved ? ` · ${n2(d().migration.moved)} moved (${gb(d().migration.bytes)})` : ""}{d().migration.error ? ` · last error: ${d().migration.error}` : ""}</span>
           <Button size="sm" variant="outline" onClick={() => act("/api/v1/admin/storage/move", { action: d().migration.status === "running" ? "step" : "start" }, "Moved a slice; the scheduler carries on every 30 minutes.")}>

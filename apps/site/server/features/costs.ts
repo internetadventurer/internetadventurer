@@ -56,8 +56,7 @@ export const EFFECTS: Record<Mode, { cacheScale: number; refreshHours: number; p
 };
 
 const num = (x: unknown, min = 0) => (Number.isFinite(Number(x)) && Number(x) >= min ? Math.round(Number(x) * 100) / 100 : null);
-/** "light" was low-cost mode's old name: stored settings and old clients still say it. */
-const modeOf = (m: unknown) => (m === "light" ? "low" : ["auto", "normal", "low", "minimal"].includes(m as string) ? (m as CostSettings["mode"]) : null);
+const modeOf = (m: unknown) => (["auto", "normal", "low", "minimal"].includes(m as string) ? (m as CostSettings["mode"]) : null);
 export async function settings(): Promise<CostSettings> {
   const s = await stateGet<Partial<CostSettings>>("cost_settings", {});
   return { ...DEFAULTS, ...s, mode: modeOf(s.mode) ?? DEFAULTS.mode, fixed: { ...FIXED, ...(s.fixed ?? {}) } };

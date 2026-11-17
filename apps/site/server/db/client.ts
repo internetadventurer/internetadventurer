@@ -23,7 +23,7 @@ let pool: pg.Pool | undefined;
 let instance: DB | undefined;
 
 function databaseUrl(): string {
-  const url = env("DATABASE_URL") ?? env("POSTGRES_URL");
+  const url = env("DATABASE_URL");
   if (!url) throw new Error("DATABASE_URL is not set");
   // node-postgres already treats require/prefer/verify-ca as verify-full; say so explicitly (silences its warning)
   return url.replace(/([?&]sslmode=)(require|prefer|verify-ca)\b/, "$1verify-full");

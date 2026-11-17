@@ -319,8 +319,32 @@ export class FakeFoursquare {
       return c.text(`<?xml version="1.0"?><ListBucketResult><IsTruncated>false</IsTruncated>${keys.map((k) => `<Contents><Key>${xe(k.slice(cut))}</Key><Size>${s3.get(k)!.body.length}</Size><StorageClass>${s3.get(k)!.class ?? "STANDARD"}</StorageClass></Contents>`).join("")}</ListBucketResult>`,
         200, { "Content-Type": "application/xml" });
     });
+    // multipart copies (files over 5 GB): start, copy byte ranges as parts, finish
+    const uploads = new Map<string, { parts: Map<number, Uint8Array>; cls?: string; type: string }>();
+    app.post("/s3/:bucket/*", async (c) => {
+      const s3 = this.bucket(c.req.param("bucket")), key = decodeURIComponent(c.req.path.replace(/^\/s3\/[^/]+\//, ""));
+      if (c.req.query("uploads") !== undefined) {
+        const id = `up${uploads.size + 1}`;
+        uploads.set(id, { parts: new Map(), cls: c.req.header("x-amz-storage-class") ?? undefined, type: c.req.header("content-type") ?? "application/octet-stream" });
+        return c.text(`<InitiateMultipartUploadResult><UploadId>${id}</UploadId></InitiateMultipartUploadResult>`);
+      }
+      const u = uploads.get(c.req.query("uploadId") ?? "");
+      if (!u) return c.text("NoSuchUpload", 404);
+      const nums = [...(await c.req.text()).matchAll(/<PartNumber>(\d+)<\/PartNumber>/g)].map((m) => Number(m[1]));
+      const body = new Uint8Array(nums.reduce((a, n) => a + u.parts.get(n)!.length, 0));
+      let at = 0; for (const n of nums) { body.set(u.parts.get(n)!, at); at += u.parts.get(n)!.length; }
+      s3.set(key, { body, type: u.type, class: u.cls });
+      return c.text("<CompleteMultipartUploadResult/>");
+    });
     app.on(["PUT", "GET", "HEAD", "DELETE"], "/s3/:bucket/*", async (c) => {
       const s3 = this.bucket(c.req.param("bucket")), key = decodeURIComponent(c.req.path.replace(/^\/s3\/[^/]+\//, ""));
+      if (c.req.method === "PUT" && c.req.query("partNumber")) {
+        const u = uploads.get(c.req.query("uploadId") ?? ""), [, from, ...rest] = decodeURIComponent(c.req.header("x-amz-copy-source") ?? "").split("/");
+        const o = this.bucket(from).get(rest.join("/")), r = (c.req.header("x-amz-copy-source-range") ?? "").match(/^bytes=(\d+)-(\d+)$/);
+        if (!u || !o || !r) return c.text("InvalidRequest", 400);
+        u.parts.set(Number(c.req.query("partNumber")), o.body.slice(Number(r[1]), Number(r[2]) + 1));
+        return c.text(`<CopyPartResult><ETag>"p${c.req.query("partNumber")}"</ETag></CopyPartResult>`);
+      }
       if (c.req.method === "PUT") {
         const src = c.req.header("x-amz-copy-source"), cls = c.req.header("x-amz-storage-class") ?? undefined;
         if (src) {   // "/<bucket>/<key>": a copy within or across buckets

@@ -30,7 +30,7 @@ async function steps(): Promise<Step[]> {
     detail: primary ? `Bucket ${b.primary.bucket}.` : !storage.hasKeys("primary") ? "Set S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY (a token for the primary bucket)."
       : "Enter the primary bucket's account or endpoint under Backups › Storage." });
   out.push({ id: "backup", title: "Backup bucket", status: active ? "done" : "optional", fix: { tab: "backups", label: "Storage" },
-    detail: active ? `Backups go to ${b.backup.bucket}.` : !storage.hasKeys("backup") ? `Optional: create ${b.backup.bucket} and set BACKUP_S3_ACCESS_KEY_ID and BACKUP_S3_SECRET_ACCESS_KEY (a token for that bucket only). Until then backups stay in the primary bucket.`
+    detail: active ? `Monthly and yearly backups go to ${b.backup.bucket}; everything else stays in ${b.primary.bucket}.` : !storage.hasKeys("backup") ? `Optional: create ${b.backup.bucket} and set BACKUP_S3_ACCESS_KEY_ID and BACKUP_S3_SECRET_ACCESS_KEY (a token for that bucket only). Until then long-term backups stay in the primary bucket.`
       : check?.ok === false ? `Its check failed: ${check.error}` : "Keys are set; the next scheduler run checks it." });
   const costs = await stateGet<any>("cost_settings", null);
   out.push({ id: "costs", title: "Budget", status: costs ? "done" : "todo", fix: { tab: "costs", label: "Costs" },

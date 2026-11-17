@@ -99,6 +99,18 @@ describe("archive", () => {
     expect((await h.newClient().get("/api/v1/admin/archive")).status).toBe(401);
   });
 
+  it("records monthly and yearly backups as long-term (for the backup bucket) and keeps daily ones out", async () => {
+    const archive = await import("../server/features/archive.js"), settings = await import("../server/features/settings.js");
+    const man = (id: string, tags: string[], i: number) => h.fake.s3.set(`backups/database/${id}/manifest.json`,
+      { body: new TextEncoder().encode(JSON.stringify({ id, at: 1577836800 + i * 86400, scope: "data+app", tags, rows: 1, bytes: 1 })), type: "application/json" });
+    man("20200101T000000000Z-full", ["daily", "monthly"], 0); man("20200102T000000000Z-full", ["daily"], 1); man("20200103T000000000Z-full", ["yearly"], 2);
+    await archive.index(true);
+    expect(await settings.stateGet("storage_long_term", [])).toEqual(["20200101T000000000Z-full", "20200103T000000000Z-full"]);
+    const j = await archive.start("backup", { tags: ["daily", "monthly"], by: "test" });   // a new monthly one, long-term from its first file
+    expect(await settings.stateGet<string[]>("storage_long_term", [])).toContain(j.id);
+    await archive.control("stop", "test");
+  });
+
   it("email sign-in: off by default, on by switch or when Foursquare is down; links work once", async () => {
     await h.signIn("owner");
     const anon = h.newClient();

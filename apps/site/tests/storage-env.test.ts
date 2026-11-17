@@ -12,16 +12,18 @@ afterEach(() => { for (const k of NAMES) { if (saved[k] == null) delete process.
 const clear = () => { for (const k of NAMES) delete process.env[k]; storage.forget(); };
 
 describe("storage configuration", () => {
-  it("defaults to today's R2 account and bucket, signing with the primary keys (the old R2 key names still work)", async () => {
+  it("defaults to today's R2 account and bucket, signing with the primary keys (production's secret is still R2_SECRET_ACCESS_KEY)", async () => {
     clear();
     expect(storage.configured()).toBe(false);
     Object.assign(process.env, { R2_ACCOUNT_ID: "abc123", R2_BUCKET: "internetadventurer", R2_ACCESS_KEY_ID: "id", R2_SECRET_ACCESS_KEY: "secret" });
+    expect(storage.configured()).toBe(false);   // R2_ACCESS_KEY_ID is no longer read
+    process.env.S3_ACCESS_KEY_ID = "id";
     expect(storage.configured()).toBe(true);
     expect(storage.defaults().backup).toMatchObject({ provider: "r2", account: "abc123", bucket: "internetadventurer-backup", enabled: true });
     const seen: string[] = [];
     vi.stubGlobal("fetch", async (req: Request) => { seen.push(req.url); return new Response("", { status: 200 }); });
     await storage.put("backups/x/manifest.json", "{}", "application/json");
-    expect(seen.at(-1)).toBe("https://abc123.r2.cloudflarestorage.com/internetadventurer/backups/database/x/manifest.json");   // no backup keys: the primary bucket
+    expect(seen.at(-1)).toBe("https://abc123.r2.cloudflarestorage.com/internetadventurer/backups/database/x/manifest.json");   // backups are in the primary bucket unless long-term
   });
   it("uses any S3 endpoint, and the new key names win over the old ones", async () => {
     clear();

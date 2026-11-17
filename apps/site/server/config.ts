@@ -50,7 +50,7 @@ const BY_KEY = new Map(SETTINGS.map((d) => [d.key, d]));
 
 /** The environment: secrets and boot settings, by what they're for (names only ever leave the server). */
 export const ENVIRONMENT: { name: string; kind: "secret" | "boot"; group: string; why: string; required?: boolean; alias?: string[] }[] = [
-  { name: "DATABASE_URL", kind: "boot", group: "core", why: "the database (pooled)", required: true, alias: ["POSTGRES_URL"] },
+  { name: "DATABASE_URL", kind: "boot", group: "core", why: "the database (pooled)", required: true },
   { name: "DATABASE_URL_UNPOOLED", kind: "boot", group: "core", why: "database migrations (direct connection)" },
   { name: "BETTER_AUTH_URL", kind: "boot", group: "core", why: "the site's own address (sign-in callbacks, links in mail)", required: true },
   { name: "OWNER_EMAIL", kind: "boot", group: "core", why: "who becomes the administrator on first sign-in", required: true },
@@ -61,23 +61,19 @@ export const ENVIRONMENT: { name: string; kind: "secret" | "boot"; group: string
   { name: "FOURSQUARE_WEBHOOK_SECRET", kind: "secret", group: "foursquare", why: "real-time check-in pushes" },
   { name: "FOURSQUARE_PLACES_API_KEY", kind: "secret", group: "foursquare", why: "the paid Places API (optional)", alias: ["FOURSQUARE_API_KEY_SECRET"] },
   { name: "RESEND_API_KEY", kind: "secret", group: "email", why: "sending mail", required: true },
-  { name: "S3_ACCESS_KEY_ID", kind: "secret", group: "storage", why: "the primary bucket", required: true, alias: ["R2_ACCESS_KEY_ID"] },
+  { name: "S3_ACCESS_KEY_ID", kind: "secret", group: "storage", why: "the primary bucket", required: true },
   { name: "S3_SECRET_ACCESS_KEY", kind: "secret", group: "storage", why: "the primary bucket", required: true, alias: ["R2_SECRET_ACCESS_KEY"] },
   { name: "BACKUP_S3_ACCESS_KEY_ID", kind: "secret", group: "storage", why: "the backup bucket (its own token)" },
   { name: "BACKUP_S3_SECRET_ACCESS_KEY", kind: "secret", group: "storage", why: "the backup bucket (its own token)" },
-  { name: "MAPBOX_PUBLIC_TOKEN", kind: "secret", group: "map", why: "Mapbox map styles (a public pk. token restricted to the site's URL)", alias: ["MAPBOX_TOKEN"] },
-  { name: "MAPBOX_SECRET_TOKEN", kind: "secret", group: "map", why: "Mapbox search from the server (never sent to browsers)", alias: ["MAPBOX_SERVER_TOKEN"] },
+  { name: "MAPBOX_PUBLIC_TOKEN", kind: "secret", group: "map", why: "Mapbox map styles (a public pk. token restricted to the site's URL)" },
+  { name: "MAPBOX_SECRET_TOKEN", kind: "secret", group: "map", why: "Mapbox search from the server (never sent to browsers)" },
   { name: "GOOGLE_CLIENT_ID", kind: "secret", group: "extras", why: "saving exports to Google Drive" },
-  { name: "GOOGLE_PLACES_API_KEY", kind: "secret", group: "extras", why: "matching places to Google place IDs", alias: ["GOOGLE_MAPS_API_KEY"] },
+  { name: "GOOGLE_PLACES_API_KEY", kind: "secret", group: "extras", why: "matching places to Google place IDs" },
   { name: "FIRECRAWL_API_KEY", kind: "secret", group: "extras", why: "web research for places" },
   { name: "GITHUB_TOKEN", kind: "secret", group: "ops", why: "source in backups; starting the data workflows" },
   { name: "VERCEL_API_TOKEN", kind: "secret", group: "ops", why: "builds, domains and billed spend in Admin (Vercel only)" },
   { name: "QUEUE_MODE", kind: "boot", group: "core", why: "background work: unset on Vercel (Vercel Queues); \"local\" elsewhere (the database queue)" },
 ];
-/** Names the code no longer reads at all: always safe to delete. */
-const RETIRED = ["R2_ARCHIVE_BUCKET", "R2_ARCHIVE_ACCESS_KEY_ID", "R2_ARCHIVE_SECRET_ACCESS_KEY", "S3_ARCHIVE_BUCKET", "S3_ARCHIVE_ENDPOINT", "TILES_BUCKET",
-  "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "PMTILES_GLYPHS"];
-
 type Stored = Record<string, string | number | boolean>;
 let memo: { at: number; values: Stored; imported: string[] } | null = null;
 let loading: Promise<void> | null = null;
@@ -186,8 +182,7 @@ export async function overview() {
     value: d.key in values ? values[d.key] : d.default, source: d.key in values ? (d.legacy && imported.includes(d.legacy) && values[d.key] === legacyValue(d) ? `imported from ${d.legacy}` : "admin") : "default" }));
   const environment = ENVIRONMENT.map((e) => { const via = present(e); return { name: e.name, kind: e.kind, group: e.group, why: e.why, required: Boolean(e.required),
     set: Boolean(via), via: via && via !== e.name ? via : null }; });
-  const stale = [...new Set([...imported, ...RETIRED])].filter((n) => env(n)).sort()
-    .map((n) => ({ name: n, why: RETIRED.includes(n) ? "no longer used" : "copied into settings; the site doesn't read it any more" }));
+  const stale = imported.filter((n) => env(n)).sort().map((n) => ({ name: n, why: "copied into settings; the site doesn't read it any more" }));
   const renames = environment.filter((e) => e.via).map((e) => ({ from: e.via!, to: e.name }));
   return { groups: GROUPS, settings, environment, stale, renames };
 }

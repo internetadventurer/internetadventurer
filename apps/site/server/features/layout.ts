@@ -1,11 +1,13 @@
 /**
  * The storage settings and layout, as the administrator sees and steers them (Admin › Backups › Storage, `ia storage`).
  *
- *   - the two buckets (primary: media, cache, tiles; backup: long-term backups), each with its provider, account or
- *     endpoint, region and name. Keys are never set here: each bucket has its own pair in the environment.
- *   - the storage class of backups/ (Infrequent Access by default: about a third cheaper to keep, with a 30-day minimum and
- *     a small fee per read, right for files that are rarely read) and media/ (Standard).
- *   - the backup check: a write, read and delete with the backup bucket's own keys. Backups go to the backup bucket only
+ *   - the two buckets (primary: media, cache, tiles and recent backups; backup: the monthly and yearly backups only), each
+ *     with its provider, account or endpoint, region and name. Keys are never set here: each bucket has its own pair in the
+ *     environment.
+ *   - the storage class of the long-term backups (Infrequent Access by default: about a third cheaper to keep, with a 30-day
+ *     minimum and a small fee per read, right for files kept for months and rarely read) and media/ (Standard). Recent
+ *     backups are always Standard: they are deleted within weeks.
+ *   - the backup check: a write, read and delete with the backup bucket's own keys. Long-term backups go to the backup bucket only
  *     after it passes; the scheduler runs it on its own once the keys appear, and again after any change.
  *   - the move: a resumable job, run a slice at a time by the scheduler, that takes every object from its old path
  *     (backups/<id>/, master/, ia/offline/) or the wrong bucket to where the layout says: copy, check the copy is the same
@@ -14,6 +16,7 @@
  */
 import { setting } from "../config.js";
 import { stateGet, stateSet } from "./settings.js";
+import * as relocate from "./relocate.js";
 import * as storage from "./storage.js";
 
 type Migration = { status: "idle" | "running" | "done" | "error"; started?: number; finished?: number; moved: number; bytes: number;
@@ -87,6 +90,9 @@ export async function start(reason = "started by the administrator") {
 export async function step(budgetMs = 15_000): Promise<Migration> {
   let m = await migration();
   if (!storage.configured()) return m;
+  // moving everything in from another bucket comes first (relocate.ts); the layout move waits until that's done
+  const rel = await relocate.step(budgetMs);
+  if (rel?.status === "running") return m;
   const b = await storage.buckets(), last = await storage.backupCheck();
   // keys for the backup bucket appeared or a setting changed: check it (and again hourly after a failure)
   const keyed = b.backup.enabled && storage.hasKeys("backup");
@@ -148,7 +154,9 @@ export async function dropOldTiles() {
   return { deleted: "planet.pmtiles" };
 }
 
-const FOLDERS: Record<storage.Area, string> = { media: "Photos and stickers copied from Foursquare", backups: "Database backups, community roll-ups",
+type Row = storage.Area | "long-term";
+const FOLDERS: Record<Row, string> = { media: "Photos and stickers copied from Foursquare",
+  backups: "Recent backups: daily, weekly, on-demand, the community roll-ups", "long-term": "Monthly and yearly backups, kept for months",
   cache: "Offline-mode copies (safe to delete; they rebuild)", tiles: "Self-hosted map tiles (Protomaps)", other: "Anything else" };
 const PRICE = { STANDARD: 0.015, STANDARD_IA: 0.01 } as const;
 
@@ -156,20 +164,23 @@ export async function overview() {
   const l = await storage.layout(), m = await migration(), b = await storage.buckets(), check = await storage.backupCheck(), active = await storage.backupActive();
   const describe = (id: storage.BucketId) => ({ ...b[id], endpoint_url: storage.endpointOf(b[id]), keys: storage.hasKeys(id),
     key_names: [storage.KEY_NAMES[id].id, storage.KEY_NAMES[id].secret] });
-  const base = { configured: storage.configured(), layout: l, migration: m,
+  const base = { configured: storage.configured(), layout: l, migration: m, relocation: await relocate.overview(),
     buckets: { primary: describe("primary"), backup: { ...describe("backup"), active, check: check && { ...check, current: check.fingerprint === storage.fingerprint(), fingerprint: undefined } } },
     classes: [{ id: "STANDARD", label: "Standard", usd_gb_month: PRICE.STANDARD }, { id: "STANDARD_IA", label: "Infrequent Access", usd_gb_month: PRICE.STANDARD_IA, note: "30-day minimum; $0.01 per GB read" }] };
   if (!storage.configured()) return { ...base, folders: [] };
   const inv = await storage.inventory("");
-  const folders = (["media", "backups", "cache", "tiles", "other"] as storage.Area[]).map((area) => {
-    const items = inv.filter((o) => storage.areaOf(o.key) === area);
+  const placed = await Promise.all(inv.map(async (o) => ({ ...o, to: await storage.place(o.key) })));
+  const rowOf = (o: (typeof placed)[number]): Row => storage.areaOf(o.key) === "backups" && o.to.bucket === "backup" ? "long-term" : storage.areaOf(o.key);
+  const rows: Row[] = ["media", "backups", "long-term", "cache", "tiles", "other"];
+  const folders = rows.map((row) => {
+    const items = placed.filter((o) => rowOf(o) === row);
     const bytes = items.reduce((a, o) => a + o.size, 0);
-    const bucket: storage.BucketId = area === "backups" && active ? "backup" : "primary";
-    const klass = area === "backups" ? l.backups.class : area === "media" ? l.media.class : "STANDARD";
-    return { area, folder: area === "other" ? "(other)" : `${area}/`, what: FOLDERS[area], objects: items.length, bytes, bucket, class: klass,
-      configurable: area === "backups" || area === "media" ? ["class"] : [],
-      at_old_paths: items.filter((o) => o.stored !== o.key || o.bucket !== bucket).length,
+    const bucket: storage.BucketId = row === "long-term" && active ? "backup" : "primary";
+    const klass: storage.StorageClass = row === "long-term" ? (active ? l.backups.class : "STANDARD") : row === "media" ? l.media.class : "STANDARD";
+    return { area: row, folder: row === "other" ? "(other)" : row === "long-term" ? "backups/ (long-term)" : `${row}/`, what: FOLDERS[row], objects: items.length, bytes, bucket, class: klass,
+      configurable: row === "long-term" || row === "media" ? ["class"] : [],
+      at_old_paths: items.filter((o) => o.stored !== o.key || o.bucket !== o.to.bucket).length,
       monthly_usd: Math.round((bytes / 1024 ** 3) * PRICE[klass] * 100) / 100 };
-  }).filter((f) => f.area !== "other" || f.objects);
+  }).filter((f) => (f.area !== "other" && f.area !== "long-term") || f.objects || (f.area === "long-term" && active));
   return { ...base, folders };
 }
