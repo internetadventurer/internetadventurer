@@ -8,10 +8,8 @@ export const env = (name: string, fallback?: string): string | undefined => proc
  * production keys are still stored under their old names because Vercel can't rename a sensitive variable; each is read
  * under its old name until it is re-entered under the new one, then this list goes. Edge-safe (no database).
  */
-const KEY_ALIASES: Record<string, string[]> = { FOURSQUARE_PLACES_API_KEY: ["FOURSQUARE_API_KEY_SECRET"], S3_SECRET_ACCESS_KEY: ["R2_SECRET_ACCESS_KEY"] };
-/** A key by its canonical name, else any older name for it. */
-export const key = (name: string, e: Record<string, string | undefined> = process.env): string | undefined =>
-  e[name] || (KEY_ALIASES[name] ?? []).map((n) => e[n]).find(Boolean) || undefined;
+/** A key by its name (only current names are read; older ones are not). */
+export const key = (name: string, e: Record<string, string | undefined> = process.env): string | undefined => e[name] || undefined;
 
 /**
  * The names, in one place. Full name where people read it, the clean name for packages and files, `ia` as the short

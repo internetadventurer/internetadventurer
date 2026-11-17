@@ -1,7 +1,7 @@
 import { createEffect, onCleanup, onSettled } from "solid-js";
 import { venueUrl } from "~/lib/fsq";
 import type * as maplibregl from "maplibre-gl";
-import { whenConnected } from "~/lib/dom";
+import { whenNearView } from "~/lib/dom";
 import { basemapFallback, basemapStyle, labelFont } from "~/lib/basemap";
 import { loadMapLibre, type MapLibre } from "~/lib/maplibre";
 type GeoJSONSource = maplibregl.GeoJSONSource;
@@ -152,7 +152,7 @@ export function MapView(props: {
   };
   let disposed = false;
   // load MapLibre only when a map is actually on screen
-  onSettled(() => { cancel = whenConnected(el, () => { loadMapLibre().then((m) => { if (disposed) return; ml = m; init(); }); }); });
+  onSettled(() => { cancel = whenNearView(el, () => { loadMapLibre().then((m) => { if (disposed) return; ml = m; init(); }); }); });
   // Solid 2 effects: compute (tracked) → apply (side effects)
   createEffect(() => props.data, () => setPoints());
   createEffect(() => props.heat?.data, () => setHeat());

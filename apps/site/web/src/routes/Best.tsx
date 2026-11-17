@@ -94,7 +94,7 @@ function BestOf() {
   const exportHref = (f: string) => `/best/export.${f}?${qs(search())}`;
 
   const placeCols: Col[] = [
-    { accessorKey: "Rank", header: "#", cell: (c) => <span class={cn("grid h-7 w-7 place-items-center rounded-lg text-xs font-bold tabular-nums", c.getValue() <= 10 ? "vibrant text-white" : "bg-muted text-muted-foreground")}>{c.getValue()}</span> },
+    { accessorKey: "Rank", header: "#", cell: (c) => <span class={cn("grid h-7 w-7 place-items-center rounded-lg text-xs font-bold tabular-nums", c.getValue() <= 10 ? "vibrant text-primary-foreground" : "bg-muted text-muted-foreground")}>{c.getValue()}</span> },
     { accessorKey: "Name", header: "Place", cell: placeNameCell },
     { accessorKey: "City", header: "Where", cell: (c) => <div>{c.getValue() || "—"}<div class="text-xs text-muted-foreground">{c.row.original.State ? `${c.row.original.State} · ` : ""}{c.row.original.Country}</div></div> },
     { accessorKey: "Score", header: "Score", cell: (c) => <span class="inline-flex items-center gap-1 font-semibold tabular-nums" title="Favorites score: curated-list endorsements, your likes and visits, popularity, and rating when known"><Star class="h-3.5 w-3.5 fill-primary text-primary" />{c.getValue() ?? "—"}</span> },
@@ -192,9 +192,9 @@ function BestOf() {
       {/* macro-regions (country level) */}
       <Show when={(level() === "country" || (level() === "state" && search().macro)) && p()?.macros?.length}>
         <div class="mb-6 flex flex-wrap gap-1.5">
-          <button class={cn("rounded-full px-3 py-1.5 text-xs", !search().macro ? "vibrant text-white" : "bg-muted text-muted-foreground hover:text-foreground")}
+          <button class={cn("rounded-full px-3 py-1.5 text-xs", !search().macro ? "vibrant text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground")}
             onClick={() => go({ cc: search().cc }, true)}>All of {country()?.country}</button>
-          <For each={p()!.macros}>{(m: any) => <button class={cn("rounded-full px-3 py-1.5 text-xs", search().macro === m.macro ? "vibrant text-white" : "bg-muted text-muted-foreground hover:text-foreground")}
+          <For each={p()!.macros}>{(m: any) => <button class={cn("rounded-full px-3 py-1.5 text-xs", search().macro === m.macro ? "vibrant text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground")}
             onClick={() => go({ cc: search().cc, macro: search().macro === m.macro ? "" : m.macro }, true)}>{m.macro} <span class="opacity-60 tabular-nums">{m.places} · {m.pct}%</span></button>}</For>
         </div>
       </Show>
@@ -211,8 +211,8 @@ function BestOf() {
           {/* place-type filter chips */}
           <Show when={p()?.groups.length}>
             <div class="mt-3 flex flex-wrap gap-1.5">
-              <button class={cn("rounded-full px-3 py-1 text-xs", !search().group ? "vibrant text-white" : "bg-muted text-muted-foreground hover:text-foreground")} onClick={() => go({ group: "" })}>All types</button>
-              <For each={p()!.groups}>{(g: any) => <button class={cn("rounded-full px-3 py-1 text-xs", search().group === g[0] ? "vibrant text-white" : "bg-muted text-muted-foreground hover:text-foreground")} onClick={() => go({ group: search().group === g[0] ? "" : g[0] })}>{g[0]} <span class="opacity-60 tabular-nums">{g[1]}</span></button>}</For>
+              <button class={cn("rounded-full px-3 py-1 text-xs", !search().group ? "vibrant text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground")} onClick={() => go({ group: "" })}>All types</button>
+              <For each={p()!.groups}>{(g: any) => <button class={cn("rounded-full px-3 py-1 text-xs", search().group === g[0] ? "vibrant text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground")} onClick={() => go({ group: search().group === g[0] ? "" : g[0] })}>{g[0]} <span class="opacity-60 tabular-nums">{g[1]}</span></button>}</For>
               <span class="mx-1 w-px self-stretch bg-border" />
               <For each={["To go", "Visited"]}>{(st) => <button class={cn("rounded-full px-3 py-1 text-xs", search().status === st ? "bg-foreground text-background" : "bg-muted text-muted-foreground hover:text-foreground")} onClick={() => go({ status: search().status === st ? "" : st })}>{st}</button>}</For>
             </div>

@@ -250,7 +250,7 @@ export function Headline(props: { h: any; name?: string; globe?: any[]; public?:
             <div class="mt-2 grid gap-2 sm:grid-cols-2">
               <For each={b().next_regions.slice(0, 4)}>{(x: any) => (
                 <Link to="/atlas" search={{ cc: x.cc } as any} class="flex items-center gap-3 rounded-2xl bg-muted/60 p-3 transition hover:bg-primary/10">
-                  <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary text-xs font-bold text-white">{x.best}</span>
+                  <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary text-xs font-bold text-primary-foreground">{x.best}</span>
                   <div class="min-w-0"><div class="truncate text-sm font-semibold">{x.region}</div>
                     <div class="truncate text-xs text-muted-foreground">{x.country}{x.top_place ? ` · ${x.top_place}` : ""}</div></div>
                 </Link>

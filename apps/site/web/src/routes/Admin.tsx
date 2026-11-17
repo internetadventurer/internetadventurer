@@ -523,12 +523,10 @@ function SettingsPanel() {
           <thead class="text-muted-foreground"><tr class="text-left"><th class="px-3 py-2 font-medium">Name</th><th class="px-3 py-2 font-medium">For</th><th class="px-3 py-2 font-medium">Kind</th><th class="px-3 py-2 font-medium">Status</th><th class="px-3 py-2 font-medium">Get or rotate</th></tr></thead>
           <tbody class="divide-y"><For each={d().environment}>{(e: any) => (
             <tr data-testid={`env-${e.name}`}><td class="px-3 py-1.5"><code>{e.name}</code></td><td class="px-3 py-1.5 text-muted-foreground">{e.why}</td><td class="px-3 py-1.5">{e.kind}</td>
-              <td class={`px-3 py-1.5 ${e.set ? "text-ok" : e.required ? "text-bad" : "text-muted-foreground"}`}>{e.set ? (e.via ? `set (as ${e.via})` : "set") : e.required ? "missing" : "not set"}</td>
+              <td class={`px-3 py-1.5 ${e.set ? "text-ok" : e.required ? "text-bad" : "text-muted-foreground"}`}>{e.set ? "set" : e.required ? "missing" : "not set"}</td>
               <td class="px-3 py-1.5"><Show when={PARTIES[KEY_SOURCES[e.name]]}>{(pt) => <External href={pt().keys ?? pt().console ?? pt().site}>{pt().name}</External>}</Show></td></tr>)}</For></tbody>
         </table></div>
         <p class="text-xs text-muted-foreground">Set and change these in the <External href={`${PARTIES.vercel.console}/settings/environment-variables`}>Vercel project's environment variables</External>; a change takes effect on the next deploy.</p>
-        <Show when={d().renames.length}><div class="rounded-xl bg-muted p-3 text-xs"><div class="font-medium">Older names in use</div>
-          <ul class="mt-1 list-disc pl-5"><For each={d().renames}>{(r: any) => <li><code>{r.from}</code> works as <code>{r.to}</code>; use the new name when you next rotate the key.</li>}</For></ul></div></Show>
       </CardContent></Card>
   </>)}</Show>);
 }

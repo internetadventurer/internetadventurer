@@ -50,10 +50,10 @@ export function ErrorScene(props: {
 
       <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
         <Show when={lost()} fallback={
-          <button type="button" class={`${btn} vibrant text-white dark:text-[var(--night)]`} onClick={() => (props.onRetry ? props.onRetry() : location.reload())}>
+          <button type="button" class={`${btn} vibrant text-primary-foreground`} onClick={() => (props.onRetry ? props.onRetry() : location.reload())}>
             {props.kind === "update" ? "Reload" : "Try again"}
           </button>}>
-          <L href="/" class={`${btn} vibrant text-white dark:text-[var(--night)]`}>Take me home</L>
+          <L href="/" class={`${btn} vibrant text-primary-foreground`}>Take me home</L>
         </Show>
         <Show when={!lost()}>
           <L href="/" class={`${btn} border bg-card hover:bg-muted`}>Back to home base</L>

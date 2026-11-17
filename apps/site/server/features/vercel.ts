@@ -7,16 +7,16 @@
 import { BRAND, env } from "../env.js";
 
 const API = "https://api.vercel.com";
-/** Variables the app needs in Production (either naming family counts for storage). */
-const REQUIRED: { name: string; any?: string[]; why: string }[] = [
+/** Variables the app needs in Production. */
+const REQUIRED: { name: string; why: string }[] = [
   { name: "DATABASE_URL", why: "the database" },
   { name: "BETTER_AUTH_SECRET", why: "sign-in sessions" },
   { name: "FOURSQUARE_CLIENT_ID", why: "Foursquare sign-in" },
   { name: "FOURSQUARE_CLIENT_SECRET", why: "Foursquare sign-in" },
   { name: "CRON_SECRET", why: "the scheduler" },
   { name: "RESEND_API_KEY", why: "email" },
-  { name: "S3_ACCESS_KEY_ID", any: ["S3_ACCESS_KEY_ID"], why: "the primary bucket (media, cache, tiles)" },
-  { name: "S3_SECRET_ACCESS_KEY", any: ["S3_SECRET_ACCESS_KEY", "R2_SECRET_ACCESS_KEY"], why: "the primary bucket (media, cache, tiles)" },
+  { name: "S3_ACCESS_KEY_ID", why: "the primary bucket (media, cache, tiles)" },
+  { name: "S3_SECRET_ACCESS_KEY", why: "the primary bucket (media, cache, tiles)" },
   { name: "BETTER_AUTH_URL", why: "the site's own address" },
   { name: "OWNER_EMAIL", why: "the administrator" },
 ];
@@ -69,7 +69,7 @@ export async function overview(force = false) {
       for (const v of list) for (const t of [].concat(v.target ?? [])) (by[t] ??= []).push(v.key);   // names only; values never requested
       for (const k of Object.keys(by)) by[k] = [...new Set(by[k])].sort();
       const prod = new Set(by.production);
-      const missing = REQUIRED.filter((r) => !(r.any ?? [r.name]).some((n) => prod.has(n))).map((r) => ({ name: r.name, why: r.why }));
+      const missing = REQUIRED.filter((r) => !prod.has(r.name)).map((r) => ({ name: r.name, why: r.why }));
       return { names: by, missing };
     }),
   ]);

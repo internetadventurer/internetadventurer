@@ -49,7 +49,7 @@ export function SpinTheGlobe(props: { compact?: boolean }) {
         </div>
         <div class="relative">
           <GameGlobe height={props.compact ? 260 : 360} answer={res()?.place ?? null} onApi={(a) => (api = a)} testid="spin-globe" />
-          <button onClick={spin} disabled={busy()} class="vibrant absolute bottom-4 left-1/2 -translate-x-1/2 inline-flex items-center gap-2 rounded-full px-6 py-3 text-base font-bold text-white shadow-xl disabled:opacity-60">
+          <button onClick={spin} disabled={busy()} class="vibrant absolute bottom-4 left-1/2 -translate-x-1/2 inline-flex items-center gap-2 rounded-full px-6 py-3 text-base font-bold text-primary-foreground shadow-xl disabled:opacity-60">
             <Globe2 class={`h-5 w-5 ${busy() ? "animate-spin" : ""}`} />{busy() ? "Spinning…" : res() ? "Spin again" : "Spin!"}</button>
         </div>
         <Show when={err()}><p role="status" class="text-sm text-muted-foreground">{err()}</p></Show>
@@ -90,7 +90,7 @@ export function PlaceOfTheDay() {
               <img src={r().image} alt="Today's mystery place" class="h-24 w-32 shrink-0 rounded-xl object-cover" onError={(e) => (e.currentTarget.style.display = "none")} /></Show>
             <div class="min-w-0 flex-1">
               <div class="text-xs text-muted-foreground">{r().title}{r().continent ? ` · somewhere in ${r().continent}` : ""}</div>
-              <Show when={done()} fallback={<Link to="/games/guess" search={{ ctx: "potd" }} class="vibrant mt-2 inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold text-white"><Play class="h-4 w-4" />Pin it</Link>}>
+              <Show when={done()} fallback={<Link to="/games/guess" search={{ ctx: "potd" }} class="vibrant mt-2 inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold text-primary-foreground"><Play class="h-4 w-4" />Pin it</Link>}>
                 <div class="mt-1 font-semibold">{result()?.answer?.name}</div>
                 <div class="text-sm">{n(result()?.score)} points · {n(result()?.km)} km off</div>
                 <Link to="/games/guess" search={{ ctx: "potd" }} class="text-xs text-primary underline">See it again</Link>

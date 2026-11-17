@@ -832,9 +832,9 @@ test("open this area in Google Maps: Atlas and Wonders link to what the map show
   await expect(btn).toHaveAttribute("target", "_blank");
   const before = await btn.getAttribute("href");
   const canvas = card.locator(".maplibregl-canvas");
+  await card.scrollIntoViewIfNeeded();   // maps load as they near the screen (lib/dom.ts whenNearView)
   await expect(canvas).toBeVisible();
   {
-    await canvas.scrollIntoViewIfNeeded();
     await card.getByRole("button", { name: "Zoom in" }).click();   // zoom in twice: the link follows the map
     await card.getByRole("button", { name: "Zoom in" }).click();
     await expect.poll(() => btn.getAttribute("href"), { timeout: 10_000 }).not.toBe(before);

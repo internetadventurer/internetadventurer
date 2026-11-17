@@ -1,6 +1,6 @@
 import { createEffect, onCleanup, onSettled } from "solid-js";
 import type * as maplibregl from "maplibre-gl";
-import { whenConnected } from "~/lib/dom";
+import { whenNearView } from "~/lib/dom";
 import { basemapFallback, basemapStyle } from "~/lib/basemap";
 import { loadMapLibre, type MapLibre } from "~/lib/maplibre";
 
@@ -76,7 +76,7 @@ export function TripMap(props: { checkins: Pt[]; height?: number; active?: numbe
       draw();
     });
   };
-  onSettled(() => { cancel = whenConnected(el, () => { loadMapLibre().then((m) => { if (disposed) return; ml = m; init(); }); }); });
+  onSettled(() => { cancel = whenNearView(el, () => { loadMapLibre().then((m) => { if (disposed) return; ml = m; init(); }); }); });
   createEffect(() => props.checkins, () => draw());
   createEffect(() => props.active, () => drawActive());
   onCleanup(() => { disposed = true; cancel?.(); map?.remove(); });

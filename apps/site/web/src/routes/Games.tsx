@@ -49,7 +49,7 @@ export default function Games() {
     <>
       <PageHeader title={<>Play the <span class="vibrant-text">world</span></>}
         subtitle="Spin the globe for your next adventure, pin today's mystery place, guess where wonders are, and race friends live. Anyone can play; sign in to keep scores, streaks and challenges."
-        actions={<Link to="/games/guess" search={{ ctx: "guess" }} class="vibrant inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-white"><Play class="h-4 w-4" />Today's Guess where</Link>} />
+        actions={<Link to="/games/guess" search={{ ctx: "guess" }} class="vibrant inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-primary-foreground"><Play class="h-4 w-4" />Today's Guess where</Link>} />
       <div class="mb-6 grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Safe label="Spin the globe"><SpinTheGlobe /></Safe>
         <div class="space-y-6"><Safe label="Place of the day"><PlaceOfTheDay /></Safe><HigherLowerTeaser /></div>
@@ -66,7 +66,7 @@ function HigherLowerTeaser() {
       <CardHeader title={<span class="flex items-center gap-2"><ArrowUp class="h-4 w-4 text-primary" />Higher or lower</span>}
         subtitle="Taller? Older? Farther north? How long can your streak run?" />
       <CardContent class="flex flex-wrap items-center gap-2">
-        <Link to="/games/higher-lower" class="vibrant inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold text-white"><Play class="h-4 w-4" />Play</Link>
+        <Link to="/games/higher-lower" class="vibrant inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold text-primary-foreground"><Play class="h-4 w-4" />Play</Link>
         <Link to="/games/guess" search={{ ctx: "practice" }} class="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm ring-1 ring-border hover:bg-muted"><RotateCcw class="h-4 w-4" />Practice Guess where</Link>
       </CardContent>
     </Card>

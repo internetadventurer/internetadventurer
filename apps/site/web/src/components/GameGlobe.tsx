@@ -1,7 +1,7 @@
 import { createEffect, onCleanup, onSettled } from "solid-js";
 import type * as maplibregl from "maplibre-gl";
 import { loadShapes } from "~/components/Globe";
-import { whenConnected } from "~/lib/dom";
+import { whenNearView } from "~/lib/dom";
 import { loadMapLibre, type MapLibre } from "~/lib/maplibre";
 import { C } from "~/lib/utils";
 
@@ -93,7 +93,7 @@ export function GameGlobe(props: { height?: number; pick?: boolean; guess?: Pt |
     map.on("load", () => { draw(); props.onApi?.(api); });
   };
   onSettled(() => {
-    cancel = whenConnected(el, () => { loadMapLibre().then((m) => { if (!disposed) { ml = m; init(); } }); });
+    cancel = whenNearView(el, () => { loadMapLibre().then((m) => { if (!disposed) { ml = m; init(); } }); });
     createEffect(() => [props.guess, props.answer, props.others], () => draw());
     createEffect(() => props.pick, (p) => { if (map) map.getCanvas().style.cursor = p ? "crosshair" : ""; });
   });

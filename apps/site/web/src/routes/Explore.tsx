@@ -101,7 +101,7 @@ export default function Explore() {
         <div class="flex flex-wrap items-center gap-3 border-b px-5 py-3">
           <div class="flex rounded-full bg-muted p-1">
             <For each={MODES}>{(m) => (
-              <button class={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition ${mode() === m.id ? "vibrant text-white shadow" : "text-muted-foreground hover:text-foreground"}`}
+              <button class={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition ${mode() === m.id ? "vibrant text-primary-foreground shadow" : "text-muted-foreground hover:text-foreground"}`}
                 onClick={() => setMode(m.id)}>{m.id === "togo" ? <Sparkles class="h-3.5 w-3.5" /> : m.id === "best" ? <Star class="h-3.5 w-3.5" /> : <Flame class="h-3.5 w-3.5" />}{m.label}</button>)}</For>
           </div>
           <span class="text-xs text-muted-foreground">{MODES.find((m) => m.id === mode())!.hint}</span>
@@ -197,7 +197,7 @@ function Discover(props: { onFly: (lng: number, lat: number) => void }) {
             <div class="mb-4 flex flex-wrap gap-1.5">
               <For each={q.data!.cities}>{(c: any) => (
                 <button onClick={() => setCity(c.id)} title={WHY[c.why] ?? ""}
-                  class={`rounded-full px-3 py-1 text-xs ring-1 ring-border ${cur()?.id === c.id ? "vibrant text-white ring-0" : "hover:bg-muted"}`}>
+                  class={`rounded-full px-3 py-1 text-xs ring-1 ring-border ${cur()?.id === c.id ? "vibrant text-primary-foreground ring-0" : "hover:bg-muted"}`}>
                   {c.name} <span class="opacity-60">{c.places.length - c.visited}</span></button>)}</For>
             </div>
             <Show when={cur()}>{(c) => <p class="mb-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">{c().name}, {c().country} · picked from your {WHY[c().why] ?? c().why} ·
@@ -205,7 +205,7 @@ function Discover(props: { onFly: (lng: number, lat: number) => void }) {
             <ol class="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
               <For each={places()} fallback={<li class="text-sm text-muted-foreground">You've been to all of them here.</li>}>{(p: any) => (
                 <li class="flex items-center gap-3 rounded-xl border p-2.5">
-                  <span class={`grid h-7 w-7 shrink-0 place-items-center rounded-lg text-xs font-bold ${p.rank <= 10 ? "vibrant text-white" : "bg-muted text-muted-foreground"}`}>{p.rank}</span>
+                  <span class={`grid h-7 w-7 shrink-0 place-items-center rounded-lg text-xs font-bold ${p.rank <= 10 ? "vibrant text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{p.rank}</span>
                   <button class="min-w-0 flex-1 text-left" onClick={() => props.onFly(p.lng, p.lat)}>
                     <div class="truncate text-sm font-medium hover:text-primary">{p.name}</div>
                     <div class="truncate text-[11px] text-muted-foreground">{p.category ?? "Place"}</div></button>

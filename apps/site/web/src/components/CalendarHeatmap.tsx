@@ -33,7 +33,7 @@ export function CalendarHeatmap(props: { data: Record<string, number>; onDay?: (
           <span class="ml-3 text-xs text-muted-foreground">{hover() ? `${hover()!.d}: ${hover()!.v} checkins` : ""}</span></div>
         <div class="flex flex-wrap gap-1">
           <For each={years()}>{(yy) => (
-            <button class={`rounded-full px-2 py-0.5 text-[11px] tabular-nums transition ${yy === y() ? "vibrant text-white" : "text-muted-foreground hover:bg-muted"}`}
+            <button class={`rounded-full px-2 py-0.5 text-[11px] tabular-nums transition ${yy === y() ? "vibrant text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}
               onClick={() => setYear(yy)}>{yy}</button>
           )}</For>
         </div>

@@ -109,7 +109,7 @@ function ProposedLists(props: { lists: any[]; writes: boolean }) {
         <div class="mb-4 flex flex-wrap gap-1.5">
           <For each={props.lists}>{(l) => { const Icon = LIST_ICON[l.key] ?? Sparkles; return (
             <button onClick={() => { setKey(l.key); setNote(""); }}
-              class={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs ring-1 ring-border ${key() === l.key ? "vibrant text-white ring-0" : "hover:bg-muted"}`}>
+              class={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs ring-1 ring-border ${key() === l.key ? "vibrant text-primary-foreground ring-0" : "hover:bg-muted"}`}>
               <Icon class="h-3.5 w-3.5" />{SHORT[l.key]} <span class="opacity-70">{l.places.length}</span>{l.list_id ? <span class="ml-0.5 h-1.5 w-1.5 rounded-full bg-ok" /> : null}</button>); }}</For>
         </div>
         <Reveal on={key()}><Show when={cur()}>{(l) => <>
@@ -354,7 +354,7 @@ function Trends(props: { rows: any[]; eras: any[] }) {
         <CardContent>
           <div class="mb-3 flex flex-wrap gap-1.5">
             <For each={TREND_METRICS}>{([k, l]) => <button onClick={() => setMetric(k)}
-              class={`rounded-full px-3 py-1 text-xs ring-1 ring-border ${metric() === k ? "vibrant text-white ring-0" : "hover:bg-muted"}`}>{l}</button>}</For>
+              class={`rounded-full px-3 py-1 text-xs ring-1 ring-border ${metric() === k ? "vibrant text-primary-foreground ring-0" : "hover:bg-muted"}`}>{l}</button>}</For>
           </div>
           <div class="flex h-44 items-end gap-1 overflow-x-auto rounded-xl border bg-card px-2 pb-1 pt-3">
             <For each={props.rows}>{(r: any, i) => {

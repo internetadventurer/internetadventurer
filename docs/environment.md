@@ -21,15 +21,15 @@ expect keep their usual form: `DATABASE_URL`, `BETTER_AUTH_*`, `CRON_SECRET`, `G
 | `FOURSQUARE_CLIENT_ID` | secret | Foursquare sign-in | [Foursquare developer console](https://foursquare.com/developers/home) | set | — |
 | `FOURSQUARE_CLIENT_SECRET` | secret | Foursquare sign-in | Foursquare developer console | set | — |
 | `FOURSQUARE_WEBHOOK_SECRET` | secret | real-time check-in pushes | Foursquare developer console | set | — |
-| `FOURSQUARE_PLACES_API_KEY` | secret | the paid Places API (optional) | Foursquare developer console | set as `FOURSQUARE_API_KEY_SECRET` | **create** under the new name when you next rotate it, then delete the old one |
+| `FOURSQUARE_PLACES_API_KEY` | secret | the paid Places API (optional; paid calls stay off until Admin › Data › Paid APIs allows them) | Foursquare developer console | set | — |
 | `RESEND_API_KEY` | secret | sending mail | [Resend API keys](https://resend.com/api-keys) | set (integration) | — |
 | `S3_ACCESS_KEY_ID` | secret | the primary bucket, `internetadventurer` | [R2 API tokens](https://dash.cloudflare.com/?to=/:account/r2/api-tokens), scoped to `internetadventurer` | set | — |
-| `S3_SECRET_ACCESS_KEY` | secret | the primary bucket | same token | set as `R2_SECRET_ACCESS_KEY` (Vercel can't rename sensitive variables) | **create** at the next rotation, then delete the old one |
+| `S3_SECRET_ACCESS_KEY` | secret | the primary bucket | same token | set | — |
 | `BACKUP_S3_ACCESS_KEY_ID` | secret | the backup bucket, `internetadventurer-backup` (long-term backups only) | a second R2 token, scoped to `internetadventurer-backup` | set | — (checked: takes the monthly and yearly backups) |
 | `BACKUP_S3_SECRET_ACCESS_KEY` | secret | the backup bucket | same token | set | — |
 | `MAPBOX_PUBLIC_TOKEN` | secret | Mapbox map styles (public `pk.` token, URL-restricted) | [Mapbox tokens](https://console.mapbox.com/account/access-tokens/) | missing (optional) | create only to offer Mapbox |
 | `MAPBOX_SECRET_TOKEN` | secret | Mapbox search from the server | Mapbox tokens | missing (optional) | optional |
-| `GOOGLE_CLIENT_ID` | secret | saving exports to Google Drive | [Google Cloud credentials](https://console.cloud.google.com/apis/credentials) | missing (optional) | optional |
+| `GOOGLE_CLIENT_ID` | secret | saving exports to Google Drive | [Google Cloud credentials](https://console.cloud.google.com/apis/credentials) | set | — |
 | `GOOGLE_PLACES_API_KEY` | secret | matching places to Google place IDs (free ID lookups; paid calls stay off until Admin › Data › Paid APIs allows them) | Google Cloud credentials | set | — |
 | `FIRECRAWL_API_KEY` | secret | weekly web research | [Firecrawl keys](https://www.firecrawl.dev/app/api-keys) | set | — |
 | `GITHUB_TOKEN` | secret | source in backups; starting the data jobs from Admin › Data | [GitHub fine-grained token](https://github.com/settings/personal-access-tokens) (Contents: read, Actions: write) | missing (optional) | optional |
@@ -64,11 +64,10 @@ leave it alone. The Neon integration's `PG*`, `POSTGRES_*` and `NEON_PROJECT_ID`
 
 ## Old names
 
-Production keeps two keys under their old names because Vercel can't rename a sensitive variable, and the site still reads them:
-`R2_SECRET_ACCESS_KEY` (for `S3_SECRET_ACCESS_KEY`) and `FOURSQUARE_API_KEY_SECRET` (for `FOURSQUARE_PLACES_API_KEY`). Re-enter each
-under the new name at its next rotation, then delete the old one. Every other old name is no longer read: `R2_ACCESS_KEY_ID`,
-`MAPBOX_TOKEN`, `MAPBOX_SERVER_TOKEN`, `GOOGLE_MAPS_API_KEY`, `POSTGRES_URL`, the `*_ARCHIVE_*` and `AWS_*` names, `TILES_BUCKET`
-(in the app), `PMTILES_GLYPHS`.
+Only current names are read. **Delete** `FOURSQUARE_API_KEY_SECRET` from Vercel: it is still set, but nothing reads it since
+`FOURSQUARE_PLACES_API_KEY` replaced it. None of these are read either: `R2_SECRET_ACCESS_KEY`, `R2_ACCESS_KEY_ID`, `MAPBOX_TOKEN`,
+`MAPBOX_SERVER_TOKEN`, `GOOGLE_MAPS_API_KEY`, `POSTGRES_URL` (the Neon integration's copy is harmless), the `*_ARCHIVE_*` and
+`AWS_*` names, `TILES_BUCKET` (in the app), `PMTILES_GLYPHS`.
 
 These are settings now, set only in Admin › Settings or Admin › Backups › Storage, and never read from the environment; delete
 any that are still set: `PMTILES_URL`, `MAIL_FROM`, `MAIL_REPLY_TO`, `GOOGLE_PLACES_DAILY_CAP`, `FIRECRAWL_WEEKLY_CREDITS`,

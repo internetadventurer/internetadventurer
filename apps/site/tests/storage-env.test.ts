@@ -19,9 +19,11 @@ describe("storage configuration", () => {
     expect(storage.defaults().backup).toMatchObject({ bucket: "internetadventurer-backup", enabled: true });
     expect(storage.configured()).toBe(false);
   });
-  it("uses any S3 endpoint for local development and tests, signing with the primary keys (the secret's older name still works)", async () => {
+  it("uses any S3 endpoint for local development and tests, signing with the primary keys (older key names are not read)", async () => {
     clear();
-    Object.assign(process.env, { S3_ENDPOINT: "https://s3.example.com/", S3_BUCKET: "s3b", S3_REGION: "eu-central-1", S3_ACCESS_KEY_ID: "new", R2_SECRET_ACCESS_KEY: "b" });
+    Object.assign(process.env, { S3_ENDPOINT: "https://s3.example.com/", S3_BUCKET: "s3b", S3_REGION: "eu-central-1", S3_ACCESS_KEY_ID: "new", R2_SECRET_ACCESS_KEY: "old" });
+    expect(storage.hasKeys("primary")).toBe(false);                   // R2_SECRET_ACCESS_KEY alone is not a key
+    process.env.S3_SECRET_ACCESS_KEY = "b";
     const seen: string[] = [];
     vi.stubGlobal("fetch", async (req: Request) => { seen.push(`${req.url} ${req.headers.get("authorization")}`); return new Response("", { status: 200 }); });
     await storage.put("backups/database/x/manifest.json", "{}", "application/json");

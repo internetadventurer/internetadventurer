@@ -53,8 +53,8 @@ export default function Lists() {
     <Show when={d()} fallback={<Skeleton class="h-96" />}>
       <PageHeader title={<>Your <span class="vibrant-text">lists</span></>} subtitle="Saves, likes, the lists you follow and the ones you made, plus best-of lists we build and keep up to date on Foursquare for you" />
       <div class="mb-4 flex flex-wrap gap-2">
-        <button class={`rounded-full px-3 py-1.5 text-xs ${!search().kind ? "vibrant text-white" : "bg-muted"}`} onClick={() => navigate({ to: "/lists", search: {} as any })}>All</button>
-        <For each={d().kinds}>{(k: any) => <button class={`rounded-full px-3 py-1.5 text-xs ${search().kind === k.kind ? "vibrant text-white" : "bg-muted"}`}
+        <button class={`rounded-full px-3 py-1.5 text-xs ${!search().kind ? "vibrant text-primary-foreground" : "bg-muted"}`} onClick={() => navigate({ to: "/lists", search: {} as any })}>All</button>
+        <For each={d().kinds}>{(k: any) => <button class={`rounded-full px-3 py-1.5 text-xs ${search().kind === k.kind ? "vibrant text-primary-foreground" : "bg-muted"}`}
           onClick={() => navigate({ to: "/lists", search: { kind: k.kind } as any })}>{k.kind} · {k.n} · {n(k.items ?? 0)}</button>}</For>
       </div>
       <SyncCard sync={d().sync} rate={d().rate} onReindex={() => reindex.mutate()} busy={reindex.isPending} />

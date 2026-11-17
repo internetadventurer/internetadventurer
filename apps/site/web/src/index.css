@@ -39,6 +39,7 @@
   --muted-foreground: #9DB0D6;
   --border: #22396E;
   --primary: #7FB0FF;
+  --primary-foreground: #0A1A45;   /* text on primary: navy on light blue (about 8:1); white was about 2:1 */
   --accent: #EEF4FF;
   --ok: #8FD3A0;
   --ok-fg: #ACE1AF;

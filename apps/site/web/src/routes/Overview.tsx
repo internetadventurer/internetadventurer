@@ -215,8 +215,8 @@ function Dashboard() {
 
         <Card class="mt-6 overflow-hidden"><CardHeader title="What's left to see" subtitle="Heatmap of your saved places — where the remaining (or simply the best) places cluster"
           action={<div class="flex items-center gap-2"><div class="flex rounded-full bg-muted p-1 text-xs">
-            <button class={`rounded-full px-3 py-1 ${heatMode() === "togo" ? "vibrant text-white" : "text-muted-foreground"}`} onClick={() => setHeatMode("togo")}>Left to see</button>
-            <button class={`rounded-full px-3 py-1 ${heatMode() === "best" ? "vibrant text-white" : "text-muted-foreground"}`} onClick={() => setHeatMode("best")}>Best places</button></div>
+            <button class={`rounded-full px-3 py-1 ${heatMode() === "togo" ? "vibrant text-primary-foreground" : "text-muted-foreground"}`} onClick={() => setHeatMode("togo")}>Left to see</button>
+            <button class={`rounded-full px-3 py-1 ${heatMode() === "best" ? "vibrant text-primary-foreground" : "text-muted-foreground"}`} onClick={() => setHeatMode("best")}>Best places</button></div>
             <Link to="/explore" class="text-xs font-medium text-primary">Explore →</Link></div>} />
           <CardContent><Show when={geo.data} fallback={<Skeleton class="h-[420px]" />}>
             <MapView data={geo.data} mode="places" showPoints={false} height={420}

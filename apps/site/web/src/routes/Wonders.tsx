@@ -58,7 +58,7 @@ function CollectionsPage(props: { section: "wonders" | "tastes" }) {
   return (
     <Show when={list.data} fallback={<Skeleton class="h-96" />}>
       <PageHeader title={head().title} subtitle={head().subtitle}
-        actions={<Link to="/journeys" class="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium vibrant text-white"><Compass class="h-4 w-4" />Plan your next journey</Link>} />
+        actions={<Link to="/journeys" class="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium vibrant text-primary-foreground"><Compass class="h-4 w-4" />Plan your next journey</Link>} />
       <div class={props.section === "tastes" ? "grid gap-x-5 gap-y-2 md:grid-cols-2 xl:grid-cols-3" : ""} data-testid="collection-groups">
       <For each={groups()}>{(g) => {
         const Icon = GROUP_ICON[g] ?? Mountain;

@@ -266,7 +266,7 @@ export function Layout() {
         </div>
         <Show when={hub().pages.length > 1}>
           <div class="sticky top-[57px] z-10 flex gap-1.5 overflow-x-auto border-b bg-background/85 px-3 py-2 backdrop-blur md:hidden" aria-label={`${hub().label} pages`}>
-            <For each={hub().pages}>{(p) => <Link to={p.to as any} class={cn("whitespace-nowrap rounded-full px-3.5 py-2 text-xs", active(p.to) ? "vibrant text-white" : "bg-muted text-muted-foreground")}>{p.label}</Link>}</For>
+            <For each={hub().pages}>{(p) => <Link to={p.to as any} class={cn("whitespace-nowrap rounded-full px-3.5 py-2 text-xs", active(p.to) ? "vibrant text-primary-foreground" : "bg-muted text-muted-foreground")}>{p.label}</Link>}</For>
           </div>
         </Show>
         <div class="mx-auto w-full max-w-7xl flex-1 px-5 py-8 md:px-8">

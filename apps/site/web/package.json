@@ -5,14 +5,15 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "postinstall": "patch-package"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.3.0",
     "@fontsource-variable/inter": "^5.3.0",
-    "@lucide/solid": "^1.73.0",
+    "@lucide/solid": "^1.74.0",
     "@protomaps/basemaps": "^5.7.2",
-    "@solidjs/web": "^2.0.0-rc.22",
+    "@solidjs/web": "^2.0.0",
     "@tanstack/solid-query": "6.0.0-rc.5",
     "@tanstack/solid-router": "2.0.0-rc.10",
     "@tanstack/store": "^0.11.2",
@@ -26,15 +27,16 @@
     "flag-icons": "^7.6.0",
     "maplibre-gl": "^6.18.0",
     "pmtiles": "^4.5.0",
-    "solid-js": "^2.0.0-rc.22",
+    "solid-js": "^2.0.0",
     "tailwind-merge": "^3.7.0",
     "topojson-client": "^3.1.0"
   },
   "devDependencies": {
-    "@solidjs/vite-plugin": "3.0.0-next.57",
+    "@solidjs/vite-plugin": "^3.0.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/d3-hierarchy": "^3.1.7",
     "@types/topojson-client": "^3.1.5",
+    "patch-package": "^8.0.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",

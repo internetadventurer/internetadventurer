@@ -56,7 +56,7 @@ export default function Journeys() {
               <For each={regions()}>{(r: any) => (
                 <button onClick={() => navigate({ to: "/journeys", search: { id: r.id } as any })}
                   class={cn("flex w-full items-start gap-3 px-5 py-3 text-left hover:bg-muted/50", cur()?.id === r.id && "bg-primary/5 shadow-[inset_3px_0_0_var(--emerald)]")}>
-                  <span class={cn("grid h-8 w-8 shrink-0 place-items-center rounded-lg text-sm font-bold", r.rank <= 3 ? "vibrant text-white" : "bg-muted text-muted-foreground")}>{r.rank}</span>
+                  <span class={cn("grid h-8 w-8 shrink-0 place-items-center rounded-lg text-sm font-bold", r.rank <= 3 ? "vibrant text-primary-foreground" : "bg-muted text-muted-foreground")}>{r.rank}</span>
                   <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-1.5 truncate font-medium"><Flag cc={r.cc} />{r.where}</div>
                     <div class="truncate text-xs text-muted-foreground">{r.stops.slice(0, 3).map((s: any) => s.name).join(" · ")}</div>

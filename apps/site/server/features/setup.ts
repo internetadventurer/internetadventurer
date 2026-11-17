@@ -4,12 +4,11 @@
  * entered here: a step that needs one names the environment variable to set.
  */
 import { env } from "../env.js";
-import { ENVIRONMENT, overview as configOverview } from "../config.js";
 import { stateGet, stateSet } from "./settings.js";
 import * as storage from "./storage.js";
 
 type Step = { id: string; title: string; status: "done" | "todo" | "optional"; detail: string; fix?: { tab: string; label: string } };
-const has = (name: string) => { const e = ENVIRONMENT.find((x) => x.name === name); return [name, ...(e?.alias ?? [])].some((n) => env(n)); };
+const has = (name: string) => Boolean(env(name));
 const missing = (...names: string[]) => names.filter((n) => !has(n));
 
 async function steps(): Promise<Step[]> {
@@ -35,9 +34,6 @@ async function steps(): Promise<Step[]> {
   const costs = await stateGet<any>("cost_settings", null);
   out.push({ id: "costs", title: "Budget", status: costs ? "done" : "todo", fix: { tab: "costs", label: "Costs" },
     detail: costs ? `Monthly budget $${costs.budget ?? 50}, low-cost mode from $${costs.threshold ?? 35}.` : "Confirm the monthly budget and the low-cost threshold (defaults: $50 and $35)." });
-  const cfg = await configOverview();
-  out.push({ id: "environment", title: "Environment clean-up", status: cfg.renames.length ? "optional" : "done", fix: { tab: "settings", label: "Settings" },
-    detail: cfg.renames.length ? `Rename when you next rotate: ${cfg.renames.map((r) => `${r.from} → ${r.to}`).join(", ")}.` : "Only current names are set." });
   return out;
 }
 

@@ -35,7 +35,7 @@ export default function Leaderboard() {
   const where = () => search().province || search().state || search().macro || (search().cc && d()?.facets.country.find((c: any) => c[0] === search().cc)?.[1]) || search().region || "the world";
 
   const cols: Col[] = [
-    { accessorKey: "Rank", header: "#", cell: (c) => <span class={cn("grid h-7 w-7 place-items-center rounded-lg text-xs font-bold tabular-nums", c.getValue() <= 3 ? "vibrant text-white" : c.getValue() <= 10 ? "bg-navy text-white dark:bg-primary/70" : "bg-muted text-muted-foreground")}>{c.getValue()}</span> },
+    { accessorKey: "Rank", header: "#", cell: (c) => <span class={cn("grid h-7 w-7 place-items-center rounded-lg text-xs font-bold tabular-nums", c.getValue() <= 3 ? "vibrant text-primary-foreground" : c.getValue() <= 10 ? "bg-navy text-white dark:bg-primary/70" : "bg-muted text-muted-foreground")}>{c.getValue()}</span> },
     { accessorKey: "Name", header: "Place", cell: placeNameCell },
     { accessorKey: "City", header: "Where", cell: (c) => <div>{c.getValue() || "—"}<div class="text-xs text-muted-foreground">{[c.row.original.Province, c.row.original.State, c.row.original.Country].filter(Boolean).join(" · ")}</div></div> },
     { accessorKey: "Rating", header: "Rating", cell: (c) => <span class="inline-flex items-center gap-1 font-semibold tabular-nums"><Star class="h-3.5 w-3.5 fill-primary text-primary" />{c.getValue()}</span> },
@@ -58,7 +58,7 @@ export default function Leaderboard() {
           <For each={[["world", "Best of the World"], ["saved", "Best of my saved"]] as const}>{([k, l]) =>
             <button class={cn("rounded-full px-3.5 py-1.5", scope() === k ? "bg-card font-semibold shadow-sm" : "text-muted-foreground")} onClick={() => set({ scope: k })}>{l}</button>}</For>
         </div>
-        <button class={cn("rounded-full px-3.5 py-1.5 text-xs font-medium transition", search().unvisited ? "vibrant text-white" : "bg-muted text-muted-foreground hover:text-foreground")}
+        <button class={cn("rounded-full px-3.5 py-1.5 text-xs font-medium transition", search().unvisited ? "vibrant text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground")}
           onClick={() => set({ unvisited: search().unvisited ? "" : "1" })}>Unvisited only</button>
         <Show when={search().cc || search().region || search().group}>
           <button class="text-xs text-muted-foreground hover:text-primary" onClick={() => navigate({ to: "/best", search: { view: "leaderboard", scope: scope(), unvisited: search().unvisited } as any })}>Clear filters</button>

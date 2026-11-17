@@ -85,6 +85,7 @@ flowchart TB
 | Paid APIs go through a gate (switch off by default, cap, fetch once, store) | a spike can't kill the budget | `features/paidplaces.ts` (Foursquare), `reservePaid()` in `features/gmaps.ts` (Google), the cost guard |
 | Outside links open in a new tab and say so | consistent, accessible | `External` in `web/src/components/Links.tsx` |
 | Every doc starts with its banner; relative links resolve | the docs stay whole | `scripts/docs.ts --check`, `tests/docs.test.ts` |
+| A fix to a dependency is a patch file, not an edit in `node_modules` | it survives every install, Vercel's included | `web/patches/` applied by `patch-package` on `postinstall` |
 
 ## Where to change things
 
@@ -126,7 +127,8 @@ environment; tests point them at fakes with `override()` (see `tests/setup.ts`).
 
 Add it to `ENVIRONMENT` in `server/config.ts` (name, kind, what for) so Admin › Settings shows it, to
 [environment.md](environment.md), and to `KEY_SOURCES` in `web/src/lib/links.ts` so the admin links to where it's
-made. Name it `<SERVICE>_<THING>`. Renaming one: add the old name to `KEY_ALIASES` in `server/env.ts`.
+made. Name it `<SERVICE>_<THING>`. Renaming one: set the new name in Vercel, deploy, then delete the old name (only
+current names are read).
 </details>
 
 <details>
@@ -168,6 +170,14 @@ ia deploy        # the same checks, then push main (Vercel deploys it)
 ```
 
 Commit messages say what changed and why. A change in behaviour updates its doc in the same commit.
+
+### Patched dependencies
+
+`web/patches/@tanstack+solid-query+6.0.0-rc.5.patch` carries the upstream fix for
+[TanStack/query#12031](https://github.com/TanStack/query/issues/12031): on Solid 2, a successful query was marked as failed
+during a transition and fetched again, so every public page made each API call twice. When a release includes
+[the fix](https://github.com/TanStack/query/pull/12034), upgrade and delete the patch; `patch-package` fails the install
+if the patch no longer applies, so the upgrade can't silently drop it.
 
 Read next: [Architecture](architecture.md) · [How it works](how-it-works.md) · [Environment](environment.md) ·
 [Troubleshooting](troubleshooting.md)

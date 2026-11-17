@@ -1,6 +1,6 @@
 import { createEffect, onCleanup, onSettled } from "solid-js";
 import type * as maplibregl from "maplibre-gl";
-import { whenConnected } from "~/lib/dom";
+import { whenNearView } from "~/lib/dom";
 import { basemapFallback, basemapStyle, labelFont } from "~/lib/basemap";
 import { loadMapLibre, type MapLibre } from "~/lib/maplibre";
 import { C } from "~/lib/utils";
@@ -101,7 +101,7 @@ export function ChoroplethMap(props: {
   };
   let disposed = false;
   // load MapLibre only when a map is actually on screen
-  onSettled(() => { cancel = whenConnected(el, () => { loadMapLibre().then((m) => { if (disposed) return; ml = m; popup = new m.Popup({ closeButton: false, closeOnClick: false, offset: 8, className: "choro-pop" }); init(); }); }); });
+  onSettled(() => { cancel = whenNearView(el, () => { loadMapLibre().then((m) => { if (disposed) return; ml = m; popup = new m.Popup({ closeButton: false, closeOnClick: false, offset: 8, className: "choro-pop" }); init(); }); }); });
   createEffect(() => [props.shapes, props.mode], () => setShapes());
   createEffect(() => props.points, () => setPoints());
   onCleanup(() => { disposed = true; cancel?.(); popup?.remove(); map?.remove(); });
@@ -114,7 +114,7 @@ export function ChoroLegend(props: { mode?: ChoroMode }) {
     <div class="flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
       <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-5 rounded-sm" style={{ background: "linear-gradient(90deg,#6CE9A6,#039855)" }} />been there{props.mode === "best" ? " (by % of best places seen)" : ""}</span>
       <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-5 rounded-sm" style={{ background: `linear-gradient(90deg,${C.ice},${C.sky},${C.blue},${C.navy})` }} />not yet · darker = more best places waiting</span>
-      <span class="inline-flex items-center gap-1.5"><span class="grid h-4 w-4 place-items-center rounded-full bg-primary text-[9px] font-bold text-white">1</span>top 10 places</span>
+      <span class="inline-flex items-center gap-1.5"><span class="grid h-4 w-4 place-items-center rounded-full bg-primary text-[9px] font-bold text-primary-foreground">1</span>top 10 places</span>
     </div>
   );
 }

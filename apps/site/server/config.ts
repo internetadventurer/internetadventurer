@@ -48,7 +48,7 @@ const SETTINGS: Def[] = [
 const BY_KEY = new Map(SETTINGS.map((d) => [d.key, d]));
 
 /** The environment: secrets and boot settings, by what they're for (names only ever leave the server). */
-export const ENVIRONMENT: { name: string; kind: "secret" | "boot"; group: string; why: string; required?: boolean; alias?: string[] }[] = [
+export const ENVIRONMENT: { name: string; kind: "secret" | "boot"; group: string; why: string; required?: boolean }[] = [
   { name: "DATABASE_URL", kind: "boot", group: "core", why: "the database (pooled)", required: true },
   { name: "DATABASE_URL_UNPOOLED", kind: "boot", group: "core", why: "database migrations (direct connection)" },
   { name: "BETTER_AUTH_URL", kind: "boot", group: "core", why: "the site's own address (sign-in callbacks, links in mail)", required: true },
@@ -58,10 +58,10 @@ export const ENVIRONMENT: { name: string; kind: "secret" | "boot"; group: string
   { name: "FOURSQUARE_CLIENT_ID", kind: "secret", group: "foursquare", why: "Foursquare sign-in", required: true },
   { name: "FOURSQUARE_CLIENT_SECRET", kind: "secret", group: "foursquare", why: "Foursquare sign-in", required: true },
   { name: "FOURSQUARE_WEBHOOK_SECRET", kind: "secret", group: "foursquare", why: "real-time check-in pushes" },
-  { name: "FOURSQUARE_PLACES_API_KEY", kind: "secret", group: "foursquare", why: "the paid Places API (optional)", alias: ["FOURSQUARE_API_KEY_SECRET"] },
+  { name: "FOURSQUARE_PLACES_API_KEY", kind: "secret", group: "foursquare", why: "the paid Places API (optional)" },
   { name: "RESEND_API_KEY", kind: "secret", group: "email", why: "sending mail", required: true },
   { name: "S3_ACCESS_KEY_ID", kind: "secret", group: "storage", why: "the primary bucket", required: true },
-  { name: "S3_SECRET_ACCESS_KEY", kind: "secret", group: "storage", why: "the primary bucket", required: true, alias: ["R2_SECRET_ACCESS_KEY"] },
+  { name: "S3_SECRET_ACCESS_KEY", kind: "secret", group: "storage", why: "the primary bucket", required: true },
   { name: "BACKUP_S3_ACCESS_KEY_ID", kind: "secret", group: "storage", why: "the backup bucket (its own token)" },
   { name: "BACKUP_S3_SECRET_ACCESS_KEY", kind: "secret", group: "storage", why: "the backup bucket (its own token)" },
   { name: "MAPBOX_PUBLIC_TOKEN", kind: "secret", group: "map", why: "Mapbox map styles (a public pk. token restricted to the site's URL)" },
@@ -145,17 +145,12 @@ export async function save(input: Record<string, unknown>) {
   return overview();
 }
 
-/** Is an environment name set (it, or one of its older names)? */
-const present = (e: (typeof ENVIRONMENT)[number]) => [e.name, ...(e.alias ?? [])].find((n) => env(n));
-
-/** Everything for Admin › Settings: settings with their source, the environment by name, and keys still under an older name. */
+/** Everything for Admin › Settings: settings with their source, and the environment by name (set or not, never a value). */
 export async function overview() {
   await load();
   const values = memo?.values ?? {};
   const settings = SETTINGS.map((d) => ({ key: d.key, group: d.group, label: d.label, help: d.help, type: d.type, default: d.default, min: d.min, max: d.max,
     value: d.key in values ? values[d.key] : d.default, source: d.key in values ? "admin" : "default" }));
-  const environment = ENVIRONMENT.map((e) => { const via = present(e); return { name: e.name, kind: e.kind, group: e.group, why: e.why, required: Boolean(e.required),
-    set: Boolean(via), via: via && via !== e.name ? via : null }; });
-  const renames = environment.filter((e) => e.via).map((e) => ({ from: e.via!, to: e.name }));
-  return { groups: GROUPS, settings, environment, renames };
+  const environment = ENVIRONMENT.map((e) => ({ name: e.name, kind: e.kind, group: e.group, why: e.why, required: Boolean(e.required), set: Boolean(env(e.name)) }));
+  return { groups: GROUPS, settings, environment };
 }

@@ -18,7 +18,7 @@ describe("settings", () => {
     expect(s["email.reply_to"]).toMatchObject({ value: "", source: "default" });              // MAIL_REPLY_TO is not read
     expect(s["limits.google_places_daily"]).toMatchObject({ value: 20000, source: "default" }); // nor GOOGLE_PLACES_DAILY_CAP
     expect(o.stale).toBeUndefined();
-    expect(o.renames).toEqual([]);                                                              // only current key names in the tests
+    expect(o.renames).toBeUndefined();                                                          // older key names are not read at all
   });
   it("validates every value and says exactly what's wrong; one bad value saves nothing", async () => {
     const r = await h.client.req("/api/v1/admin/settings", { method: "POST", json: { values: { "email.from": "Us <hello@example.com>", "limits.google_places_daily": -4 } } });
@@ -43,7 +43,7 @@ describe("settings", () => {
   });
   it("walks through getting started, and won't finish with a required step open", async () => {
     const s = await h.client.json("/api/v1/admin/setup");
-    expect(s.steps.map((x: any) => x.id)).toEqual(["site", "foursquare", "scheduler", "email", "storage", "backup", "costs", "environment"]);
+    expect(s.steps.map((x: any) => x.id)).toEqual(["site", "foursquare", "scheduler", "email", "storage", "backup", "costs"]);
     const storage = s.steps.find((x: any) => x.id === "storage");
     expect(storage).toMatchObject({ status: "todo", detail: expect.stringMatching(/S3_ACCESS_KEY_ID/) });
     const r = await h.client.req("/api/v1/admin/setup/complete", { method: "POST" });

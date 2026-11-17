@@ -62,7 +62,7 @@ export default function Trips() {
       <PageHeader title={<><Plane class="mr-2 inline h-7 w-7 text-primary" />Trips</>}
         subtitle="Every trip you've taken, found automatically in your checkins: where you went, from which home, for how long. Open one for its journal, photos and route, or send it to Google Maps. Only you see these."
         actions={<div class="flex gap-2">
-          <Link to="/journeys" class="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium vibrant text-white"><Compass class="h-4 w-4" />Plan your next trip</Link>
+          <Link to="/journeys" class="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium vibrant text-primary-foreground"><Compass class="h-4 w-4" />Plan your next trip</Link>
           <Button variant="outline" onClick={() => setShowSettings(!showSettings())}><SlidersHorizontal class="h-4 w-4" />Detection</Button>
           <a href="/trips/export.kml" class="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium ring-1 ring-border hover:bg-muted"><Download class="h-4 w-4" />All trips (KML)</a>
         </div>} />

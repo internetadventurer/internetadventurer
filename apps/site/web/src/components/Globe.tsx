@@ -1,7 +1,7 @@
 import { createEffect, onCleanup, onSettled } from "solid-js";
 import type * as maplibregl from "maplibre-gl";
 import countriesUrl from "~/data/countries-globe.json?url";
-import { whenConnected } from "~/lib/dom";
+import { whenNearView } from "~/lib/dom";
 import { loadMapLibre, type MapLibre } from "~/lib/maplibre";
 import { C } from "~/lib/utils";
 
@@ -113,7 +113,7 @@ export function Globe(props: { countries?: GlobeCountry[]; height?: number; onPi
   };
 
   onSettled(() => {
-    cancel = whenConnected(el, () => { loadMapLibre().then((m) => { if (!disposed) { ml = m; init(); } }); });
+    cancel = whenNearView(el, () => { loadMapLibre().then((m) => { if (!disposed) { ml = m; init(); } }); });
     createEffect(() => props.countries, () => {
       if (!map?.isStyleLoaded()) return;
       void data().then((fc) => (map?.getSource("countries") as maplibregl.GeoJSONSource | undefined)?.setData(fc as any));
