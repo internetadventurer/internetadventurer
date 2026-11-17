@@ -6,7 +6,7 @@
  *   start   the administrator names the bucket to empty (and the primary bucket, which is saved as the primary).
  *   step    the scheduler (or the admin) moves a slice: every object except backups/ and cache/ goes to its folder in the
  *           primary bucket with a server-side copy using the primary keys, so the token for S3_ACCESS_KEY_ID needs access
- *           to both buckets until this is done. Each copy is checked (size and checksum) before the original is deleted;
+ *           to both buckets until this is done. Copies run 16 at a time. Each copy is checked (size and checksum) before the original is deleted;
  *           files over 5 GB (the map tiles) are copied in 1 GB parts across as many ticks as it takes. Until an object has
  *           moved, the site reads it from the old bucket, so nothing goes missing in between.
  *   finish  once only backups/ and cache/ are left: deletes them (old backups, and an offline cache that rebuilds), lists
@@ -21,6 +21,7 @@ export type Relocation = { from: string; to: string; status: "running" | "moved"
 const KEY = "storage_relocate";
 /** @public (tests make these small) the part size and the largest single-request copy */
 export const LIMITS = { part: 1024 ** 3, maxCopy: 5 * 1024 ** 3 };
+const PARALLEL = 16;   // copies in flight at once
 const BUCKET = /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/;
 const now = () => Math.floor(Date.now() / 1000);
 const bad = (msg: string, status = 400) => Object.assign(new Error(msg), { status });
@@ -58,23 +59,24 @@ export async function step(budgetMs = 15_000): Promise<Relocation | null> {
   try {
     if (r.big) r = await bigStep(r, until);
     const all = (await storage.rawList("source", "")).filter((o) => !stays(o.key));
-    for (const o of all) {
-      if (Date.now() > until || r.big) break;
+    const one = async (o: (typeof all)[number]) => {
       const dest = storage.canonical(o.key), to = await storage.place(dest);
       const src = { bucket: "source" as const, key: o.key }, dst = { bucket: to.bucket, key: dest };
       const there = await storage.rawHead(to.bucket, dest);
-      if (!there || there.size !== o.size) {
-        if (o.size > LIMITS.maxCopy) {
-          r.big = { key: o.key, dest, size: o.size, upload: await storage.multipart.start(dst, to.cls, "application/octet-stream"), parts: [] };
-          r = await bigStep(r, until);
-          continue;
-        }
-        await storage.rawCopy(src, dst, to.cls);
-      }
+      if (!there || there.size !== o.size) await storage.rawCopy(src, dst, to.cls);
       if (!(await storage.sameObject(src, dst))) throw new Error(`the copy of ${o.key} doesn't match the original; the original is kept`);
       await storage.rawDel("source", o.key);
-      r.moved++; r.bytes += o.size;
+      r!.moved++; r!.bytes += o.size;
+    };
+    // files over 5 GB one at a time, in parts; everything else PARALLEL at once (each copy is server-side, so this is waiting, not work)
+    const big = all.find((o) => o.size > LIMITS.maxCopy);
+    if (big && !r.big) {
+      const dest = storage.canonical(big.key), to = await storage.place(dest);
+      r.big = { key: big.key, dest, size: big.size, upload: await storage.multipart.start({ bucket: to.bucket, key: dest }, to.cls, "application/octet-stream"), parts: [] };
+      r = await bigStep(r, until);
     }
+    const small = all.filter((o) => o.size <= LIMITS.maxCopy);
+    for (let i = 0; i < small.length && Date.now() < until; i += PARALLEL) await Promise.all(small.slice(i, i + PARALLEL).map(one));
     r.left = (await storage.rawList("source", "")).filter((o) => !stays(o.key)).length;
     if (!r.left && !r.big) r.status = "moved";
     r.error = null;
