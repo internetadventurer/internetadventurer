@@ -41,6 +41,7 @@ import { archiveRoutes } from "./routes/archive.js";
 import { assetRoutes } from "./routes/assets.js";
 import type { Env } from "./routes/types.js";
 import { describe, problem } from "./errors.js";
+import * as config from "./config.js";
 
 const PUBLIC_API = ["/api/v1/session", "/api/v1/security/csp", "/api/v1/public/", "/api/v1/community", "/api/v1/vercel/cron/", "/api/v1/system/places/", "/api/v1/search", "/api/v1/health", "/api/authentication/", SWARM_PATH + "/"];
 const PROTECTED = ["/api/", "/checkins/export", "/top/export", "/best/export", "/atlas/export", "/trips/export", "/lists/export", "/collections/export", "/journeys/export", "/story/export", "/tripplaces/export", "/tastes/export"];
@@ -86,6 +87,8 @@ export function createApp() {
     await next();
     c.header("X-Request-Id", id);
   });
+  // settings are cached per server and refreshed at most every 30 seconds (a database outage keeps the last copy)
+  app.use("*", async (c, next) => { await config.load().catch(() => {}); await next(); });
   app.onError((err, c) => {
     const id = c.get("requestId");
     // the database (or the network to it) is down: trip the breaker; reads are answered from the offline cache

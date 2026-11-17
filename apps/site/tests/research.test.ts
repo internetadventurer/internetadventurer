@@ -5,7 +5,7 @@ import { harness } from "./harness.js";
 
 let h: Awaited<ReturnType<typeof harness>>;
 beforeEach(async () => { h = await harness(); });
-afterEach(async () => { delete process.env.FIRECRAWL_API_KEY; delete process.env.FIRECRAWL_WEEKLY_CREDITS; await h.close(); });
+afterEach(async () => { delete process.env.FIRECRAWL_API_KEY; await h.close(); });
 
 describe("weekly research", () => {
   it("runs each job within the weekly credit budget and records what it found", async () => {
@@ -36,10 +36,11 @@ describe("weekly research", () => {
     const me = await h.client.json("/api/v1/stickers");
     expect(me.missing.map((s: any) => s.name)).toContain("Night Owl");
     // a tight budget stops the run for the week instead of overspending
-    process.env.FIRECRAWL_WEEKLY_CREDITS = String(r.used + 3);
+    const cap = r.used + 3;
+    await h.client.json("/api/v1/admin/settings", { method: "POST", json: { values: { "limits.firecrawl_weekly_credits": cap } } });
     const calls = h.fake.firecrawlCalls.length;
     r = await (await h.client.post("/api/v1/admin/research/run")).json();
-    expect(r.used).toBeLessThanOrEqual(Number(process.env.FIRECRAWL_WEEKLY_CREDITS));
+    expect(r.used).toBeLessThanOrEqual(cap);
     expect(Object.values(r.results).some((x: any) => /budget/.test(x.detail ?? ""))).toBe(true);
     expect(h.fake.firecrawlCalls.length - calls).toBeLessThanOrEqual(1);
   });

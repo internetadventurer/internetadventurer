@@ -169,18 +169,20 @@ describe("scenarios", () => {
     let m = await h.client.json("/api/v1/admin/map");
     expect(m).toMatchObject({ provider: "openfreemap", available: ["openfreemap"] });
     expect((await h.client.post("/api/v1/admin/map", { provider: "protomaps" })).status).toBe(400);
-    process.env.PMTILES_URL = "https://tiles.example.com/planet.pmtiles";
+    const bad = await h.client.req("/api/v1/admin/settings", { method: "POST", json: { values: { "map.tiles_path": "https://tiles.example.com/planet.pmtiles" } } });
+    expect((await bad.json()).detail).toMatch(/served by the site itself/);   // tiles come from our own origin only
+    await h.client.json("/api/v1/admin/settings", { method: "POST", json: { values: { "map.tiles_path": "/tiles/planet.pmtiles" } } });
     process.env.MAPBOX_TOKEN = "pk.test";
     try {
       m = await h.client.json("/api/v1/admin/map", { method: "POST", json: { provider: "protomaps" } });
       expect(m).toMatchObject({ provider: "protomaps", available: ["openfreemap", "protomaps", "mapbox"] });
       const cfg = await h.newClient().json("/api/v1/public/config");
-      expect(cfg.map).toEqual({ provider: "protomaps", pmtiles_url: "https://tiles.example.com/planet.pmtiles", glyphs: null });
+      expect(cfg.map).toEqual({ provider: "protomaps", pmtiles_url: "/tiles/planet.pmtiles", glyphs: null });
       expect(JSON.stringify(cfg)).not.toContain("pk.test");                 // only the chosen provider's settings go out
       await h.client.post("/api/v1/admin/map", { provider: "mapbox" });
       expect((await h.newClient().json("/api/v1/public/config")).map).toEqual({ provider: "mapbox", mapbox_token: "pk.test", mapbox_style: "light-v11" });
       expect((await h.newClient().post("/api/v1/admin/map", { provider: "openfreemap" })).status).toBe(401);
-    } finally { delete process.env.PMTILES_URL; delete process.env.MAPBOX_TOKEN; }
+    } finally { await h.client.json("/api/v1/admin/settings", { method: "POST", json: { values: { "map.tiles_path": "" } } }); delete process.env.MAPBOX_TOKEN; }
     expect((await h.newClient().json("/api/v1/public/config")).map).toEqual({ provider: "openfreemap" });  // token removed → safe default
     await h.client.post("/api/v1/admin/map", { provider: "openfreemap" });
   });

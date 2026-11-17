@@ -1,10 +1,11 @@
 /** Transactional email (beta approvals / denials, email-change verification) through Resend. Plain messages, no tracking pixels.
  * Without RESEND_API_KEY nothing is sent and callers get {sent: false, skipped} so the admin UI can say so. */
 import { Resend } from "resend";
+import { setting } from "../config.js";
 import { env, siteUrl } from "../env.js";
 import { count } from "./costs.js";
 
-export const sender = () => env("MAIL_FROM") ?? `Internet Adventurer <hello@${env("RESEND_EMAIL_DOMAIN") ?? "internetadventurer.com"}>`;
+export const sender = () => setting("email.from") || `Internet Adventurer <hello@${setting("email.domain")}>`;
 export const configured = () => Boolean(env("RESEND_API_KEY"));
 
 /** Tests capture mail here instead of calling Resend. @public (tests) */
@@ -21,7 +22,7 @@ async function send(to: string | null, subject: string, text: string) {
   count("emails");
   try {
     const { data, error } = await new Resend(env("RESEND_API_KEY")).emails.send({ from: sender(), to: [to], subject, text,
-      html: html(text), ...(env("MAIL_REPLY_TO") ? { replyTo: env("MAIL_REPLY_TO") } : {}) });
+      html: html(text), ...(setting("email.reply_to") ? { replyTo: setting("email.reply_to") } : {}) });
     return error ? { sent: false, error: `Resend: ${error.message}`.slice(0, 200) } : { sent: true, id: data?.id };
   } catch (e) { // never fail the admin action because email is down
     return { sent: false, error: String(e).slice(0, 200) };

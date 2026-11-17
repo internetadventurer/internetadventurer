@@ -55,6 +55,26 @@ export function archiveRoutes() {
     if (!(await archive.remove(String(b.id ?? "")))) throw new HTTPException(404, { message: "No such backup" });
     return c.json(await status());
   });
+  app.post(`${A}/delete-all`, async (c) => {
+    const b = await body(c);
+    if (b.confirm !== "DELETE ALL BACKUPS") throw new HTTPException(400, { message: "Type DELETE ALL BACKUPS to confirm. Every database backup, community roll-up and latest.json is deleted for good; there is no restore point until the next backup." });
+    const r = await archive.removeAll();
+    console.warn(`[backups] ${c.get("user").id} deleted all backups: ${r.deleted} objects, ${r.bytes} bytes`);
+    return c.json({ ...r, ...(await status()) });
+  });
+  // purge everything older than a day and start a fresh full backup (the clean slate)
+  app.post(`${A}/purge-old`, async (c) => {
+    const b = await body(c);
+    if (b.confirm !== "PURGE") throw new HTTPException(400, { message: "Type PURGE to confirm. Every backup older than a day is deleted for good, then a fresh full backup starts." });
+    const r = await archive.removeAll(86_400);
+    console.warn(`[backups] ${c.get("user").id} purged backups older than a day: ${r.purged.length} backups, ${r.deleted} objects`);
+    let started = false;
+    if (b.then_backup !== false) {
+      try { await archive.start("backup", { scope: "data+app", tags: ["manual"], by: c.get("user").id }); started = true; await archive.step(20_000); }
+      catch (e: any) { throw new HTTPException(409, { message: `Purged ${r.purged.length} backups, but the fresh backup didn't start: ${e.message}` }); }
+    }
+    return c.json({ ...r, started, ...(await status()) });
+  });
   app.get(`${A}/backups/:id/:path{.+}`, async (c) => {
     const r = await archive.fileStream(c.req.param("id"), c.req.param("path"));
     if (!r) throw new HTTPException(404, { message: "Not found" });

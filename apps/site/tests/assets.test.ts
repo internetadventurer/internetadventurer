@@ -7,7 +7,7 @@ const fake = `http://127.0.0.1:${FAKE_PORT}`;
 const ENV = { S3_ENDPOINT: `${fake}/s3`, S3_BUCKET: "ia", S3_ACCESS_KEY_ID: "k", S3_SECRET_ACCESS_KEY: "s" };
 let h: Awaited<ReturnType<typeof harness>>;
 beforeAll(async () => { Object.assign(process.env, ENV); h = await harness(); });
-afterAll(async () => { for (const k of [...Object.keys(ENV), "PMTILES_URL"]) delete process.env[k]; await h.close(); });
+afterAll(async () => { for (const k of Object.keys(ENV)) delete process.env[k]; await h.close(); });
 
 const PLANET = new Uint8Array(Array.from({ length: 1000 }, (_, i) => i % 251));
 
@@ -27,8 +27,8 @@ describe("self-hosted tiles at /tiles/", () => {
     expect((await c.req("/tiles/missing.pmtiles", { headers: { Range: "bytes=0-1" } })).status).toBe(404);
   });
   it("steps down to OpenFreeMap in minimal mode", async () => {
-    process.env.PMTILES_URL = "/tiles/planet.pmtiles";
     await h.signIn("owner");
+    await h.client.json("/api/v1/admin/settings", { method: "POST", json: { values: { "map.tiles_path": "/tiles/planet.pmtiles" } } });
     await h.client.json("/api/v1/admin/map", { method: "POST", json: { provider: "protomaps" } });
     const costs = await import("../server/features/costs.js");
     expect((await h.newClient().json("/api/v1/public/config")).map).toMatchObject({ provider: "protomaps", pmtiles_url: "/tiles/planet.pmtiles" });

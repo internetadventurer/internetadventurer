@@ -3,7 +3,9 @@
  *
  * Like a guest list drawn up from the invitations actually sent: a host is allowed only when the feature that needs it
  * is switched on in this deployment's environment (Mapbox only with MAPBOX_TOKEN, Google sign-in and Drive only with
- * GOOGLE_CLIENT_ID, a remote tiles host only when PMTILES_URL points off-site). Everything else falls back to 'self'.
+ * GOOGLE_CLIENT_ID). Map tiles are always served by the site itself (/tiles/), so they need no host; Protomaps' glyph
+ * (font) server is always allowed, because whether Protomaps is chosen is an admin setting the edge can't read.
+ * Everything else falls back to 'self'.
  *
  * Sent on every page by the Routing Middleware (middleware.ts), from the environment at that moment; Admin › Security
  * shows it. vercel.json carries a fixed baseline, `baseline()` below: the union of every service we could turn on. Browsers
@@ -21,20 +23,13 @@ type Directives = Record<string, string[]>;
 
 const REPORT_PATH = "/api/v1/security/csp";
 const SELF = "'self'";
-
-const originOf = (url: string | undefined) => {
-  if (!url || url.startsWith("/")) return null;   // a path is served by us: 'self' covers it
-  try { const u = new URL(url); return u.protocol === "https:" ? u.origin : null; } catch { return null; }
-};
+const GLYPHS = "https://protomaps.github.io";   // Protomaps' map fonts
 
 /** Which optional services this environment has, and the hosts each one needs. */
 function services(e: CspEnv) {
   const google = Boolean(e.GOOGLE_CLIENT_ID);
   const mapbox = Boolean(e.MAPBOX_TOKEN);
-  const protomaps = Boolean(e.PMTILES_URL);
-  const tilesHost = protomaps ? originOf(e.PMTILES_URL) : null;
-  const glyphsHost = protomaps ? (originOf(e.PMTILES_GLYPHS) ?? "https://protomaps.github.io") : null;
-  return { google, mapbox, protomaps, tilesHost, glyphsHost };
+  return { google, mapbox, glyphsHost: GLYPHS };
 }
 
 function directives(e: CspEnv, strict: boolean): Directives {
@@ -50,7 +45,7 @@ function directives(e: CspEnv, strict: boolean): Directives {
       : [SELF, "data:", "blob:", "https:"],
     "font-src": [SELF, "data:"],
     "connect-src": [SELF, "blob:", "https://tiles.openfreemap.org",   // OpenFreeMap: the default map and every map's fallback
-      ...(s.tilesHost ? [s.tilesHost] : []), ...(s.glyphsHost ? [s.glyphsHost] : []),
+      s.glyphsHost,
       ...(s.mapbox ? ["https://api.mapbox.com"] : []),
       ...(s.google ? ["https://www.googleapis.com", GSI] : [])],
     "worker-src": [SELF, "blob:"],   // MapLibre's workers
@@ -83,8 +78,7 @@ export function pageHeaders(e: CspEnv): { key: string; value: string }[] {
 export const API_POLICY = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
 /** The fixed policy vercel.json sends on every page: every service we could turn on, nothing more. @public (tests keep vercel.json equal) */
-export const baseline = () => render(directives({ GOOGLE_CLIENT_ID: "on", MAPBOX_TOKEN: "on",
-  PMTILES_URL: "https://tiles.internetadventurer.com/tiles/planet.pmtiles" }, false));
+export const baseline = () => render(directives({ GOOGLE_CLIENT_ID: "on", MAPBOX_TOKEN: "on" }, false));
 
 /** A readable summary for Admin › Security: what each optional service adds, and whether it's on. */
 export function summary(e: CspEnv) {
@@ -94,7 +88,7 @@ export function summary(e: CspEnv) {
     report_only: render(directives(e, true)),
     services: [
       { name: "OpenFreeMap (default map, fallback)", on: true, hosts: ["https://tiles.openfreemap.org"] },
-      { name: "Self-hosted Protomaps tiles", on: s.protomaps, hosts: [s.tilesHost ?? "same origin (/tiles/…)", ...(s.glyphsHost ? [s.glyphsHost] : [])] },
+      { name: "Self-hosted Protomaps tiles (fonts)", on: true, hosts: ["same origin (/tiles/…)", s.glyphsHost] },
       { name: "Mapbox", on: s.mapbox, hosts: ["https://api.mapbox.com"] },
       { name: "Google sign-in and Drive export", on: s.google, hosts: ["https://accounts.google.com/gsi/", "https://www.googleapis.com"] },
     ],

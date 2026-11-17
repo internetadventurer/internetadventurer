@@ -12,7 +12,8 @@
  * Where a newer upstream release exists (npm or PyPI), the item says so; those lookups are cached for a day.
  */
 import { readFileSync } from "node:fs";
-import { BRAND, env, siteUrl, USER_AGENT } from "../env.js";
+import { setting } from "../config.js";
+import { env, siteUrl, USER_AGENT } from "../env.js";
 import { stateGet, stateSet } from "./settings.js";
 import * as datasources from "./datasources.js";
 import * as paid from "./paidplaces.js";
@@ -51,7 +52,7 @@ const UPSTREAM: Record<string, ["npm" | "pypi", string]> = { globe: ["npm", "wor
 
 /** When the self-hosted planet tiles were last replaced (the object's Last-Modified). */
 async function tilesAge(): Promise<number | null> {
-  const raw = env("PMTILES_URL");
+  const raw = setting("map.tiles_path");
   if (!raw) return null;
   const u = raw.startsWith("/") ? `${siteUrl()}${raw}` : raw;   // same-origin tiles: ask our own /tiles/ route
   const r = await fetch(u, { method: "HEAD", signal: AbortSignal.timeout(5000) }).catch(() => null);
@@ -91,9 +92,9 @@ export async function overview(): Promise<{ items: Item[]; offline: Awaited<Retu
   const map = await basemap.chosen().catch(() => "openfreemap");
   const tiles = await tilesAge();
   items.push({ id: "tiles", group: "hosted", name: "Self-hosted map tiles (Protomaps planet)", source: "Protomaps daily build of OpenStreetMap (ODbL), on Cloudflare R2",
-    updated: tiles, cadence_days: 31, status: env("PMTILES_URL") ? statusOf(tiles, 31) : "off",
-    detail: `map in use: ${map}${env("PMTILES_URL") ? "" : " · PMTILES_URL not set"}`, how: "GitHub Action “Protomaps planet to R2” on the 3rd (ia data refresh tiles)",
-    action: env("PMTILES_URL") ? { kind: "workflow", label: "Refresh tiles now" } : null });
+    updated: tiles, cadence_days: 31, status: setting("map.tiles_path") ? statusOf(tiles, 31) : "off",
+    detail: `map in use: ${map}${setting("map.tiles_path") ? "" : " · no Protomaps tiles path set"}`, how: "GitHub Action “Protomaps planet to R2” on the 3rd (ia data refresh tiles)",
+    action: setting("map.tiles_path") ? { kind: "workflow", label: "Refresh tiles now" } : null });
   const backups = await archive.index().catch(() => [] as any[]);
   const lastData = backups.find((b) => b.scope !== "app");
   items.push({ id: "backups", group: "hosted", name: "Backups (database and members' archives)", source: "Cloudflare R2", updated: lastData?.at ?? null, cadence_days: 1,
@@ -118,7 +119,7 @@ export async function refresh(id: string, source?: string): Promise<{ ok: boolea
   if (id === "open" || id === "tiles") {
     const workflow = id === "open" ? "places.yml" : "protomaps.yml";
     if (id === "open") await datasources.forceRefresh("open");
-    const token = env("GITHUB_TOKEN"), repo = env("GITHUB_REPOSITORY") ?? BRAND.repo;
+    const token = env("GITHUB_TOKEN"), repo = setting("ops.repository");
     if (!token) return { ok: id === "open", message: `${id === "open" ? "Marked every place for refresh. " : ""}To start it now, set GITHUB_TOKEN (Actions: write) or run: gh workflow run ${workflow}` };
     const r = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${workflow}/dispatches`, { method: "POST",
       headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2026-03-10", "User-Agent": USER_AGENT },

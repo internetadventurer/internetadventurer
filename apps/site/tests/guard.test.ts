@@ -78,7 +78,7 @@ describe("cost guard", () => {
     c = await h.client.json("/api/v1/admin/costs", { method: "POST", json: { clear_spike: true } });
     expect(c.mode).toBe("normal");
     // a burst on this server: no database round trip needed
-    for (let i = 0; i < costs.BURST_PER_MINUTE; i++) costs.count("requests");
+    for (let i = 0; i < costs.burstPerMinute(); i++) costs.count("requests");
     const m = await costs.mode();
     expect(m).toMatchObject({ mode: "low", trigger: "spike" });
     await h.client.json("/api/v1/admin/costs", { method: "POST", json: { clear_spike: true } });

@@ -8,7 +8,7 @@ const directive = (p: string, d: string) => p.match(new RegExp(`(?:^|; )${d} ([^
 describe("content security policy", () => {
   it("allows only what a bare deployment needs", () => {
     const p = policy({});
-    expect(directive(p, "connect-src")).toBe("'self' blob: https://tiles.openfreemap.org");
+    expect(directive(p, "connect-src")).toBe("'self' blob: https://tiles.openfreemap.org https://protomaps.github.io");
     expect(directive(p, "script-src")).toBe("'self'");
     expect(directive(p, "frame-src")).toBe("'none'");
     expect(p).toContain("frame-ancestors 'none'");
@@ -18,17 +18,16 @@ describe("content security policy", () => {
     expect(p).not.toContain("google");
   });
   it("adds each service's hosts only when it is configured", () => {
-    const p = policy({ MAPBOX_TOKEN: "pk.x", GOOGLE_CLIENT_ID: "id", PMTILES_URL: "https://tiles.example.net/tiles/planet.pmtiles" });
+    const p = policy({ MAPBOX_TOKEN: "pk.x", GOOGLE_CLIENT_ID: "id" });
     expect(directive(p, "connect-src")).toContain("https://api.mapbox.com");
-    expect(directive(p, "connect-src")).toContain("https://tiles.example.net");
     expect(directive(p, "connect-src")).toContain("https://protomaps.github.io");   // glyphs and sprites
     expect(directive(p, "script-src")).toContain("https://accounts.google.com/gsi/client");
     expect(directive(p, "frame-src")).toBe("https://accounts.google.com/gsi/");
   });
-  it("needs no extra host when tiles are served from our own /tiles/ route", () => {
-    const p = policy({ PMTILES_URL: "/tiles/planet.pmtiles" });
+  it("needs no tiles host: tiles are always served from our own /tiles/ route (only Protomaps' fonts come from outside)", () => {
+    const p = policy({});
     expect(directive(p, "connect-src")).toBe("'self' blob: https://tiles.openfreemap.org https://protomaps.github.io");
-    expect(summary({ PMTILES_URL: "/tiles/planet.pmtiles" }).services.find((s) => s.name.includes("Protomaps"))).toMatchObject({ on: true });
+    expect(summary({}).services.find((s) => s.name.includes("Protomaps"))).toMatchObject({ on: true });
   });
   it("sends a stricter report-only policy and says where reports go", () => {
     const ro = policy({}, "Content-Security-Policy-Report-Only");

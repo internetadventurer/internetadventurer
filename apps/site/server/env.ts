@@ -1,4 +1,5 @@
 /** Settings, all from the environment. Secrets are read on use, never kept in module state. */
+import { setting } from "./config.js";
 
 export const env = (name: string, fallback?: string): string | undefined => process.env[name] ?? fallback;
 
@@ -37,7 +38,7 @@ export const fsq = {
   placesKey: () => env("FOURSQUARE_API_KEY_SECRET") ?? "",
   placesBase: () => env("FOURSQUARE_PLACES_API_BASE") ?? "https://places-api.foursquare.com",
   placesVersion: "2025-06-17",
-  venueDetails: () => env("FOURSQUARE_VENUE_DETAILS") === "1",
+  venueDetails: () => setting<boolean>("foursquare.venue_details"),
   /** Places search sorted by rating with Pro (free-tier) fields only; a hard monthly cap shared by every member. */
   version: "20261101",   // v2 API version date (responses as of this date)
 };
@@ -71,11 +72,11 @@ export const CREDIT_BACKOFF_MAX = 86400;
 
 /** OpenStreetMap (Nominatim) polygons: the fallback for regions when geoBoundaries publishes none. */
 /** Open reference data for collections: Wikidata (UNESCO sites, national parks) and OpenStreetMap Overpass (state parks). */
-export const WIKIDATA_SPARQL = () => env("WIKIDATA_SPARQL_URL") ?? "https://query.wikidata.org/sparql";
-export const OVERPASS = () => env("OVERPASS_URL") ?? "https://overpass-api.de/api/interpreter";
-export const OSM_SEARCH = () => env("OSM_SEARCH_URL") ?? "https://nominatim.openstreetmap.org/search";
+export const WIKIDATA_SPARQL = () => setting("services.wikidata");
+export const OVERPASS = () => setting("services.overpass");
+export const OSM_SEARCH = () => setting("services.nominatim");
 export const BOUNDARIES_META = () =>
-  env("BOUNDARIES_META_URL") ?? "https://www.geoboundaries.org/api/current/gbOpen/{iso3}/ALL/";
+  setting("services.geoboundaries");
 
 /** App secret (Better Auth, share links, encrypted email). Required on Vercel. */
 export function secret(): string {

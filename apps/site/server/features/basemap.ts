@@ -2,7 +2,7 @@
  * Which map tiles the app draws on. Like a TV with three inputs, the picture (MapLibre) stays the same and
  * only the source changes:
  *   openfreemap: free hosted vector tiles, no key (the default)
- *   protomaps:   our own planet PMTiles file on R2. PMTILES_URL=/tiles/planet.pmtiles serves it from internetadventurer.com
+ *   protomaps:   our own planet PMTiles file on R2. the tiles path setting (/tiles/planet.pmtiles) serves it from internetadventurer.com
  *                itself (routes/assets.ts streams byte ranges from R2: no public bucket, no extra host in the CSP); a full
  *                https:// URL points at another host instead (that host is then added to the CSP at deploy). In minimal
  *                cost mode self-hosted tiles step down to OpenFreeMap, which costs us nothing to serve.
@@ -11,6 +11,7 @@
  * A provider that isn't configured is never offered; the browser also falls back to OpenFreeMap on load errors.
  */
 import { env } from "../env.js";
+import { setting } from "../config.js";
 import { effectsNow } from "./costs.js";
 import { stateGet, stateSet } from "./settings.js";
 
@@ -19,7 +20,7 @@ export type Provider = (typeof PROVIDERS)[number];
 const KEY = "map_settings";
 
 export function available(): Provider[] {
-  return PROVIDERS.filter((p) => p === "openfreemap" || (p === "protomaps" ? !!env("PMTILES_URL") : !!env("MAPBOX_TOKEN")));
+  return PROVIDERS.filter((p) => p === "openfreemap" || (p === "protomaps" ? !!setting("map.tiles_path") : !!env("MAPBOX_TOKEN")));
 }
 
 /** Mapbox's own styles that render in MapLibre (classic styles; the "Standard" style needs Mapbox GL JS). */
@@ -48,11 +49,11 @@ export async function save(provider: unknown, style?: unknown): Promise<Provider
 /** What the browser needs to draw the map: never more than the chosen provider's public settings. */
 export async function publicConfig() {
   let provider = await chosen();
-  const selfHosted = (env("PMTILES_URL") ?? "").startsWith("/");
+  const selfHosted = setting("map.tiles_path").startsWith("/");
   if (provider === "protomaps" && selfHosted && effectsNow().snapshots) provider = "openfreemap";   // minimal mode: our bandwidth is spent first
   return {
     provider,
-    ...(provider === "protomaps" ? { pmtiles_url: env("PMTILES_URL"), glyphs: env("PMTILES_GLYPHS") ?? null } : {}),
+    ...(provider === "protomaps" ? { pmtiles_url: setting("map.tiles_path"), glyphs: null } : {}),
     ...(provider === "mapbox" ? { mapbox_token: env("MAPBOX_TOKEN"), mapbox_style: await mapboxStyle() } : {}),
   };
 }

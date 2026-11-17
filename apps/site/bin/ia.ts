@@ -205,6 +205,10 @@ async function main() {
     }
     case "sync": { if (!args[0]) die("ia sync <uid>"); const r = await call("POST", `/api/v1/admin/users/${args[0]}/sync`, {}); return show(r, () => console.log("Sync queued.")); }
     case "backup": {
+      if (args[0] === "pause") { if (!args[1]) die("ia backup pause <ISO time, e.g. 2026-11-23T03:00:00Z>"); const r = await call("POST", "/api/v1/admin/archive/settings", { paused_until: args[1] }); return show(r, () => console.log(`Backups paused until ${new Date(r.settings.paused_until * 1000).toISOString()}.`)); }
+      if (args[0] === "resume") { const r = await call("POST", "/api/v1/admin/archive/settings", { paused_until: null }); return show(r, () => console.log("Backups resumed.")); }
+      if (args[0] === "purge-old") { if (args[1] !== "--yes") die("ia backup purge-old --yes   (deletes backups older than a day for good, then starts a full backup)"); const r = await call("POST", "/api/v1/admin/archive/purge-old", { confirm: "PURGE" }); return show(r, () => console.log(`Purged ${r.purged.length} backups; fresh backup ${r.started ? "started" : "not started"}.`)); }
+      if (args[0] === "delete-all") { if (args[1] !== "--yes") die("ia backup delete-all --yes   (deletes every backup for good)"); const r = await call("POST", "/api/v1/admin/archive/delete-all", { confirm: "DELETE ALL BACKUPS" }); return show(r, () => console.log(`Deleted ${r.deleted} objects.`)); }
       if (args[0] === "start") { const r = await call("POST", "/api/v1/admin/archive/backup", { scope: args[1] === "app" ? "app" : "data+app" }); return show(r, () => console.log("Backup started; ia backup shows progress.")); }
       const a = await call("GET", "/api/v1/admin/archive");
       return show(a, () => { if (a.job) console.log(`Job: ${a.job.kind} ${a.job.done ? "done" : "running"}`); table([["id", "when", "scope", "size"], ...(a.backups ?? []).slice(0, 15).map((b: any) => [b.id, new Date(b.at * 1000).toISOString().slice(0, 16), b.scope, `${((b.bytes ?? 0) / 1e6).toFixed(1)} MB`])]); });
@@ -214,7 +218,6 @@ async function main() {
         const b = d.buckets, at = (x: any) => `${x.bucket} (${x.provider === "r2" ? `R2 ${x.account ?? "account?"}` : x.endpoint ?? "endpoint?"}, ${x.region}) keys ${x.keys ? "set" : `missing: ${x.key_names.join(", ")}`}`;
         console.log(`Primary ${at(b.primary)}`);
         console.log(`Backup  ${at(b.backup)} · ${b.backup.active ? "taking backups" : !b.backup.enabled ? "turned off" : b.backup.check?.ok === false ? `check failed: ${b.backup.check.error}` : "not checked yet"}`);
-        if (d.exposure?.exposed?.length) console.log(`WARNING: backups are public through the tiles domain (${d.exposure.exposed.join(", ")})`);
         table([["folder", "bucket", "class", "objects", "size", "per month", "to move"], ...d.folders.map((f: any) =>
           [f.folder, f.bucket, f.class, f.objects, `${(f.bytes / 1e6).toFixed(1)} MB`, usd(f.monthly_usd), f.at_old_paths || ""])]);
         console.log(`Move: ${d.migration.status}${d.migration.moved ? `, ${d.migration.moved} moved` : ""}${d.migration.error ? ` (last error: ${d.migration.error})` : ""}`);

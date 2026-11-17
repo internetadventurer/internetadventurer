@@ -30,11 +30,12 @@ const nowS = () => Math.floor(Date.now() / 1000);
 const ident = (t: string) => `"${t.replace(/"/g, "")}"`;
 
 type Keep = { daily: number; weekly: number; monthly: number; yearly: number };
-export type Settings = { schedule: "off" | "daily" | "weekly"; hour: number; weekday: number; scope: "data+app" | "app"; media: boolean; master: boolean; keep: Keep };
+export type Settings = { schedule: "off" | "daily" | "weekly"; hour: number; weekday: number; scope: "data+app" | "app"; media: boolean; master: boolean; keep: Keep;
+  /** scheduled backups and the daily roll-up wait until this time (unix seconds); null: not paused */ paused_until: number | null };
 // relaxed by default (cheaper), with guarantees: the newest good data backup is never pruned, one backup a year is kept
 // for good, and the daily master copy is separate and never pruned
 const KEEP_DEFAULT: Keep = { daily: 3, weekly: 4, monthly: 6, yearly: 99 };
-const DEFAULTS: Settings = { schedule: "daily", hour: 3, weekday: 0, scope: "data+app", media: true, master: true, keep: KEEP_DEFAULT };
+const DEFAULTS: Settings = { schedule: "daily", hour: 3, weekday: 0, scope: "data+app", media: true, master: true, keep: KEEP_DEFAULT, paused_until: null };
 export const settings = async (): Promise<Settings> => { const s = await stateGet<Partial<Settings>>("backup_settings", {});
   return { ...DEFAULTS, ...s, keep: { ...KEEP_DEFAULT, ...(s.keep ?? {}) } }; };
 export async function saveSettings(b: any) {
@@ -49,10 +50,24 @@ export async function saveSettings(b: any) {
       const v = Number(b.keep?.[k]);
       return [k, Number.isInteger(v) && v >= 1 && v <= 400 ? v : (cur.keep?.[k] ?? KEEP_DEFAULT[k])];
     })) as Keep,
+    paused_until: pauseUntil(b.paused_until, cur.paused_until),
   };
   await stateSet("backup_settings", next);
   return next;
 }
+
+/** A pause end from input: an ISO time or unix seconds in the future (at most 90 days), null to resume now, else unchanged. */
+function pauseUntil(x: unknown, cur: number | null): number | null {
+  if (x === undefined) return cur;
+  if (x === null || x === "") return null;
+  const t = typeof x === "number" ? x : Math.floor(Date.parse(String(x)) / 1000);
+  if (!Number.isFinite(t)) throw Object.assign(new Error(`"${String(x)}" isn't a time; use an ISO time like 2026-11-23T03:00:00Z.`), { status: 400 });
+  const now = Math.floor(Date.now() / 1000);
+  if (t <= now) throw Object.assign(new Error("The pause has to end in the future."), { status: 400 });
+  if (t > now + 90 * 86400) throw Object.assign(new Error("Backups can be paused for 90 days at most."), { status: 400 });
+  return t;
+}
+const pausedNow = (s: Settings) => Boolean(s.paused_until && Date.now() / 1000 < s.paused_until);
 
 // ------------------------------------------------------------------------------------------------ tables ---
 /** Every table, parents before children (by foreign keys), so a restore can insert in this order. */
@@ -283,6 +298,36 @@ export async function prune(dry = false) {
   if (gone.length) await index(true);
   return gone.map((b) => b.id);
 }
+/**
+ * Delete backups for good, in both buckets and at old paths. Refused while a backup or restore runs.
+ *   olderThanS omitted: everything under backups/ (every database backup, the community roll-ups and latest.json)
+ *   olderThanS given:   only database backups and dated roll-ups older than that, so a fresh backup can start clean
+ * Returns how many objects were deleted and their size.
+ */
+export async function removeAll(olderThanS?: number): Promise<{ deleted: number; bytes: number; purged: string[] }> {
+  const j = await current();
+  if (j && !j.done && !j.error) throw Object.assign(new Error(`A ${j.kind} is running (${j.id}); stop it or let it finish first.`), { status: 409 });
+  if (olderThanS === undefined) {
+    const all = await storage.inventory("backups/"), ids = (await index(true)).map((b) => b.id);
+    await storage.delPrefix("backups/");
+    await index(true);
+    return { deleted: all.length, bytes: all.reduce((a, o) => a + o.size, 0), purged: ids };
+  }
+  const cut = Math.floor(Date.now() / 1000) - olderThanS, day = new Date(cut * 1000).toISOString().slice(0, 10);
+  const old = (await index(true)).filter((b) => b.at < cut).map((b) => b.id);
+  let deleted = 0, bytes = 0;
+  for (const id of old) {
+    const files = await storage.inventory(`backups/database/${id}/`);
+    await storage.delPrefix(`backups/database/${id}/`);
+    deleted += files.length; bytes += files.reduce((a, o) => a + o.size, 0);
+  }
+  for (const o of await storage.inventory("backups/community/")) {
+    const d = o.key.match(/backups\/community\/(\d{4}-\d{2}-\d{2})\.json\.gz$/)?.[1];
+    if (d && d < day) { await storage.delPrefix(o.key); deleted++; bytes += o.size; }
+  }
+  await index(true);
+  return { deleted, bytes, purged: old };
+}
 export async function remove(id: string) {
   if (!(await manifest(id))) return false;
   await storage.delPrefix(`backups/database/${id}/`);
@@ -298,7 +343,7 @@ export async function fileStream(id: string, path: string) {
 // --------------------------------------------------------------------------------------------- schedule ---
 /** Is a scheduled backup due? Daily at `hour` UTC, or weekly on `weekday` at `hour`. */
 async function due(s: Settings) {
-  if (s.schedule === "off") return null;
+  if (s.schedule === "off" || pausedNow(s)) return null;
   const d = new Date();
   if (d.getUTCHours() < s.hour) return null;
   if (s.schedule === "weekly" && d.getUTCDay() !== s.weekday) return null;
@@ -329,7 +374,7 @@ export async function tick(budgetMs = 35_000) {
   }
   const day = new Date().toISOString().slice(0, 10);
   const daily = await stateGet<{ master?: string; media?: string }>("archive_daily", {});
-  if (s.master && daily.master !== day) {
+  if (s.master && daily.master !== day && !pausedNow(s)) {
     const { community } = await import("./community-archive.js");
     const body = gzipSync(Buffer.from(JSON.stringify(await community())));
     await storage.put(`backups/community/${day}.json.gz`, body, "application/gzip");

@@ -81,6 +81,8 @@ function AdminPanel(props: { tab: string }) {
       <Show when={props.tab === "costs"}><CostsPanel /><StoragePanel /></Show>
       <Show when={props.tab === "security"}><SecurityPanel /><SecurityCsp /></Show>
       <Show when={props.tab === "backups"}><ArchivePanel /><StorageLayoutPanel /></Show>
+      <Show when={props.tab === "setup"}><SetupPanel /></Show>
+      <Show when={props.tab === "settings"}><SettingsPanel /></Show>
       <Show when={note()}>{(n) => (
         <div role="status" class={`mb-4 rounded-xl px-4 py-2.5 text-sm ${n().ok ? "bg-ok/10 text-ok" : "bg-warn/10 text-warn"}`}>{n().text}</div>
       )}</Show>
@@ -365,7 +367,6 @@ function StorageLayoutPanel() {
         <Show when={!d().configured}><p class="rounded-xl bg-warn/10 px-3 py-2 text-warn">Object storage isn't configured: {!d().buckets.primary.keys
           ? <>set <code>{d().buckets.primary.key_names[0]}</code> and <code>{d().buckets.primary.key_names[1]}</code> in the environment</>
           : d().buckets.primary.provider === "r2" ? "enter the Cloudflare account id for the primary bucket below" : "enter the primary bucket's endpoint below"}.</p></Show>
-        <Show when={d().exposure.exposed.length}><p class="rounded-xl bg-bad/10 px-3 py-2 text-bad" data-testid="layout-exposed">Backups are publicly readable through the tiles domain ({d().exposure.exposed.join(", ")}). A custom domain exposes the whole bucket: serve tiles through the site (PMTILES_URL=/tiles/planet.pmtiles) or remove the domain.</p></Show>
         <div class="grid gap-3 lg:grid-cols-2">
           <BucketForm id="primary" b={d().buckets.primary} onSave={saveBucket("primary")} onCheck={async () => {
             try { const r = await post("/api/v1/admin/storage/check", { bucket: "primary" }); qc.setQueryData(["admin-layout"], r); setNote(r.ok ? "Primary bucket: write, read and delete all worked." : `Primary bucket check failed: ${r.error}`); } catch (e: any) { setNote(errText(e)); } }} />
@@ -397,6 +398,90 @@ function StorageLayoutPanel() {
         <Show when={note()}><p class="text-xs text-muted-foreground" role="status" data-testid="layout-note">{note()}</p></Show>
       </div>)}</Show></CardContent></Card>
   );
+}
+
+/** Getting started: what's done, exactly what's missing (by environment name for keys), and where to fix it. */
+function SetupPanel() {
+  const qc = useQueryClient();
+  const q = useQuery(() => ({ queryKey: ["admin-setup"], queryFn: () => get("/api/v1/admin/setup") }));
+  const [note, setNote] = createSignal("");
+  const TONE: Record<string, string> = { done: "bg-ok/10 text-ok", todo: "bg-warn/10 text-warn", optional: "bg-muted text-muted-foreground" };
+  return (
+    <Card class="mb-6" data-testid="admin-setup"><CardHeader title="Getting started"
+      subtitle="Keys and client ids go in the environment (Vercel, or a Kubernetes Secret); everything else is chosen here and in Settings, and can be changed any time." />
+      <CardContent><Show when={q.data}>{(d) => (<div class="space-y-3 text-sm">
+        <ol class="space-y-2">
+          <For each={d().steps}>{(s: any, i) => (
+            <li class="flex items-start gap-3 rounded-2xl border p-3" data-testid={`setup-${s.id}`}>
+              <span class="mt-0.5 w-5 shrink-0 text-right text-xs tabular-nums text-muted-foreground">{i() + 1}.</span>
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2"><span class="font-medium">{s.title}</span>
+                  <span class={`rounded-full px-2 py-0.5 text-xs ${TONE[s.status]}`}>{s.status === "done" ? "done" : s.status === "todo" ? "to do" : "optional"}</span></div>
+                <p class="mt-0.5 text-xs text-muted-foreground">{s.detail}</p>
+              </div>
+              <Show when={s.fix && s.status !== "done"}><Link to={`/administration/${s.fix.tab}` as any} class="shrink-0 text-xs underline">{s.fix.label}</Link></Show>
+            </li>)}</For>
+        </ol>
+        <div class="flex flex-wrap items-center gap-2">
+          <Show when={d().completed} fallback={<Button size="sm" disabled={d().remaining > 0} onClick={async () => {
+            try { qc.setQueryData(["admin-setup"], await post("/api/v1/admin/setup/complete")); setNote("Setup is complete. This list stays here as a health check."); } catch (e: any) { setNote(errText(e)); } }}>
+            {d().remaining ? `${d().remaining} required step${d().remaining === 1 ? "" : "s"} left` : "Finish setup"}</Button>}>
+            <span class="text-xs text-ok">Set up on {date(d().completed)}; this list now works as a health check.</span></Show>
+          <Show when={note()}><span class="text-xs text-muted-foreground" role="status">{note()}</span></Show>
+        </div>
+      </div>)}</Show></CardContent></Card>
+  );
+}
+
+/** Settings: every non-secret setting with its default and where its value came from; the environment by name only. */
+function SettingsPanel() {
+  const qc = useQueryClient();
+  const q = useQuery(() => ({ queryKey: ["admin-settings"], queryFn: () => get("/api/v1/admin/settings") }));
+  const [draft, setDraft] = createSignal<Record<string, any>>({});
+  const [note, setNote] = createSignal<{ ok: boolean; text: string } | null>(null);
+  const field = "w-full rounded-full border bg-card px-3 py-1";
+  const val = (s: any) => (s.key in draft() ? draft()[s.key] : s.value);
+  const save = async () => {
+    try { qc.setQueryData(["admin-settings"], await post("/api/v1/admin/settings", { values: draft() })); setDraft({}); setNote({ ok: true, text: "Saved. Every server picks it up within 30 seconds." }); }
+    catch (e: any) { setNote({ ok: false, text: errText(e) }); }
+  };
+  return (<Show when={q.data}>{(d) => (<>
+    <Card class="mb-6" data-testid="admin-settings"><CardHeader title="Settings" subtitle="Stored in the database and editable here. Defaults are what the site uses when nothing is saved." />
+      <CardContent class="space-y-6 text-sm">
+        <For each={d().groups}>{(g: any) => (
+          <section><div class="font-semibold">{g.label}</div><p class="mb-2 text-xs text-muted-foreground">{g.help}</p>
+            <div class="grid gap-3 md:grid-cols-2">
+              <For each={d().settings.filter((s: any) => s.group === g.id)}>{(s: any) => (
+                <label class="flex flex-col gap-1 text-xs" data-testid={`setting-${s.key}`}>
+                  <span class="font-medium">{s.label} <span class="font-normal text-muted-foreground">· {s.source}</span></span>
+                  {s.type === "bool"
+                    ? <input type="checkbox" aria-label={s.label} checked={Boolean(val(s))} onChange={(e) => setDraft({ ...draft(), [s.key]: e.currentTarget.checked })} />
+                    : <input aria-label={s.label} class={field} type={s.type === "int" || s.type === "number" ? "number" : "text"} min={s.min} max={s.max}
+                        step={s.type === "number" ? "any" : undefined} value={String(val(s) ?? "")} placeholder={String(s.default || "")}
+                        onInput={(e) => setDraft({ ...draft(), [s.key]: e.currentTarget.value })} />}
+                  <span class="text-muted-foreground">{s.help}</span>
+                </label>)}</For>
+            </div></section>)}</For>
+        <div class="flex flex-wrap items-center gap-2">
+          <Button size="sm" disabled={!Object.keys(draft()).length} onClick={save}>Save {Object.keys(draft()).length ? `(${Object.keys(draft()).length})` : ""}</Button>
+          <Show when={Object.keys(draft()).length}><Button size="sm" variant="ghost" onClick={() => setDraft({})}>Discard</Button></Show>
+          <Show when={note()}>{(n) => <span role="status" class={`text-xs ${n().ok ? "text-ok" : "text-bad"}`} data-testid="settings-note">{n().text}</span>}</Show>
+        </div>
+      </CardContent></Card>
+    <Card class="mb-6" data-testid="admin-environment"><CardHeader title="Environment" subtitle="Keys, client ids and the few boot settings. Set them in Vercel (or your Kubernetes Secret); values are never shown here." />
+      <CardContent class="space-y-4 text-sm">
+        <div class="overflow-x-auto rounded-2xl border"><table class="w-full text-xs">
+          <thead class="text-muted-foreground"><tr class="text-left"><th class="px-3 py-2 font-medium">Name</th><th class="px-3 py-2 font-medium">For</th><th class="px-3 py-2 font-medium">Kind</th><th class="px-3 py-2 font-medium">Status</th></tr></thead>
+          <tbody class="divide-y"><For each={d().environment}>{(e: any) => (
+            <tr data-testid={`env-${e.name}`}><td class="px-3 py-1.5"><code>{e.name}</code></td><td class="px-3 py-1.5 text-muted-foreground">{e.why}</td><td class="px-3 py-1.5">{e.kind}</td>
+              <td class={`px-3 py-1.5 ${e.set ? "text-ok" : e.required ? "text-bad" : "text-muted-foreground"}`}>{e.set ? (e.via ? `set (as ${e.via})` : "set") : e.required ? "missing" : "not set"}</td></tr>)}</For></tbody>
+        </table></div>
+        <Show when={d().stale.length}><div class="rounded-xl bg-warn/10 p-3 text-xs" data-testid="env-stale"><div class="font-medium">Safe to delete from the environment</div>
+          <ul class="mt-1 list-disc pl-5"><For each={d().stale}>{(s: any) => <li><code>{s.name}</code>: {s.why}</li>}</For></ul></div></Show>
+        <Show when={d().renames.length}><div class="rounded-xl bg-muted p-3 text-xs"><div class="font-medium">Older names in use</div>
+          <ul class="mt-1 list-disc pl-5"><For each={d().renames}>{(r: any) => <li><code>{r.from}</code> works as <code>{r.to}</code>; use the new name when you next rotate the key.</li>}</For></ul></div></Show>
+      </CardContent></Card>
+  </>)}</Show>);
 }
 
 /** Backups (R2), restore, the master copy, media archive and the emergency email sign-in. */
@@ -439,6 +524,14 @@ function ArchivePanel() {
                   <For each={["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]}>{(w, i) => <option value={i()}>{w}</option>}</For></select></Show>
                 <select aria-label="Backup scope" class="rounded-full border bg-card px-2 py-1" value={d().settings.scope} onChange={(e) => act("settings", { scope: e.currentTarget.value })}>
                   <option value="data+app">Data + app</option><option value="app">App only</option></select>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 text-xs" data-testid="backup-pause">
+                <Show when={d().settings.paused_until && d().settings.paused_until * 1000 > Date.now()} fallback={<>
+                  <label class="flex items-center gap-1">Pause until <input type="datetime-local" aria-label="Pause backups until" class="rounded-full border bg-card px-2 py-1"
+                    onChange={(e) => e.currentTarget.value && act("settings", { paused_until: new Date(`${e.currentTarget.value}Z`).toISOString() })} /> UTC</label></>}>
+                  <span class="rounded-full bg-warn/10 px-2 py-0.5 text-warn">Paused until {new Date(d().settings.paused_until * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC (scheduled backups and the daily roll-up)</span>
+                  <Button size="sm" variant="ghost" onClick={() => act("settings", { paused_until: null })}>Resume now</Button>
+                </Show>
               </div>
               <div class="flex flex-wrap gap-2 text-xs" aria-label="Retention">
                 <For each={[["daily", "daily"], ["weekly", "weekly"], ["monthly", "monthly"], ["yearly", "yearly"]] as const}>{([k, l]) => (
@@ -516,6 +609,24 @@ function ArchivePanel() {
           </div>
           <Show when={err()}><p role="alert" class="text-sm text-bad">{err()}</p></Show>
         </>}</Show>
+              <details class="rounded-2xl border border-warn/40 p-3 text-xs" data-testid="backup-purge">
+          <summary class="cursor-pointer font-medium text-warn">Start fresh: purge backups older than a day</summary>
+          <p class="mt-2 text-muted-foreground">Deletes every backup and community roll-up older than 24 hours, for good, then starts a brand-new full backup (data + app). Today's backups stay.</p>
+          <form class="mt-2 flex flex-wrap items-center gap-2" onSubmit={async (e) => { e.preventDefault(); const f = new FormData(e.currentTarget);
+            const r = await act("purge-old", { confirm: String(f.get("confirm") ?? "") }); if (r) { setErr(`Purged ${r.purged.length} backups (${mb(r.bytes)}); a fresh full backup is running.`); drive(); } }}>
+            <input name="confirm" aria-label="Type PURGE to confirm" placeholder="Type PURGE" class="w-40 rounded-full border bg-card px-3 py-1" />
+            <Button size="sm" variant="outline" type="submit">Purge and back up now</Button>
+          </form>
+        </details>
+        <details class="rounded-2xl border border-bad/30 p-3 text-xs" data-testid="backup-danger">
+          <summary class="cursor-pointer font-medium text-bad">Delete every backup</summary>
+          <p class="mt-2 text-muted-foreground">Deletes every database backup, the community roll-ups and latest.json, in both buckets, for good. There is no restore point until the next backup runs.</p>
+          <form class="mt-2 flex flex-wrap items-center gap-2" onSubmit={async (e) => { e.preventDefault(); const f = new FormData(e.currentTarget);
+            const r = await act("delete-all", { confirm: String(f.get("confirm") ?? "") }); if (r) setErr(`Deleted ${r.deleted} objects (${mb(r.bytes)}).`); }}>
+            <input name="confirm" aria-label="Type DELETE ALL BACKUPS to confirm" placeholder="Type DELETE ALL BACKUPS" class="w-56 rounded-full border bg-card px-3 py-1" />
+            <Button size="sm" variant="outline" type="submit" class="text-bad">Delete all backups</Button>
+          </form>
+        </details>
       </CardContent></Card>
   );
 }
@@ -907,8 +1018,8 @@ function OpsTokensPanel() {
 }
 
 // ---------------------------------------------------------------------------------------------- overview ---
-const ADMIN_TABS = [["overview", "Overview"], ["members", "Members"], ["analytics", "Analytics"], ["operations", "Operations"],
-  ["data", "Data"], ["costs", "Costs"], ["security", "Security"], ["backups", "Backups"]] as const;
+const ADMIN_TABS = [["overview", "Overview"], ["setup", "Setup"], ["members", "Members"], ["analytics", "Analytics"], ["operations", "Operations"],
+  ["data", "Data"], ["costs", "Costs"], ["security", "Security"], ["backups", "Backups"], ["settings", "Settings"]] as const;
 
 /** The landing: who's waiting (approve in one tap), the vital signs, spend and mode, and what needs attention. */
 function Overview(props: { users: any[]; decide: (id: string, status: "approved" | "rejected") => void; busy: boolean; mail?: any }) {

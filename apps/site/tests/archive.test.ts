@@ -142,4 +142,50 @@ describe("archive", () => {
     expect(r.sent).toBe(1);
     expect(outbox.at(-1)!.subject).toBe("Your Internet Adventurer archive");
   });
+  it("pauses scheduled backups and the daily roll-up until a time, and deletes every backup only with the exact confirmation", async () => {
+    await h.signIn("owner");
+    await run(await h.client.post("/api/v1/admin/archive/backup", { scope: "app" }).then(() => h.client));
+    h.fake.s3.set("backups/community/2026-11-01.json.gz", { body: new Uint8Array([1]), type: "application/gzip" });
+    h.fake.s3.set("master/backup-latest.json", { body: new Uint8Array([1]), type: "application/json" });     // an old path too
+    h.fake.s3.set("media/photos/u1/p1", { body: new Uint8Array([1]), type: "image/jpeg" });
+    const until = new Date(Date.now() + 7 * 86400_000).toISOString();
+    let s = await h.client.json("/api/v1/admin/archive/settings", { method: "POST", json: { paused_until: until } });
+    expect(s.settings.paused_until).toBe(Math.floor(Date.parse(until) / 1000));
+    const bad = await h.client.req("/api/v1/admin/archive/settings", { method: "POST", json: { paused_until: "2001-01-01T00:00:00Z" } });
+    expect((await bad.json()).detail).toBe("The pause has to end in the future.");
+    const archive = await import("../server/features/archive.js");
+    const before = [...h.fake.s3.keys()].filter((k) => k.startsWith("backups/community/")).length;
+    const t = await archive.tick(5_000);
+    expect(t.started).toBeUndefined();                                                 // no scheduled backup while paused
+    expect(t.master).toBeUndefined();                                                  // nor the daily roll-up
+    expect([...h.fake.s3.keys()].filter((k) => k.startsWith("backups/community/")).length).toBe(before);
+    const no = await h.client.req("/api/v1/admin/archive/delete-all", { method: "POST", json: { confirm: "yes" } });
+    expect(no.status).toBe(400);
+    expect((await no.json()).detail).toMatch(/Type DELETE ALL BACKUPS/);
+    const r = await h.client.json("/api/v1/admin/archive/delete-all", { method: "POST", json: { confirm: "DELETE ALL BACKUPS" } });
+    expect(r.deleted).toBeGreaterThan(2);
+    expect(r.backups).toEqual([]);
+    expect([...h.fake.s3.keys()].filter((k) => k.startsWith("backups/") || k.startsWith("master/"))).toEqual([]);
+    expect(h.fake.s3.has("media/photos/u1/p1")).toBe(true);                           // media is not a backup
+    s = await h.client.json("/api/v1/admin/archive/settings", { method: "POST", json: { paused_until: null } });
+    expect(s.settings.paused_until).toBeNull();
+  });
+  it("starts fresh: purges backups older than a day, keeps today's, and runs a new full backup", async () => {
+    await h.signIn("owner");
+    const { stateSet } = await import("../server/features/settings.js");
+    h.fake.s3.set("backups/database/20200101T000000000Z-full/manifest.json", { body: new TextEncoder().encode(JSON.stringify({ id: "20200101T000000000Z-full", at: 1577836800, scope: "data+app", tags: ["daily"], rows: 1, bytes: 1 })), type: "application/json" });
+    h.fake.s3.set("backups/community/2020-01-01.json.gz", { body: new Uint8Array([1]), type: "application/gzip" });
+    const today = new Date().toISOString().slice(0, 10);
+    h.fake.s3.set(`backups/community/${today}.json.gz`, { body: new Uint8Array([1]), type: "application/gzip" });
+    void stateSet;
+    const no = await h.client.req("/api/v1/admin/archive/purge-old", { method: "POST", json: { confirm: "purge" } });
+    expect((await no.json()).detail).toMatch(/Type PURGE/);
+    let r = await h.client.json("/api/v1/admin/archive/purge-old", { method: "POST", json: { confirm: "PURGE" } });
+    expect(r.purged).toEqual(["20200101T000000000Z-full"]);
+    expect(r.started).toBe(true);
+    expect(h.fake.s3.has("backups/community/2020-01-01.json.gz")).toBe(false);
+    expect(h.fake.s3.has(`backups/community/${today}.json.gz`)).toBe(true);                // today's stays
+    r = await run(h.client);
+    expect(r.backups.map((b: any) => b.scope)).toEqual(["data+app"]);                         // only the fresh one
+  });
 });

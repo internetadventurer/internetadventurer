@@ -7,6 +7,7 @@
  * Runs from the 30-minute cron, one job per tick, under a weekly credit budget (FIRECRAWL_WEEKLY_CREDITS, 240).
  */
 import { count, effects } from "./costs.js";
+import { setting } from "../config.js";
 import { sql } from "drizzle-orm";
 import { db } from "../db/client.js";
 import { nowInt } from "../db/kv.js";
@@ -15,9 +16,9 @@ import { US_CODES } from "../geo/admin1.js";
 import { invalidateCommunity } from "./cache.js";
 import { stateGet, stateSet } from "./settings.js";
 
-const API = () => env("FIRECRAWL_URL") ?? "https://api.firecrawl.dev";
+const API = () => setting("services.firecrawl");
 const KEY = () => env("FIRECRAWL_API_KEY");
-const BUDGET = () => Number(env("FIRECRAWL_WEEKLY_CREDITS") ?? 240);
+const BUDGET = () => setting<number>("limits.firecrawl_weekly_credits");
 const UA = USER_AGENT;   // Wikimedia and OpenStreetMap ask for a descriptive agent with a contact
 const WEEK = 7 * 86400;
 

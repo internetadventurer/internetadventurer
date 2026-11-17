@@ -755,7 +755,7 @@ test("admin overview: a jump-off point with quick approve, cost mode, alerts and
   await expect(page).toHaveURL(/\/administration$/);
   const ov = page.getByTestId("admin-overview");
   await expect(ov).toBeVisible();
-  await expect(page.getByTestId("admin-tabs").getByRole("link")).toHaveCount(8);
+  await expect(page.getByTestId("admin-tabs").getByRole("link")).toHaveCount(10);
   await expect(page.getByTestId("admin-alerts")).toBeVisible();
   const quick = page.getByTestId("quick-approve");
   const row = quick.locator('[data-testid^="quick-"]').first();
@@ -841,4 +841,23 @@ test("on this day: open a day, read its agenda in local time, replay it, and jum
   await page.goto("/time-machine");
   await page.getByTestId("tm-replay-day").click();
   await expect(page).toHaveURL(/\/day\?date=/);
+});
+
+test("the administrator gets started from a checklist and changes settings, with specific errors", async ({ page }) => {
+  await signIn(page, "owner");
+  await page.goto("/administration/setup");
+  const setup = page.getByTestId("admin-setup");
+  await expect(setup.getByTestId("setup-foursquare")).toContainText("done");
+  await expect(setup.getByTestId("setup-backup")).toContainText(/optional/);
+  await page.getByTestId("admin-tabs").getByRole("link", { name: "Settings" }).click();
+  const s = page.getByTestId("admin-settings");
+  await s.getByLabel("Google Places requests a day").fill("-3");
+  await s.getByRole("button", { name: /^Save/ }).click();
+  await expect(page.getByTestId("settings-note")).toContainText("Google Places requests a day: at least 0. (HTTP 400 · ref ");
+  await s.getByLabel("Google Places requests a day").fill("1200");
+  await s.getByRole("button", { name: /^Save/ }).click();
+  await expect(page.getByTestId("settings-note")).toContainText("Saved.");
+  await expect(s.getByTestId("setting-limits.google_places_daily")).toContainText("admin");
+  await expect(page.getByTestId("env-BETTER_AUTH_SECRET")).toContainText("set");
+  await expect(page.getByTestId("admin-environment")).not.toContainText("e".repeat(40));    // never a value
 });

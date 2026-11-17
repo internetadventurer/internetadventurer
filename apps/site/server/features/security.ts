@@ -8,12 +8,12 @@
  * sees every event and block in Admin → Security and can block or unblock by hand. Administrators are never blocked.
  */
 import { sql } from "drizzle-orm";
+import { setting } from "../config.js";
 import { db, queryOne, queryRows } from "../db/client.js";
-import { env } from "../env.js";
 
 const now = () => Math.floor(Date.now() / 1000);
 /** RATE_LIMIT_SCALE multiplies every limit (tests run with generous limits; 0 turns them off). */
-const scale = () => { const v = Number(env("RATE_LIMIT_SCALE") ?? 1); return Number.isFinite(v) ? v : 1; };
+const scale = () => setting<number>("limits.rate_limit_scale");
 
 export type Rule = { name: string; limit: number; window: number; by: "ip" | "actor"; match: (method: string, path: string) => boolean };
 const write = (m: string) => m !== "GET" && m !== "HEAD" && m !== "OPTIONS";

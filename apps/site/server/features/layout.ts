@@ -11,9 +11,8 @@
  *     (backups/<id>/, master/, ia/offline/) or the wrong bucket to where the layout says: copy, check the copy is the same
  *     object (size and checksum), and only then delete the original. Files over 5 GB (the map tiles) aren't copied: the
  *     monthly Protomaps run writes tiles/planet.pmtiles itself, then the old root copy can be deleted here.
- *   - a privacy check: if the bucket is reachable through a public tiles domain, backups would be too.
  */
-import { env } from "../env.js";
+import { setting } from "../config.js";
 import { stateGet, stateSet } from "./settings.js";
 import * as storage from "./storage.js";
 
@@ -137,29 +136,16 @@ async function pending() {
   return out;
 }
 
-/** Delete the old root copy of the map tiles once PMTILES_URL points at tiles/planet.pmtiles. */
+/** Delete the old root copy of the map tiles once the tiles path setting points at /tiles/planet.pmtiles. */
 export async function dropOldTiles() {
-  if (!/\/tiles\/planet\.pmtiles$/.test(env("PMTILES_URL") ?? ""))
-    throw Object.assign(new Error("Point PMTILES_URL at …/tiles/planet.pmtiles first (after the next Protomaps run), so the map never loses its tiles."), { status: 409 });
+  if (setting("map.tiles_path") !== "/tiles/planet.pmtiles")
+    throw Object.assign(new Error("Set the Protomaps tiles path to /tiles/planet.pmtiles in Admin › Settings first (after the next Protomaps run), so the map never loses its tiles."), { status: 409 });
   if (!(await storage.rawList("primary", "tiles/planet.pmtiles")).length)
     throw Object.assign(new Error("tiles/planet.pmtiles isn't there yet: run the Protomaps workflow first."), { status: 409 });
   await storage.rawDel("primary", "planet.pmtiles");
   const m = await migration();
   await stateSet(KEY, { ...m, skipped: m.skipped.filter((s) => s.key !== "planet.pmtiles") });
   return { deleted: "planet.pmtiles" };
-}
-
-/** Is anything besides tiles readable through a public tiles domain? (A custom domain exposes the whole bucket.) */
-async function exposure(): Promise<{ checked: boolean; exposed: string[] }> {
-  const u = env("PMTILES_URL");
-  if (!u) return { checked: false, exposed: [] };
-  if (u.startsWith("/")) return { checked: true, exposed: [] };   // served through the app: no public bucket at all
-  const origin = new URL(u).origin, exposed: string[] = [];
-  for (const k of ["backups/latest.json", "master/backup-latest.json"]) {
-    const r = await fetch(`${origin}/${k}`, { method: "HEAD", signal: AbortSignal.timeout(4000) }).catch(() => null);
-    if (r?.ok) exposed.push(k);
-  }
-  return { checked: true, exposed };
 }
 
 const FOLDERS: Record<storage.Area, string> = { media: "Photos and stickers copied from Foursquare", backups: "Database backups, community roll-ups",
@@ -173,7 +159,7 @@ export async function overview() {
   const base = { configured: storage.configured(), layout: l, migration: m,
     buckets: { primary: describe("primary"), backup: { ...describe("backup"), active, check: check && { ...check, current: check.fingerprint === storage.fingerprint(), fingerprint: undefined } } },
     classes: [{ id: "STANDARD", label: "Standard", usd_gb_month: PRICE.STANDARD }, { id: "STANDARD_IA", label: "Infrequent Access", usd_gb_month: PRICE.STANDARD_IA, note: "30-day minimum; $0.01 per GB read" }] };
-  if (!storage.configured()) return { ...base, folders: [], exposure: { checked: false, exposed: [] } };
+  if (!storage.configured()) return { ...base, folders: [] };
   const inv = await storage.inventory("");
   const folders = (["media", "backups", "cache", "tiles", "other"] as storage.Area[]).map((area) => {
     const items = inv.filter((o) => storage.areaOf(o.key) === area);
@@ -185,5 +171,5 @@ export async function overview() {
       at_old_paths: items.filter((o) => o.stored !== o.key || o.bucket !== bucket).length,
       monthly_usd: Math.round((bytes / 1024 ** 3) * PRICE[klass] * 100) / 100 };
   }).filter((f) => f.area !== "other" || f.objects);
-  return { ...base, folders, exposure: await exposure() };
+  return { ...base, folders };
 }

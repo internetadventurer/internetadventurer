@@ -100,7 +100,7 @@ describe("storage layout", () => {
     expect(h.fake.s3.has(`backups/database/${ID}/extra.json`)).toBe(false);
   });
 
-  it("keeps the old root map tiles until PMTILES_URL points at tiles/", async () => {
+  it("keeps the old root map tiles until the tiles path setting points at tiles/", async () => {
     const r = await h.client.req("/api/v1/admin/storage/move", { method: "POST", json: { action: "drop-old-tiles" } });
     expect(r.status).toBe(409);
     expect((await h.newClient().get("/api/v1/admin/storage/layout")).status).toBe(401);

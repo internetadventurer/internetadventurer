@@ -30,6 +30,8 @@ import { progress, startSync } from "./account.js";
 import { getUser, publicUser, withEmail } from "./helpers.js";
 import { dispatchLists, listCandidates, recreateLists } from "./lists.js";
 import type { Env } from "./types.js";
+import * as config from "../config.js";
+import * as setup from "../features/setup.js";
 
 export function adminRoutes() {
   const app = new Hono<Env>();
@@ -60,7 +62,6 @@ export function adminRoutes() {
   });
   app.get("/api/v1/admin/ops", async (c) => c.json({ members: await ops.fleet(), at: nowInt() }));
 
-  app.get("/api/v1/admin/settings", async (c) => c.json({ indexing: await settings.indexing() }));
   app.put("/api/v1/admin/settings/indexing", async (c) => {
     const b = await c.req.json<{ site?: boolean; people?: boolean }>();
     const cur = await settings.indexing();
@@ -72,7 +73,7 @@ export function adminRoutes() {
 
   // costs: the mode in force, why, the budget, this month's meter and estimate
   const costView = async () => ({ settings: await costs.settings(), ...(await costs.mode()), effects: costs.EFFECTS, spend: await costs.spend(),
-    providers: costs.PROVIDER_NAMES, burst_per_minute: costs.BURST_PER_MINUTE });
+    providers: costs.PROVIDER_NAMES, burst_per_minute: costs.burstPerMinute() });
   app.get("/api/v1/admin/costs", async (c) => { await costs.flush(); return c.json(await costView()); });
   // storage & budget: inventory, clear-out list with savings, and the clear-out itself
   app.get("/api/v1/admin/storage", async (c) => c.json(await audit.overview()));
@@ -131,6 +132,12 @@ export function adminRoutes() {
     return c.json({ ...r, ...(await freshness.overview()) }, r.ok ? 200 : 409);
   });
   app.get("/api/v1/admin/offline", async (c) => c.json(await offline.summary()));
+
+  // settings (everything but keys) and the getting-started checklist
+  app.get("/api/v1/admin/settings", async (c) => c.json({ ...(await config.overview()), indexing: await settings.indexing() }));
+  app.post("/api/v1/admin/settings", async (c) => c.json({ ...(await config.save((await c.req.json().catch(() => ({}))).values ?? {})), indexing: await settings.indexing() }));
+  app.get("/api/v1/admin/setup", async (c) => c.json(await setup.overview()));
+  app.post("/api/v1/admin/setup/complete", async (c) => c.json(await setup.complete()));
 
   // storage: the two buckets (settings here, keys in the environment), each folder's storage class, the backup check and the move
   const fail = (c: any, e: any) => c.json({ detail: e.message }, e.status ?? 400);

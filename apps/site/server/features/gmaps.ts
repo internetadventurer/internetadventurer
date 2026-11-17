@@ -5,6 +5,7 @@
  * venue's coordinates, which usually opens the same place.
  */
 import { effectsNow } from "./costs.js";
+import { setting } from "../config.js";
 import { sql } from "drizzle-orm";
 import { db } from "../db/client.js";
 import { nowInt } from "../db/kv.js";
@@ -12,7 +13,7 @@ import { env } from "../env.js";
 
 const API = () => env("GOOGLE_PLACES_URL") ?? "https://places.googleapis.com";
 const KEY = () => env("GOOGLE_MAPS_API_KEY");
-const DAILY_CAP = () => Number(env("GOOGLE_PLACES_DAILY_CAP") ?? 20000);
+const DAILY_CAP = () => setting<number>("limits.google_places_daily");
 const RETRY_NOT_FOUND = 30 * 86400;
 
 export const enabled = () => Boolean(KEY());

@@ -19,6 +19,7 @@
  * each provider's fixed monthly plan, which the administrator keeps current in Admin › Costs.
  */
 import { sql } from "drizzle-orm";
+import { setting } from "../config.js";
 import { db, queryRows } from "../db/client.js";
 import { env } from "../env.js";
 import { stateGet, stateSet } from "./settings.js";
@@ -85,7 +86,7 @@ const month = (d = new Date()) => d.toISOString().slice(0, 7);
 const hourKey = (d = new Date()) => d.toISOString().slice(0, 13);   // 2026-11-16T19
 
 /** A burst on this instance trips low-cost mode at once, before the hourly numbers catch up. */
-export const BURST_PER_MINUTE = Number(env("IA_BURST_PER_MINUTE") ?? 3000);
+export const burstPerMinute = () => setting<number>("limits.burst_per_minute");
 let burst = { minute: 0, n: 0 };
 let burstUntil = 0;
 export function count(metric: Metric, n = 1) {
@@ -93,10 +94,10 @@ export function count(metric: Metric, n = 1) {
   if (metric === "requests") {
     const m = Math.floor(Date.now() / 60_000);
     burst = burst.minute === m ? { minute: m, n: burst.n + n } : { minute: m, n };
-    if (burst.n === BURST_PER_MINUTE && Date.now() > burstUntil) {
+    if (burst.n === burstPerMinute() && Date.now() > burstUntil) {
       burstUntil = Date.now() + 6 * 3600_000;
       memo = null;
-      void stateSet("cost_spike", { until: Math.floor(burstUntil / 1000), why: `a burst of ${BURST_PER_MINUTE.toLocaleString()} requests a minute on one server` }).catch(() => {});
+      void stateSet("cost_spike", { until: Math.floor(burstUntil / 1000), why: `a burst of ${burstPerMinute().toLocaleString()} requests a minute on one server` }).catch(() => {});
     }
   }
   if (Date.now() - lastFlush > 30_000) void flush();
@@ -214,7 +215,7 @@ export async function mode(): Promise<{ mode: Mode; why: string; trigger: string
   const s = await settings().catch(() => DEFAULTS);
   let v: { mode: Mode; why: string; trigger: string };
   if (s.mode !== "auto") v = { mode: s.mode, why: "set by the administrator", trigger: "manual" };
-  else if (Date.now() < burstUntil) v = { mode: "low", why: `a burst of ${BURST_PER_MINUTE.toLocaleString()} requests a minute on one server`, trigger: "spike" };
+  else if (Date.now() < burstUntil) v = { mode: "low", why: `a burst of ${burstPerMinute().toLocaleString()} requests a minute on one server`, trigger: "spike" };
   else {
     const sp = await spend().catch(() => null);
     const spike = await spikeCheck(s.spike).catch(() => null);
