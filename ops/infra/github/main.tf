@@ -42,7 +42,7 @@ check "secret_scanning" {
 # Non-secret settings the operations workflows read (secrets are set from the vault: CRON_SECRET, R2_*, HF_TOKEN, NOMINATIM_EMAIL, IA_BOT_TOKEN).
 resource "github_actions_variable" "ops" {
   for_each = {
-    UPSTREAM_REPOSITORY = "${var.owner}/operations"
+    UPSTREAM_REPOSITORY = coalesce(var.core_repository, "${var.owner}/operations")
     TILES_BUCKET        = "internetadventurer-tiles"
   }
   repository    = var.repositories["ops"]

@@ -63,7 +63,7 @@ Their DNS records go in `ia/infra/dns/dnsconfig.js` (commented placeholders toda
 Each stack in `ia/infra` keeps its state in the `internetadventurer-tofu-state` R2 bucket, encrypted on your machine before upload (OpenTofu
 AES-GCM, enforced) with a passphrase from the vault. Credentials come from the vault item `internetadventurer infra` through `ia/.envrc`:
 `CLOUDFLARE_API_TOKEN`, `VERCEL_API_TOKEN`, `GITHUB_TOKEN`, `TF_VAR_state_passphrase`, `TF_VAR_state_account_id`, `TF_VAR_account_id`,
-`TF_VAR_team_id`, `TF_VAR_project_id`, `TF_VAR_app_repository`, `TF_VAR_owner`, `GCP_PROJECT`.
+`TF_VAR_team_id`, `TF_VAR_project_id`, `TF_VAR_app_repository`, `TF_VAR_owner`, `TF_VAR_core_repository` (optional), `GCP_PROJECT`.
 
 ```sh
 cd ia && direnv allow                  # once, after reading .envrc
@@ -82,4 +82,8 @@ missing. DNS is additive (`NO_PURGE`) until the live zone has been reviewed.
 - **Core:** `ia-upstream` opens a pull request every Tuesday merging `upstream/main` (the generated docs are rebuilt in the same PR, because
   they include our files). Review what the core changed; our files never conflict.
 - **Our tools and providers:** the core's weekly `lock` job covers mise; bump `ia/mise.toml` and the provider constraints in a PR.
+- **When the core moves to Alroya** (`alroya/operations`, `alroya/operations-bootstrap`): this repository keeps its name. Set
+  `TF_VAR_core_repository=alroya/operations` in the vault item and run `tofu apply` in `ia/infra/github` (it updates the `UPSTREAM_REPOSITORY`
+  variable `ia-upstream` reads), point the local remote at it (`git remote set-url upstream https://github.com/alroya/operations`), and
+  update `BOOTSTRAP_TARBALL_URL` to the new bootstrap release. GitHub redirects the old URLs after a transfer, so nothing breaks in between.
 - **Ideas for the core:** anything generic goes upstream as an option, never as a local patch.
