@@ -54,6 +54,19 @@ describe("relocate", () => {
     expect(await storage.sourceBucket()).toBeNull();   // the site stops looking in the old bucket
   });
 
+  it("keeps going when one copy fails: that original stays and is retried next slice", async () => {
+    const old = h.fake.bucket("ia-old");
+    old.set("media/photos/u2/a", bytes("aaa")); old.set("media/photos/u2/b", bytes("bbb"));
+    h.fake.corruptCopies = true;   // every cross-bucket copy comes out wrong (start runs the first slice at once)
+    let o = await h.client.json(path, { method: "POST", json: { action: "start", from: "ia-old" } });
+    expect(o.relocation).toMatchObject({ status: "running", error: expect.stringMatching(/doesn't match the original/) });
+    expect(old.has("media/photos/u2/a") && old.has("media/photos/u2/b")).toBe(true);   // both originals kept
+    h.fake.corruptCopies = false;
+    o = await h.client.json(path, { method: "POST", json: { action: "step" } });
+    expect(o.relocation).toMatchObject({ status: "moved", error: null });
+    expect(h.fake.bucket("ia-new").has("media/photos/u2/a") && h.fake.bucket("ia-new").has("media/photos/u2/b")).toBe(true);
+  });
+
   it("is admin-only", async () => {
     expect((await h.newClient().req(path, { method: "POST", json: { action: "step" } })).status).toBe(401);
   });

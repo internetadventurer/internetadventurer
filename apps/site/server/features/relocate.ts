@@ -76,10 +76,13 @@ export async function step(budgetMs = 15_000): Promise<Relocation | null> {
       r = await bigStep(r, until);
     }
     const small = all.filter((o) => o.size <= LIMITS.maxCopy);
-    for (let i = 0; i < small.length && Date.now() < until; i += PARALLEL) await Promise.all(small.slice(i, i + PARALLEL).map(one));
+    // one copy that fails (a checksum mismatch, a timeout) keeps its original and is retried next slice; the rest carry on
+    let failed: string | null = null;
+    for (let i = 0; i < small.length && Date.now() < until; i += PARALLEL)
+      for (const res of await Promise.allSettled(small.slice(i, i + PARALLEL).map(one))) if (res.status === "rejected") failed ??= String(res.reason?.message ?? res.reason);
     r.left = (await storage.rawList("source", "")).filter((o) => !stays(o.key)).length;
     if (!r.left && !r.big) r.status = "moved";
-    r.error = null;
+    r.error = failed ? explain(failed, r.from) : null;
   } catch (e: any) {
     r.error = explain(e, r.from);
   }

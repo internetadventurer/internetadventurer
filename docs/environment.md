@@ -38,9 +38,10 @@ expect keep their usual form: `DATABASE_URL`, `BETTER_AUTH_*`, `CRON_SECRET`, `G
 **Better in the admin, delete after the bucket move:** `R2_ACCOUNT_ID` and `R2_BUCKET`. They are settings, not secrets: they only
 seed Admin › Backups › Storage until it is saved, and the move into `internetadventurer` saves the primary bucket there. Once
 Storage shows `internetadventurer` as the primary and the move is done, delete both from Vercel. The backup bucket's name lives only
-in the admin. `RESEND_EMAIL_DOMAIN` is
-managed by the Resend integration. It's copied into Settings › Email once and then ignored, so leave it alone. The
-Neon integration's `PG*`, `POSTGRES_*` and `NEON_PROJECT_ID` are unused but harmless; the integration manages them.
+in the admin.
+
+`RESEND_EMAIL_DOMAIN` is managed by the Resend integration. It's copied into Settings › Email once and then ignored, so
+leave it alone. The Neon integration's `PG*`, `POSTGRES_*` and `NEON_PROJECT_ID` are unused but harmless; the integration manages them.
 
 **Development** (`vercel env pull`): `FOURSQUARE_CLIENT_ID`, `FOURSQUARE_CLIENT_SECRET`, `BETTER_AUTH_URL=http://localhost:8000`.
 
@@ -63,7 +64,7 @@ Neon integration's `PG*`, `POSTGRES_*` and `NEON_PROJECT_ID` are unused but harm
 | `IA_BOT_TOKEN` | secret | pull requests that run CI (optional) |
 | `TILES_BUCKET`, `UPSTREAM_REPOSITORY` | variable | set by OpenTofu (`ia/infra/github`) |
 
-## Old names (read no more)
+## Old names
 
 Production keeps two keys under their old names because Vercel can't rename a sensitive variable, and the site still reads them:
 `R2_SECRET_ACCESS_KEY` (for `S3_SECRET_ACCESS_KEY`) and `FOURSQUARE_API_KEY_SECRET` (for `FOURSQUARE_PLACES_API_KEY`). Re-enter each

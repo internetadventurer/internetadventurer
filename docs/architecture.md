@@ -8,7 +8,8 @@ scores), see [How it works](how-it-works.md).
 > **One mental model.** A library with one front desk. Vercel is the desk: it answers every request and runs the
 > clock. Postgres is the stacks: everything live, each member's shelf locked to them. The two R2 buckets are the
 > reading room and the off-site safe: everything the site uses (media, the offline copy, the map, recent backups) in
-> one, the backups kept for months, with their own key, in the other. Foursquare is the publisher whose books we keep a careful copy of.
+> one, the backups kept for months, with their own key, in the other. Foursquare is the publisher whose books we keep
+> a careful copy of.
 
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ACE1AF", "primaryTextColor": "#0B1F4D", "primaryBorderColor": "#6FBF8A", "lineColor": "#1748B5", "secondaryColor": "#A9CCFF", "tertiaryColor": "#F2F7FF", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
@@ -61,7 +62,8 @@ an hour to stand up from the latest backup. GKE is a worked third option. All th
 | Design | Role | A month today | At 10× today |
 |---|---|---:|---:|
 | Vercel + Neon + R2 | primary | ≈ $47 | ≈ $347 |
-| Hetzner (Talos, 3 nodes) | cold standby: ≈ $0.09; active after a failover: ≈ $84 (≈ $36 on CX23) | | ≈ $85 |
+| Hetzner, cold | standby | ≈ $0.09 | ≈ $0.09 |
+| Hetzner, active (Talos, 3 × CPX22; ≈ $36 on CX23) | after a failover | ≈ $84 | ≈ $85 |
 | GKE Standard (zonal) | third option | ≈ $124 | ≈ $125 |
 
 Admin › Costs › Hosting designs shows each line; `server/features/hosting.ts` mirrors the operations repository's
