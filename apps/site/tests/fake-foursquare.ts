@@ -99,12 +99,14 @@ export class FakeFoursquare {
   }
 
   /** Object storage: the "ia" bucket the tests use, and any other bucket by name (e.g. an archive bucket). */
-  s3 = new Map<string, { body: Uint8Array; type: string; class?: string }>();
+  s3 = new Map<string, { body: Uint8Array; type: string; class?: string; at?: number }>();
+  /** Multipart uploads in progress (id -> key and when started, ms), for the clean-up's unfinished-upload rule. */
+  s3uploads = new Map<string, { key: string; bucket: string; at: number; parts: Map<number, Uint8Array>; cls?: string; type: string }>();
   /** "<bucket> <access key id>" for every storage request, to prove each bucket signs with its own keys. */
   s3auth: string[] = [];
   /** Damage every write to a bucket other than "ia" (to test that the move checks its copies). */
   corruptCopies = false;
-  private buckets = new Map<string, Map<string, { body: Uint8Array; type: string; class?: string }>>();
+  private buckets = new Map<string, Map<string, { body: Uint8Array; type: string; class?: string; at?: number }>>();
   bucket(name: string) { if (name === "ia") return this.s3; if (!this.buckets.has(name)) this.buckets.set(name, new Map()); return this.buckets.get(name)!; }
   app() {
     const app = new Hono();
@@ -318,18 +320,21 @@ export class FakeFoursquare {
     });
     app.get("/s3/:bucket", (c) => {
       const s3 = this.bucket(c.req.param("bucket")), prefix = c.req.query("prefix") ?? "", cut = 0;
-      const keys = [...s3.keys()].filter((k) => k.startsWith(prefix)).sort();
       const xe = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;");
-      return c.text(`<?xml version="1.0"?><ListBucketResult><IsTruncated>false</IsTruncated>${keys.map((k) => `<Contents><Key>${xe(k.slice(cut))}</Key><Size>${s3.get(k)!.body.length}</Size><StorageClass>${s3.get(k)!.class ?? "STANDARD"}</StorageClass></Contents>`).join("")}</ListBucketResult>`,
+      if (c.req.query("uploads") !== undefined)
+        return c.text(`<ListMultipartUploadsResult><IsTruncated>false</IsTruncated>${[...this.s3uploads].filter(([, u]) => u.bucket === c.req.param("bucket"))
+          .map(([id, u]) => `<Upload><Key>${xe(u.key)}</Key><UploadId>${id}</UploadId><Initiated>${new Date(u.at).toISOString()}</Initiated></Upload>`).join("")}</ListMultipartUploadsResult>`, 200, { "Content-Type": "application/xml" });
+      const keys = [...s3.keys()].filter((k) => k.startsWith(prefix)).sort();
+      return c.text(`<?xml version="1.0"?><ListBucketResult><IsTruncated>false</IsTruncated>${keys.map((k) => `<Contents><Key>${xe(k.slice(cut))}</Key><Size>${s3.get(k)!.body.length}</Size><StorageClass>${s3.get(k)!.class ?? "STANDARD"}</StorageClass><LastModified>${new Date(s3.get(k)!.at ?? Date.now()).toISOString()}</LastModified></Contents>`).join("")}</ListBucketResult>`,
         200, { "Content-Type": "application/xml" });
     });
     // multipart copies (files over 5 GB): start, copy byte ranges as parts, finish
-    const uploads = new Map<string, { parts: Map<number, Uint8Array>; cls?: string; type: string }>();
+    const uploads = this.s3uploads;
     app.post("/s3/:bucket/*", async (c) => {
       const s3 = this.bucket(c.req.param("bucket")), key = decodeURIComponent(c.req.path.replace(/^\/s3\/[^/]+\//, ""));
       if (c.req.query("uploads") !== undefined) {
-        const id = `up${uploads.size + 1}`;
-        uploads.set(id, { parts: new Map(), cls: c.req.header("x-amz-storage-class") ?? undefined, type: c.req.header("content-type") ?? "application/octet-stream" });
+        const id = `up${uploads.size + 1}-${Date.now()}`;
+        uploads.set(id, { key, bucket: c.req.param("bucket"), at: Date.now(), parts: new Map(), cls: c.req.header("x-amz-storage-class") ?? undefined, type: c.req.header("content-type") ?? "application/octet-stream" });
         return c.text(`<InitiateMultipartUploadResult><UploadId>${id}</UploadId></InitiateMultipartUploadResult>`);
       }
       const u = uploads.get(c.req.query("uploadId") ?? "");
@@ -361,6 +366,7 @@ export class FakeFoursquare {
         return c.body(null, 200);
       }
       const o = s3.get(key);
+      if (c.req.method === "DELETE" && c.req.query("uploadId")) { uploads.delete(c.req.query("uploadId")!); return c.body(null, 204); }
       if (c.req.method === "DELETE") { s3.delete(key); return c.body(null, 204); }
       if (!o) return c.text("NoSuchKey", 404);
       const etag = `"${o.body.length}-${o.body[0] ?? 0}"`;

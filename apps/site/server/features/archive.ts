@@ -289,11 +289,12 @@ export async function index(refresh = false): Promise<any[]> {
 /** Retention (relaxed, configurable; defaults 3 daily, 4 weekly, 6 monthly, every yearly): on-demand and pre-restore
  * backups stay until deleted, and the newest data backup is always kept whatever the counts say. */
 /** Remove backups beyond the keep counts (dry: only say which). */
-export async function prune(dry = false) {
+export async function prune(dry = false, opts: { keep?: Record<string, number>; manualMaxAgeS?: number } = {}) {
   const all = await index(true);
-  const { keep: K } = await settings();
-  const keep = new Set<string>();
-  for (const b of all) if (b.tags.includes("manual") || !b.tags.length) keep.add(b.id);
+  const K = opts.keep ?? (await settings()).keep;
+  const keep = new Set<string>(), cut = Math.floor(Date.now() / 1000) - (opts.manualMaxAgeS ?? Infinity);
+  // on-demand backups stay, unless the caller (the aggressive low-cost clean-up) gives them an age limit
+  for (const b of all) if ((b.tags.includes("manual") || !b.tags.length) && b.at >= cut) keep.add(b.id);
   const newestData = all.find((b) => b.scope !== "app");
   if (newestData) keep.add(newestData.id);
   for (const [tag, n] of Object.entries(K)) all.filter((b) => b.tags.includes(tag)).slice(0, n).forEach((b) => keep.add(b.id));

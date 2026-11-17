@@ -56,8 +56,11 @@ export function systemRoutes() {
     // a slice a tick
     const moved = left(10_000) > 4_000 ? await import("../features/layout.js").then((l) => l.step(left(10_000))).then((x) => ({ status: x.status, moved: x.moved }))
       .catch((e) => ({ error: String(e?.message ?? e).slice(0, 200) })) : skipped;
+    // the monthly ops clean-up (stale deployments, backups, caches, CI runs, branches), a slice a tick until done
+    const ops = left(15_000) > 5_000 ? await import("../cleanup/index.js").then((x) => x.tick(left(15_000))).then((x) => x && { id: x.id, finished: x.finished })
+      .catch((e) => ({ error: String(e?.message ?? e).slice(0, 200) })) : skipped;
     const m = await costs.mode().catch(() => null);
-    return c.json({ ...woke, research: r, archive: a, mode: m, cleanup: clean, storage: moved });
+    return c.json({ ...woke, research: r, archive: a, mode: m, cleanup: clean, ops_cleanup: ops, storage: moved });
   });
 
   /** The shared trip behind a token, read as its owner (row-level security). */

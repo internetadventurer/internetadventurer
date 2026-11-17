@@ -69,7 +69,8 @@ const RULES = (): Rule[] => [
   { id: "site_images", label: "Landmark image links over 180 days", what: "Wikimedia image URLs for landmarks; looked up again on demand.", table: "site_images", where: sql`at < ${now() - 180 * DAY}` },
 ];
 
-async function rowItems(): Promise<Item[]> {
+/** Rows the clear-out rules would remove, per rule. */
+export async function rowItems(): Promise<Item[]> {
   const out: Item[] = [];
   for (const r of RULES()) {
     try {
@@ -88,7 +89,8 @@ async function rowItems(): Promise<Item[]> {
   return out;
 }
 
-async function r2Items(keys: { key: string; size: number }[]): Promise<Item[]> {
+/** Clutter in the bucket, from one listing. */
+export async function r2Items(keys: { key: string; size: number }[]): Promise<Item[]> {
   const out: Item[] = [];
   const index = await archive.index(true).catch(() => [] as any[]);
   const known = new Set(index.map((b: any) => b.id));

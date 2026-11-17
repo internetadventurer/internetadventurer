@@ -3,6 +3,7 @@ import * as paid from "../features/paidplaces.js";
 import * as gmaps from "../features/gmaps.js";
 import * as datasources from "../features/datasources.js";
 import * as fsqos from "../features/fsqos.js";
+import * as cleanup from "../cleanup/index.js";
 import * as freshness from "../features/freshness.js";
 import * as opstokens from "../features/opstokens.js";
 import * as offline from "../features/offline.js";
@@ -109,6 +110,19 @@ export function adminRoutes() {
   const placesView = async () => ({ ...(await paid.overview()), google: await gmaps.overview(), open: await datasources.overview(), fsq_os: await fsqos.status(),
     mapbox: { tiles: (await basemap.publicConfig()).provider === "mapbox", search: Boolean(key("MAPBOX_SECRET_TOKEN")) } });
   app.get("/api/v1/admin/places", async (c) => c.json(await placesView()));
+  // Admin › Operations › Clean-up: stale resources across the app, the object store and whatever platforms are in use
+  app.get("/api/v1/admin/cleanup", async (c) => c.json(await cleanup.status()));
+  app.post("/api/v1/admin/cleanup/plan", async (c) => {
+    const b = await c.req.json().catch(() => ({}));
+    return c.json(await cleanup.plan(Array.isArray(b.only) ? b.only : undefined));
+  });
+  app.post("/api/v1/admin/cleanup/run", async (c) => {
+    const b = await c.req.json().catch(() => ({}));
+    if (b.confirm !== "CLEAN UP") return c.json({ detail: "Type CLEAN UP to confirm; this deletes what the dry run lists." }, 400);
+    const r = await cleanup.run(`admin:${c.get("user").id}`, 40_000, Array.isArray(b.only) ? b.only : undefined);
+    return c.json({ run: r, ...(await cleanup.status()) });
+  });
+  app.post("/api/v1/admin/cleanup/cancel", async (c) => c.json(await cleanup.cancel()));
   app.post("/api/v1/admin/places/settings", async (c) => {
     try { await paid.saveSettings(await c.req.json().catch(() => ({}))); } catch (e: any) { return c.json({ detail: e.message }, e.status ?? 400); }
     return c.json(await placesView());

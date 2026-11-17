@@ -161,8 +161,8 @@ export async function rawDel(b: BucketId, key: string) {
   if (!r.ok && r.status !== 404) await ok(r, `delete ${key}`);
 }
 /** Every object under a prefix in one bucket (ListObjectsV2, paged). */
-export async function rawList(b: BucketId, prefix: string): Promise<{ key: string; size: number; cls: string }[]> {
-  const out: { key: string; size: number; cls: string }[] = [];
+export async function rawList(b: BucketId, prefix: string): Promise<{ key: string; size: number; cls: string; at: number }[]> {
+  const out: { key: string; size: number; cls: string; at: number }[] = [];
   let token: string | null = null;
   do {
     const q: URLSearchParams = new URLSearchParams({ "list-type": "2", prefix, ...(token ? { "continuation-token": token } : {}) });
@@ -170,11 +170,31 @@ export async function rawList(b: BucketId, prefix: string): Promise<{ key: strin
     for (const m of xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)) {
       const key = m[1].match(/<Key>([\s\S]*?)<\/Key>/)?.[1] ?? "";
       out.push({ key: key.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&apos;/g, "'"),
-        size: Number(m[1].match(/<Size>(\d+)<\/Size>/)?.[1] ?? 0), cls: m[1].match(/<StorageClass>([\s\S]*?)<\/StorageClass>/)?.[1] ?? "STANDARD" });
+        size: Number(m[1].match(/<Size>(\d+)<\/Size>/)?.[1] ?? 0), cls: m[1].match(/<StorageClass>([\s\S]*?)<\/StorageClass>/)?.[1] ?? "STANDARD",
+        at: Math.floor(Date.parse(m[1].match(/<LastModified>([\s\S]*?)<\/LastModified>/)?.[1] ?? "") / 1000) || 0 });
     }
     token = /<IsTruncated>true<\/IsTruncated>/.test(xml) ? xml.match(/<NextContinuationToken>([\s\S]*?)<\/NextContinuationToken>/)?.[1] ?? null : null;
   } while (token);
   return out;
+}
+/** Multipart uploads that were started and never finished or aborted (S3 ListMultipartUploads; any S3 store). */
+export async function rawUploads(b: BucketId): Promise<{ key: string; id: string; at: number }[]> {
+  const out: { key: string; id: string; at: number }[] = [];
+  let marker: { key: string; id: string } | null = null;
+  do {
+    const q = new URLSearchParams({ uploads: "", ...(marker ? { "key-marker": marker.key, "upload-id-marker": marker.id } : {}) });
+    const xml: string = await (await ok(await aws(b).fetch(`${url(b).replace(/\/$/, "")}?${q}`.replace("uploads=", "uploads")), "list uploads")).text();
+    for (const m of xml.matchAll(/<Upload>([\s\S]*?)<\/Upload>/g))
+      out.push({ key: m[1].match(/<Key>([\s\S]*?)<\/Key>/)?.[1] ?? "", id: m[1].match(/<UploadId>([\s\S]*?)<\/UploadId>/)?.[1] ?? "",
+        at: Math.floor(Date.parse(m[1].match(/<Initiated>([\s\S]*?)<\/Initiated>/)?.[1] ?? "") / 1000) || 0 });
+    marker = /<IsTruncated>true<\/IsTruncated>/.test(xml)
+      ? { key: xml.match(/<NextKeyMarker>([\s\S]*?)<\/NextKeyMarker>/)?.[1] ?? "", id: xml.match(/<NextUploadIdMarker>([\s\S]*?)<\/NextUploadIdMarker>/)?.[1] ?? "" } : null;
+  } while (marker?.key);
+  return out;
+}
+export async function rawAbortUpload(b: BucketId, key: string, id: string) {
+  const r = await aws(b).fetch(`${url(b, key)}?uploadId=${encodeURIComponent(id)}`, { method: "DELETE" });
+  if (!r.ok && r.status !== 404) await ok(r, `abort ${key}`);
 }
 /** Can a copy between these two places be one server-side request? (Same bucket, or both buckets on one account and key.) */
 export const serverSide = (from: BucketId, to: BucketId) => from === to || sameAccount();

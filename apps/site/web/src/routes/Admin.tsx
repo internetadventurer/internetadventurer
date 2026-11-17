@@ -4,6 +4,7 @@ import { Link, useParams } from "@tanstack/solid-router";
 import { Activity, AlertTriangle, ArrowRight, Check, CheckCheck, ChevronDown, ExternalLink, Globe, Mail, MailWarning, Rocket, Search, ShieldCheck, Users, X } from "@lucide/solid";
 import { ListPublisher, member, SyncProgress } from "~/components/SyncPanel";
 import { Drill, Fleet } from "~/components/Ops";
+import { CleanupPanel } from "~/components/Cleanup";
 import { errText, get, post, put } from "~/lib/api";
 import { useSession } from "~/lib/session";
 import { Card, CardContent, CardHeader } from "~/components/ui/card";
@@ -82,6 +83,7 @@ function AdminPanel(props: { tab: string }) {
           <SearchEngines />
           <Research />
         </div>
+        <CleanupPanel />
         <MapPanel />
         <OpsTokensPanel />
       </Show>

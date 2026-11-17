@@ -27,6 +27,7 @@ const GROUPS = [
   { id: "foursquare", label: "Foursquare", help: "Optional Foursquare features." },
   { id: "services", label: "Open data services", help: "Point these at your own copies (Nominatim, Overpass, Firecrawl) when you self-host." },
   { id: "ops", label: "Operations", help: "Where the data jobs run." },
+  { id: "cleanup", label: "Clean-up", help: "What the monthly clean-up keeps in normal mode. Low-cost and minimal modes keep only the bare minimum whatever these say." },
 ] as const;
 
 const SETTINGS: Def[] = [
@@ -45,6 +46,12 @@ const SETTINGS: Def[] = [
   { key: "services.wikidata", group: "services", label: "Wikidata SPARQL", help: "Wikidata query endpoint.", type: "url", default: "https://query.wikidata.org/sparql" },
   { key: "services.geoboundaries", group: "services", label: "geoBoundaries", help: "Country boundaries metadata; {iso3} is replaced by the country code.", type: "url", default: "https://www.geoboundaries.org/api/current/gbOpen/{iso3}/ALL/" },
   { key: "services.firecrawl", group: "services", label: "Firecrawl", help: "Firecrawl API (self-hosted Firecrawl works too).", type: "url", default: "https://api.firecrawl.dev" },
+  { key: "cleanup.monthly", group: "cleanup", label: "Monthly clean-up", help: "Remove stale resources on the 1st of each month (deployments, backups past retention, old caches, CI runs, database branches) and email a report.", type: "bool", default: true },
+  { key: "cleanup.keep_deployments", group: "cleanup", label: "Deployments to keep", help: "The live deployment plus this many minus one to roll back to.", type: "int", default: 10, min: 2, max: 100 },
+  { key: "cleanup.preview_days", group: "cleanup", label: "Preview deployments, days", help: "Preview deployments older than this go.", type: "int", default: 14, min: 0, max: 365 },
+  { key: "cleanup.cache_days", group: "cleanup", label: "Offline copies, days", help: "Offline-mode copies of pages nobody has read for this long go (they come back on the next read).", type: "int", default: 30, min: 1, max: 365 },
+  { key: "cleanup.ci_days", group: "cleanup", label: "CI runs, days", help: "Finished GitHub Actions runs older than this go (the newest five of each workflow stay).", type: "int", default: 30, min: 1, max: 400 },
+  { key: "cleanup.branch_days", group: "cleanup", label: "Database branches, days", help: "Database branches other than the main one older than this go.", type: "int", default: 7, min: 0, max: 365 },
   { key: "ops.repository", group: "ops", label: "Operations repository", help: "owner/name of the GitHub repository whose ia-places and ia-protomaps workflows refresh places and map tiles.", type: "repo", default: "dustinwhittle/internetadventurer-operations" },
 ];
 const BY_KEY = new Map(SETTINGS.map((d) => [d.key, d]));
@@ -73,6 +80,8 @@ export const ENVIRONMENT: { name: string; kind: "secret" | "boot"; group: string
   { name: "FIRECRAWL_API_KEY", kind: "secret", group: "extras", why: "web research for places" },
   { name: "GITHUB_TOKEN", kind: "secret", group: "ops", why: "source in backups; starting the data workflows" },
   { name: "VERCEL_API_TOKEN", kind: "secret", group: "ops", why: "builds, domains and billed spend in Admin (Vercel only)" },
+  { name: "VERCEL_CLEANUP_TOKEN", kind: "secret", group: "ops", why: "the clean-up removing old Vercel deployments (full access, this team only; Vercel only)" },
+  { name: "NEON_API_KEY", kind: "secret", group: "ops", why: "the clean-up removing old Neon branches (Neon only)" },
   { name: "QUEUE_MODE", kind: "boot", group: "core", why: "background work: unset on Vercel (Vercel Queues); \"local\" elsewhere (the database queue)" },
 ];
 type Stored = Record<string, string | number | boolean>;

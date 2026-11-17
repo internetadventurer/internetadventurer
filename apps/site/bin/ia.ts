@@ -19,6 +19,8 @@
  *   ia storage                       the bucket's folders (media, backups, cache, tiles): bucket, class, size, the move
  *   ia storage set backups.bucket=archive backups.class=STANDARD_IA media.class=STANDARD
  *   ia storage move [start|step]
+ *   ia cleanup [--only a,b]         what the clean-up would remove (dry run), by provider
+ *   ia cleanup run --yes            remove it (the monthly job does the same); ia cleanup cancel
  *   ia tokens [create <name> | revoke <id>]
  *   ia api <GET|POST> <path> [json]  anything else in the admin API
  *   ia check                         every check (types, unused code, build, unit and end-to-end tests)
@@ -236,6 +238,26 @@ async function main() {
       if (args[0] === "check") return show_(await call("POST", "/api/v1/admin/storage/check", { bucket: args[1] ?? "backup" }));
       if (args[0] === "move") return show_(await call("POST", "/api/v1/admin/storage/move", { action: args[1] ?? "step" }));
       return show_(await call("GET", "/api/v1/admin/storage/layout"));
+    }
+    case "cleanup": {   // ia cleanup [plan] [--only vercel,storage] · ia cleanup run --yes · ia cleanup cancel
+      const oi = args.indexOf("--only"), only = oi >= 0 ? args[oi + 1]?.split(",") : undefined;
+      const mb = (b: number) => (b ? `${(b / 1e6).toFixed(1)} MB` : "");
+      if (args[0] === "run") {
+        if (!args.includes("--yes")) die("ia cleanup run --yes   (deletes everything `ia cleanup` lists, for good)");
+        const r = await call("POST", "/api/v1/admin/cleanup/run", { confirm: "CLEAN UP", ...(only ? { only } : {}) });
+        return show(r, () => { table([["what", "planned", "removed", "failed"], ...r.run.results.map((x: any) => [x.label, x.planned, x.done, x.failed || ""])]);
+          console.log(r.run.finished ? "Done." : "Not finished in one go; the scheduler carries on (ia cleanup shows progress)."); });
+      }
+      if (args[0] === "cancel") return show(await call("POST", "/api/v1/admin/cleanup/cancel", {}), () => console.log("Forgotten."));
+      const s = await call("GET", "/api/v1/admin/cleanup");
+      const p = await call("POST", "/api/v1/admin/cleanup/plan", only ? { only } : {});
+      return show({ status: s, plan: p }, () => {
+        console.log(`Policy: ${p.policy.aggressive ? `aggressive (${p.policy.mode} mode)` : "normal"} · monthly ${s.monthly ? "on" : "off"}${s.current ? " · a run is in progress" : ""}`);
+        table([["provider", "ready", ""], ...s.providers.map((x: any) => [x.label, x.ready ? "yes" : "no", x.why])]);
+        table([["would remove", "count", "size"], ...p.findings.map((f: any) => [f.label, f.count, mb(f.bytes)])]);
+        for (const e of p.errors) console.log(`! ${e.provider}: ${e.error}`);
+        console.log(p.findings.length ? "ia cleanup run --yes   removes these." : "Nothing is stale.");
+      });
     }
     case "tokens": {
       if (args[0] === "create") { const t = await call("POST", "/api/v1/admin/tokens", { name: args.slice(1).join(" ") || "ia CLI" }); return show(t, () => console.log(`Token (shown once): ${t.token}`)); }

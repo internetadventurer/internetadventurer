@@ -29,6 +29,9 @@ async function send(to: string | null, subject: string, text: string) {
   }
 }
 
+/** A plain operations report to an administrator (clean-up, failover). */
+export const opsReport = (to: string, subject: string, text: string) => send(to, subject, text);
+
 export function decision(name: string | null, to: string | null, status: string, reason: string | null) {
   const first = (name || "there").split(" ")[0], site = siteUrl();
   if (status === "approved") {

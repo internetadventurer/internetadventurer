@@ -25,11 +25,11 @@ let memo: { at: number; value: any } | undefined;
 let teamMemo: string | null | undefined;
 
 /** The team that owns this project: VERCEL_TEAM_ID, or found from the token (the team whose projects include ours). */
-export async function teamId(project = env("VERCEL_PROJECT_ID") ?? BRAND.vercelProject): Promise<string | null> {
+export async function teamId(project = env("VERCEL_PROJECT_ID") ?? BRAND.vercelProject, token = env("VERCEL_API_TOKEN") ?? env("VERCEL_CLEANUP_TOKEN")): Promise<string | null> {
   if (env("VERCEL_TEAM_ID")) return env("VERCEL_TEAM_ID")!;
   if (teamMemo !== undefined) return teamMemo;
   const get = async (path: string) => {
-    const r = await fetch(`${API}${path}`, { headers: { Authorization: `Bearer ${env("VERCEL_API_TOKEN")}` }, signal: AbortSignal.timeout(8000) });
+    const r = await fetch(`${API}${path}`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(8000) });
     return r.ok ? r.json() : null;
   };
   teamMemo = null;
