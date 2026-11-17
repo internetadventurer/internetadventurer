@@ -172,7 +172,7 @@ describe("scenarios", () => {
     const bad = await h.client.req("/api/v1/admin/settings", { method: "POST", json: { values: { "map.tiles_path": "https://tiles.example.com/planet.pmtiles" } } });
     expect((await bad.json()).detail).toMatch(/served by the site itself/);   // tiles come from our own origin only
     await h.client.json("/api/v1/admin/settings", { method: "POST", json: { values: { "map.tiles_path": "/tiles/planet.pmtiles" } } });
-    process.env.MAPBOX_TOKEN = "pk.test";
+    process.env.MAPBOX_PUBLIC_TOKEN = "pk.test";
     try {
       m = await h.client.json("/api/v1/admin/map", { method: "POST", json: { provider: "protomaps" } });
       expect(m).toMatchObject({ provider: "protomaps", available: ["openfreemap", "protomaps", "mapbox"] });
@@ -182,7 +182,7 @@ describe("scenarios", () => {
       await h.client.post("/api/v1/admin/map", { provider: "mapbox" });
       expect((await h.newClient().json("/api/v1/public/config")).map).toEqual({ provider: "mapbox", mapbox_token: "pk.test", mapbox_style: "light-v11" });
       expect((await h.newClient().post("/api/v1/admin/map", { provider: "openfreemap" })).status).toBe(401);
-    } finally { await h.client.json("/api/v1/admin/settings", { method: "POST", json: { values: { "map.tiles_path": "" } } }); delete process.env.MAPBOX_TOKEN; }
+    } finally { await h.client.json("/api/v1/admin/settings", { method: "POST", json: { values: { "map.tiles_path": "" } } }); delete process.env.MAPBOX_PUBLIC_TOKEN; }
     expect((await h.newClient().json("/api/v1/public/config")).map).toEqual({ provider: "openfreemap" });  // token removed → safe default
     await h.client.post("/api/v1/admin/map", { provider: "openfreemap" });
   });

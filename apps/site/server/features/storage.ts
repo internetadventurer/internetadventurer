@@ -21,7 +21,7 @@
  * in its bucket and still finds objects at their old paths or in the other bucket while features/layout.ts moves them.
  */
 import { AwsClient } from "aws4fetch";
-import { env } from "../env.js";
+import { env, key } from "../env.js";
 
 export type BucketId = "primary" | "backup";
 type Provider = "r2" | "s3";
@@ -36,8 +36,8 @@ export const DEFAULT_LAYOUT: Layout = { backups: { class: "STANDARD_IA" }, media
 
 /** The environment variables that hold each bucket's keys (the only storage settings kept in the environment). */
 export const KEY_NAMES = {
-  primary: { id: "S3_ACCESS_KEY_ID", secret: "S3_SECRET_ACCESS_KEY", legacy: ["R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"] },
-  backup: { id: "BACKUP_S3_ACCESS_KEY_ID", secret: "BACKUP_S3_SECRET_ACCESS_KEY", legacy: [] as string[] },
+  primary: { id: "S3_ACCESS_KEY_ID", secret: "S3_SECRET_ACCESS_KEY" },
+  backup: { id: "BACKUP_S3_ACCESS_KEY_ID", secret: "BACKUP_S3_SECRET_ACCESS_KEY" },
 } as const;
 
 // ------------------------------------------------------------------------------------------- the buckets ---
@@ -51,8 +51,7 @@ export function defaults(): Buckets {
 /** A bucket's keys (read on use; never kept in module state or returned by any API). */
 function keys(b: BucketId) {
   const n = KEY_NAMES[b];
-  const id = env(n.id) ?? (n.legacy[0] ? env(n.legacy[0]) : undefined), secret = env(n.secret) ?? (n.legacy[1] ? env(n.legacy[1]) : undefined);
-  return { id, secret };
+  return { id: key(n.id), secret: key(n.secret) };
 }
 /** @public Are the keys for a bucket set (names only, for the admin and the setup check)? */
 export const hasKeys = (b: BucketId) => { const k = keys(b); return Boolean(k.id && k.secret); };

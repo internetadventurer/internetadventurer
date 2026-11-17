@@ -7,7 +7,7 @@ Object.assign(process.env, {
   BETTER_AUTH_SECRET: "k".repeat(40), CRON_SECRET: "cron-secret", FOURSQUARE_WEBHOOK_SECRET: "push-secret", MAIL_CAPTURE: "1", RATE_LIMIT_SCALE: "50", QUEUE_MODE: "local",
   FOURSQUARE_API_BASE: `${fake}/v2`, FOURSQUARE_AUTH_URL: `${fake}/oauth2/authenticate`, FOURSQUARE_TOKEN_URL: `${fake}/oauth2/access_token`,
   BOUNDARIES_META_URL: `${fake}/gb/{iso3}/ALL/`, OSM_SEARCH_URL: `${fake}/osm/search`, WIKIDATA_SPARQL_URL: `${fake}/wikidata/sparql`, OVERPASS_URL: `${fake}/overpass`, FIRECRAWL_URL: `${fake}/firecrawl`, GOOGLE_PLACES_URL: `${fake}/gplaces`, FOURSQUARE_CLIENT_ID: "CID", FOURSQUARE_CLIENT_SECRET: "CSEC",
-  FOURSQUARE_API_KEY_SECRET: "PLACES-KEY", FOURSQUARE_PLACES_API_BASE: fake, NPM_REGISTRY_URL: `${fake}/npm`, PYPI_URL: `${fake}/pypi`,
+  FOURSQUARE_PLACES_API_KEY: "PLACES-KEY", FOURSQUARE_PLACES_API_BASE: fake, NPM_REGISTRY_URL: `${fake}/npm`, PYPI_URL: `${fake}/pypi`,
 });
 delete process.env.VERCEL;
 delete process.env.VERCEL_ENV;

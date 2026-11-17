@@ -18,7 +18,7 @@ describe("content security policy", () => {
     expect(p).not.toContain("google");
   });
   it("adds each service's hosts only when it is configured", () => {
-    const p = policy({ MAPBOX_TOKEN: "pk.x", GOOGLE_CLIENT_ID: "id" });
+    const p = policy({ MAPBOX_PUBLIC_TOKEN: "pk.x", GOOGLE_CLIENT_ID: "id" });
     expect(directive(p, "connect-src")).toContain("https://api.mapbox.com");
     expect(directive(p, "connect-src")).toContain("https://protomaps.github.io");   // glyphs and sprites
     expect(directive(p, "script-src")).toContain("https://accounts.google.com/gsi/client");
@@ -36,7 +36,7 @@ describe("content security policy", () => {
     expect(pageHeaders({}).find((h) => h.key === "Reporting-Endpoints")!.value).toBe('csp="/api/v1/security/csp"');
   });
   it("never allows any host at all, and the API loads nothing", () => {
-    for (const env of [{}, { MAPBOX_TOKEN: "x", GOOGLE_CLIENT_ID: "y" }])
+    for (const env of [{}, { MAPBOX_PUBLIC_TOKEN: "x", GOOGLE_CLIENT_ID: "y" }])
       expect(directive(policy(env), "connect-src")).not.toMatch(/(^| )(https:|\*)( |$)/);
     expect(API_POLICY).toMatch(/^default-src 'none'/);
   });
@@ -49,14 +49,17 @@ describe("content security policy", () => {
     expect(csp("/api/(.*)")).toBe(API_POLICY);
     expect(csp("/tiles/(.*)")).toBe(API_POLICY);
     expect(baseline()).not.toContain("*.");                                      // no wildcard hosts, even in the baseline
-    process.env.MAPBOX_TOKEN = "pk.test";
+    process.env.MAPBOX_PUBLIC_TOKEN = "pk.test";
     const mw = await import("../middleware.js");
     const res = mw.default(new Request("https://internetadventurer.com/atlas"));
     expect(res.headers.get("content-security-policy")).toContain("https://api.mapbox.com");
     expect(res.headers.get("content-security-policy-report-only")).toContain("require-trusted-types-for 'script'");
-    delete process.env.MAPBOX_TOKEN;
+    delete process.env.MAPBOX_PUBLIC_TOKEN;
     const m = new RegExp(`^${mw.config.matcher[0]}$`);
     for (const page of ["/", "/atlas", "/u/someone", "/features"]) expect(m.test(page), page).toBe(true);
     for (const other of ["/api/v1/session", "/tiles/planet.pmtiles", "/assets/index-abc.js", "/sw.js", "/manifest.webmanifest", "/snapshot/x.json"]) expect(m.test(other), other).toBe(false);
+  });
+  it("still reads a key under its older name until it's renamed (MAPBOX_TOKEN for MAPBOX_PUBLIC_TOKEN)", () => {
+    expect(directive(policy({ MAPBOX_TOKEN: "pk.old" }), "connect-src")).toContain("https://api.mapbox.com");
   });
 });

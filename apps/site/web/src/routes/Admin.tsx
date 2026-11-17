@@ -799,7 +799,7 @@ function PaidPlacesPanel() {
           <input type="checkbox" data-testid="paid-master" checked={d().settings.enabled} onChange={(e) => save({ enabled: e.currentTarget.checked })} class="mt-1" />
           <span><b>Allow paid Foursquare calls</b>
             <span class="block text-xs text-muted-foreground">{d().settings.enabled ? "On: the switched-on features below may make paid calls, within the cap." :
-              "Off: no paid calls at all. Places, cities and sites already stored keep working for everyone."}{d().key ? "" : " No Places API key (FOURSQUARE_API_KEY_SECRET) is set."}</span></span>
+              "Off: no paid calls at all. Places, cities and sites already stored keep working for everyone."}{d().key ? "" : " No Places API key (FOURSQUARE_PLACES_API_KEY) is set."}</span></span>
         </label>
         <div class="grid gap-3 sm:grid-cols-3">
           <For each={FEATURES}>{([k, label, what]) => (
@@ -859,7 +859,7 @@ function MapPanel() {
   const INFO: Record<string, [string, string, string]> = {
     openfreemap: ["OpenFreeMap", "Free hosted vector tiles. No key, no bill, but a third party we depend on.", "always available"],
     protomaps: ["Protomaps on R2", "Our own planet file (~120 GB) in R2, served from internetadventurer.com/tiles/ (byte ranges streamed from R2, nothing public). About $1.80 a month to store; steps down to the free hosted map in minimal mode.", "needs PMTILES_URL=/tiles/planet.pmtiles"],
-    mapbox: ["Mapbox", "Mapbox's vector styles, sharp at every zoom. 200,000 tile requests a month free, then about $0.25 per 1,000.", "needs MAPBOX_TOKEN"],
+    mapbox: ["Mapbox", "Mapbox's vector styles, sharp at every zoom. 200,000 tile requests a month free, then about $0.25 per 1,000.", "needs MAPBOX_PUBLIC_TOKEN"],
   };
   return (
     <Card class="mb-6" data-testid="admin-map"><CardHeader title="Map tiles" subtitle="What every map draws on. If the chosen tiles fail to load, maps fall back to OpenFreeMap automatically." />
@@ -886,7 +886,7 @@ function MapPanel() {
             <p class="mt-2 text-xs text-muted-foreground">Visitors see the new style on their next page load. If Mapbox can't be reached, maps fall back to OpenFreeMap.</p>
           </div>
         </Show>
-        <p class="mt-3 text-xs text-muted-foreground" data-testid="mapbox-geocoding">Mapbox search in ⌘K: {q.data?.geocoding ? "on (temporary geocoding, shown live, never stored; a paid extra, off in light and minimal modes)" : "off · add MAPBOX_SERVER_TOKEN to search places anywhere in the world"}</p>
+        <p class="mt-3 text-xs text-muted-foreground" data-testid="mapbox-geocoding">Mapbox search in ⌘K: {q.data?.geocoding ? "on (temporary geocoding, shown live, never stored; a paid extra, off in light and minimal modes)" : "off · add MAPBOX_SECRET_TOKEN to search places anywhere in the world"}</p>
         <Show when={err()}><p class="mt-2 text-xs text-bad" role="alert">{err()}</p></Show>
       </CardContent></Card>);
 }

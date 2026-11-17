@@ -1,5 +1,5 @@
 /**
- * Google Maps links for places. With GOOGLE_MAPS_API_KEY, a venue is resolved once to its exact Google place ID with
+ * Google Maps links for places. With GOOGLE_PLACES_API_KEY, a venue is resolved once to its exact Google place ID with
  * Places API (New) Text Search, asking only for IDs (the "Essentials IDs Only" SKU, billed at no charge) and restricted
  * to a small box around the venue; the ID is stored. Without a key, or until resolved, links search by name near the
  * venue's coordinates, which usually opens the same place.
@@ -9,10 +9,10 @@ import { setting } from "../config.js";
 import { sql } from "drizzle-orm";
 import { db } from "../db/client.js";
 import { nowInt } from "../db/kv.js";
-import { env } from "../env.js";
+import { env, key } from "../env.js";
 
 const API = () => env("GOOGLE_PLACES_URL") ?? "https://places.googleapis.com";
-const KEY = () => env("GOOGLE_MAPS_API_KEY");
+const KEY = () => key("GOOGLE_PLACES_API_KEY");
 const DAILY_CAP = () => setting<number>("limits.google_places_daily");
 const RETRY_NOT_FOUND = 30 * 86400;
 

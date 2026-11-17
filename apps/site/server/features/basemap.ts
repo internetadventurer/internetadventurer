@@ -6,11 +6,11 @@
  *                itself (routes/assets.ts streams byte ranges from R2: no public bucket, no extra host in the CSP); a full
  *                https:// URL points at another host instead (that host is then added to the CSP at deploy). In minimal
  *                cost mode self-hosted tiles step down to OpenFreeMap, which costs us nothing to serve.
- *   mapbox:      Mapbox vector styles rendered by MapLibre (env MAPBOX_TOKEN, a public pk.* token restricted to our domain);
+ *   mapbox:      Mapbox vector styles rendered by MapLibre (env MAPBOX_PUBLIC_TOKEN, a public pk.* token restricted to our domain);
  *                billed per vector tile (200,000 a month free, then about $0.25 per 1,000). The administrator picks the style.
  * A provider that isn't configured is never offered; the browser also falls back to OpenFreeMap on load errors.
  */
-import { env } from "../env.js";
+import { key } from "../env.js";
 import { setting } from "../config.js";
 import { effectsNow } from "./costs.js";
 import { stateGet, stateSet } from "./settings.js";
@@ -20,7 +20,7 @@ export type Provider = (typeof PROVIDERS)[number];
 const KEY = "map_settings";
 
 export function available(): Provider[] {
-  return PROVIDERS.filter((p) => p === "openfreemap" || (p === "protomaps" ? !!setting("map.tiles_path") : !!env("MAPBOX_TOKEN")));
+  return PROVIDERS.filter((p) => p === "openfreemap" || (p === "protomaps" ? !!setting("map.tiles_path") : !!key("MAPBOX_PUBLIC_TOKEN")));
 }
 
 /** Mapbox's own styles that render in MapLibre (classic styles; the "Standard" style needs Mapbox GL JS). */
@@ -54,6 +54,6 @@ export async function publicConfig() {
   return {
     provider,
     ...(provider === "protomaps" ? { pmtiles_url: setting("map.tiles_path"), glyphs: null } : {}),
-    ...(provider === "mapbox" ? { mapbox_token: env("MAPBOX_TOKEN"), mapbox_style: await mapboxStyle() } : {}),
+    ...(provider === "mapbox" ? { mapbox_token: key("MAPBOX_PUBLIC_TOKEN"), mapbox_style: await mapboxStyle() } : {}),
   };
 }

@@ -23,9 +23,9 @@ export const PARTIES: Record<string, Party> = {
 };
 /** The environment variable → where to get or rotate it (for Admin › Settings). */
 export const KEY_SOURCES: Record<string, string> = {
-  FOURSQUARE_CLIENT_ID: "foursquare", FOURSQUARE_CLIENT_SECRET: "foursquare", FOURSQUARE_WEBHOOK_SECRET: "foursquare", FOURSQUARE_API_KEY_SECRET: "foursquare",
+  FOURSQUARE_CLIENT_ID: "foursquare", FOURSQUARE_CLIENT_SECRET: "foursquare", FOURSQUARE_WEBHOOK_SECRET: "foursquare", FOURSQUARE_PLACES_API_KEY: "foursquare",
   RESEND_API_KEY: "resend", S3_ACCESS_KEY_ID: "cloudflare", S3_SECRET_ACCESS_KEY: "cloudflare", BACKUP_S3_ACCESS_KEY_ID: "cloudflare", BACKUP_S3_SECRET_ACCESS_KEY: "cloudflare",
-  MAPBOX_TOKEN: "mapbox", MAPBOX_SERVER_TOKEN: "mapbox", GOOGLE_CLIENT_ID: "google", GOOGLE_MAPS_API_KEY: "google", FIRECRAWL_API_KEY: "firecrawl",
+  MAPBOX_PUBLIC_TOKEN: "mapbox", MAPBOX_SECRET_TOKEN: "mapbox", GOOGLE_CLIENT_ID: "google", GOOGLE_PLACES_API_KEY: "google", FIRECRAWL_API_KEY: "firecrawl",
   GITHUB_TOKEN: "github", VERCEL_API_TOKEN: "vercel", DATABASE_URL: "neon", DATABASE_URL_UNPOOLED: "neon",
 };
 /** Where the cost providers (server/features/costs.ts ids) are billed. */

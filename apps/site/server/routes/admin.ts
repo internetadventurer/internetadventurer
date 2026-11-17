@@ -13,7 +13,7 @@ import { auth, contactEmail, isAdmin, isApproved } from "../auth.js";
 import { db } from "../db/client.js";
 import { nowInt } from "../db/kv.js";
 import { user } from "../db/schema.js";
-import { env } from "../env.js";
+import { key } from "../env.js";
 import * as mailer from "../features/mailer.js";
 import * as ops from "../features/ops.js";
 import * as research from "../features/research.js";
@@ -94,7 +94,7 @@ export function adminRoutes() {
   app.get("/api/v1/admin/vercel", async (c) => c.json(await vercel.overview(c.req.query("force") === "1")));
   const mapView = async () => ({ provider: await basemap.chosen(), available: basemap.available(), providers: basemap.PROVIDERS,
     mapbox_style: await basemap.mapboxStyle(), mapbox_styles: basemap.MAPBOX_STYLES.map(([id, label]) => ({ id, label })),
-    geocoding: Boolean(env("MAPBOX_SERVER_TOKEN")) });
+    geocoding: Boolean(key("MAPBOX_SECRET_TOKEN")) });
   app.get("/api/v1/admin/map", async (c) => c.json(await mapView()));
   app.post("/api/v1/admin/map", async (c) => {
     try { const b = await c.req.json().catch(() => ({})); await basemap.save(b.provider, b.mapbox_style); } catch (e: any) { return c.json({ detail: e.message }, 400); }
@@ -103,7 +103,7 @@ export function adminRoutes() {
   // paid Foursquare Places API: master switch (off by default), features, monthly cap, and re-sync after an estimate
   // Admin › Places: open data (free) freshness and refresh; paid and commercial data (Foursquare Places API, Mapbox)
   const placesView = async () => ({ ...(await paid.overview()), open: await datasources.overview(),
-    mapbox: { tiles: (await basemap.publicConfig()).provider === "mapbox", search: Boolean(env("MAPBOX_SERVER_TOKEN")) } });
+    mapbox: { tiles: (await basemap.publicConfig()).provider === "mapbox", search: Boolean(key("MAPBOX_SECRET_TOKEN")) } });
   app.get("/api/v1/admin/places", async (c) => c.json(await placesView()));
   app.post("/api/v1/admin/places/settings", async (c) => {
     try { await paid.saveSettings(await c.req.json().catch(() => ({}))); } catch (e: any) { return c.json({ detail: e.message }, e.status ?? 400); }

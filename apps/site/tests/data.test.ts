@@ -131,7 +131,7 @@ describe("data API and downloads", () => {
     expect(await (await c().get(`/lists/export.csv?id=${encodeURIComponent(lst.id)}`)).text()).toMatch(/^Rank,Name/);
     expect((await c().get("/lists/export.geojson?id=nope")).status).toBe(404);
     // with a key: "open in Google Maps" resolves the venue once (IDs only, inside a box around it) and redirects there
-    process.env.GOOGLE_MAPS_API_KEY = "G-KEY";
+    process.env.GOOGLE_PLACES_API_KEY = "G-KEY";
     try {
       expect((await c().json("/api/v1/public/config")).gmaps_exact).toBe(true);
       const vid = f0.properties.fsq_id;
@@ -146,7 +146,7 @@ describe("data API and downloads", () => {
       const again = await c().json("/best/export.geojson");
       expect(again.features.find((x: any) => x.properties.fsq_id === vid).properties["Google Maps"]).toMatch(/query_place_id=ChIJ-/);
       expect((await c().get("/api/v1/gmaps/not%20a%20venue")).status).toBe(400);
-    } finally { delete process.env.GOOGLE_MAPS_API_KEY; }
+    } finally { delete process.env.GOOGLE_PLACES_API_KEY; }
   });
 
   it("atlas", async () => {

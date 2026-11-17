@@ -2,7 +2,7 @@
  * Internet Adventurer's Content-Security-Policy, built from the services that are actually configured.
  *
  * Like a guest list drawn up from the invitations actually sent: a host is allowed only when the feature that needs it
- * is switched on in this deployment's environment (Mapbox only with MAPBOX_TOKEN, Google sign-in and Drive only with
+ * is switched on in this deployment's environment (Mapbox only with MAPBOX_PUBLIC_TOKEN, Google sign-in and Drive only with
  * GOOGLE_CLIENT_ID). Map tiles are always served by the site itself (/tiles/), so they need no host; Protomaps' glyph
  * (font) server is always allowed, because whether Protomaps is chosen is an admin setting the edge can't read.
  * Everything else falls back to 'self'.
@@ -18,6 +18,8 @@
  *                report what it would block to /api/v1/security/csp, so it can be enforced once the reports are clean
  * The API's own responses get a deny-all policy: JSON never needs to load anything.
  */
+import { key } from "../env.js";
+
 export type CspEnv = Record<string, string | undefined>;
 type Directives = Record<string, string[]>;
 
@@ -28,7 +30,7 @@ const GLYPHS = "https://protomaps.github.io";   // Protomaps' map fonts
 /** Which optional services this environment has, and the hosts each one needs. */
 function services(e: CspEnv) {
   const google = Boolean(e.GOOGLE_CLIENT_ID);
-  const mapbox = Boolean(e.MAPBOX_TOKEN);
+  const mapbox = Boolean(key("MAPBOX_PUBLIC_TOKEN", e));
   return { google, mapbox, glyphsHost: GLYPHS };
 }
 
@@ -78,7 +80,7 @@ export function pageHeaders(e: CspEnv): { key: string; value: string }[] {
 export const API_POLICY = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
 /** The fixed policy vercel.json sends on every page: every service we could turn on, nothing more. @public (tests keep vercel.json equal) */
-export const baseline = () => render(directives({ GOOGLE_CLIENT_ID: "on", MAPBOX_TOKEN: "on" }, false));
+export const baseline = () => render(directives({ GOOGLE_CLIENT_ID: "on", MAPBOX_PUBLIC_TOKEN: "on" }, false));
 
 /** A readable summary for Admin › Security: what each optional service adds, and whether it's on. */
 export function summary(e: CspEnv) {

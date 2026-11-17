@@ -7,7 +7,7 @@
 import { and, sql } from "drizzle-orm";
 import { db, queryRows, withMember } from "../db/client.js";
 import { PUBLIC_MEMBER } from "../routes/helpers.js";
-import { env } from "../env.js";
+import { key } from "../env.js";
 import * as costs from "./costs.js";
 
 export type Hit = { kind: "explorer" | "place" | "list" | "landmark" | "world"; id: string; title: string; subtitle?: string | null; href: string; score: number };
@@ -49,10 +49,10 @@ export async function search(raw: string, uid: string | null): Promise<{ q: stri
 /**
  * Places anywhere in the world, from Mapbox's Temporary Geocoding API: shown live in answer to a person's search and
  * never stored or cached (Mapbox's terms for temporary results). Signed-in members only, never in low-cost or minimal
- * mode, and only with MAPBOX_SERVER_TOKEN (a server-side token; the browser never sees it).
+ * mode, and only with MAPBOX_SECRET_TOKEN (a server-side token; the browser never sees it).
  */
 async function mapboxWorld(q: string, uid: string | null): Promise<Hit[]> {
-  const token = env("MAPBOX_SERVER_TOKEN");
+  const token = key("MAPBOX_SECRET_TOKEN");
   if (!token || !uid || q.length < 3 || !costs.effectsNow().paidExtras) return [];
   try {
     const u = new URL("https://api.mapbox.com/search/geocode/v6/forward");

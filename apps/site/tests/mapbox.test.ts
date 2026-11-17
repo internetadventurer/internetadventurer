@@ -3,12 +3,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import * as basemap from "../server/features/basemap.js";
 import * as search from "../server/features/search.js";
 
-afterEach(() => { vi.unstubAllGlobals(); delete process.env.MAPBOX_TOKEN; delete process.env.MAPBOX_SERVER_TOKEN; });
+afterEach(() => { vi.unstubAllGlobals(); delete process.env.MAPBOX_PUBLIC_TOKEN; delete process.env.MAPBOX_SECRET_TOKEN; });
 
 describe("mapbox basemap", () => {
   it("is only offered with a token, and saves a known style", async () => {
     await expect(basemap.save("mapbox", "streets-v12")).rejects.toThrow(/isn't set up/);
-    process.env.MAPBOX_TOKEN = "pk.test";
+    process.env.MAPBOX_PUBLIC_TOKEN = "pk.test";
     await expect(basemap.save("mapbox", "comic-sans-v1")).rejects.toThrow(/Unknown Mapbox style/);
     await basemap.save("mapbox", "outdoors-v12");
     expect(await basemap.publicConfig()).toEqual({ provider: "mapbox", mapbox_token: "pk.test", mapbox_style: "outdoors-v12" });
@@ -32,13 +32,13 @@ describe("mapbox world search", () => {
   it("needs a server token and a signed-in member", async () => {
     const calls = stub();
     expect((await search.search("shibuya", "u1")).hits.world).toEqual([]);
-    process.env.MAPBOX_SERVER_TOKEN = "sk.test";
+    process.env.MAPBOX_SECRET_TOKEN = "sk.test";
     expect((await search.search("shibuya", null)).hits.world).toEqual([]);
     expect(calls).toEqual([]);
   });
 
   it("returns places with a Google Maps link, and never fails search when Mapbox does", async () => {
-    process.env.MAPBOX_SERVER_TOKEN = "sk.test";
+    process.env.MAPBOX_SECRET_TOKEN = "sk.test";
     const calls = stub();
     const r = await search.search("shibuya", "u1");
     expect(calls[0]).toContain("/search/geocode/v6/forward");

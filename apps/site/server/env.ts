@@ -4,6 +4,18 @@ import { setting } from "./config.js";
 export const env = (name: string, fallback?: string): string | undefined => process.env[name] ?? fallback;
 
 /**
+ * Keys follow one pattern, <SERVICE>_<THING> (FOURSQUARE_CLIENT_SECRET, S3_ACCESS_KEY_ID, MAPBOX_PUBLIC_TOKEN). Older
+ * names are still read until each key is next rotated; docs/environment.md is the list. Edge-safe (no database).
+ */
+const KEY_ALIASES: Record<string, string[]> = {
+  FOURSQUARE_PLACES_API_KEY: ["FOURSQUARE_API_KEY_SECRET"], MAPBOX_PUBLIC_TOKEN: ["MAPBOX_TOKEN"], MAPBOX_SECRET_TOKEN: ["MAPBOX_SERVER_TOKEN"],
+  GOOGLE_PLACES_API_KEY: ["GOOGLE_MAPS_API_KEY"], S3_ACCESS_KEY_ID: ["R2_ACCESS_KEY_ID"], S3_SECRET_ACCESS_KEY: ["R2_SECRET_ACCESS_KEY"],
+};
+/** A key by its canonical name, else any older name for it. */
+export const key = (name: string, e: Record<string, string | undefined> = process.env): string | undefined =>
+  e[name] || (KEY_ALIASES[name] ?? []).map((n) => e[n]).find(Boolean) || undefined;
+
+/**
  * The names, in one place. Full name where people read it, the clean name for packages and files, `ia` as the short
  * form and the prefix for our own identifiers (IA_* settings, ia_* cookies, X-IA-* headers, ia/ storage keys).
  */
@@ -35,7 +47,7 @@ export const fsq = {
   redirectUri: () => `${siteUrl()}${OAUTH_CALLBACK_PATH}`,   // must match the callback registered with Foursquare
   // Places API service key: the fallback for place details when the member's own token is rate-limited or out of
   // premium quota (the member's token is always tried first)
-  placesKey: () => env("FOURSQUARE_API_KEY_SECRET") ?? "",
+  placesKey: () => key("FOURSQUARE_PLACES_API_KEY") ?? "",
   placesBase: () => env("FOURSQUARE_PLACES_API_BASE") ?? "https://places-api.foursquare.com",
   placesVersion: "2025-06-17",
   venueDetails: () => setting<boolean>("foursquare.venue_details"),
