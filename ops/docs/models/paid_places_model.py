@@ -46,7 +46,8 @@ SCENARIOS = {   # places per member, share of places unique across members, dist
     "Heavy (5,000 places each)": (5_000, 0.35, 40_000),
 }
 
-usd = lambda x: f"${x:,.0f}"
+def usd(x):
+    return f"${x:,.0f}"
 rows = []
 for name, (per, uniq, cities) in SCENARIOS.items():
     mentions = MEMBERS * per

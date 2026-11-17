@@ -7,7 +7,7 @@ spec:
   retentionPolicy: 30d
   configuration:
     destinationPath: s3://internetadventurer-backup/database-wal/
-    endpointURL: https://LOCATION.your-objectstorage.com     # Hetzner; on Google: https://storage.googleapis.com
+    endpointURL: https://ACCOUNT_ID.r2.cloudflarestorage.com   # the same R2 account on every design (ACCOUNT_ID: Cloudflare account id)
     s3Credentials:
       accessKeyId: { name: internetadventurer, key: BACKUP_S3_ACCESS_KEY_ID }
       secretAccessKey: { name: internetadventurer, key: BACKUP_S3_SECRET_ACCESS_KEY }

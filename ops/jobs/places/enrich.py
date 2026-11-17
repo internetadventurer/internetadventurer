@@ -19,7 +19,7 @@ Like a researcher with three reference books:
   * OSM Nominatim: reverse geocode of every venue at 1 request/second (its usage policy) for neighborhood + locality.
   * Mapbox (opt-in, never in the default run): Permanent Geocoding, the only Mapbox tier whose results may be stored,
     at $5 per 1,000 with no free tier, for venues the free sources left without a neighborhood. Needs
-    MAPBOX_SERVER_TOKEN; --max-usd caps the spend (default $5, about 1,000 venues).
+    MAPBOX_SECRET_TOKEN; --max-usd caps the spend (default $5, about 1,000 venues).
 
 DuckDB reads only the Parquet row groups whose bounding boxes touch our venues, so a run moves megabytes, not the
 whole 60M-place release. Needs SITE_URL and CRON_SECRET (the app's cron secret), plus HF_TOKEN for the Foursquare
@@ -27,10 +27,15 @@ dataset on Hugging Face (free; accept the dataset terms once). No database crede
 """
 from __future__ import annotations
 
-import argparse, json, os, re, sys, time
+import argparse
+import os
+import re
+import sys
+import time
 from collections import defaultdict
 
-import duckdb, httpx
+import duckdb
+import httpx
 
 SITE = os.environ.get("SITE_URL", "https://internetadventurer.com").rstrip("/")
 SECRET = os.environ.get("CRON_SECRET", "")
@@ -66,7 +71,8 @@ def label(cat: str | None) -> str | None:
 def connect() -> duckdb.DuckDBPyConnection:
     con = duckdb.connect()
     for ext in ("httpfs", "spatial"):
-        con.install_extension(ext); con.load_extension(ext)
+        con.install_extension(ext)
+        con.load_extension(ext)
     con.execute("SET s3_region='us-west-2'")
     if os.environ.get("HF_TOKEN"):
         con.execute("CREATE SECRET hf (TYPE huggingface, TOKEN ?)", [os.environ["HF_TOKEN"]])
@@ -132,13 +138,15 @@ def nominatim(venues: list[dict], minutes: float) -> list[dict]:
     with httpx.Client(headers={"user-agent": UA}, timeout=30) as http:
         for i, v in enumerate(venues):
             if time.time() > stop:
-                print(f"  nominatim: time's up after {i} venues; the rest next run", file=sys.stderr); break
+                print(f"  nominatim: time's up after {i} venues; the rest next run", file=sys.stderr)
+                break
             t0 = time.time()
             try:
                 r = http.get("https://nominatim.openstreetmap.org/reverse", params={"format": "jsonv2", "lat": v["lat"], "lon": v["lng"],
                              "zoom": 18, "addressdetails": 1, "accept-language": "en", **({"email": email} if email else {})})
                 if r.status_code == 429 or r.status_code >= 500:
-                    time.sleep(30); continue
+                    time.sleep(30)
+                    continue
                 j, a = r.json(), r.json().get("address", {})
                 kind = f"{j.get('category')}_{j.get('type')}" if j.get("category") in ("tourism", "historic") else None
                 out.append({"venue_id": v["id"], "source": "nominatim",
@@ -154,9 +162,10 @@ def nominatim(venues: list[dict], minutes: float) -> list[dict]:
 
 
 def mapbox(venues: list[dict], max_usd: float) -> list[dict]:
-    token = os.environ.get("MAPBOX_SERVER_TOKEN")
+    token = os.environ.get("MAPBOX_SECRET_TOKEN")
     if not token:
-        print("  mapbox: skipped (set MAPBOX_SERVER_TOKEN)", file=sys.stderr); return []
+        print("  mapbox: skipped (set MAPBOX_SECRET_TOKEN)", file=sys.stderr)
+        return []
     cap = int(max_usd / 0.005)                    # Permanent Geocoding: $5 per 1,000 requests
     out = []
     with httpx.Client(headers={"user-agent": UA}, timeout=30) as http:
@@ -165,7 +174,8 @@ def mapbox(venues: list[dict], max_usd: float) -> list[dict]:
                 r = http.get("https://api.mapbox.com/search/geocode/v6/reverse", params={"longitude": v["lng"], "latitude": v["lat"],
                              "types": "neighborhood,locality,place,region,country", "permanent": "true", "language": "en", "access_token": token})
                 if r.status_code == 429:
-                    time.sleep(60); continue
+                    time.sleep(60)
+                    continue
                 r.raise_for_status()
                 by = {}
                 for f in r.json().get("features", []):

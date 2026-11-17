@@ -6,7 +6,6 @@ Yearly cost forecast for Internet Adventurer (run: uv run docs/forecast.py > doc
 A model, not a bill: list prices (checked Nov 2026) times per-user usage measured from the app's own meter, with
 round, deliberately cautious assumptions. Change the numbers in USAGE / PRICES and re-run.
 """
-import math
 
 PRICES = {
     # Vercel Pro: $20/seat includes $20 usage credit; metered beyond it
@@ -74,7 +73,9 @@ if __name__ == "__main__":
     print("|---|---|---|---|---|---|---|")
     for mau in (100, 1_000, 10_000, 100_000, 1_000_000):
         for spike in ((0, 10_000, 100_000) if mau <= 10_000 else (0, 100_000)):
-            h = year(mau, spike, "hobby"); a = year(mau, spike, "pro_launch"); s = year(mau, spike, "pro_scale")
+            h = year(mau, spike, "hobby")
+            a = year(mau, spike, "pro_launch")
+            s = year(mau, spike, "pro_scale")
             members = mau + spike // 4
             print(f"| {mau:,} | {f'+{spike:,}' if spike else 'none'} | {'$0 (fits)' if h['hobby_ok'] else 'over limits'} | {money(a['total'])} | {money(s['total'])} "
                   f"| {money(a['total'] / members)} | {money(a['total'] / max(1, members * 0.05))} |")

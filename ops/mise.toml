@@ -10,9 +10,13 @@ ruff = "latest"
 awscli = "latest"     # the Protomaps job streams into R2 with it
 
 [tasks.plan]
-description = "Plan one stack: mise run plan storage|vercel|github"
+description = "Plan one stack: mise run plan storage|vercel|github|hetzner"
 run = "tofu -chdir=infra/{{arg(name='stack')}} init -input=false && tofu -chdir=infra/{{arg(name='stack')}} plan"
 
 [tasks.dns-preview]
 description = "Show what DNS would change (needs gcloud auth application-default login and GCP_PROJECT)"
 run = "cd infra/dns && dnscontrol preview"
+
+[tasks.hosting]
+description = "The hosting cost model: Vercel, Hetzner and GKE a month (rewrites docs/models/hosting.md)"
+run = "python3 docs/models/hosting.py"

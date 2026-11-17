@@ -1,5 +1,5 @@
-# @purpose Internet Adventurer's two R2 buckets: internetadventurer (media/, cache/, tiles/, and backups/ until the backup bucket is ready) and
-#          internetadventurer-backup (long-term backups on Infrequent Access).
+# @purpose Internet Adventurer's two R2 buckets: internetadventurer (everything the site uses: media/, cache/, tiles/ and recent backups) and
+#          internetadventurer-backup (long-term storage only: monthly and yearly backups on Infrequent Access).
 # @why  The app (server/features/storage.ts) uses exactly these two, each with its own API token, so a leaked key for one never reaches the
 #       other. Names, provider and classes are chosen in Admin › Backups › Storage; this stack makes the buckets and their lifecycle rules
 #       reviewable and repeatable: cache/ can't grow forever, abandoned multipart uploads (the 120 GB tiles upload) are cleared, and new

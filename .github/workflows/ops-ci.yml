@@ -10,26 +10,30 @@ jobs:
   infra:
     runs-on: ubuntu-26.04
     strategy:
-      matrix: { stack: [storage, vercel, github] }
+      matrix: { stack: [storage, vercel, github, hetzner] }
     steps:
-      - uses: actions/checkout@v7
-      - uses: jdx/mise-action@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5
         with: { working_directory: ia }
       - run: tofu fmt -check -recursive ia/infra
       - run: tofu -chdir=ia/infra/${{ matrix.stack }} init -backend=false -input=false && tofu -chdir=ia/infra/${{ matrix.stack }} validate
   dns:
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v7
-      - uses: jdx/mise-action@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5
         with: { working_directory: ia }
       - run: cd ia/infra/dns && GCP_PROJECT=check dnscontrol check
   jobs:
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v7
-      - uses: jdx/mise-action@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: { persist-credentials: false }
+      - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5
         with: { working_directory: ia }
       - run: shellcheck ia/jobs/*.sh
       - run: ruff check --no-cache ia/jobs ia/docs/models
       - run: python3 -m py_compile ia/jobs/places/enrich.py
+      - run: python3 ia/docs/models/hosting.py --check   # the cost table in the docs matches the model

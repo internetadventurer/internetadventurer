@@ -41,7 +41,7 @@ Each outside source, what we take, how often, the licence, and what happens with
 - **Map tiles**: OpenFreeMap (free, hosted, OSM data); Protomaps daily planet build (ODbL), copied to R2 monthly;
   Mapbox vector styles (commercial, per-tile billing; the administrator picks Light, Streets, Outdoors, Dark or
   Satellite streets). Attribution is shown on every map.
-- **Mapbox Geocoding** (optional, needs `MAPBOX_SERVER_TOKEN`): ⌘K search shows "Anywhere in the world" from the
+- **Mapbox Geocoding** (optional, needs `MAPBOX_SECRET_TOKEN`): ⌘K search shows "Anywhere in the world" from the
   *temporary* API (100,000 a month free, then $0.75 per 1,000). Mapbox's terms say temporary results may not be stored
   or cached, so those responses are sent `no-store` and never kept, even in the browser's search cache. Signed-in
   members only, and off in low-cost and minimal cost modes. Separately, `enrich.py --only mapbox` uses *permanent*
@@ -87,6 +87,13 @@ limits stop abusive callers before they cost anything; Vercel's spend limit is t
 
 Set Vercel's own spend limit (Settings › Billing › Spend Management) a little above the in-app budget: the app degrades
 first, Vercel stops it only if that wasn't enough.
+
+### Hosting designs
+
+Where the site runs is the biggest fixed cost. Vercel with Neon and R2 is about **$47 a month today**; the Hetzner cold standby adds
+about $0.09 (an image snapshot and a quarterly drill); running on Hetzner instead would be about $84 (3 × CPX22) or $36 (3 × CX23, when
+orderable); GKE about $124. At ten times today's traffic Vercel passes Hetzner. The model is `ia/docs/models/hosting.py`; the comparison,
+the reasons and the failover steps are in [hosting.md](hosting.md); Admin › Costs › Hosting designs shows the same numbers.
 
 ## 4. Yearly forecast
 
@@ -148,46 +155,52 @@ API responses always get `default-src 'none'`.
 
 ## Storage (two buckets, four folders)
 
-Like a house and an off-site safe: everyday things live in the primary bucket; backups live in a separate bucket with
-its own key, so a leaked key for one never opens the other. Both are S3-compatible (Cloudflare R2 by default; AWS S3,
-Backblaze B2, Wasabi, Google Cloud Storage or MinIO work too). Inside, every object sits under one top-level folder, so
-each bucket is browsable as is:
+Like a house and an off-site safe: everything the site uses lives in the primary bucket, `internetadventurer`; the backup
+bucket, `internetadventurer-backup`, is long-term storage only (the monthly and yearly backups) with its own key, so a leaked
+key for one never opens the other. Both are S3-compatible (Cloudflare R2 by default; any S3 store works) and both serve every
+hosting design. Inside, every object sits under one top-level folder:
 
-| Folder | What | Bucket | Storage class |
-|---|---|---|---|
-| `media/` | `photos/<member>/…`, `stickers/…`: copies of Foursquare images | primary | Standard (Admin can pick Infrequent Access) |
-| `backups/` | `database/<backup id>/…` (manifest, tables, app), `community/<date>.json.gz` and `latest.json.gz` (daily roll-ups), `latest.json` | backup (primary until the backup bucket passes its check) | Infrequent Access (Admin) |
-| `cache/` | `offline/v1/<member or public>/…`: offline-mode copies; safe to delete, they rebuild | primary | Standard (rewritten often) |
-| `tiles/` | `planet.pmtiles`, served by the site at `/tiles/` | primary | Standard (read all the time) |
+| Folder | What | Bucket | Storage class | ≈ a month today |
+|---|---|---|---|---|
+| `media/` | `photos/<member>/…`, `stickers/…`: copies of Foursquare images | primary | Standard (Admin can pick Infrequent Access) | cents |
+| `backups/` recent | daily, weekly and on-demand database backups, the daily community roll-ups, `latest.json` | primary | Standard | ≈ $0.10 |
+| `backups/` long-term | monthly and yearly database backups | backup | Infrequent Access (Admin) | ≈ $0.04 |
+| `cache/` | `offline/v1/<member or public>/…`: offline-mode copies; safe to delete, they rebuild | primary | Standard | cents |
+| `tiles/` | `planet.pmtiles` (≈ 120 GB), served by the site at `/tiles/` | primary | Standard | ≈ $1.80 |
+
+Why recent backups stay in Standard: Infrequent Access bills every object for at least 30 days and charges for reads, and daily
+backups are deleted after three days, so they'd cost about ten times their lifetime there. Only backups kept for months go to the
+backup bucket. Admin › Backups › Storage shows every folder's size and monthly cost.
 
 **What is set where.** Each bucket's keys live only in the environment: `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY`
-(primary) and `BACKUP_S3_ACCESS_KEY_ID` / `BACKUP_S3_SECRET_ACCESS_KEY` (backup), each an API token scoped to one
-bucket. Everything else (provider, Cloudflare account id or S3 endpoint, region, bucket name, storage classes) is set in
-Admin › Backups › Storage or with `ia storage set backup.bucket=… backup.provider=s3 backup.endpoint=https://…`. Until
-it's saved, the defaults are what runs today: the account and bucket from `R2_ACCOUNT_ID` / `R2_BUCKET`, and
-`internetadventurer-backup` on the same account.
+(primary) and `BACKUP_S3_ACCESS_KEY_ID` / `BACKUP_S3_SECRET_ACCESS_KEY` (backup), each an R2 API token scoped to one
+bucket. Everything else (provider, Cloudflare account id or S3 endpoint, region, bucket names, storage classes) is set in
+Admin › Backups › Storage, or with `ia storage set backup.bucket=… backup.provider=s3 backup.endpoint=https://…`.
 
 **Turning on the backup bucket.** Create the bucket, create an R2 API token with Object Read & Write on that bucket only,
-and put its two values in the environment as `BACKUP_S3_*`. The next scheduler run (or **Check now** in Admin, or
-`ia storage check`) writes, reads and deletes a test object with those keys; only when that passes do backups go there.
-The move then runs a slice every 30 minutes: each backup is copied, the copy is checked (same size and checksum) and only
-then deleted from the primary bucket. Reads look in both buckets and at old paths until it's done, so backups, restores
-and downloads keep working. If a check fails, backups stay in the primary bucket and Admin shows the exact error;
-changing a setting or a key checks again. **Turn off** brings backups back the same way. Between two different accounts
-the copy goes through the app, so objects over 1 GB are listed for a manual `rclone copy` instead.
+and set it as `BACKUP_S3_*`. The scheduler (or **Check now**, or `ia storage check`) writes, reads and deletes a test object
+with those keys; only when that passes do long-term backups go there, each copied, checked (size and checksum) and only then
+deleted from the primary bucket. If the check fails, they stay in the primary bucket and Admin shows the exact error.
 
-Before November 2026 the bucket used `backups/<id>/`, `master/`, `ia/offline/` and a root `planet.pmtiles`; the first
-scheduler run after the layout shipped moves them (files over 5 GB, i.e. the tiles, are left to the next Protomaps run,
-after which Admin can delete the old root copy). The code is `server/features/storage.ts` (where each key
-goes) and `server/features/layout.ts` (the settings and the move).
+**Moving everything from one bucket to another.** Admin › Backups › Storage › *Move everything in from another bucket* (or
+`ia storage relocate <from>`) copies every object except old backups and the offline cache into the primary bucket, server-side
+with the primary keys (so that token needs access to both buckets while it runs), files over 5 GB in 1 GB parts. The site keeps
+reading from the old bucket until each file has moved. Then *Delete old backups and check it's empty* (`ia storage relocate finish
+--yes`) clears what's left and lists the bucket again. In November 2026 this moved the site from `internetadventurer-backup` to
+`internetadventurer`.
+
+**Old paths.** Before November 2026 objects sat at `backups/<id>/`, `master/`, `ia/offline/` and a root `planet.pmtiles`;
+the layout move takes them to their folders (the line *Move: done* in Admin › Backups › Storage, with no folder showing "to
+move", means it has finished). The code: `server/features/storage.ts` (where each key goes), `layout.ts` (settings and the
+move), `relocate.ts` (bucket to bucket).
 
 ## 5. Backups, retention and restore
 
 - **What**: a backup is every table as gzip'd JSON Lines (member tables one file per member, read under that member's
   row security), plus the app's settings, migrations and (with `GITHUB_TOKEN`) the source tarball. A manifest lists
-  every file. Stored at `backups/database/<id>/` in R2.
+  every file. Stored at `backups/database/<id>/`: recent ones in the primary bucket, monthly and yearly ones in the backup bucket.
 - **When**: daily at the hour set in Admin › Backups (or weekly), and before every restore.
-- **Keep** (relaxed in Nov 2026): 3 daily, 4 weekly, 6 monthly, every yearly. Always kept whatever the counts say:
+- **Keep**: 3 daily, 4 weekly (both in the primary bucket), 6 monthly and every yearly (in the backup bucket). Always kept whatever the counts say:
   the newest data backup, every manual backup, every yearly backup. Each copy is about a fifth of the live database.
 - **Guaranteed copies**: at least one complete data backup always exists; the daily master roll-up
   (`backups/community/latest.json.gz`) always exists; members' own exports never expire.
@@ -212,28 +225,27 @@ media or facts waits for you to tick it and confirm.
 
 ## 7. Environment variables
 
-Set in Vercel (Production). Secrets live only there; never in code, commits or logs.
+Only keys and boot settings live in the environment (Vercel on design A, SOPS secrets on B and C); everything else is set in the app's
+Admin › Settings and Admin › Backups › Storage. The full list, with where to get each key, is the app's `docs/environment.md`; Admin ›
+Settings shows which are set and which old names are safe to delete.
 
 | Name | Needed for |
 |---|---|
-| `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | Neon (pooled for the app, direct for migrations) |
-| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | Sessions and sign-in |
-| `FOURSQUARE_CLIENT_ID`, `FOURSQUARE_CLIENT_SECRET`, `FOURSQUARE_WEBHOOK_SECRET`, `FOURSQUARE_API_KEY_SECRET` | Sign-in, sync, real-time push, Places API |
-| `CRON_SECRET` | The scheduler and the enrichment endpoints |
-| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Keys for the primary bucket (`R2_SECRET_ACCESS_KEY` still works until rotated); account, bucket and region are set in Admin |
-| `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` | Keys for the backup bucket (its own token) |
-| `RESEND_API_KEY` | Email (the sender, reply-to and domain are set in Admin › Settings › Email) |
-| `OWNER_EMAIL` | The administrator account |
-| `GOOGLE_CLIENT_ID` | Saving exports to Google Drive (optional) |
-| `MAPBOX_TOKEN` | Mapbox map styles in the browser (a public `pk.` token with URL restrictions for internetadventurer.com) |
-| `MAPBOX_SERVER_TOKEN` | Mapbox Geocoding from the server: world search in ⌘K, opt-in permanent geocoding in enrichment (a separate token, never sent to browsers; optional) |
-| `FIRECRAWL_API_KEY`, `GOOGLE_MAPS_API_KEY` (cap: `GOOGLE_PLACES_DAILY_CAP`) | Paid extras |
-| `VERCEL_API_TOKEN` (read-only; `VERCEL_TEAM_ID` optional, found from the token) | Admin › Operations: builds, domains, environment variable names; billed spend in the cost meter (optional) |
-| `GITHUB_TOKEN` | Source tarball in backups; starting `ia-places` and `ia-protomaps` in internetadventurer-operations from Admin › Data (fine-grained: Actions write on that repository; optional) |
-| `IA_OPS_REPOSITORY` | owner/name of the operations repository the app starts jobs in (defaults to internetadventurer-operations under the same owner; optional) |
+| `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | Postgres (pooled for the app, direct for migrations) |
+| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `OWNER_EMAIL`, `CRON_SECRET` | Sessions, the site address, the administrator, the scheduler |
+| `FOURSQUARE_CLIENT_ID`, `FOURSQUARE_CLIENT_SECRET`, `FOURSQUARE_WEBHOOK_SECRET` | Sign-in, sync, real-time pushes |
+| `FOURSQUARE_PLACES_API_KEY` | The paid Places API (optional; production still has it as `FOURSQUARE_API_KEY_SECRET` until it is re-entered) |
+| `RESEND_API_KEY` | Email |
+| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | The primary bucket's token (production's secret is still `R2_SECRET_ACCESS_KEY` until re-entered) |
+| `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` | The backup bucket's own token (long-term backups only) |
+| `MAPBOX_PUBLIC_TOKEN`, `MAPBOX_SECRET_TOKEN` | Mapbox styles in the browser; Mapbox search from the server (optional) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_PLACES_API_KEY`, `FIRECRAWL_API_KEY` | Drive exports, Google place links, research (optional) |
+| `GITHUB_TOKEN`, `VERCEL_API_TOKEN` | Source in backups and starting the jobs here; builds, domains and billed spend in Admin (optional) |
+| `QUEUE_MODE` | `local` on designs B and C (the database queue); unset on Vercel |
 
-GitHub Actions secrets: `CRON_SECRET`, `HF_TOKEN`, `NOMINATIM_EMAIL` (enrichment); `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
-and the `TILES_BUCKET` variable naming the primary bucket (Protomaps writes `tiles/planet.pmtiles` there).
+GitHub Actions secrets in this repository: `CRON_SECRET`, `HF_TOKEN`, `NOMINATIM_EMAIL`, `MAPBOX_SECRET_TOKEN` (enrichment);
+`R2_ACCOUNT_ID`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` (the primary bucket's token, for the tiles upload), and the `TILES_BUCKET`
+variable naming the primary bucket (Protomaps writes `tiles/planet.pmtiles` there).
 
 ## 8. Scheduled work
 
