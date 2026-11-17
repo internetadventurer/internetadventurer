@@ -7,8 +7,8 @@ scores), see [How it works](how-it-works.md).
 > [!TIP]
 > **One mental model.** A library with one front desk. Vercel is the desk: it answers every request and runs the
 > clock. Postgres is the stacks: everything live, each member's shelf locked to them. The two R2 buckets are the
-> reading room and the off-site safe: media, the offline copy and the map in one, backups with their own key in the
-> other. Foursquare is the publisher whose books we keep a careful copy of.
+> reading room and the off-site safe: everything the site uses (media, the offline copy, the map, recent backups) in
+> one, the backups kept for months, with their own key, in the other. Foursquare is the publisher whose books we keep a careful copy of.
 
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ACE1AF", "primaryTextColor": "#0B1F4D", "primaryBorderColor": "#6FBF8A", "lineColor": "#1748B5", "secondaryColor": "#A9CCFF", "tertiaryColor": "#F2F7FF", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
@@ -25,8 +25,8 @@ flowchart TB
   end
   subgraph data["Data"]
     PG[("Neon Postgres<br/>row-level security")]
-    R2A[("R2 internetadventurer<br/>media · cache · tiles")]
-    R2B[("R2 internetadventurer-backup<br/>backups · own key")]
+    R2A[("R2 internetadventurer<br/>media · cache · tiles · recent backups")]
+    R2B[("R2 internetadventurer-backup<br/>monthly + yearly backups · own key")]
   end
   subgraph outside["Outside services"]
     FSQ["Foursquare<br/>OAuth · API · push"]
@@ -54,8 +54,18 @@ flowchart TB
 | [Resend](https://resend.com) | email | approvals, sign-in links and notices |
 | [GitHub Actions](https://github.com/features/actions) | CI and the monthly data jobs | long-running work (the open-places enrichment, the 120 GB map copy) that doesn't fit in a function; the jobs live in internetadventurer-operations |
 
-Vercel is the default and only live deployment. The same app also runs as one container on Kubernetes
-([self-hosting](self-hosting.md)), so nothing in the code depends on Vercel being there.
+Vercel is the primary and only live deployment. Hetzner Cloud is the cold standby: the same app as one container on
+Kubernetes ([self-hosting](self-hosting.md)), written down as code in the operations repository with nothing running, about
+an hour to stand up from the latest backup. GKE is a worked third option. All three keep the same R2 buckets.
+
+| Design | Role | A month today | At 10× today |
+|---|---|---:|---:|
+| Vercel + Neon + R2 | primary | ≈ $47 | ≈ $347 |
+| Hetzner (Talos, 3 nodes) | cold standby: ≈ $0.09; active after a failover: ≈ $84 (≈ $36 on CX23) | | ≈ $85 |
+| GKE Standard (zonal) | third option | ≈ $124 | ≈ $125 |
+
+Admin › Costs › Hosting designs shows each line; `server/features/hosting.ts` mirrors the operations repository's
+`ia/docs/models/hosting.py`, and its test pins both to the same numbers.
 
 ## 2. The code, by layer
 
@@ -142,20 +152,24 @@ writes JSON snapshots and prerendered HTML, so public pages stay readable even i
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ACE1AF", "primaryTextColor": "#0B1F4D", "primaryBorderColor": "#6FBF8A", "lineColor": "#1748B5", "secondaryColor": "#A9CCFF", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
 flowchart LR
-  APP["the app"] -->|S3_* keys| A[("internetadventurer<br/>media/ · cache/ · tiles/")]
-  APP -->|BACKUP_S3_* keys| B[("internetadventurer-backup<br/>backups/ · Infrequent Access")]
-  A -. "backups/ until the backup bucket passes its check" .-> B
+  APP["the app"] -->|S3_* keys| A[("internetadventurer<br/>media/ · cache/ · tiles/<br/>daily + weekly backups (Standard)")]
+  APP -->|BACKUP_S3_* keys| B[("internetadventurer-backup<br/>monthly + yearly backups<br/>(Infrequent Access)")]
+  A -. "long-term backups, once the backup bucket passes its check" .-> B
 ```
 
-- **Two buckets, two keys.** Media, the offline cache and the map tiles live in `internetadventurer`; long-term
-  backups in `internetadventurer-backup`, a cheaper Infrequent Access bucket with its own token, so a leaked key never
-  opens both.
+- **Two buckets, two keys.** Everything the site uses lives in `internetadventurer`: media, the offline cache, the map
+  tiles and the recent backups. `internetadventurer-backup` is long-term storage only: the monthly and yearly backups, in
+  Infrequent Access, with its own token, so a leaked key never opens both.
+- **Short-lived backups stay in Standard.** Infrequent Access bills every object for 30 days and charges for reads, and a
+  daily backup is gone in three days, so it would cost about ten times its life there. `storage.place()` decides by the
+  backup's tags; the archive keeps the list of long-term backups in step.
 - **Settings in the admin, keys in the environment.** Provider (R2 or any S3 store), account or endpoint, region,
   bucket names and storage classes are set in Admin › Backups › Storage; only the keys are environment variables.
-- **The backup bucket earns its place.** Backups go there only after a check (write, read, delete) passes with its
-  own keys. The scheduler runs the check as soon as the keys appear, and again after any change.
-- **Moves are verified.** Moving objects (from old paths, or between buckets) copies, checks the copy has the same
-  size and checksum, and only then deletes the original. Reads look everywhere until the move is done.
+- **The backup bucket earns its place.** Long-term backups go there only after a check (write, read, delete) passes with
+  its own keys. The scheduler runs the check as soon as the keys appear, and again after any change.
+- **Moves are verified.** Moving objects (from old paths, between the two buckets, or everything out of another bucket
+  with `relocate.ts`) copies server-side, checks the copy has the same size and checksum, and only then deletes the
+  original; files over 5 GB go in 1 GB parts. Reads look in the old place until each object has moved.
 - **Map tiles from our own origin.** The Protomaps planet sits in `tiles/` and is streamed by the app at `/tiles/` in
   byte ranges, so no bucket is public and no tiles host enters the security policy.
 
@@ -239,6 +253,15 @@ plan and picks normal, low-cost or minimal against the budget, the forecast and 
 mode within a minute. The mode's **effects** (cache lifetimes, refresh interval, paid extras, rooms, polling,
 snapshots) are read wherever they matter and sent to the browser in `/api/v1/public/config`.
 
+**Signed-out visitors cost almost nothing.** Every public page is prerendered at deploy and served from the CDN; its data
+comes from public endpoints the CDN keeps (`s-maxage` with stale-while-revalidate); visitors read games data from the shared
+`?as=guest` copy; and the one per-visitor call, "who am I?", is answered by the routing middleware when there is no session
+cookie. Members' own data is never cached at the CDN.
+
+**Search engines** get `/sitemap.xml` (the content pages, the community and every public explorer, following the admin's
+indexing switches), a `Sitemap:` line in robots.txt, and on every page a title, description, canonical address, Open Graph
+and Twitter cards and schema.org JSON-LD, from one list (`web/src/lib/seo.ts`) shared by the prerender and the app.
+
 **Paid place data** has its own gate (`server/features/paidplaces.ts`), like interlibrary loans: the first request is
 ordered and paid for, then stays on the shelf for everyone. Before any call: the master switch (off by default), the
 feature's switch, the cost mode and a monthly dollar cap, reserved atomically.
@@ -266,7 +289,7 @@ flowchart LR
   PUSH --> CI["GitHub Actions CI<br/>types · knip · tests · build · e2e"]
   PUSH --> VB["Vercel build<br/>migrate · build · snapshots"]
   VB --> PROD["internetadventurer.com"]
-  PUSH -. "manual" .-> IMG["Container image (GHCR)"] -.-> K8S["Kubernetes<br/>Talos on Hetzner · GKE"]
+  PUSH -. "manual" .-> IMG["Container image (GHCR)"] -.-> K8S["Kubernetes<br/>Hetzner standby (cold) · GKE"]
 ```
 
 Vercel deploys every push to `main`; branches get previews. The container path builds the same code into one image

@@ -86,7 +86,7 @@ function AdminPanel(props: { tab: string }) {
         <OpsTokensPanel />
       </Show>
       <Show when={props.tab === "data"}><DataPanel /><OpenDataPanel /><PaidPlacesPanel /></Show>
-      <Show when={props.tab === "costs"}><CostsPanel /><StoragePanel /></Show>
+      <Show when={props.tab === "costs"}><CostsPanel /><HostingPanel /><StoragePanel /></Show>
       <Show when={props.tab === "security"}><SecurityPanel /><SecurityCsp /></Show>
       <Show when={props.tab === "backups"}><ArchivePanel /><StorageLayoutPanel /></Show>
       <Show when={props.tab === "setup"}><SetupPanel /></Show>
@@ -418,6 +418,10 @@ function StorageLayoutPanel() {
             try { const r = await post("/api/v1/admin/storage/check", { bucket: "primary" }); qc.setQueryData(["admin-layout"], r); setNote(r.ok ? "Primary bucket: write, read and delete all worked." : `Primary bucket check failed: ${r.error}`); } catch (e: any) { setNote(errText(e)); } }} />
           <BucketForm id="backup" b={d().buckets.backup} onSave={saveBucket("backup")} onCheck={() => act("/api/v1/admin/storage/check", { bucket: "backup" }, "Checked the backup bucket.")} />
         </div>
+        <Show when={d().folders.length}>
+          <p class="text-xs" data-testid="layout-costs">A month to keep: <b>primary ${d().folders.filter((f: any) => f.bucket === "primary").reduce((a: number, f: any) => a + f.monthly_usd, 0).toFixed(2)}</b>
+            {" · "}<b>backup ${d().folders.filter((f: any) => f.bucket === "backup").reduce((a: number, f: any) => a + f.monthly_usd, 0).toFixed(2)}</b>
+            <span class="text-muted-foreground"> (storage only; R2 has no egress fees, and reads from Infrequent Access cost $0.01 per GB). Every hosting design uses these same buckets.</span></p></Show>
         <div class="overflow-x-auto rounded-2xl border"><table class="w-full text-xs" data-testid="layout-folders">
           <thead class="text-muted-foreground"><tr class="text-left"><th class="px-3 py-2 font-medium">Folder</th><th class="px-3 py-2 font-medium">Bucket</th><th class="px-3 py-2 font-medium">Storage class</th>
             <th class="px-3 py-2 text-right font-medium">Objects</th><th class="px-3 py-2 text-right font-medium">Size</th><th class="px-3 py-2 text-right font-medium">Per month</th></tr></thead>
@@ -928,6 +932,38 @@ function MapPanel() {
 }
 
 const MODE_LABEL: Record<string, string> = { normal: "normal", low: "low-cost", minimal: "minimal" };
+/** Admin › Costs › Hosting designs: what running on Vercel, keeping Hetzner as the cold standby, failing over to it, or GKE
+ * would cost a month, today and at ten times today, with each line. */
+function HostingPanel() {
+  const q = useQuery(() => ({ queryKey: ["admin-hosting"], queryFn: () => get("/api/v1/admin/costs/hosting"), staleTime: 3_600_000 }));
+  const [level, setLevel] = createSignal<"today" | "tenx">("today");
+  const [open, setOpen] = createSignal<string | null>(null);
+  const usd = (x: number) => `$${x.toFixed(2)}`;
+  const ROLE: Record<string, string> = { primary: "Primary (running)", standby: "Secondary (cold standby)", failover: "Secondary, after a failover", option: "Third option" };
+  return (
+    <Card class="mb-6" data-testid="admin-hosting"><CardHeader title="Hosting designs"
+      subtitle="Vercel is the primary; Hetzner Cloud the cold standby (code, no servers, about an hour to stand up); GKE the third way. All three keep the same R2 buckets. List prices, a month, excluding tax." />
+      <CardContent><Show when={q.data}>{(d) => (<div class="space-y-3 text-sm">
+        <p data-testid="hosting-running">What runs today: <b>{usd(d().running)} a month</b> (Vercel, Neon and R2, plus the standby). This month's real spend is above.</p>
+        <div class="flex gap-2 text-xs">
+          <For each={[["today", "Today"], ["tenx", "At 10× today"]] as const}>{([v, l]) => (
+            <button type="button" aria-pressed={level() === v ? "true" : "false"} class={`rounded-full px-3 py-1.5 font-medium ${level() === v ? "aurora" : "ring-1 ring-border text-muted-foreground hover:bg-muted"}`} onClick={() => setLevel(v)}>{l}</button>)}</For>
+        </div>
+        <div class="overflow-x-auto rounded-2xl border"><table class="w-full text-xs tabular-nums" data-testid="hosting-designs">
+          <thead class="text-muted-foreground"><tr class="text-left"><th class="px-3 py-2 font-medium">Design</th><th class="px-3 py-2 font-medium">Role</th>
+            <th class="px-3 py-2 font-medium">Ready in</th><th class="px-3 py-2 text-right font-medium">A month</th></tr></thead>
+          <tbody class="divide-y"><For each={d()[level()]}>{(x: any) => (<>
+            <tr class="cursor-pointer hover:bg-muted/40" onClick={() => setOpen(open() === x.id ? null : x.id)} data-testid={`hosting-${x.id}`}>
+              <td class="px-3 py-1.5"><button type="button" class="text-left font-medium" aria-expanded={open() === x.id ? "true" : "false"}>{x.name}</button><div class="text-muted-foreground">{x.note}</div></td>
+              <td class="px-3 py-1.5">{ROLE[x.role]}</td><td class="px-3 py-1.5">{x.ready}</td><td class="px-3 py-1.5 text-right font-semibold">{usd(x.total)}</td></tr>
+            <Show when={open() === x.id}><For each={x.lines}>{(l: any) => (
+              <tr class="bg-muted/30 text-muted-foreground"><td class="px-6 py-1" colspan={3}>{l.label}</td><td class="px-3 py-1 text-right">{usd(l.usd)}</td></tr>)}</For></Show>
+          </>)}</For></tbody>
+        </table></div>
+        <p class="text-xs text-muted-foreground">Prices read {d().priced}; Hetzner converted from euros at {d().eur_usd}. The reasons, the failover steps and the quarterly drill: <External href={d().docs}>hosting in the operations repository</External>.</p>
+      </div>)}</Show></CardContent></Card>
+  );
+}
 /**
  * Admin › Costs: the mode in force and why, spend by provider (real bills + our meters), the forecast, and the guard's
  * settings: the budget, the billing threshold that trips low-cost mode, and the traffic-spike multiplier.

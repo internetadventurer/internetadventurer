@@ -38,7 +38,7 @@ const LEAN = [
   { icon: Coins, title: "Pay once, share forever", body: "Paid place data is off by default. If it's ever switched on, each city, site or place is fetched once, stored, and shared by every explorer, under a monthly cap ($40 to start)." },
   { icon: Moon, title: "A database that sleeps", body: "One scheduler tick every 30 minutes, with one shared deadline for all its jobs, so the database can scale to zero between them." },
   { icon: Feather, title: "Lean by default", body: "About 125 KB for the first load, maps and charts loaded only when shown, the schema squashed into one migration, and unused code that fails the build." },
-  { icon: HardDrive, title: "Two buckets, two keys", body: "Media, the offline cache and map tiles live in one bucket; long-term backups in a second, cheaper Infrequent Access bucket with its own key, so a leaked key never reaches both. Any S3-compatible store works. Backups move only after a check, each copy verified; Admin sees every byte with the saving per clean-up, and backups pause until a date or start fresh." },
+  { icon: HardDrive, title: "Two buckets, two keys", body: "Everything the site uses lives in one bucket, recent backups included; backups kept for months go to a second, cheaper Infrequent Access bucket with its own key, so a leaked key never reaches both. Any S3-compatible store works. Backups move only after a check, each copy verified; Admin sees every byte with the saving per clean-up, and backups pause until a date or start fresh." },
 ];
 
 LEAN.push(

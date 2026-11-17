@@ -23,7 +23,7 @@ Pick the shelf for what you're doing. Each guide stands on its own, and links to
 | Guide | What's in it |
 |---|---|
 | [Environment](environment.md) | every key and boot setting: where to get it, its status, what to do |
-| [Self-hosting](self-hosting.md) | the container, the Helm chart, Hetzner and Google |
+| [Self-hosting](self-hosting.md) | the container, the Helm chart, the Hetzner standby and Google, with what each costs |
 | [Operations guide](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/operations.md) | dependencies, costs and cost modes, storage, offline mode, backups (in internetadventurer-operations) |
 | [Runbook](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/runbook.md) | incidents, step by step (in internetadventurer-operations) |
 

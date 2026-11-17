@@ -3,6 +3,7 @@
 **Promise:** *Your history is safe here, yours to take anywhere, and it keeps working when things break.*
 **For:** every member, and the administrator who runs it.
 **Success:** zero data loss; exports downloaded; the site stays up during outages of Foursquare, the database or maps.
+**Cost:** about $47 a month today on Vercel, Neon and R2, plus about $0.09 for the Hetzner cold standby (see Costs below).
 
 ## Sign-in and accounts
 - Sign in with Foursquare (OAuth); magic-link email sign-in for when Foursquare is down or for direct links.
@@ -43,4 +44,22 @@
   map tiles (OpenFreeMap / Protomaps / Mapbox).
 
 ## Costs
-- A built-in meter and automatic cost modes keep the bill under the budget; see the [operations guide](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/operations.md).
+- **Hosting:** Vercel is the primary, Hetzner Cloud the cold standby (code, no servers, about an hour to stand up), and GKE a third
+  option. All three use the same R2 buckets. Admin › Costs › Hosting designs shows the full comparison:
+
+  | Design | Role | Today | 10× today |
+  |---|---|---:|---:|
+  | Vercel + Neon + R2 | primary | $47.31 | $346.78 |
+  | Hetzner, cold | standby | $0.09 | $0.09 |
+  | Hetzner, 3 × CPX22 | after a failover | $84.22 | $85.03 |
+  | Hetzner, 3 × CX23 | when orderable | $35.50 | $36.31 |
+  | GKE Standard, zonal | option | $124.24 | $125.05 |
+
+  List prices from November 2026. Vercel passes Hetzner somewhere below 10× today's traffic; the cost guard and the low-cost modes
+  are what keep Vercel cheap until then. The reasons and the failover steps are in the operations repository's
+  [hosting guide](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/hosting.md).
+- **Running costs:** a built-in meter and automatic cost modes keep the bill under the budget (Admin › Costs). Storage is priced by
+  folder and bucket in Admin › Backups › Storage. Daily and weekly backups stay in Standard in the primary bucket; only monthly and
+  yearly ones go to the backup bucket in Infrequent Access, whose 30-day minimum would otherwise make short-lived backups dearer.
+- **Signed-out visitors** cost almost nothing: static prerendered pages, CDN-cached data, and the session check answered at the edge.
+- The [operations guide](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/operations.md) has the forecast to a million members.

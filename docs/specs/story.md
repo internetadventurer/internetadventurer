@@ -4,6 +4,7 @@
 **For:** anyone who has checked in for years and forgotten most of it.
 **Why it matters:** nostalgia is the reason people come back; stories are what people share.
 **Success:** shares of passport and year in review; trip journals opened; time-machine visits.
+**Cost:** compute only: stories, trips and the passport are computed from synced data in Postgres and cached per member, so a member's return visit costs a cache read, not a recomputation. Photos stay on Foursquare's CDN. Neon compute (scales to zero) is the driver, about $0.11 per active hour.
 
 ## Your story (`/story`)
 - **How:** your travel personality (rolled up from your habits), stickers unlocked, milestones and collections, with a

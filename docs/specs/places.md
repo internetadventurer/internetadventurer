@@ -4,6 +4,7 @@
 **For:** long-time Foursquare/Swarm users with hundreds to tens of thousands of checkins and saved places.
 **Why it matters:** Foursquare shows one checkin at a time; this hub shows the whole picture and turns saves into plans.
 **Success:** weekly return visits to the hub; routes sent to Google Maps; lists published.
+**Cost:** a few cents a member a month. Map tiles are free (OpenFreeMap) or about $1.80 a month for the self-hosted Protomaps planet in R2, the same for any number of members; Mapbox is optional and metered. Open places enrichment is free. Google place links are optional and stop at the daily cap in Admin › Settings. Low-cost mode pauses every paid extra.
 
 Each feature below: the problem, how it works, the edge cases it handles, and the line we'd market it with.
 

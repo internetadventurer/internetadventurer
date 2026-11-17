@@ -1,9 +1,10 @@
 <img src="assets/banner-self-hosting.svg" alt="Self-hosting: The same site on your own Kubernetes cluster, Vercel optional." width="100%" />
 
-Internet Adventurer runs on **Vercel by default**: push to `main`, Vercel builds and deploys, Vercel Cron runs the
-scheduler and Vercel Queues run the sync. Nothing here changes that. This page is the second path: the same app from a
-private repository on your own Kubernetes cluster (Talos on Hetzner, GKE on Google, or any cluster), with nothing
-public but the site itself.
+Internet Adventurer runs on **Vercel** (the primary): push to `main`, Vercel builds and deploys, Vercel Cron runs the
+scheduler and Vercel Queues run the sync. This page is the other path: the same app from a private repository on a
+Kubernetes cluster. **Hetzner Cloud with Talos is the secondary site, kept cold**: the operations repository has it as code
+(`ia/infra/hetzner`, `active = false`), nothing runs, and a failover builds it in about an hour from the latest backup. GKE is
+a worked third option. The comparison and the failover steps are in the operations repository's `ia/docs/hosting.md`.
 
 Like a franchise kit: the recipe (the code, `vercel.json`) is the same everywhere; only the kitchen differs.
 
@@ -15,8 +16,8 @@ Like a franchise kit: the recipe (the code, `vercel.json`) is the same everywher
 | Vercel Cron (`*/30 * * * *`) | a Kubernetes CronJob calling `/api/v1/vercel/cron/schedule` with `CRON_SECRET` | `deploy/helm/…/scheduler.yaml` |
 | Vercel Queues | `QUEUE_MODE=local`: the database queue, drained in-process | set by the image |
 | Build step `npm run db:migrate` | an init container running the same migration | `deploy/helm/…/deployment.yaml` |
-| Neon | CloudNativePG in the cluster (replicas, point-in-time recovery, backups to the backup bucket) | ops repo |
-| Cloudflare R2 | Hetzner Object Storage on Hetzner, Google Cloud Storage (S3 interoperability) on Google: set the provider to "Any S3-compatible store" in Admin › Backups › Storage | Admin |
+| Neon | CloudNativePG in the cluster (three instances, restored from the app's latest backup, WAL archived to the backup bucket) | ops repo |
+| Cloudflare R2 | the same R2 buckets and keys: nothing to move on a failover, and no egress fees (any S3 store works too: Admin › Backups › Storage) | Admin |
 | Vercel environment variables | a Kubernetes Secret, written by Flux from SOPS-encrypted files in the ops repo | ops repo |
 | Vercel's CDN and TLS | the Gateway (Gateway API) with cert-manager; a CDN in front is optional | ops repo |
 

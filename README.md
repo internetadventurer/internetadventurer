@@ -204,14 +204,22 @@ Nothing ships unless all of these pass, locally (`mise run check`) and in CI ([`
 
 ## Deploying
 
-**Vercel is the default.** Pushing to `main` deploys to production at
+**Vercel is the primary.** Pushing to `main` deploys to production at
 [internetadventurer.com](https://internetadventurer.com) (the Vercel host is internetadventurer-com.vercel.app); the
 build runs migrations, builds the app and writes deploy-time snapshots and prerendered pages. Branches get previews.
 `ia deploy` runs every check first, then pushes.
 
-**Private cloud, optionally.** The same app runs as one container (`server/node.ts` reads `vercel.json`, so routing and
-headers match) on Kubernetes: Talos on Hetzner or GKE on Google, with CloudNativePG, any S3 store and SOPS-encrypted
-secrets. See [docs/self-hosting.md](docs/self-hosting.md); these are examples today, not a running deployment.
+**Hetzner is the cold standby.** The same app runs as one container (`server/node.ts` reads `vercel.json`, so routing and
+headers match) on Kubernetes with CloudNativePG and the same R2 buckets. Talos on Hetzner Cloud is kept as code with nothing
+running, about an hour from the latest backup; GKE is a worked third option. See [docs/self-hosting.md](docs/self-hosting.md).
+
+| Design | Role | A month today |
+|---|---|---:|
+| Vercel + Neon + R2 | primary | ≈ $47 |
+| Hetzner, cold | standby | ≈ $0.09 (≈ $84 once active) |
+| GKE Standard | third option | ≈ $124 |
+
+Admin › Costs › Hosting designs has each line, and the costs at ten times today's traffic.
 
 ## Operating it
 

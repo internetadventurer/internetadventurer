@@ -4,6 +4,7 @@
 **For:** everyone, with or without an account (accounts add boards and races).
 **Why it matters:** play is the front door for visitors and a daily habit for members.
 **Success:** daily players, returning streaks, challenges sent and accepted, race rooms filled.
+**Cost:** daily rounds are the same for everyone, so visitors read a CDN-cached copy (`?as=guest`); members' boards are a small query. Live race rooms poll while open (Vercel function time); minimal mode stops new rooms. No paid APIs.
 
 ## Games (`/games`)
 - **Guess where (daily):** five landmarks a day, the same for everyone; guess on a globe; scored by distance.

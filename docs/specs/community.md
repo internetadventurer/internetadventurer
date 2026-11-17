@@ -4,6 +4,7 @@
 **For:** members (pages are public by default, with totals only; one switch makes them private); visitors deciding whether to join.
 **Why it matters:** public pages are how the site grows; never exposing checkins, times or homes is how it keeps trust.
 **Success:** public profiles turned on; visitors who sign up from a profile or the leaderboards.
+**Cost:** close to nothing a visit: every public page is prerendered at deploy, its data is CDN-cached aggregates, and a signed-out visitor never starts a function (the session check is answered at the edge). The sitemap is cached for an hour.
 
 ## Community (`/community`)
 - **How:** the explorers' globe, totals (explorers, countries, checkins), leaderboards by countries, places, distance and

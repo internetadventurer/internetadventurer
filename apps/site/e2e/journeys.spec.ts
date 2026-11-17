@@ -615,6 +615,14 @@ test("scenarios: O2 browse offline, O3 remove the copy, J16 sign out clears it, 
   expect((await (await page.request.get("/api/v1/public/config")).json()).mode).toBe("low");
   await panel.getByLabel("Cost mode").selectOption("auto");
   await expect(panel.getByTestId("cost-mode")).toHaveText(/normal/i);
+  // the hosting designs: what runs, each design's monthly cost, its lines on demand, and ten times today
+  const hosting = page.getByTestId("admin-hosting");
+  await expect(hosting.getByTestId("hosting-running")).toContainText("$47.40 a month");
+  await expect(hosting.getByTestId("hosting-hetzner-cold")).toContainText("$0.09");
+  await hosting.getByTestId("hosting-vercel").click();
+  await expect(hosting.getByTestId("hosting-designs")).toContainText("Neon Postgres (Launch)");
+  await hosting.getByRole("button", { name: "At 10× today" }).click();
+  await expect(hosting.getByTestId("hosting-vercel")).toContainText("$346.78");
   await page.goto("/administration/operations");
   await expect(page.getByTestId("admin-map").getByRole("radio", { name: /OpenFreeMap/ })).toHaveAttribute("aria-checked", "true");
   await expect(page.getByTestId("admin-map").getByRole("radio", { name: /Protomaps/ })).toBeDisabled();
