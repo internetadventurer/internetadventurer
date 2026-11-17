@@ -12,7 +12,7 @@ import * as basemap from "../features/basemap.js";
 import * as search from "../features/search.js";
 import * as analytics from "../features/analytics.js";
 import { isApproved } from "../auth.js";
-import { env } from "../env.js";
+import { env, siteUrl } from "../env.js";
 import * as stickers from "../features/stickers.js";
 import { countries, countryName } from "../geo/taxonomy.js";
 import { BOARD_METRICS, cdn, epoch, PUBLIC_MEMBER, statCols } from "./helpers.js";
@@ -23,14 +23,22 @@ const APPROVED_SQL = sql`u.role in ('admin', 'member') and coalesce(u.banned, fa
 export function communityRoutes() {
   const app = new Hono<Env>();
 
-  // search engines: robots.txt and the per-page rule the app applies (both off until the administrator allows them)
-  // never cached at the CDN: a switch in Admin must take effect right away
+  // search engines: robots.txt, the sitemap and the per-page rule the app applies (all off until the administrator allows
+  // them). Cached at the CDN for a few minutes at most, so a switch in Admin takes effect quickly.
   app.get("/robots.txt", async (c) => {
-    c.header("Cache-Control", "no-cache, max-age=0");
-    return c.text(settings.robotsTxt(await settings.indexing()));
+    cdn(c, 300, false);
+    return c.text(settings.robotsTxt(await settings.indexing(), siteUrl()));
+  });
+  app.get("/sitemap.xml", async (c) => {
+    cdn(c, 3600, false);
+    const ix = await settings.indexing();
+    const explorers = ix.site && ix.people ? await communityCached("sitemap:explorers", async () => (await db().select({ handle: user.handle, updated: userStats.updatedAt })
+      .from(user).innerJoin(userStats, eq(userStats.userId, user.id)).where(PUBLIC_MEMBER).orderBy(asc(user.handle)).limit(45_000))
+      .filter((r): r is { handle: string; updated: number | null } => Boolean(r.handle)), 3600) : [];
+    return c.body(settings.sitemapXml(ix, siteUrl(), explorers), 200, { "Content-Type": "application/xml; charset=utf-8" });
   });
   app.get("/api/v1/public/indexing", async (c) => {
-    c.header("Cache-Control", "no-cache, max-age=0");
+    cdn(c, 60, false);
     return c.json({ ...(await settings.indexing()), ...settings.PATHS });
   });
 
@@ -49,7 +57,7 @@ export function communityRoutes() {
     return c.json(r);
   });
   app.get("/api/v1/public/config", async (c) => {
-    c.header("Cache-Control", "public, max-age=60");
+    cdn(c, 60, false);
     const m = await costs.mode();
     const fx = costs.EFFECTS[m.mode];
     return c.json({ google_client_id: env("GOOGLE_CLIENT_ID") ?? null, gmaps_exact: gmaps.enabled(), mode: m.mode,

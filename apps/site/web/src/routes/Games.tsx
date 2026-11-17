@@ -10,7 +10,7 @@ import { Flag } from "~/components/Flag";
 import { GameGlobe, type GlobeApi, type Pt } from "~/components/GameGlobe";
 import { loadShapes } from "~/components/Globe";
 import { errText, get, post } from "~/lib/api";
-import { approved, LOGIN, useSession } from "~/lib/session";
+import { approved, guest, LOGIN, useSession } from "~/lib/session";
 import { earth, maps, PlaceOfTheDay, SpinTheGlobe, store } from "~/components/Play";
 import { n } from "~/lib/utils";
 import { useConfig } from "~/lib/config";
@@ -170,7 +170,7 @@ export function GuessPage() {
   const search = useSearch({ strict: false }) as () => { ctx?: string };
   const s = useSession();
   const ctx = () => (["guess", "potd", "practice"].includes(search().ctx ?? "") ? search().ctx! : "guess");
-  const today = useQuery(() => ({ queryKey: ["games-today"], queryFn: () => get(`${G}/today`), staleTime: 60_000, enabled: ctx() !== "practice" }));
+  const today = useQuery(() => ({ queryKey: ["games-today", Boolean(s.data?.user)], queryFn: () => get(`${G}/today`, guest(s.data)), staleTime: 60_000, enabled: ctx() !== "practice" && !s.isLoading }));
   const practice = useQuery(() => ({ queryKey: ["games-practice"], queryFn: () => post(`${G}/practice`), staleTime: Infinity, gcTime: 0, enabled: ctx() === "practice" }));
   const data = () => ctx() === "practice" ? practice.data && { ctx: practice.data.ctx, rounds: practice.data.rounds, guesses: [] }
     : today.data && { ctx: ctx(), rounds: today.data[ctx()].rounds, guesses: today.data[ctx()].guesses, day: today.data.day };
@@ -423,7 +423,8 @@ export function RoomPage() {
 function Boards() {
   const [game, setGame] = createSignal<"guess" | "potd" | "hl">("guess");
   const [span, setSpan] = createSignal<"day" | "week" | "all">("day");
-  const q = useQuery(() => ({ queryKey: ["games-board", game(), span()], queryFn: () => get(`${G}/boards`, { game: game(), span: span() }), staleTime: 30_000 }));
+  const s = useSession();
+  const q = useQuery(() => ({ queryKey: ["games-board", game(), span(), Boolean(s.data?.user)], queryFn: () => get(`${G}/boards`, { game: game(), span: span(), ...guest(s.data) }), staleTime: 30_000, enabled: !s.isLoading }));
   const chip = (on: boolean) => `rounded-full px-3 py-1.5 text-xs font-medium ${on ? "aurora" : "ring-1 ring-border text-muted-foreground hover:bg-muted"}`;
   return (
     <Card data-testid="boards">

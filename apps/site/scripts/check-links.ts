@@ -11,7 +11,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const ROOTS = ["web/src", "server", "docs", "README.md"];
-const SKIP_HOST = /(^|\.)(localhost|127\.0\.0\.1|example\.(com|org)|ia\.test|internetadventurer\.com|api\.mapbox\.com|api\.github\.com|nominatim\.openstreetmap\.org|api\.foursquare\.com|places-api\.foursquare\.com|r2\.cloudflarestorage\.com|tiles\.openfreemap\.org|build\.protomaps\.com|protomaps\.github\.io|query\.wikidata\.org|api\.firecrawl\.dev|api\.resend\.com|overturemaps-us-west-2|fastly\.4sqi\.net|ss3\.4sqi\.net|w3\.org|schema\.org|opengis\.net)$/;
+const SKIP_HOST = /(^|\.)(localhost|127\.0\.0\.1|example\.(com|org)|ia\.test|internetadventurer\.com|api\.mapbox\.com|api\.github\.com|nominatim\.openstreetmap\.org|api\.foursquare\.com|places-api\.foursquare\.com|r2\.cloudflarestorage\.com|tiles\.openfreemap\.org|build\.protomaps\.com|protomaps\.github\.io|query\.wikidata\.org|api\.firecrawl\.dev|api\.resend\.com|overturemaps-us-west-2|fastly\.4sqi\.net|ss3\.4sqi\.net|w3\.org|schema\.org|sitemaps\.org|opengis\.net)$/;
 const URL_RE = /https?:\/\/[^\s"'`<>)\]}\\,]+/g;
 
 function files(p: string): string[] {

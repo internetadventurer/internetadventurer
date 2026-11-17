@@ -52,6 +52,22 @@ test("search engines are kept out unless the administrator allows them @smoke", 
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", ix.site && ix.people ? "index, follow" : "noindex, nofollow");
 });
 
+test("every content page has its own title, description, canonical address and structured data; the sitemap lists them @smoke", async ({ page, request }) => {
+  const map = await request.get("/sitemap.xml");
+  expect(map.status()).toBe(200);
+  expect(await map.text()).toMatch(/<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
+  await page.goto("/features");
+  await expect(page).toHaveTitle("Features · Internet Adventurer");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://internetadventurer.com/features");
+  const ld = JSON.parse((await page.locator("#ld-json").textContent()) ?? "{}");
+  expect(ld["@graph"].map((x: any) => x["@type"])).toEqual(expect.arrayContaining(["WebSite", "Organization", "WebPage", "BreadcrumbList"]));
+  // moving around in the app keeps them right
+  await page.goto("/games");
+  await page.goto("/built-with");
+  await expect(page).toHaveTitle("Built with · Internet Adventurer");
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /How Internet Adventurer is made/);
+});
+
 test("member pages ask to sign in @smoke", async ({ page }) => {
   await page.goto("/checkins");
   await expect(page.getByRole("heading", { name: "Sign in to explore" })).toBeVisible();

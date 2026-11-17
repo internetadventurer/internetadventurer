@@ -14,8 +14,9 @@ import { mkdirSync, readFileSync, writeFileSync, copyFileSync, existsSync } from
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { fullTitle, jsonLd, ldScript, PAGES, SITE_ORIGIN as SITE, type PageMeta } from "../web/src/lib/seo.js";
+
 const DIST = join(dirname(fileURLToPath(import.meta.url)), "..", "web", "dist");
-const SITE = "https://internetadventurer.com";
 const write = (rel: string, body: string) => { const p = join(DIST, rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, body); };
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const nf = new Intl.NumberFormat("en");
@@ -68,47 +69,59 @@ async function main() {
 
   // ---------------------------------------------------------------- prerendered pages
   const robots = (people: boolean) => (indexing?.site && (!people || indexing?.people) ? "index, follow" : "noindex, nofollow");
-  const page = (path: string, o: { title: string; description: string; body: string; people?: boolean; image?: string }) => {
+  /** One prerendered page: its own title, description, canonical address, social cards and structured data, and real content. */
+  const page = (path: string, o: { title?: string; description?: string; body: string; people?: boolean; image?: string;
+    person?: { name: string; image?: string | null; homeCity?: string | null } }) => {
+    const meta: PageMeta = { title: o.title ?? PAGES[path]?.title ?? "Internet Adventurer", description: o.description ?? PAGES[path]?.description ?? "" };
+    const title = fullTitle(meta.title);
     let html = shell
-      .replace(/<title>[^<]*<\/title>/, `<title>${esc(o.title)}</title>`)
-      .replace(/<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${esc(o.description)}" />`)
+      .replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`)
+      .replace(/<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${esc(meta.description)}" />`)
       .replace(/<meta name="robots" content="[^"]*" \/>/, `<meta name="robots" content="${robots(Boolean(o.people))}" />`)
       .replace(/<link rel="canonical" href="[^"]*" \/>/, `<link rel="canonical" href="${SITE}${path === "/" ? "/" : path}" />`)
-      .replace(/<meta property="og:title" content="[^"]*" \/>/, `<meta property="og:title" content="${esc(o.title)}" />`)
-      .replace(/<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${esc(o.description)}" />`)
+      .replace(/<meta property="og:title" content="[^"]*" \/>/, `<meta property="og:title" content="${esc(title)}" />`)
+      .replace(/<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${esc(meta.description)}" />`)
       .replace(/<meta property="og:url" content="[^"]*" \/>/, `<meta property="og:url" content="${SITE}${path}" />`)
+      .replace(/<meta property="og:type" content="[^"]*" \/>/, `<meta property="og:type" content="${o.person ? "profile" : "website"}" />`)
+      .replace(/<meta name="twitter:title" content="[^"]*" \/>/, `<meta name="twitter:title" content="${esc(title)}" />`)
+      .replace(/<meta name="twitter:description" content="[^"]*" \/>/, `<meta name="twitter:description" content="${esc(meta.description)}" />`)
+      .replace("</head>", `  <script type="application/ld+json" id="ld-json">${ldScript(jsonLd(path, meta, o.person ? { person: o.person } : undefined))}</script>\n  </head>`)
       .replace('<div id="root"></div>', `<div id="root"><main class="prerender" data-prerendered="${esc(manifest.generated_at)}">${o.body}</main></div>`);
-    if (o.image) html = html.replace(/<meta property="og:image" content="[^"]*" \/>/, `<meta property="og:image" content="${esc(o.image)}" />`);
+    if (o.image) html = html.replace(/<meta property="og:image" content="[^"]*" \/>/, `<meta property="og:image" content="${esc(o.image)}" />`)
+      .replace(/<meta name="twitter:image" content="[^"]*" \/>/, `<meta name="twitter:image" content="${esc(o.image)}" />`);
     write(path === "/" ? "index.html" : `${path.slice(1)}.html`, html);
     manifest.files.push(path === "/" ? "index.html" : `${path.slice(1)}.html`);
   };
   const nav = `<nav class="prerender-nav"><a href="/">Home</a> · <a href="/community">Community</a> · <a href="/games">Games</a> · <a href="/features">Features</a> · <a href="/use-cases">Use cases</a> · <a href="/built-with">Built with</a> · <a href="/authentication/login">Sign in</a></nav>`;
   const t = community?.totals ?? {};
   const h = home?.headline?.reach ?? {};
-  page("/", { title: "Internet Adventurer", description: "Your Foursquare & Swarm checkins as a living atlas: every country and city on a 3D globe, the places you lived and loved, the world's wonders you've seen, games, and your next trip planned day by day.",
-    body: `${nav}<h1>Map everywhere you've ever been.</h1><p>Internet Adventurer turns years of Foursquare &amp; Swarm checkins into a living atlas.</p>`
+  page("/", { body: `${nav}<h1>Map everywhere you've ever been.</h1><p>Internet Adventurer turns years of Foursquare &amp; Swarm checkins into a living atlas.</p>`
       + (home?.featured ? `<h2>${esc(home.featured.name)}'s atlas</h2><ul><li>${n(h.countries)} countries</li><li>${n(h.cities)} cities</li><li>${n(h.checkins)} checkins</li></ul>` : "")
       + `<p>${n(numbers?.explorers)} explorers · ${n(numbers?.checkins)} checkins · ${n(numbers?.countries)} countries · ${n(numbers?.sites)} reference places in ${n(numbers?.collections)} collections.</p>` });
   const lead = (boards.countries?.rows ?? []).slice(0, 20);
-  page("/community", { title: "Community · Internet Adventurer", description: `${n(t.members)} explorers, ${n(t.checkins)} checkins across ${n(t.countries)} countries: leaderboards, the community's best places and stickers.`,
+  page("/community", { description: `${n(t.members)} explorers, ${n(t.checkins)} checkins across ${n(t.countries)} countries: leaderboards, the community's best places and stickers.`,
     body: `${nav}<h1>Explorers</h1><p>${n(t.members)} explorers · ${n(t.checkins)} checkins · ${n(t.countries)} countries</p><h2>Most countries</h2><ol>`
       + (Array.isArray(lead) ? lead : []).map((r: any) => `<li><a href="/u/${esc(r.handle)}">${esc(r.name)}</a>: ${n(r.countries)} countries</li>`).join("")
       + `</ol><h2>The community's best places</h2><ol>${((places?.rows ?? places?.places ?? []) as any[]).slice(0, 20).map((p: any) => `<li>${esc(p.Name ?? p.name)}${p.City || p.city ? `, ${esc(p.City ?? p.city)}` : ""}</li>`).join("")}</ol>`
       + (stickers?.rarest?.length ? `<h2>Rarest stickers</h2><p>${stickers.rarest.slice(0, 12).map((s: any) => esc(s.name)).join(" · ")}</p>` : "") });
-  page("/games", { title: "Games · Internet Adventurer", description: "Spin the globe, today's Place of the day, Guess where the world's wonders are, Higher or lower, and live races with friends. Free to play.",
-    body: `${nav}<h1>Play the world</h1><ul><li>Spin the globe for your next adventure</li><li>Place of the day: one mystery place, same for everyone</li><li>Guess where: pin five famous places</li><li>Higher or lower: taller, older, farther north?</li><li>Race friends live</li></ul>` });
-  page("/built-with", { title: "Built with · Internet Adventurer", description: "How Internet Adventurer is made: SolidJS, Hono, Postgres with row-level security, Vercel, Cloudflare R2 backups, open data from Wikidata, OpenStreetMap and more.",
-    body: `${nav}<h1>Built with</h1><p>A small, non-commercial app on SolidJS, Hono, Neon Postgres (row-level security), Vercel Functions, Queues and Cron, Cloudflare R2 backups and Resend email, standing on open data from Wikidata, OpenStreetMap, geoBoundaries, Natural Earth and Wikimedia Commons.</p>` });
-  page("/features", { title: "Features · Internet Adventurer", description: "Everything Internet Adventurer does with your Foursquare and Swarm history, and it's all free: maps, atlas, trips, passport, year in review, games, search, exports and offline.",
-    body: `${nav}<h1>Everything Internet Adventurer does, and it's all free.</h1><h2>Map &amp; places</h2><p>Explore map, best of, atlas, wonders, tastes, next journeys, lists, checkins.</p><h2>Story &amp; stats</h2><p>Your story, trips with journals and photos, passport, year in review, time machine, habits, friends.</p><h2>Play</h2><p>Daily guess, higher or lower, live races, challenges, bingo and quests, labs.</p><h2>Community</h2><p>The explorers' globe, leaderboards and public explorer pages.</p><h2>Under the hood</h2><p>Self-syncing, ⌘K search, every export, offline copies, row-level security, free.</p>` });
-  page("/use-cases", { title: "Use cases · Internet Adventurer", description: "Never lose a decade of travel, see your whole world at once, relive trips automatically, plan the next one, and play with real places. Free.",
-    body: `${nav}<h1>Your travel history, finally doing something for you.</h1><ul><li>Never lose a decade of travel</li><li>See your whole world at once</li><li>Relive trips, automatically</li><li>Plan the next one from what you saved</li><li>Play with real places</li><li>Share as much or as little as you like</li></ul><p>All of it is free.</p>` });
-  page("/privacy-policy", { title: "Privacy Policy · Internet Adventurer", description: "What Internet Adventurer collects, why, who processes it, and how to delete it.", body: `${nav}<h1>Privacy Policy</h1><p>Loading the full policy…</p>` });
-  page("/terms-of-use", { title: "Terms of Use · Internet Adventurer", description: "The terms for using Internet Adventurer.", body: `${nav}<h1>Terms of Use</h1><p>Loading the full terms…</p>` });
+  page("/games", { body: `${nav}<h1>Play the world</h1><ul><li>Spin the globe for your next adventure</li><li>Place of the day: one mystery place, same for everyone</li><li>Guess where: pin five famous places</li><li>Higher or lower: taller, older, farther north?</li><li>Race friends live</li></ul>` });
+  page("/built-with", { body: `${nav}<h1>Built with</h1><p>A small, non-commercial app on SolidJS, Hono, Neon Postgres (row-level security), Vercel Functions, Queues and Cron, Cloudflare R2 backups and Resend email, standing on open data from Wikidata, OpenStreetMap, geoBoundaries, Natural Earth and Wikimedia Commons.</p>` });
+  page("/features", { body: `${nav}<h1>Everything Internet Adventurer does, and it's all free.</h1><h2>Map &amp; places</h2><p>Explore map, best of, atlas, wonders, tastes, next journeys, lists, checkins.</p><h2>Story &amp; stats</h2><p>Your story, trips with journals and photos, passport, year in review, time machine, habits, friends.</p><h2>Play</h2><p>Daily guess, higher or lower, live races, challenges, bingo and quests, labs.</p><h2>Community</h2><p>The explorers' globe, leaderboards and public explorer pages.</p><h2>Under the hood</h2><p>Self-syncing, ⌘K search, every export, offline copies, row-level security, free.</p>` });
+  page("/use-cases", { body: `${nav}<h1>Your travel history, finally doing something for you.</h1><ul><li>Never lose a decade of travel</li><li>See your whole world at once</li><li>Relive trips, automatically</li><li>Plan the next one from what you saved</li><li>Play with real places</li><li>Share as much or as little as you like</li></ul><p>All of it is free.</p>` });
+  // the legal pages: their sections as a table of contents, read from the page source (the full text loads with the app)
+  const legal = (file: string, path: string, h1: string) => {
+    const src = readFileSync(join(DIST, "..", "src", "routes", file), "utf8");
+    const secs = [...src.matchAll(/\{ id: "([a-z0-9-]+)", h: "([^"]+)"/g)];
+    page(path, { body: `${nav}<h1>${esc(h1)}</h1><p>${esc(PAGES[path].description)}</p><ol>${secs.map((m) => `<li><a href="${path}#${m[1]}">${esc(m[2])}</a></li>`).join("")}</ol>` });
+  };
+  legal("Privacy.tsx", "/privacy-policy", "Privacy Policy");
+  legal("Terms.tsx", "/terms-of-use", "Terms of Use");
+  page("/games/guess", { body: `${nav}<h1>Guess where</h1><p>${esc(PAGES["/games/guess"].description)}</p><p><a href="/games">More games</a></p>` });
+  page("/games/higher-lower", { body: `${nav}<h1>Higher or lower</h1><p>${esc(PAGES["/games/higher-lower"].description)}</p><p><a href="/games">More games</a></p>` });
   for (const [handle, p] of Object.entries(profiles)) {
     if (!p) continue;
     const u = p.explorer ?? {}, s = { ...u, ...(p.headline?.reach ?? {}) };
-    page(`/u/${handle}`, { people: true, image: u.photo ?? undefined, title: `${u.name ?? handle} · Internet Adventurer`,
+    page(`/u/${handle}`, { people: true, image: u.photo ?? undefined, title: u.name ?? handle, person: { name: u.name ?? handle, image: u.photo, homeCity: u.home_city },
       description: `${u.name ?? handle}'s travels: ${n(s.countries)} countries, ${n(s.cities)} cities, ${n(s.checkins)} checkins.`,
       body: `${nav}<h1>${esc(u.name ?? handle)}</h1>${u.home_city ? `<p>${esc(u.home_city)}</p>` : ""}<ul><li>${n(s.countries)} countries</li><li>${n(s.cities)} cities</li><li>${n(s.checkins)} checkins</li></ul>` });
   }

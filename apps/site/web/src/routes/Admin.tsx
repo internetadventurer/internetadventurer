@@ -180,7 +180,7 @@ function SearchEngines() {
   }));
   const ix = () => q.data?.indexing ?? { site: false, people: false };
   return (
-    <Card data-testid="admin-search"><CardHeader title="Search engines" subtitle="What robots.txt and each page's robots tag allow. Private share links, account and admin pages are never indexed. Changes apply immediately." />
+    <Card data-testid="admin-search"><CardHeader title="Search engines" subtitle="What robots.txt, the sitemap and each page's robots tag allow. Private share links, account and admin pages are never indexed. Page tags follow within a minute, robots.txt within 5 minutes and the sitemap within the hour (the CDN keeps them that long)." />
       <CardContent class="space-y-4 text-sm">
         <div class="flex items-start justify-between gap-4">
           <div><div class="font-medium">Allow search engines</div>
@@ -194,7 +194,8 @@ function SearchEngines() {
         </div>
         <div>
           <div class="mb-1 flex items-center justify-between text-xs text-muted-foreground"><span>Live robots.txt</span>
-            <a href="/robots.txt" target="_blank" rel="noopener" class="text-primary hover:underline">Open</a></div>
+            <span class="flex gap-2"><a href="/robots.txt" target="_blank" rel="noopener" class="text-primary hover:underline">Open</a>
+              <a href="/sitemap.xml" target="_blank" rel="noopener" class="text-primary hover:underline">Sitemap</a></span></div>
           <pre data-testid="robots-preview" class="max-h-40 overflow-auto rounded-lg bg-muted p-2 text-[11px] leading-snug">{robots.data ?? "…"}</pre>
         </div>
       </CardContent>

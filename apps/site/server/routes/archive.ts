@@ -119,7 +119,7 @@ export function archiveRoutes() {
   // ------------------------------------------------------------------ everyone
   // how to sign in right now: Foursquare, plus email when the administrator turns it on or Foursquare is down hard
   app.get("/api/v1/public/auth-options", async (c) => {
-    c.header("Cache-Control", "no-cache, max-age=0");
+    c.header("Cache-Control", "public, max-age=0, s-maxage=60");
     const [on, down] = await Promise.all([stateGet("email_signin", false), archive.foursquareDown()]);
     return c.json({ email: Boolean(on) || down, foursquare_down: down, mail: mailer.configured() });
   });

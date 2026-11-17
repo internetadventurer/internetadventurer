@@ -6,6 +6,7 @@ import { createEffect, createSignal, For, Show } from "solid-js";
 import {  } from "@lucide/solid";
 import { LogIn, LogOut, Moon, Settings, ShieldCheck, Sun } from "@lucide/solid";
 import { approved, LOGIN, useSession } from "~/lib/session";
+import { DEFAULT_DESCRIPTION, fullTitle, jsonLd, ldScript, PAGES, SITE_NAME, SITE_ORIGIN } from "~/lib/seo";
 import { sectionOf } from "~/lib/sections";
 import { get, serverOffline, setPreferSnapshot } from "~/lib/api";
 import { setBasemap } from "~/lib/basemap";
@@ -62,6 +63,27 @@ let watching = false;
 /** Queries that poll on their own (or describe the session); everything else is synced data. */
 const LIVE_KEYS = new Set(["session", "status", "progress", "sync-health", "auth-sessions", "admin-users", "admin-ops", "admin-drill"]);
 
+/** Each page's title, description, canonical address, social cards and structured data, kept right as the visitor moves
+ * around (the first page arrives with them prerendered; lib/seo.ts is the one list both use). */
+function useHeadMeta() {
+  const loc = useLocation();
+  createEffect(() => loc().pathname, (path) => {
+    const handle = path.match(/^\/u\/([^/]+)/)?.[1];
+    const meta = PAGES[path] ?? (handle ? { title: decodeURIComponent(handle), description: `${decodeURIComponent(handle)}'s travels on ${SITE_NAME}: countries, cities and checkins.` }
+      : { title: SITE_NAME, description: DEFAULT_DESCRIPTION });
+    const title = fullTitle(meta.title), url = `${SITE_ORIGIN}${path}`;
+    document.title = title;
+    const set = (sel: string, attr: "content" | "href", v: string) => { const el = document.head.querySelector(sel); if (el) el.setAttribute(attr, v); };
+    set('meta[name="description"]', "content", meta.description);
+    set('link[rel="canonical"]', "href", url);
+    set('meta[property="og:title"]', "content", title); set('meta[property="og:description"]', "content", meta.description); set('meta[property="og:url"]', "content", url);
+    set('meta[name="twitter:title"]', "content", title); set('meta[name="twitter:description"]', "content", meta.description);
+    let ld = document.getElementById("ld-json");
+    if (!ld) { ld = document.createElement("script"); ld.id = "ld-json"; ld.setAttribute("type", "application/ld+json"); document.head.append(ld); }
+    ld.textContent = ldScript(jsonLd(path, meta));
+  });
+}
+
 /** Search engines: the page ships noindex; it is lifted only where the administrator allows indexing. */
 function useRobotsMeta() {
   const loc = useLocation();
@@ -111,6 +133,7 @@ export function Layout() {
   const ses = useSession();
   useSyncRefresh();
   useRobotsMeta();
+  useHeadMeta();
   const extras = () => [...(ses.data?.user ? [ACCOUNT] : []), ...(ses.data?.user?.is_owner ? [ADMIN] : [])];
   const hub = () => hubOf(loc().pathname);
   const logout = async () => { await authApi.signOut().catch(() => {}); await clearOffline(); location.href = "/"; };

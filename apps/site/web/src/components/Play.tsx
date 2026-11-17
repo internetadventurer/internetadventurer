@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader } from "~/components/ui/card";
 import { Flag } from "~/components/Flag";
 import { GameGlobe, type GlobeApi } from "~/components/GameGlobe";
 import { errText, get } from "~/lib/api";
-import { approved, useSession } from "~/lib/session";
+import { approved, guest, useSession } from "~/lib/session";
 import { n } from "~/lib/utils";
 
 const G = "/api/v1/public/games";
@@ -74,7 +74,8 @@ export function SpinTheGlobe(props: { compact?: boolean }) {
 
 /** Today's mystery place: one photo, one pin, same for everyone. Shows your streak. */
 export function PlaceOfTheDay() {
-  const t = useQuery(() => ({ queryKey: ["games-today"], queryFn: () => get(`${G}/today`), staleTime: 60_000 }));
+  const s = useSession();
+  const t = useQuery(() => ({ queryKey: ["games-today", Boolean(s.data?.user)], queryFn: () => get(`${G}/today`, guest(s.data)), staleTime: 60_000, enabled: !s.isLoading }));
   const done = () => (t.data?.potd.guesses.length ?? 0) > 0 || Boolean(store.get(`ia-potd-${t.data?.day}`));
   const result = () => t.data?.potd.guesses[0] ?? store.get(`ia-potd-${t.data?.day}`);
   return (

@@ -28,11 +28,37 @@ const PEOPLE_PATHS = ["/u/", "/community", "/story/compare/"];
 /** Never indexed: private share links and signed-in pages. */
 const PRIVATE_PATHS = ["/api/", "/integrations/", "/j/", "/account", "/admin", "/administration", "/authentication/"];
 
-export function robotsTxt(ix: Indexing): string {
+export function robotsTxt(ix: Indexing, origin: string): string {
   if (!ix.site) return "# Search indexing is turned off for this site.\nUser-agent: *\nDisallow: /\n";
   const lines = ["User-agent: *", "Allow: /", ...PRIVATE_PATHS.map((p) => `Disallow: ${p}`)];
   if (!ix.people) lines.push(...PEOPLE_PATHS.map((p) => `Disallow: ${p}`));
-  return `${lines.join("\n")}\n`;
+  return `${lines.join("\n")}\n\nSitemap: ${origin}/sitemap.xml\n`;
+}
+
+/** The public content pages, for the sitemap (and the prerender), with how often each changes. */
+const CONTENT_PAGES: { path: string; changefreq: "daily" | "weekly" | "monthly"; priority: number; people?: boolean }[] = [
+  { path: "/", changefreq: "daily", priority: 1 },
+  { path: "/features", changefreq: "monthly", priority: 0.8 },
+  { path: "/use-cases", changefreq: "monthly", priority: 0.8 },
+  { path: "/games", changefreq: "daily", priority: 0.7 },
+  { path: "/games/guess", changefreq: "daily", priority: 0.5 },
+  { path: "/games/higher-lower", changefreq: "monthly", priority: 0.5 },
+  { path: "/built-with", changefreq: "monthly", priority: 0.6 },
+  { path: "/community", changefreq: "daily", priority: 0.7, people: true },
+  { path: "/privacy-policy", changefreq: "monthly", priority: 0.3 },
+  { path: "/terms-of-use", changefreq: "monthly", priority: 0.3 },
+];
+
+/** sitemap.xml: the content pages and (when people pages may be indexed) every public explorer, nothing while indexing is off. */
+export function sitemapXml(ix: Indexing, origin: string, explorers: { handle: string; updated: number | null }[]): string {
+  const x = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c]!);
+  const url = (loc: string, extra = "") => `<url><loc>${x(origin + loc)}</loc>${extra}</url>`;
+  const urls = !ix.site ? [] : [
+    ...CONTENT_PAGES.filter((p) => !p.people || ix.people).map((p) => url(p.path, `<changefreq>${p.changefreq}</changefreq><priority>${p.priority}</priority>`)),
+    ...(ix.people ? explorers.map((e) => url(`/u/${encodeURIComponent(e.handle)}`,
+      `${e.updated ? `<lastmod>${new Date(e.updated * 1000).toISOString().slice(0, 10)}</lastmod>` : ""}<changefreq>weekly</changefreq><priority>0.4</priority>`)) : []),
+  ];
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}${urls.length ? "\n" : ""}</urlset>\n`;
 }
 
 /** The page rules, served to the app so it sets each page's robots tag from one definition. */

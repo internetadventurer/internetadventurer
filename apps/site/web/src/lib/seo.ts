@@ -1,0 +1,46 @@
+/**
+ * Each public page's title and description, in one place: the build prerenders them into the HTML (scripts/snapshot.ts)
+ * and the app sets them on every navigation (components/Layout.tsx), along with the canonical address and the social
+ * cards. Pure data and string helpers, so both the browser and Node can import it.
+ */
+export const SITE_NAME = "Internet Adventurer";
+export const SITE_ORIGIN = "https://internetadventurer.com";
+export const DEFAULT_DESCRIPTION = "Your Foursquare & Swarm checkins as a living atlas: every country and city on a 3D globe, the places you lived and loved, the world's wonders you've seen, games, and your next trip planned day by day. Free and private.";
+
+export type PageMeta = { title: string; description: string };
+export const PAGES: Record<string, PageMeta> = {
+  "/": { title: SITE_NAME, description: DEFAULT_DESCRIPTION },
+  "/features": { title: "Features", description: "Everything Internet Adventurer does with your Foursquare and Swarm history, all free: maps, atlas, trips, passport, year in review, games, search, exports and offline." },
+  "/use-cases": { title: "Use cases", description: "Never lose a decade of travel, see your whole world at once, relive trips automatically, plan the next one, and play with real places. Free." },
+  "/games": { title: "Games", description: "Spin the globe, today's Place of the day, Guess where the world's wonders are, Higher or lower, and live races with friends. Free to play." },
+  "/games/guess": { title: "Guess where", description: "Five famous places a day: drop a pin on the globe and see how close you got. The same rounds for everyone, with daily and weekly boards." },
+  "/games/higher-lower": { title: "Higher or lower", description: "Taller, older, farther north? Compare real places from the world's wonders and keep your streak going." },
+  "/built-with": { title: "Built with", description: "How Internet Adventurer is made: SolidJS, Hono, Postgres with row-level security, Vercel, Cloudflare R2, and open data from Wikidata, OpenStreetMap and more." },
+  "/community": { title: "Community", description: "The explorers of Internet Adventurer: leaderboards for countries, cities and checkins, the community's best places, stickers and a shared globe." },
+  "/privacy-policy": { title: "Privacy Policy", description: "What Internet Adventurer collects, why, who processes it, how long it is kept, and how to see, export or delete it." },
+  "/terms-of-use": { title: "Terms of Use", description: "The terms for using Internet Adventurer, a free, non-commercial way to see your own Foursquare and Swarm history." },
+  "/authentication/login": { title: "Sign in", description: "Sign in to Internet Adventurer with Foursquare to see your own travel atlas." },
+};
+
+/** The full title shown in the tab and in search results. */
+export const fullTitle = (title: string) => (title === SITE_NAME ? SITE_NAME : `${title} · ${SITE_NAME}`);
+
+/** Structured data (schema.org JSON-LD) for a page: the site and its publisher everywhere, plus the page itself. */
+export function jsonLd(path: string, meta: PageMeta, extra?: { person?: { name: string; image?: string | null; homeCity?: string | null } }) {
+  const url = `${SITE_ORIGIN}${path}`;
+  const site = { "@type": "WebSite", "@id": `${SITE_ORIGIN}/#website`, url: `${SITE_ORIGIN}/`, name: SITE_NAME, inLanguage: "en",
+    publisher: { "@id": `${SITE_ORIGIN}/#organization` } };
+  const org = { "@type": "Organization", "@id": `${SITE_ORIGIN}/#organization`, name: SITE_NAME, url: `${SITE_ORIGIN}/`, logo: `${SITE_ORIGIN}/icon-512.png` };
+  const crumbs = path === "/" ? [] : [{ "@type": "BreadcrumbList", itemListElement: [
+    { "@type": "ListItem", position: 1, name: SITE_NAME, item: `${SITE_ORIGIN}/` },
+    { "@type": "ListItem", position: 2, name: meta.title, item: url }] }];
+  const page = extra?.person
+    ? { "@type": "ProfilePage", "@id": url, url, name: fullTitle(meta.title), description: meta.description, isPartOf: { "@id": `${SITE_ORIGIN}/#website` },
+        mainEntity: { "@type": "Person", name: extra.person.name, ...(extra.person.image ? { image: extra.person.image } : {}),
+          ...(extra.person.homeCity ? { homeLocation: { "@type": "Place", name: extra.person.homeCity } } : {}) } }
+    : { "@type": "WebPage", "@id": url, url, name: fullTitle(meta.title), description: meta.description, isPartOf: { "@id": `${SITE_ORIGIN}/#website` } };
+  return { "@context": "https://schema.org", "@graph": [site, org, page, ...crumbs] };
+}
+
+/** JSON-LD as a script tag body: `<` escaped so the data can never close the tag. */
+export const ldScript = (data: unknown) => JSON.stringify(data).replace(/</g, "\\u003c");

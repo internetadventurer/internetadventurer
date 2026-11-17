@@ -8,7 +8,7 @@ import { LIKED_LIST, SAVED_LIST } from "../fsq/lists.js";
 import * as g from "../features/games.js";
 import * as security from "../features/security.js";
 import { countryName } from "../geo/taxonomy.js";
-import { visitsFor } from "./helpers.js";
+import { cdn, visitsFor } from "./helpers.js";
 import type { Env } from "./types.js";
 
 const P = "/api/v1/public/games";
@@ -22,6 +22,8 @@ const coord = (b: any) => {
 const body = async (c: Context) => c.req.json().catch(() => ({}));
 const codeOf = (c: Context) => { const code = c.req.param("code")!.toUpperCase(); if (!/^[A-Z0-9]{5}$/.test(code)) throw new HTTPException(404, { message: "No such room" }); return code; };
 const noStore = (c: Context) => c.header("Cache-Control", "no-store");
+/** ?as=guest: the visitor's copy, the same for everyone, so the CDN keeps it (members never use this address). */
+const shared = (c: Context) => { if (c.req.query("as") !== "guest") return false; cdn(c, 120); return true; };
 
 /** Where a set of rounds comes from: today's Guess where or Place of the day, a practice game, or a challenge. */
 async function roundsOf(ctx: string) {
@@ -41,7 +43,7 @@ export function gameRoutes() {
 
   // today: Place of the day and Guess where (rounds without answers), and what you've already played
   app.get(`${P}/today`, async (c) => {
-    const u = me(c), day = g.today();
+    const u = shared(c) ? null : me(c), day = g.today();
     const [potd, guess] = await Promise.all([g.daily("potd"), g.daily("guess")]);
     const mine = async (kind: string) => (u ? ((await g.runState(`${kind}:${day}:${u.id}`))?.guesses ?? []) : []);
     const [pg, gg] = await Promise.all([mine("potd"), mine("guess")]);
@@ -154,7 +156,7 @@ export function gameRoutes() {
   app.get(`${P}/boards`, async (c) => {
     const game = (c.req.query("game") ?? "guess") as g.Game, span = (c.req.query("span") ?? "day") as "day" | "week" | "all";
     if (!g.GAMES.includes(game) || !["day", "week", "all"].includes(span)) throw new HTTPException(400, { message: "Unknown board" });
-    return c.json(await g.board(game, span, me(c)?.id));
+    return c.json(await g.board(game, span, shared(c) ? null : me(c)?.id));
   });
 
   // live rooms (members)

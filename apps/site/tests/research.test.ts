@@ -60,5 +60,20 @@ describe("weekly research", () => {
     expect(t).not.toMatch(/Disallow: \/u\//);
     expect(t).toMatch(/Disallow: \/j\//);   // private share links are never indexed
     expect((await h.client.json("/api/v1/admin/settings")).indexing).toEqual({ site: true, people: true });
+    expect(t).toMatch(/Sitemap: https?:\/\/[^\s]+\/sitemap\.xml/);
+    // the sitemap: the content pages, the community and every public explorer, cached at the CDN
+    const r = await h.newClient().get("/sitemap.xml");
+    expect(r.headers.get("content-type")).toMatch(/application\/xml/);
+    expect(r.headers.get("cache-control")).toMatch(/s-maxage=3600/);
+    const xml = await r.text();
+    for (const p of ["/</loc>", "/features</loc>", "/use-cases</loc>", "/games</loc>", "/built-with</loc>", "/community</loc>", "/privacy-policy</loc>"]) expect(xml).toContain(p);
+    expect(xml).not.toMatch(/\/j\/|\/account|\/administration/);
+    // people pages off: no community or explorers; the site off: an empty sitemap
+    await h.client.req("/api/v1/admin/settings/indexing", { method: "PUT", json: { people: false } });
+    const { sitemapXml } = await import("../server/features/settings.js");
+    expect(sitemapXml({ site: true, people: true }, "https://x.test", [{ handle: "ann b", updated: 1_700_000_000 }]))
+      .toContain("<loc>https://x.test/u/ann%20b</loc><lastmod>2023-11-14</lastmod>");   // public explorers, with when their stats last changed
+    expect(sitemapXml({ site: true, people: false }, "https://x.test", [{ handle: "ann", updated: 1 }])).not.toMatch(/\/u\/ann|\/community/);
+    expect(sitemapXml({ site: false, people: false }, "https://x.test", [])).not.toMatch(/<url>/);
   });
 });
