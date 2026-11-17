@@ -1,32 +1,80 @@
 
+.___        __                              __   
+|   | _____/  |_  ___________  ____   _____/  |_ 
+|   |/    \   __\/ __ \_  __ \/    \_/ __ \   __\
+|   |   |  \  | \  ___/|  | \/   |  \  ___/|  |  
+|___|___|  /__|  \___  >__|  |___|  /\___  >__|  
+         \/          \/           \/     \/      
+   _____       .___                    __                              
+  /  _  \    __| _/__  __ ____   _____/  |_ __ _________   ___________ 
+ /  /_\  \  / __ |\  \/ // __ \ /    \   __\  |  \_  __ \_/ __ \_  __ \
+/    |    \/ /_/ | \   /\  ___/|   |  \  | |  |  /|  | \/\  ___/|  | \/
+\____|__  /\____ |  \_/  \___  >___|  /__| |____/ |__|    \___  >__|   
+        \/      \/           \/     \/                        \/       
 
-________                    __   .__           __      __ .__     .__   __     __   .__           
-\______ \   __ __   _______/  |_ |__|  ____   /  \    /  \|  |__  |__|_/  |_ _/  |_ |  |    ____  
- |    |  \ |  |  \ /  ___/\   __\|  | /    \  \   \/\/   /|  |  \ |  |\   __\\   __\|  |  _/ __ \ 
- |    `   \|  |  / \___ \  |  |  |  ||   |  \  \        / |   Y  \|  | |  |   |  |  |  |__\  ___/ 
-/_______  /|____/ /____  > |__|  |__||___|  /   \__/\  /  |___|  /|__| |__|   |__|  |____/ \___  >
-        \/             \/                 \/         \/        \/                              \/ 
+oh hey, explorer. you found a hidden place.
 
+            N
+            |
+       .----+----.          +-----------------------------------------+
+     .'     |     '.        |  YOU CHECKED IN AT  humans.txt          |
+    /       |       \       |                                         |
+W --+-------*-------+-- E   |  * New sticker unlocked: Source Peeker  |
+    \       |       /       |  * You're the mayor now. Tell no one.   |
+     '.     |     .'        |  * +5 pts, first-visit bonus            |
+       '----+----'          |                                         |
+            |               |  Places left to explore: 7,926,457,000  |
+            S               +-----------------------------------------+
 
-aww you looked at my humans.txt! have a hug. 
+/* SITE */
 
-     .-'                                            '-.
-   .'      _                                    _      '.
-  /     .-'                                      '-.     \
- /     /         _                        _         \     \ 
-|     /         / )                      ( \         \     |
-|     \        / /___                  ___\ \        /     |
- \     '------'  ____)                (____  '------'     /
-  \              _____)              (____               /
-   \             ____)                (____             /
-    `'---------.____)                  (____.---------'`
+	Site name:     Internet Adventurer
+	Tagline:       Travel Insights
+	Site URL:      https://internetadventurer.com/
+	What it is:    your Foursquare & Swarm history as a map, a story,
+	               an archive and a game
+	Contact:       privacy@internetadventurer.com
+	Launched:      2026
+	Location:      USA (served from Washington, D.C., iad1)
+	Price:         free, no ads, no trackers, strictly non-commercial
 
-/* SITE INFORMATION */
+/* TEAM */
 
-	Site name:  Dustin Whittle
-	Site URL:   https://www.dustinwhittle.com/
-	Twitter:    https://twitter.com/dustinwhittle
-	Email:      dustinwhittle@users.noreply.github.com
-	Location:   USA
-	Launched:   2000 
+	Creator:       Dustin Whittle
+	Site:          https://www.dustinwhittle.com/
+	Twitter:       https://twitter.com/dustinwhittle
+	Pair:          Claude (Anthropic)
+
+/* THANKS */
+
+	Foursquare & Swarm, for a decade and a half of checkins
+	OpenStreetMap contributors, Overture Maps, Foursquare Open Source Places
+	Wikidata & Wikimedia Commons, geoBoundaries, Natural Earth,
+	the National Park Service, Wikipedia, Protomaps, OpenFreeMap
+	and every explorer who ever checked in somewhere just to say they were there
+
+/* PLATFORM */
+
+	Language:      TypeScript 7 on Node 26
+	App:           SolidJS 2, TanStack Router & Query, Tailwind CSS 4,
+	               MapLibre GL, Protomaps (PMTiles), Chart.js, Vite
+	API:           Hono, Drizzle ORM, Better Auth
+	Data:          Neon Postgres (row-level security on every member row),
+	               Cloudflare R2 (two buckets: one for the site, one for backups)
+	Platform:      Vercel Functions, Queues, Cron & Routing Middleware, Resend
+	Search:        Postgres pg_trgm + full-text, no search service
+	Quality:       Vitest, Playwright, knip (unused code fails the build)
+	Standards:     HTML, CSS, Web App Manifest, Service Worker, View Transitions,
+	               Content-Security-Policy, RFC 9457 problem details
+	Fonts:         Inter, Fraunces
+	Colours:       dark blue #1748B5, night #0A1A45, celadon #ACE1AF, emerald #6FBF8A
+	More:          https://internetadventurer.com/built-with
+
+/* FUN FACTS */
+
+	The scheduler ticks every 30 minutes, then the database goes back to sleep.
+	The whole planet map is one 120 GB file, served from our own origin in byte ranges.
+	If the database falls over, the site keeps going on a saved copy and says so.
+	A traffic spike flips the site to low-cost mode in under a minute.
+	Your checkins are never public. Only totals, and only if you want.
 
