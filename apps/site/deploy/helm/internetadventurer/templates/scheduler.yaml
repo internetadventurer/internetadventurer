@@ -1,0 +1,23 @@
+# The 30-minute scheduler: what Vercel Cron does on Vercel. One request with the cron secret; the app runs every job
+# under one shared deadline (backups, sync wake-ups, storage moves, research).
+apiVersion: batch/v1
+kind: CronJob
+metadata: { name: {{ include "ia.name" . }}-scheduler }
+spec:
+  schedule: {{ .Values.scheduler.schedule | quote }}
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 300
+      template:
+        spec:
+          restartPolicy: Never
+          securityContext: { runAsNonRoot: true, runAsUser: 1000, seccompProfile: { type: RuntimeDefault } }
+          containers:
+            - name: tick
+              image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+              command: ["node", "-e", "fetch(`http://{{ include "ia.name" . }}/api/v1/vercel/cron/schedule`,{headers:{authorization:`Bearer ${process.env.CRON_SECRET}`},signal:AbortSignal.timeout(290000)}).then(async r=>{console.log(r.status,(await r.text()).slice(0,500));process.exit(r.ok?0:1)})"]
+              env: [{ name: CRON_SECRET, valueFrom: { secretKeyRef: { name: {{ .Values.existingSecret }}, key: CRON_SECRET } } }]
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          imagePullSecrets: {{- toYaml .Values.imagePullSecrets | nindent 12 }}

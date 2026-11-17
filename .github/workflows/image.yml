@@ -1,0 +1,20 @@
+# Build the self-hosting container image and push it to GHCR (private). Manual only: Vercel stays the deployment.
+name: Container image
+on: { workflow_dispatch: {} }
+permissions: { contents: read, packages: write, attestations: write, id-token: write }
+jobs:
+  image:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - id: push
+        uses: docker/build-push-action@v7
+        with:
+          file: deploy/Containerfile
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/internetadventurer:${{ github.sha }},ghcr.io/${{ github.repository_owner }}/internetadventurer:main
+      - uses: actions/attest-build-provenance@v3
+        with: { subject-name: "ghcr.io/${{ github.repository_owner }}/internetadventurer", subject-digest: "${{ steps.push.outputs.digest }}", push-to-registry: true }

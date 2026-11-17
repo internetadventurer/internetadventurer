@@ -1,0 +1,6 @@
+apiVersion: v2
+name: internetadventurer
+description: Internet Adventurer on Kubernetes (Talos on Hetzner, GKE on Google, or any cluster). The default deployment is Vercel; this chart is the private-cloud path.
+type: application
+version: 0.1.0
+appVersion: "main"

@@ -1,0 +1,29 @@
+# Internet Adventurer on Kubernetes. Settings (email, map, limits, storage buckets…) live in the database and are set in
+# Admin › Setup; only boot settings and secrets come from here. Examples for Hetzner and Google are in the
+# internetadventurer-operations repository (ia/infra/kubernetes/).
+image:
+  repository: ghcr.io/dustinwhittle/internetadventurer
+  tag: main
+  pullPolicy: IfNotPresent
+imagePullSecrets: [{ name: ghcr }]          # the image is private, like the repository
+
+replicas: 2
+siteUrl: https://internetadventurer.com      # BETTER_AUTH_URL: the site's own address
+ownerEmail: ""                               # OWNER_EMAIL: who becomes the administrator on first sign-in
+
+# Secrets: the name of a Secret holding DATABASE_URL, DATABASE_URL_UNPOOLED, BETTER_AUTH_SECRET, CRON_SECRET, the
+# FOURSQUARE_*, RESEND_API_KEY, S3_* and BACKUP_S3_* keys (see docs/environment.md). Made by SOPS + Flux in the ops repo.
+existingSecret: internetadventurer
+
+# the 30-minute scheduler (Vercel Cron on Vercel)
+scheduler:
+  schedule: "*/30 * * * *"
+
+ingress:
+  # Gateway API (preferred): an HTTPRoute attached to an existing Gateway; set enabled: false to bring your own
+  gateway: { enabled: true, name: public, namespace: gateway, hostnames: [internetadventurer.com, www.internetadventurer.com] }
+
+resources:
+  requests: { cpu: 100m, memory: 256Mi }
+  limits: { memory: 1Gi }
+autoscaling: { enabled: true, min: 2, max: 6, cpu: 70 }
