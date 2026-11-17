@@ -1,13 +1,32 @@
-/* TEAM */
-  Creator: Dustin Whittle
-  Site: https://dustinwhittle.com
-  Built with: Claude (Anthropic)
 
-/* THANKS */
-  Foursquare & Swarm, Wikidata, OpenStreetMap contributors, geoBoundaries, Natural Earth, the National Park Service, Wikipedia
 
-/* SITE */
-  Standards: HTML, CSS, TypeScript, Web App Manifest, View Transitions
-  Components: SolidJS, TanStack Router & Query, Tailwind CSS, MapLibre GL, Hono, Better Auth, Drizzle ORM
-  Hosting: Vercel, Neon Postgres
-  More: https://internetadventurer.com/built-with
+________                    __   .__           __      __ .__     .__   __     __   .__           
+\______ \   __ __   _______/  |_ |__|  ____   /  \    /  \|  |__  |__|_/  |_ _/  |_ |  |    ____  
+ |    |  \ |  |  \ /  ___/\   __\|  | /    \  \   \/\/   /|  |  \ |  |\   __\\   __\|  |  _/ __ \ 
+ |    `   \|  |  / \___ \  |  |  |  ||   |  \  \        / |   Y  \|  | |  |   |  |  |  |__\  ___/ 
+/_______  /|____/ /____  > |__|  |__||___|  /   \__/\  /  |___|  /|__| |__|   |__|  |____/ \___  >
+        \/             \/                 \/         \/        \/                              \/ 
+
+
+aww you looked at my humans.txt! have a hug. 
+
+     .-'                                            '-.
+   .'      _                                    _      '.
+  /     .-'                                      '-.     \
+ /     /         _                        _         \     \ 
+|     /         / )                      ( \         \     |
+|     \        / /___                  ___\ \        /     |
+ \     '------'  ____)                (____  '------'     /
+  \              _____)              (____               /
+   \             ____)                (____             /
+    `'---------.____)                  (____.---------'`
+
+/* SITE INFORMATION */
+
+	Site name:  Dustin Whittle
+	Site URL:   https://www.dustinwhittle.com/
+	Twitter:    https://twitter.com/dustinwhittle
+	Email:      dustinwhittle@users.noreply.github.com
+	Location:   USA
+	Launched:   2000 
+
