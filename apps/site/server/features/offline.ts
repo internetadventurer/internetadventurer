@@ -41,6 +41,12 @@ export const status = () => ({ offline: isDown(), since: isDown() ? Math.floor(d
 /** @public (tests) */
 export const reset = () => { downUntil = 0; downSince = 0; written.clear(); memory.clear(); };
 
+/** Delete a member's offline copies (with their account). */
+export async function dropMember(uid: string) {
+  for (const k of [...memory.keys()]) if (k.startsWith(`${PREFIX}${uid}/`)) memory.delete(k);
+  if (storage.configured()) await storage.delPrefix(`${PREFIX}${uid}/`);
+}
+
 // ------------------------------------------------------------------------------------- durable cache (R2) ---
 const memory = new Map<string, string>();   // stands in for R2 where it isn't configured (local development)
 const written = new Map<string, number>();  // key → when this server last saved it

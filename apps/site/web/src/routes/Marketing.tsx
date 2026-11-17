@@ -29,7 +29,7 @@ const Hero = (p: { eyebrow: string; title: string; text: string }) => (
 
 const CASES = [
   { icon: Archive, title: "Never lose a decade of travel", text: "Every checkin, photo, list and tip you ever made on Foursquare and Swarm, kept in a complete archive you can download any time: CSV, JSON, a ZIP with your photos, and a PDF of your life on Foursquare. If services go away, a magic link still gets you in to your copy.",
-    points: ["Full export in one click", "Photos archived, not just linked", "Works even if third parties disappear"] },
+    points: ["Full export in one click", "Photos in your download, archived on request", "Backed up daily to separate storage"] },
   { icon: Globe2, title: "See your whole world at once", text: "One map of everywhere you've been and everywhere you've saved. An atlas that colours in countries, states and cities. A passport with a stamp for every country, and the numbers behind it all.",
     points: ["Visited vs still-to-go map", "Countries, regions and cities", "Shareable passport"] },
   { icon: Plane, title: "Relive trips, automatically", text: "Trips are found in your history on their own, from the day you left home to the day you got back, with a written journal, your photos (labelled with the landmark and neighborhood), the route and who you were with.",
@@ -66,7 +66,7 @@ const PLATFORM = [
   { icon: Sparkles, title: "Syncs itself", text: "Your history downloads in the background and stays current as you check in, with real-time updates from Foursquare." },
   { icon: Search, title: "Search everything", text: "Press ⌘K for places, neighborhoods, landmarks, explorers and lists, typos and all." },
   { icon: Download, title: "Every export", text: "CSV, JSON, KML for maps, a ZIP of photos, a full archive and a PDF overview of your life on Foursquare." },
-  { icon: WifiOff, title: "Works offline", text: "Save a copy on your device and browse your travels with no connection." },
+  { icon: WifiOff, title: "Works offline, stays up", text: "Save a copy on your device and browse with no connection. If the database or Foursquare has a bad day, the site keeps showing your travels from a saved copy and says plainly what's wrong." },
   { icon: Shield, title: "Yours, and locked down", text: "Row-level security keeps your data yours. Only totals ever go public, and you can switch even those off." },
   { icon: Heart, title: "Free", text: "No plans, no paywall, no ads. Open map and places data keeps it that way." },
 ];

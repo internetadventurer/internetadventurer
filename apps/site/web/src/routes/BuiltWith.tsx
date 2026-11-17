@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/solid-query";
 import { Link } from "@tanstack/solid-router";
 import { For, Show } from "solid-js";
-import { Archive, CalendarClock, Coins, Feather, Gauge, HardDrive, Moon, Search, Zap, Award, BookOpen, Bot, CalendarHeart, Compass, Database, Dices, FlaskConical, Globe2, Grid3x3, History, Layers, Map as MapIcon, Mountain, Route, ShieldCheck, Stamp, Sticker, Users, Wine, Workflow } from "@lucide/solid";
+import { Archive, Lock, Settings2, CalendarClock, Coins, Feather, Gauge, HardDrive, Moon, Search, Zap, Award, BookOpen, Bot, CalendarHeart, Compass, Database, Dices, FlaskConical, Globe2, Grid3x3, History, Layers, Map as MapIcon, Mountain, Route, ShieldCheck, Stamp, Sticker, Users, Wine, Workflow } from "@lucide/solid";
 import { get } from "~/lib/api";
 import { compact, n } from "~/lib/utils";
 
@@ -34,19 +34,24 @@ const LEAN = [
   { icon: CalendarClock, title: "Fresh data, on record", body: "Every dataset and source we depend on (GeoNames, Natural Earth, Wikidata, OpenStreetMap, Overture, map tiles, backups) has an age, a shelf life and a one-click refresh in Admin › Data." },
   { icon: Workflow, title: "ia, the ops command line", body: "Status, costs and low-cost mode, data refreshes, members, backups, checks and deploys from a terminal, over the same admin API with a personal token; or straight to the database when the app is down." },
   { icon: Zap, title: "Deploy-time snapshots", body: "Every deploy prerenders the public pages and writes JSON snapshots, so they load instantly and keep working if the API or database doesn't." },
-  { icon: MapIcon, title: "Your choice of map", body: "OpenFreeMap by default, our own Protomaps planet on R2 for about $2 a month, or Mapbox's vector styles (Light, Streets, Outdoors, Dark, Satellite). If tiles fail, maps fall back on their own. Optional Mapbox search finds places anywhere in the world." },
+  { icon: MapIcon, title: "Your choice of map", body: "OpenFreeMap by default, our own Protomaps planet (one file in our bucket, served from internetadventurer.com/tiles/ with byte ranges, so no map host sees who's looking), or Mapbox's vector styles. If tiles fail, maps fall back to OpenFreeMap on their own." },
   { icon: Coins, title: "Pay once, share forever", body: "Paid place data is off by default. If it's ever switched on, each city, site or place is fetched once, stored, and shared by every explorer, under a monthly cap ($40 to start)." },
   { icon: Moon, title: "A database that sleeps", body: "One scheduler tick every 30 minutes, with one shared deadline for all its jobs, so the database can scale to zero between them." },
   { icon: Feather, title: "Lean by default", body: "About 125 KB for the first load, maps and charts loaded only when shown, the schema squashed into one migration, and unused code that fails the build." },
-  { icon: HardDrive, title: "Storage that tidies itself", body: "Admin sees every byte in R2 and Postgres with the saving per clean-up. Logs and expired tokens clear weekly; backups pause, resume and stop." },
+  { icon: HardDrive, title: "Two buckets, two keys", body: "Media, the offline cache and map tiles live in one bucket; long-term backups in a second, cheaper Infrequent Access bucket with its own key, so a leaked key never reaches both. Any S3-compatible store works. Backups move only after a check, each copy verified; Admin sees every byte with the saving per clean-up, and backups pause until a date or start fresh." },
 ];
 
+LEAN.push(
+  { icon: Settings2, title: "Settings in the admin, keys in the environment", body: "Every setting has a sensible default and is changed in Admin › Settings; only keys, client ids and the few boot settings live in the environment, shown by name, never by value. A getting-started checklist names exactly what's missing." },
+  { icon: ShieldCheck, title: "Errors you can act on", body: "Every failure says what broke and what to do, with a reference that matches the server log (RFC 9457 problem details), whether it's the database, Foursquare, storage, a timeout or the network." },
+  { icon: Lock, title: "A policy built from what's switched on", body: "The Content-Security-Policy is computed from the services this deployment uses, with a stricter report-only successor whose reports land in Admin › Security." },
+);
 const STACK: { group: string; items: Item[] }[] = [
   { group: "Web app", items: [
     { name: "SolidJS 2", url: "https://www.solidjs.com", what: "Fine-grained reactive UI" },
     { name: "TanStack Router & Query", url: "https://tanstack.com", what: "Routing, data fetching and caching" },
     { name: "Tailwind CSS 4", url: "https://tailwindcss.com", what: "Styling and the light and dark themes" },
-    { name: "PMTiles & Protomaps", url: "https://protomaps.com", what: "Our own planet map, one file on R2, read with HTTP range requests" },
+    { name: "PMTiles & Protomaps", url: "https://protomaps.com", what: "Our own planet map: one file in our bucket, served from our own origin with HTTP range requests" },
     { name: "MapLibre GL", url: "https://maplibre.org", what: "The globe, maps and the atlas" },
     { name: "Chart.js", url: "https://www.chartjs.org", what: "Charts" },
     { name: "flag-icons", url: "https://flagicons.lipis.dev", what: "Country flags, one small SVG per country, loaded only when shown" },
@@ -60,14 +65,14 @@ const STACK: { group: string; items: Item[] }[] = [
     { name: "Drizzle ORM", url: "https://orm.drizzle.team", what: "Schema, migrations and queries" },
     { name: "Turf", url: "https://turfjs.org", what: "Geometry: boundaries, areas, point-in-polygon" },
     { name: "PDFKit", url: "https://pdfkit.org", what: "The life-on-Foursquare PDF, built on the server from the archive alone" },
-    { name: "aws4fetch", url: "https://github.com/mhart/aws4fetch", what: "Signed S3 requests to R2 for backups and the media archive" },
+    { name: "aws4fetch", url: "https://github.com/mhart/aws4fetch", what: "Signed S3 requests to both buckets, to R2 or any S3-compatible store" },
     { name: "TypeScript", url: "https://www.typescriptlang.org", what: "TypeScript 7, the native Go compiler: end to end, server and app, type-checked in seconds" },
   ] },
   { group: "Platform", items: [
-    { name: "Vercel", url: "https://vercel.com", what: "Hosting, Functions, Queues (sync), Cron (scheduler and weekly research) and Runtime Cache" },
+    { name: "Vercel", url: "https://vercel.com", what: "Hosting, Functions, Queues (sync), Cron (the 30-minute scheduler), Routing Middleware (the computed security policy) and Runtime Cache" },
     { name: "Neon Postgres", url: "https://neon.tech", what: "Database, with row-level security so each member only ever reads their own rows" },
     { name: "Resend", url: "https://resend.com", what: "Account emails, one-time sign-in links and archive emails" },
-    { name: "Cloudflare R2", url: "https://developers.cloudflare.com/r2/", what: "Backups (daily, weekly, monthly), the master copy and the media archive, over the S3 API" },
+    { name: "Cloudflare R2", url: "https://developers.cloudflare.com/r2/", what: "Two buckets over the S3 API: internetadventurer (media, offline cache, tiles) and internetadventurer-backup (backups, Infrequent Access), each with its own token" },
     { name: "Vercel Firewall + app limits", url: "https://vercel.com/docs/vercel-firewall", what: "Rate limits, escalating blocks and an admin Security panel; strict CSP, HSTS and cross-site write refusal" },
     { name: "Vitest, Playwright & knip", url: "https://playwright.dev", what: "Server tests against a fake Foursquare, browser tests, and an unused-code check in CI" },
     { name: "GitHub Actions", url: "https://github.com/features/actions", what: "Monthly open-places enrichment, the monthly Protomaps planet refresh and the weekly dead-link audit, plus Dependabot keeping npm packages and Actions current" },
@@ -90,7 +95,7 @@ const DATA: Item[] = [
   { name: "Wikipedia", url: "https://www.wikipedia.org", what: "State park lists where OpenStreetMap has gaps", license: "CC BY-SA 4.0" },
   { name: "Firecrawl", url: "https://www.firecrawl.dev", what: "A weekly research run on a fixed credit budget: the full sticker list, checks of the curated top lists, filling failed sources, and a health check of every free source" },
   { name: "Wikimedia Commons", url: "https://commons.wikimedia.org", what: "Photos of places in the games (each image's own free license, linked from Wikidata)", license: "CC BY-SA and others, per file" },
-  { name: "Google Maps & My Maps", url: "https://www.google.com/maps/d/", what: "Hand-off only: directions links and KML layers you import yourself. No Google data comes back into the app" },
+  { name: "Google Maps & My Maps", url: "https://developers.google.com/maps/documentation/places/web-service", what: "Directions links and My Maps layers you import yourself; with a key, each place is matched once to its Google place ID (IDs only, at no charge), from its name and coordinates" },
   { name: "Mapbox", url: "https://www.mapbox.com", what: "Optional: vector map styles, worldwide place search in ⌘K (shown live, never stored), and capped one-time neighborhood lookups", license: "Mapbox terms; © Mapbox, © OpenStreetMap" },
   { name: "Unicode CLDR (via your browser)", url: "https://cldr.unicode.org", what: "Country names, read through the browser's built-in Intl API" },
 ];

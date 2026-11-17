@@ -38,8 +38,15 @@ export default function Privacy() {
             homes are private to you.</p>
           <p><b>Settings:</b> your public/private choice, whether write features are on, and which best-of lists you chose to
             publish.</p>
-          <p><b>Technical:</b> a session cookie to keep you signed in, a short-lived security cookie during login, and basic server logs
-            (with secrets redacted) kept for operating and securing the Service. We use no advertising or third-party tracking cookies.</p>
+          <p><b>Technical:</b> a session cookie to keep you signed in, a short-lived security cookie during login, a signed cookie that
+            keeps you signed in if the database is briefly unavailable (it holds only your account id and expires after 30 days), and basic
+            server logs (with secrets redacted, each request tagged with a random reference so an error you report can be found) kept
+            for operating and securing the Service. We use no advertising or third-party tracking cookies.</p>
+          <p><b>Offline copies:</b> so the site keeps working if the database goes down, the pages the server sends you are also
+            saved in our own storage (your pages for you only, public pages for everyone) and replaced as they change. They hold
+            nothing beyond what those pages already showed you, and are removed with your account.</p>
+          <p><b>Security reports:</b> if your browser blocks something on our pages under our security policy, it may send us a
+            report of the page and the blocked address. We keep a sample for 30 days to fix problems, with your IP address but nothing else about you.</p>
           <p><b>Performance metrics:</b> Vercel Speed Insights measures page-load performance (Core Web Vitals such as load and
             response times) with your page path, browser and device type. It uses no cookies and is not used to identify you. It is off
             when your browser sends Do Not Track or Global Privacy Control.</p>
@@ -87,18 +94,27 @@ export default function Privacy() {
             <li><b>Vercel</b>: website hosting, compute, background job queues and caching, and anonymous performance metrics (Speed Insights).</li>
             <li><b>Neon</b>: the Postgres database where your data and stats are stored (United States).</li>
             <li><b>Resend</b>: sends account emails and sign-in links (your name and email address, and the message).</li>
-            <li><b>Cloudflare R2</b>: encrypted storage for backups of the database and the media archive.</li>
+            <li><b>Cloudflare R2</b>: encrypted storage in two separate buckets, each with its own key: one for the media archive,
+              offline copies and map tiles, and one for backups of the database.</li>
             <li><b>Wikimedia Commons</b>: photos of famous places in the games load from Wikimedia, which sees your IP address.</li>
-            <li><b>Map tiles</b>: maps load their background from OpenFreeMap (the default), from our own copy of the Protomaps map on
-              Cloudflare, or from Mapbox, whichever the administrator has chosen. The tile provider sees your IP address and which part of
-              the map you're looking at, not who you are.</li>
+            <li><b>Map tiles</b>: maps load their background from OpenFreeMap (the default), from Mapbox, or from our own copy of the
+              Protomaps map served by internetadventurer.com itself, whichever the administrator has chosen. OpenFreeMap or Mapbox sees
+              your IP address and which part of the map you're looking at, not who you are; with our own copy, no map provider does. Map
+              lettering loads from Protomaps' font files on GitHub Pages, which sees your IP address.</li>
             <li><b>OpenStreetMap Nominatim, Overture Maps, Foursquare Open Source Places</b>: open place data, looked up by place
               coordinates and ids only (see "Open place facts" above).</li>
             <li><b>Mapbox search</b> (when the administrator turns it on): if you're signed in, what you type into search (three
               letters or more) is sent from our server to Mapbox to find places anywhere in the world. Mapbox doesn't see your IP address
               or who you are, and we don't store or cache those results. Mapbox may also be asked for the neighborhood of places that
               open data couldn't name, by coordinates only, never who visited them.</li>
-            <li><b>GitHub</b>: runs our monthly map and place-data jobs; it receives place ids and coordinates, never member data.</li>
+            <li><b>Wikidata, OpenStreetMap Overpass, geoBoundaries</b>: open lists of parks, wonders and boundaries, fetched by the
+              server; they never receive member data.</li>
+            <li><b>Firecrawl</b>: a weekly research run reads public web pages (sticker lists, park lists, top-100 lists); it never
+              receives member data.</li>
+            <li><b>Google Places</b> (when the administrator adds a key): to link a place to Google Maps, its name and coordinates are
+              sent from our server to find its Google place ID, once per place. Never who visited it or when.</li>
+            <li><b>GitHub</b>: runs our monthly map and place-data jobs; it receives place ids and coordinates, never member data. Backups
+              may include the site's source code from GitHub, never the other way round.</li>
           </ul>
           <p>We may disclose information if required by law or to protect the Service and its users. If the Service is discontinued, data
             is deleted, not transferred.</p>

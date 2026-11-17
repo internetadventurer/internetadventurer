@@ -110,8 +110,13 @@ describe("accounts", () => {
     expect((await c.get("/api/v1/vercel/cron/schedule")).status).toBe(401);
     expect((await c.json("/api/v1/vercel/cron/schedule", { headers: { authorization: "Bearer cron-secret" } })).woken).toBeDefined();
 
-    // Eve deletes her account: everything of hers goes, the owner's data stays
+    // Eve deletes her account: everything of hers goes, the owner's data stays (her offline copies too)
+    const offline = await import("../server/features/offline.js");
+    const eveId = (await eve.json("/api/v1/session")).user.id, page = new URL("http://x/api/v1/status");
+    await offline.remember(eveId, page, "{}", "application/json");
+    expect(await offline.recall(eveId, page)).not.toBeNull();
     expect((await eve.json("/api/authentication/delete-user", { method: "POST", json: {} })).success).toBe(true);
+    expect(await offline.recall(eveId, page)).toBeNull();
     expect((await eve.json("/api/v1/session")).user).toBeNull();
     expect((await c.json("/api/v1/admin/users")).users.map((u: any) => u.handle)).toEqual(["d-owner"]);
     expect((await c.json("/api/v1/status")).totals.checkins).toBe(600);

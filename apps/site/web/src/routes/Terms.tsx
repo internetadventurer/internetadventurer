@@ -67,6 +67,10 @@ export default function Terms() {
             or all of it, <b>at any time, for any reason, with or without notice</b>, and we may suspend or terminate any account. When the
             Service shuts down, stored data will be deleted. Keep your own exports if you want a copy. We have no obligation to provide
             support, updates, uptime or data retention.</p>
+          <p>To keep running costs bounded, the Service may switch itself to a <b>low-cost or read-only mode</b> at any time: for example
+            when spending approaches its budget, during a sudden spike in traffic, or when the database is unavailable. In those modes
+            some features are turned off, maps may fall back to a simpler style, and changes you make may be paused until it returns to
+            normal.</p>
         </> },
         { id: "warranty", h: "No warranties", body: <>
           <p class="uppercase">The Service is provided "as is" and "as available", without warranties of any kind, express or implied,
