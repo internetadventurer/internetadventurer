@@ -262,3 +262,9 @@ When something breaks: [docs/troubleshooting.md](docs/troubleshooting.md) for sy
 
 Nothing personal is ever committed: tokens and keys never reach logs, and production keys live only in the
 environment.
+
+## License
+
+Internet Adventurer is free and open source under the [GNU Affero General Public License v3.0](LICENSE): use it, change it
+and run your own copy, and if you run a modified copy for others, share your changes with them. Data sources keep their own
+licenses, credited on the site's Built with page.
