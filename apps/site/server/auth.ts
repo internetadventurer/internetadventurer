@@ -121,6 +121,7 @@ export const auth = betterAuth({
     additionalFields: {
       homeCity: { type: "string", required: false, input: true },
       isPublic: { type: "boolean", required: false, input: true },
+      showLevel: { type: "boolean", required: false, input: true },
       allowWrites: { type: "boolean", required: false, input: true },
       ...Object.fromEntries(["fsqId", "handle", "syncState", "syncMessage"].map((k) => [k, { type: "string", required: false, input: false }])),
       ...Object.fromEntries(["decidedAt", "lastSeen", "lastTick", "lastDaily"].map((k) => [k, { type: "number", required: false, input: false }])),
@@ -145,7 +146,7 @@ export const auth = betterAuth({
     after: createAuthMiddleware(async (ctx) => {
       if (ctx.path !== "/update-user" || !ctx.context.session) return;
       const b = (ctx.body ?? {}) as Record<string, unknown>;
-      await onProfileChange(ctx.context.session.user.id, { allowWrites: "allowWrites" in b, isPublic: "isPublic" in b || "name" in b || "homeCity" in b });
+      await onProfileChange(ctx.context.session.user.id, { allowWrites: "allowWrites" in b, isPublic: "isPublic" in b || "showLevel" in b || "name" in b || "homeCity" in b });
     }),
   },
   plugins: [
@@ -214,7 +215,7 @@ export const auth = betterAuth({
           const owner = env("OWNER_EMAIL")?.trim().toLowerCase();
           const isOwner = n === 0 || (Boolean(owner) && mail === owner);   // the first account is always the administrator
           return { data: { ...u, email: free ? mail : u.email, fsqId: String(p.id), homeCity: p.homeCity ?? null,
-            handle: await freeHandle(p), role: isOwner ? "admin" : "pending", allowWrites: false, isPublic: true,
+            handle: await freeHandle(p), role: isOwner ? "admin" : "pending", allowWrites: false, isPublic: false,
             lastSeen: Math.floor(Date.now() / 1000) } };
         },
       },

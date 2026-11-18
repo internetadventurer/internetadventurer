@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/solid-query";
 import { Link } from "@tanstack/solid-router";
 import { For, Show } from "solid-js";
-import { Archive, Lock, Settings2, CalendarClock, Coins, Feather, Gauge, HardDrive, Moon, Search, Zap, Award, BookOpen, Bot, CalendarHeart, Compass, Database, Dices, FlaskConical, Globe2, Grid3x3, History, Layers, Map as MapIcon, Mountain, Route, ShieldCheck, Stamp, Sticker, Users, Wine, Workflow } from "@lucide/solid";
+import { Archive, Lock, Settings2, CalendarClock, Coins, Feather, Gauge, HardDrive, Moon, Search, Zap, Award, BookOpen, Bot, CalendarHeart, Compass, Database, Dices, FlaskConical, Globe2, Grid3x3, History, Layers, Map as MapIcon, Mountain, Route, ShieldCheck, Stamp, Users, Wine, Workflow } from "@lucide/solid";
 import { get } from "~/lib/api";
 import { compact, n } from "~/lib/utils";
 
@@ -14,7 +14,7 @@ const FEATURES = [
   { icon: Compass, title: "Next journeys", to: "/journeys", body: "The top 50 regions left to explore, with every continent included. Plan a trip of one week to six months, with every stop explained." },
   { icon: Route, title: "Trips", to: "/trips", body: "Trips found in your history, with journals, photos, share links, and hand-offs to Google Maps (directions, or a My Maps layer)." },
   { icon: Award, title: "Best places", to: "/best", body: "Your favourites, scored from your visits, likes and lists, published back to Foursquare as lists if you want them there." },
-  { icon: Sticker, title: "Stickers", to: "/story", body: "Your Swarm stickers: the ones you've unlocked and used, how rare each is, and the ones still to unlock." },
+  { icon: Award, title: "Progress", to: "/progress", body: "Your explorer level from Local explorer to Legend, milestones from your first country to all of them, and badges for how you stand in the community." },
   { icon: Wine, title: "Tastes", to: "/tastes", body: "Legendary hotels, celebrated restaurants, famous bars, nightlife, theme parks, promenades and culture, plus the best of each in your own cities." },
   { icon: Dices, title: "Games", to: "/games", body: "Spin the globe, Place of the day, Guess where and Higher or lower; live races with friends, challenges, streaks and daily boards." },
   { icon: Stamp, title: "Passport", to: "/passport", body: "A stamp for every country on the day you first arrived, and a residence page for every home." },
@@ -25,7 +25,7 @@ const FEATURES = [
   { icon: FlaskConical, title: "Labs", to: "/labs", body: "Experiments: your travel twin, your antipode and four corners of the world, and a postcard maker." },
   { icon: Archive, title: "Your archive", to: "/account", body: "A complete copy of your own Foursquare data (profile, checkins, places, lists, tips, friends, photos, trips, stickers) as Foursquare sent it, plus your permanent record as plain JSON, a PDF of your life on Foursquare, exports from every view, and an offline copy on your device." },
   { icon: Search, title: "Search everything", to: "/features", body: "Press ⌘K: places, neighborhoods, landmarks, explorers, lists and pages in one animated overlay, typos forgiven." },
-  { icon: Users, title: "Community", to: "/community", body: "Leaderboards (countries, parks, wonders, stickers and more), the community's best places, and public profiles. Aggregates only." },
+  { icon: Users, title: "Community", to: "/community", body: "Leaderboards (countries, parks, wonders and more) and explorer levels, all opt-in, the community's best places, and public profiles. Aggregates only." },
 ];
 
 const LEAN = [
@@ -175,9 +175,9 @@ export default function BuiltWith() {
           one map of real places, and compare them with the world's parks, wonders and best-of lists, and with explorers who chose to share.
           Non-commercial, with no ads, built together with Claude.</p>
         <Show when={nums.data}>{(d) => (
-          <div class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-7" data-testid="numbers">
+          <div class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6" data-testid="numbers">
             <For each={[[d().explorers, "public explorers"], [d().checkins, "checkins"], [d().places, "places"], [d().countries, "countries"],
-              [d().sites, "wonders & sites"], [d().collections, "collections"], [d().stickers, "stickers seen"]] as [number, string][]}>{([v, l]) => (
+              [d().sites, "wonders & sites"], [d().collections, "collections"]] as [number, string][]}>{([v, l]) => (
               <div><div class="font-display text-3xl font-semibold leading-none">{v >= 10_000 ? compact(v) : n(v)}</div>
                 <div class="mt-1 text-[11px] uppercase tracking-wider text-white/55">{l}</div></div>
             )}</For>

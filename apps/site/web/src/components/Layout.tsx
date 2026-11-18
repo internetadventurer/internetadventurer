@@ -11,7 +11,7 @@ import { sectionOf } from "~/lib/sections";
 import { get, serverOffline, setPreferSnapshot } from "~/lib/api";
 import { setBasemap } from "~/lib/basemap";
 import { SearchButton, SearchOverlay } from "./SearchOverlay";
-import { HUBS, hubOf } from "~/lib/hubs";
+import { HUBS, hubOf, pagesOf } from "~/lib/hubs";
 import { useConfig } from "~/lib/config";
 import { AUTHOR, Logo, Wordmark } from "~/components/Logo";
 import { PoweredByFoursquare } from "~/components/Legal";
@@ -192,7 +192,7 @@ export function Layout() {
                 <h.icon class="h-4 w-4" />{h.label}</Link>
               <Show when={on() && h.pages.length}>
                 <div class="mb-1 ml-5 flex flex-col border-l pl-2" data-testid={`subnav-${h.id}`}>
-                  <For each={h.pages}>{(p) => (
+                  <For each={pagesOf(h, cfg.data?.features)}>{(p) => (
                     <Link to={p.to as any} class={cn("rounded-lg px-2.5 py-1.5 text-[13px] transition", active(p.to) ? "font-semibold text-foreground" : "text-muted-foreground hover:text-foreground")}>{p.label}</Link>)}</For>
                 </div>
               </Show>

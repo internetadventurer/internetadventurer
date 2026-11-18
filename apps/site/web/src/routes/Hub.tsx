@@ -6,12 +6,14 @@ import { For, Show } from "solid-js";
 import { Link } from "@tanstack/solid-router";
 import { ArrowRight, Lock } from "@lucide/solid";
 import { PageHeader } from "~/components/Stat";
-import { HUBS, type Hub as H } from "~/lib/hubs";
+import { HUBS, pagesOf, type Hub as H } from "~/lib/hubs";
+import { useConfig } from "~/lib/config";
 import { approved, useSession } from "~/lib/session";
 
 export function HubPage(props: { id: H["id"] }) {
   const hub = () => HUBS.find((h) => h.id === props.id)!;
   const ses = useSession();
+  const cfg = useConfig();
   const open = (p: { public?: boolean }) => p.public || approved(ses.data);
   return (
     <div data-testid={`hub-${props.id}`}>
@@ -22,7 +24,7 @@ export function HubPage(props: { id: H["id"] }) {
         </p>
       </Show>
       <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <For each={hub().pages}>{(p) => (
+        <For each={pagesOf(hub(), cfg.data?.features)}>{(p) => (
           <Link to={p.to as any} class="group flex min-h-28 gap-4 rounded-2xl border bg-card p-5 transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg">
             <div class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><p.icon class="h-5 w-5" /></div>
             <div class="min-w-0 flex-1">

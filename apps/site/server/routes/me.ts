@@ -7,15 +7,18 @@ import { db, withMember } from "../db/client.js";
 import { kvGet } from "../db/kv.js";
 import { user } from "../db/schema.js";
 import { communityCached } from "../features/cache.js";
-import * as stickers from "../features/stickers.js";
 import * as story from "../features/story.js";
 import type * as publish from "../sync/publish.js";
 import { getUser } from "./helpers.js";
 import type { Env } from "./types.js";
+import * as progress from "../features/progress.js";
 
 export function meRoutes() {
   const app = new Hono<Env>();
-  app.get("/api/v1/stickers", async (c) => c.json(await withMember(c.get("user").id, (tx) => stickers.mine(tx))));
+  // Swarm stickers are retired (our badges replace them); members keep their own in their archive export
+  app.get("/api/v1/stickers", (c) => c.json({ detail: "Swarm stickers are retired; see your badges." }, 410));
+  // your milestones, explorer level and badges (always yours to see; the community sees them only if you opt in)
+  app.get("/api/v1/progress", async (c) => c.json(await progress.forMember(c.get("user").id)));
 
   app.get("/api/v1/story", async (c) => {
     const uid = c.get("user").id, u = await getUser(uid);

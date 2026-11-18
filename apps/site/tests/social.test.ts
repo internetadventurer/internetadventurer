@@ -82,27 +82,33 @@ describe("collections and social views", () => {
     expect((await c.get("/api/v1/community/leaderboard/continent/XX")).status).toBe(400);
   });
 
-  it("indexes Swarm stickers: your collection, rarity, the community boards and profiles", async () => {
+  it("retires Swarm stickers: badges, milestones and explorer levels take their place, opt-in for the community", async () => {
     await synced();
     const c = h.client;
-    const me = await c.json("/api/v1/stickers");
-    expect(me.total).toBe(4);   // 3 used on checkins + 1 unlocked but never used (the locked one doesn't count)
-    expect(me).toMatchObject({ used: 3, unlocked_from: "foursquare" });
-    expect(me.stickers.find((s: any) => s.id === "st_shelf")).toMatchObject({ uses: 0, name: "Shelf Life" });
-    expect(me.missing.map((s: any) => s.id)).toContain("st_locked");   // learned from the list, still to unlock
-    expect(me.stickers[0]).toMatchObject({ id: "st_sunny", name: "Sunny", uses: 30 });
-    expect(me.stickers[0].image).toBe("https://fastly.4sqi.net/img/sticker/94/st_sunny.png");
-    expect(me.rarest.map((s: any) => s.id)).toContain("st_rare");
-    const board = await c.json("/api/v1/community/leaderboard?by=stickers");
-    expect(board.rows[0]).toMatchObject({ handle: "d-owner", stickers: 4 });
-    const com = await c.json("/api/v1/community/stickers");
-    expect(com.collectors).toBe(1);
-    expect(com.rarest[0]).toMatchObject({ holders: 1, pct: 100 });
-    expect(com.popular.map((s: any) => s.id)).toEqual(expect.arrayContaining(["st_sunny", "st_outdoors", "st_rare"]));
+    expect((await c.get("/api/v1/stickers")).status).toBe(410);
+    expect((await c.get("/api/v1/community/stickers")).status).toBe(410);
+    expect((await c.get("/api/v1/community/leaderboard?by=stickers")).status).toBeGreaterThanOrEqual(400);
+    const p = await c.json("/api/v1/progress");
+    expect(p.level).toMatchObject({ n: expect.any(Number), name: expect.any(String) });
+    expect(p.levels[0].name).toBe("Local explorer");
+    expect(p.milestones.find((m: any) => m.id === "first-country")).toMatchObject({ done: true });
+    expect(p.milestones.find((m: any) => m.id === "all-countries")).toMatchObject({ done: false });
+    expect(p.badges.map((b: any) => b.id)).toContain("globetrotter");
+    expect(p.badges.every((b: any) => b.how === "milestones")).toBe(true);   // one member: no curve yet
+    // opted in (the harness opts members in): the public page shows level and badges, never the values
     const prof = await c.json("/api/v1/community/explorers/d-owner");
-    expect(prof.stickers).toMatchObject({ total: 4, used: 3 });
-    expect(prof.stickers.unlocked.map((s: any) => s.name)).toContain("Shelf Life");
-    expect(prof.stickers.favourites[0]).toMatchObject({ id: "st_sunny", uses: 30 });
+    expect(prof.stickers).toBeNull();
+    expect(prof.progress.level.name).toBe(p.level.name);
+    expect(JSON.stringify(prof.progress)).not.toContain('"value"');
+    const lv = await c.json("/api/v1/community/levels");
+    expect(lv.members).toBe(1);
+    expect(lv.top[0]).toMatchObject({ handle: "d-owner", title: p.level.name });
+    // opting out takes the member off the levels and the public page
+    await c.post("/api/authentication/update-user", { showLevel: false });
+    const { invalidateCommunity } = await import("../server/features/cache.js");
+    await invalidateCommunity();
+    expect((await c.json("/api/v1/community/levels")).members).toBe(0);
+    expect((await c.json("/api/v1/community/explorers/d-owner")).progress).toBeNull();
   });
 
   it("scores favorites without ratings, publishes them to the community, and re-indexes lists on demand", async () => {

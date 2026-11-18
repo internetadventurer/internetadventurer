@@ -23,7 +23,7 @@ import type { Env } from "./types.js";
 import * as tastes from "../features/tastes.js";
 import { member, visitsFor } from "./helpers.js";
 import { download, exportRoute, fmtOf } from "./downloads.js";
-import { discoveryOn, unrate } from "../features/switches.js";
+import { discoveryOn, friendsOn, unrate } from "../features/switches.js";
 
 const tally = <T>(xs: T[]) => { const m = new Map<T, number>(); for (const x of xs) m.set(x, (m.get(x) ?? 0) + 1); return [...m].sort((a, b) => b[1] - a[1]); };
 
@@ -61,7 +61,10 @@ export function dataRoutes() {
   // derived views: computed once per data version (the sync bumps it), then served from the runtime cache
   const versioned = async <T>(c: any, tx: Tx, name: string, fn: () => Promise<T>) =>
     memberCached(c.get("user").id, `${name}:${await kvGet(tx, "data_version", 0)}`, fn, 3600);
-  app.get("/api/v1/friends", (c) => member(c, async (tx) => c.json(await versioned(c, tx, "friends", () => social.friends(tx)))));
+  app.get("/api/v1/friends", (c) => {
+    if (!friendsOn()) throw new HTTPException(404, { message: "The Foursquare friend graph is switched off. Circles, where friends opt in themselves, are coming." });
+    return member(c, async (tx) => c.json(await versioned(c, tx, "friends", () => social.friends(tx))));
+  });
   app.get("/api/v1/places/breakdown", (c) => member(c, async (tx) => c.json(await versioned(c, tx, "breakdown", () => social.breakdown(tx)))));
   app.get("/api/v1/overview", (c) => member(c, async (tx) => c.json(await cachedOverview(tx))));
   app.get("/api/v1/globe", (c) => member(c, async (tx) => c.json({ countries: await cachedGlobe(tx) })));

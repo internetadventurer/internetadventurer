@@ -2,7 +2,7 @@ import { ExportLinks, viewOf } from "~/components/ExportLinks";
 import { GmapsLink } from "~/components/GmapsLink";
 import { Reveal } from "~/components/Reveal";
 import { Flag } from "~/components/Flag";
-import { CommunityStickers } from "~/components/Stickers";
+import { CommunityLevels } from "~/components/Progress";
 import { useQuery } from "@tanstack/solid-query";
 import { venueUrl } from "~/lib/fsq";
 import { Link } from "@tanstack/solid-router";
@@ -31,7 +31,6 @@ const METRICS: { key: string; label: string; unit: string }[] = [
   { key: "world_parks", label: "National parks", unit: "parks worldwide" },
   { key: "unesco", label: "UNESCO sites", unit: "World Heritage sites" },
   { key: "wonders", label: "Greatest wonders", unit: "of 50 wonders" },
-  { key: "stickers", label: "Most stickers", unit: "stickers" },
   { key: "trips", label: "Trips", unit: "trips" },
   { key: "provinces", label: "Provinces & counties", unit: "provinces" },
 ];
@@ -145,7 +144,7 @@ export default function Community() {
         </Link>
       </Show>
       <CommunityBest />
-      <CommunityStickers />
+      <CommunityLevels />
 
       <Show when={(globe.data?.countries ?? []).length}>
         <section class="rounded-[24px] border bg-card p-5 md:p-6">

@@ -222,23 +222,28 @@ test("admin: search-engine switches and the weekly research panel", async ({ pag
   await expect(page.getByTestId("admin-research")).toContainText("credits this week");
 });
 
-test("a profile can go private", async ({ page, browser }) => {
+test("a profile starts private, opts in to the community and its levels, and can go private again", async ({ page, browser }) => {
   await signIn(page, "owner");
   const handle = (await session(page)).handle;
-  // the public profile appears once the first sync has published stats
+  await page.goto("/account");
+  const sw = page.getByRole("switch", { name: "Public profile" });
+  const lv = page.getByRole("switch", { name: "Explorer level in the community" });
+  if ((await sw.getAttribute("aria-checked")) === "false") await sw.click();   // members start private
+  await expect(sw).toHaveAttribute("aria-checked", "true");
+  if ((await lv.getAttribute("aria-checked")) === "false") await lv.click();
+  await expect(lv).toHaveAttribute("aria-checked", "true");
+  // the public profile appears once stats are published
   await expect.poll(async () => (await page.request.get(`/api/v1/community/explorers/${handle}`)).status(), { timeout: 60_000 }).toBe(200);
   const anon = await browser.newPage();
   await anon.goto(`${new URL(page.url()).origin}/u/${handle}`);
   await expect(anon.getByRole("heading", { name: "Dana Owner" })).toBeVisible();
-  await expect(anon.getByTestId("explorer-stickers")).toContainText("4 Swarm stickers unlocked");
+  await expect(anon.getByTestId("explorer-progress")).toContainText("Level");
   await anon.goto(`${new URL(page.url()).origin}/community`);
-  await expect(anon.getByTestId("community-stickers")).toContainText("Couch Surfer");
   // public export links carry a real query string (regression: it was once the literal source text)
   const csvHref = await anon.getByRole("link", { name: "CSV", exact: true }).first().getAttribute("href");
   expect(csvHref).toMatch(/^\/community\/export\.csv\?(cc=[A-Z]{2}(&state=[^&]+)?)?$/);
   expect((await anon.request.get(`${new URL(page.url()).origin}${csvHref}`)).status()).toBe(200);
   await page.goto("/account");
-  const sw = page.getByRole("switch", { name: "Public profile" });
   await expect(sw).toHaveAttribute("aria-checked", "true");
   await sw.click();
   await expect(sw).toHaveAttribute("aria-checked", "false");
@@ -366,18 +371,19 @@ test("a failed sync step is shown to the administrator", async ({ page }) => {
 
 test("your story: proposed lists, eras, and comparing with an explorer", async ({ page }) => {
   await signIn(page, "owner");
-  // the unlocked-sticker list arrives in a later sync step: wait for it rather than depend on test order
-  await expect.poll(async () => (await (await page.request.get("/api/v1/stickers")).json()).unlocked_from, { timeout: 60_000 }).toBe("foursquare");
   await page.goto("/story");
   await expect(page.getByText("Lists we'd make for you")).toBeVisible();
   await expect(page.getByText("My Top 20 Places")).toBeVisible();
   await page.getByRole("button", { name: /Top 100/ }).click();
   await expect(page.getByText("My Top 100 Places")).toBeVisible();
   await expect(page.getByText("Eras of your story").first()).toBeVisible();
-  const st = page.getByTestId("my-stickers");
-  await expect(st).toContainText("4 stickers unlocked");
-  await st.getByRole("tab", { name: "Rarest" }).click();
-  await expect(st).toContainText("Couch Surfer");
+  await expect(page.getByTestId("progress-teaser")).toContainText("Level");
+  await page.getByTestId("progress-teaser").click();
+  await expect(page.getByTestId("level")).toContainText("Level");
+  await expect(page.getByTestId("milestones")).toContainText("Your first country");
+  await expect(page.getByTestId("badges")).toContainText("Globetrotter");
+  await page.goto("/story");
+  await page.getByRole("button", { name: /Top 100/ }).click();
   const csvLink = page.getByRole("link", { name: "CSV", exact: true }).nth(1);   // [0] = the whole-story export in the header
   await expect(csvLink).toHaveAttribute("href", "/story/export.csv?list=top100");
   const res = await page.request.get("/story/export.csv?list=top100");

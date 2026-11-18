@@ -7,9 +7,9 @@
 **Cost:** compute only: stories, trips and the passport are computed from synced data in Postgres and cached per member, so a member's return visit costs a cache read, not a recomputation. Photos stay on Foursquare's CDN. Neon compute (scales to zero) is the driver, about $0.11 per active hour.
 
 ## Your story (`/story`)
-- **How:** your travel personality (rolled up from your habits), stickers unlocked, milestones and collections, with a
-  compare view against another public explorer (`/story/compare/<handle>`).
-- **Edge cases:** small histories (a gentler personality with fewer claims); stickers from Foursquare vs earned here.
+- **How:** your travel personality (rolled up from your habits), your explorer level and next step (from Progress),
+  milestones and collections, with a compare view against another public explorer (`/story/compare/<handle>`).
+- **Edge cases:** small histories (a gentler personality with fewer claims, and the first milestones within reach).
 - **Marketing line:** *Find out what kind of traveller you really are.*
 
 ## Trips (`/trips`)

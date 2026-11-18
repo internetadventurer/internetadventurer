@@ -1,4 +1,5 @@
-/** Feature switches: stored ratings off hides them everywhere and stops their use; purge needs the switch off and a typed confirmation. */
+/** Defensible first: every feature-first use is a switch, off by default; on shows it, off hides it everywhere, purge needs it off and PURGE.
+ * Members start private. */
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { harness } from "./harness.js";
@@ -12,7 +13,7 @@ const q = async (text: string) => {
 const RATING_KEYS = /"(rating|ratings|rating_signals|avg_rating|best_rating|price_tier|users_count)"\s*:/;
 
 beforeAll(async () => {
-  h = await harness();
+  h = await harness({ defaults: true });
   await h.signIn("owner");
   uid = (await h.client.json("/api/v1/session")).user.id;
   await h.client.post("/api/v1/sync/restart");
@@ -21,11 +22,17 @@ beforeAll(async () => {
 afterAll(async () => { await h.close(); });
 
 describe("feature switches", () => {
-  it("lists every switch, on by default, with what each stores", async () => {
+  it("runs defensible first: every switch off by default, the unbuilt ones defined for later, members private", async () => {
     const { switches } = await h.client.json("/api/v1/admin/switches");
-    expect(switches.map((s: any) => s.key)).toEqual(["features.stored_ratings", "features.places_discovery", "features.scraped_catalogs"]);
-    expect(switches.every((s: any) => s.on)).toBe(true);
-    expect(switches[0].stored).toBeGreaterThan(0);
+    expect(switches.map((s: any) => s.key)).toEqual(["features.stored_ratings", "features.places_discovery", "features.scraped_catalogs",
+      "features.fsq_friend_graph", "features.google_details", "features.editorial_copies", "features.ai_third_party"]);
+    expect(switches.every((s: any) => !s.on)).toBe(true);
+    expect(switches.filter((s: any) => !s.ready).map((s: any) => s.key)).toEqual(["features.google_details", "features.editorial_copies", "features.ai_third_party"]);
+    const later = await h.client.req("/api/v1/admin/switches/features.google_details", { method: "POST", json: { on: true } });
+    expect(later.status).toBe(409);
+    expect((await h.client.json("/api/v1/public/config")).features).toEqual({ stored_ratings: false, discovery: false, friends: false, stickers: false });
+    expect((await h.client.get("/api/v1/friends")).status).toBe(404);
+    expect((await h.client.json("/api/v1/session")).user).toMatchObject({ public: false, show_level: false });
   });
 
   it("scrubs rating fields from any body, and is administrator-only", async () => {
@@ -36,6 +43,9 @@ describe("feature switches", () => {
   });
 
   it("off: no member response carries ratings, best-of lists ignore them, and nothing more is fetched", async () => {
+    await h.client.json("/api/v1/admin/switches/features.stored_ratings", { method: "POST", json: { on: true } });
+    await h.client.json("/api/v1/admin/switches/features.fsq_friend_graph", { method: "POST", json: { on: true } });
+    expect((await h.client.get("/api/v1/friends")).status).toBe(200);
     const before = await h.client.json("/api/v1/places/geo?scope=best");
     expect(JSON.stringify(before)).toMatch(RATING_KEYS);
     const { BEST_SQL } = await import("../server/sync/tasks.js");

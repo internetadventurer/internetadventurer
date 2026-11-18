@@ -9,14 +9,16 @@ is the formal version; if the two ever disagree, the policy wins.
 - **What we work out:** countries, cities, trips, homes, scores and stats. Trips and homes are only ever shown to you.
 - **Open place facts:** neighborhoods and landmarks for the *places* you've been, from OpenStreetMap, Overture Maps and
   Foursquare Open Source Places. We look them up by the place's coordinates, never by who visited.
-- **Photos:** shown from Foursquare. Sticker images and the administrator's photos (and yours, if you ask) are also
+- **Photos:** shown from Foursquare. The administrator's photos (and yours, if you ask) are also
   archived so they outlive Foursquare's servers. Only you can see your archived photos.
 
-## Your explorer page (public by default)
-- New pages are public so the leaderboards work: your display name, photo, home city and **totals** (countries,
-  cities, checkins, scores, trips per year).
+## Your explorer page (private until you opt in)
+- New members start private. Turn on your public page on the Account page to appear on the leaderboards: your display
+  name, photo, home city and **totals** (countries, cities, checkins, scores, trips per year).
+- **Explorer level and badges** are a separate opt-in: when on, the community counts your level and your public page
+  shows your level and earned badges, never the numbers behind them. Your own progress is always on the Progress page.
 - Never public: individual checkins, times, shouts, homes, where your trips went, or who you were with.
-- One switch on the Account page makes your page private; you disappear from public pages and boards within minutes.
+- Switch either off at any time; you disappear from public pages, boards and levels within minutes.
 - Sharing one trip journal makes an unlisted link anyone with it can read; stop sharing and it stops working at once.
 
 ## Signing in

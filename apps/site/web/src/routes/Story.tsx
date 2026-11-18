@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
 import { exploreUrl, nearOf } from "~/lib/fsq";
 import { venueUrl } from "~/lib/fsq";
 import { CollectionsTeaser } from "~/components/CollectionsTeaser";
-import { MyStickers } from "~/components/Stickers";
+import { ProgressTeaser } from "~/components/Progress";
 import { Personality } from "~/components/Personality";
 import { Safe } from "~/components/Safe";
 import { Link, useNavigate } from "@tanstack/solid-router";
@@ -56,7 +56,7 @@ export default function Story() {
       </div>
       <Recurring cities={d().cities} regions={d().regions} community={cm.data} />
       <Show when={cm.data}>{(c) => <VsCommunity c={c()} />}</Show>
-      <Safe label="Your stickers"><MyStickers /></Safe>
+      <Safe label="Your progress"><ProgressTeaser /></Safe>
     </Show>
   );
 }

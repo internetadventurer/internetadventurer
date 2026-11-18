@@ -51,6 +51,19 @@ Each area has its own spec, with what's live today and what comes next: [locatio
 federation](specs/circles.md), [map and places](specs/places.md), [story and stats](specs/story.md), [play](specs/play.md),
 [community](specs/community.md) and [platform](specs/platform.md).
 
+## Decisions (17 November 2026)
+
+| Decision | Choice |
+|---|---|
+| Defensible or feature-first | Defensible first; every feature-first use defined as a switch, off by default, with native support built in |
+| Place index | Our own, from open data in our bucket; optimise for low running cost (we pay for compute and providers, never data or licenses) |
+| Foursquare | An import with the member's permission, refreshed on demand |
+| Stickers | Retired; our own badges, milestones and explorer levels relative to the community replace them |
+| Existing members | Start fresh: reset production after phase 1 ships, with one squashed migration |
+| AI trip research | Claude with a $20 monthly cap now; local on the Mac ops app later |
+| Budget | Up to $100 a month |
+| Community | Private by default; public page, leaderboards, levels and badges each opt in |
+
 ## Principles
 
 - **Import, not sync, at the product level.** The member's history is theirs; connections only make re-imports easy.

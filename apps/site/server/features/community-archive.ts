@@ -8,6 +8,7 @@ import { sql } from "drizzle-orm";
 import { db, queryRows } from "../db/client.js";
 import { countryName } from "../geo/taxonomy.js";
 import { COLLECTIONS } from "./collections.js";
+import { STICKERS_RETIRED } from "./switches.js";
 
 const PUBLIC = sql`u.is_public = true and u.role in ('admin', 'member') and coalesce(u.banned, false) = false`;
 const APPROVED = sql`u.role in ('admin', 'member') and coalesce(u.banned, false) = false`;
@@ -34,10 +35,10 @@ export async function community() {
     format: "internetadventurer/community-v1", generated_at: new Date().toISOString(),
     about: "Aggregates of Internet Adventurer explorers. Public explorers are named; everyone else only counts toward totals.",
     totals: totals[0],
-    explorers: explorers.map(({ user_id: _u, ...e }) => e),
+    explorers: explorers.map(({ user_id: _u, stickers: _s, ...e }) => e),
     countries: countries.map((c) => ({ ...c, country: countryName(c.cc) })),
     best_places: best.map((b) => ({ ...b, country: countryName(b.cc) })),
-    stickers: stickers.map((s) => ({ ...s, ...(rarity.find((r) => r.sticker_id === s.id) ?? { holders: 0, uses: 0 }), sticker_id: undefined })),
+    stickers: STICKERS_RETIRED ? [] : stickers.map((s) => ({ ...s, ...(rarity.find((r) => r.sticker_id === s.id) ?? { holders: 0, uses: 0 }), sticker_id: undefined })),
     collections: COLLECTIONS.map((c) => ({ key: c.key, title: c.title, group: c.group, section: c.section ?? "wonders", source: c.source,
       places: sites.filter((x) => x.collection === c.key).map(({ collection: _c, ...x }) => x) })),
     games: Object.fromEntries([...byGame].map(([g, rows]) => [g, rows.sort((a, b) => (g === "hl" ? b.best - a.best : b.total - a.total))

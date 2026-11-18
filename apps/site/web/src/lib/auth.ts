@@ -20,7 +20,7 @@ type AuthSession = { id: string; token: string; createdAt: string; updatedAt: st
   ipAddress?: string | null; userAgent?: string | null };
 
 export const authApi = {
-  updateProfile: (b: { name?: string; homeCity?: string | null; isPublic?: boolean; allowWrites?: boolean }) =>
+  updateProfile: (b: { name?: string; homeCity?: string | null; isPublic?: boolean; showLevel?: boolean; allowWrites?: boolean }) =>
     call<{ status: boolean }>("/update-user", b),
   changeEmail: (newEmail: string) => call<{ status: boolean }>("/change-email", { newEmail, callbackURL: "/account?email=verified" }),
   currentSession: () => call<{ session: AuthSession } | null>("/get-session"),

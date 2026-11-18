@@ -53,8 +53,16 @@ class Client {
   }
 }
 
-export async function harness() {
+/**
+ * The site runs defensible first and members start private; most suites exercise the feature-first paths and public
+ * pages too, so by default the harness switches the built feature-first uses on and makes signed-in members public
+ * (as an administrator and the members themselves would). tests/switches.test.ts covers the real defaults.
+ */
+export const FEATURE_FIRST = { "features.stored_ratings": true, "features.places_discovery": true, "features.scraped_catalogs": true,
+  "features.fsq_friend_graph": true };
+export async function harness(opts: { defaults?: boolean } = {}) {
   await freshDatabase();
+  if (!opts.defaults) await (await import("../server/config.js")).save(FEATURE_FIRST);
   const fake = new FakeFoursquare();
   await new Promise<void>((resolve) => {   // fixed port: the app reads the fake's URLs from the environment
     import("@hono/node-server").then(({ serve }) => {
@@ -70,6 +78,7 @@ export async function harness() {
   const app = createApp();
   const client = new Client(app);
 
+  const seen = new Set<string>();   // members already made public once (a later switch to private sticks)
   /** Sign in through Better Auth and the fake Foursquare as "owner", "eve" or "max". */
   async function signIn(who = "owner", c = client) {
     c.cookies.clear();
@@ -79,6 +88,12 @@ export async function harness() {
     const back = new URL(authorize.headers.get("location")!);
     const res = await c.get(`${back.pathname}${back.search}`);
     if (res.status >= 400) throw new Error(`sign-in failed: ${res.status} ${await res.text()}`);
+    if (!opts.defaults) {   // members opt in to the community in these suites
+      const { db } = await import("../server/db/client.js");
+      const { sql } = await import("drizzle-orm");
+      const ids = ((await db().execute(sql`select id from "user"`)).rows as { id: string }[]).map((r) => r.id).filter((id) => !seen.has(id));
+      for (const id of ids) { seen.add(id); await db().execute(sql`update "user" set is_public = true, show_level = true where id = ${id}`); }
+    }
     return res;
   }
 

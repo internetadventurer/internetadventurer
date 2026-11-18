@@ -329,3 +329,77 @@ Admin is grouped by job: **Start** (Overview, Setup), **People** (Members, Analy
 Costs), **Protect** (Security, Backups), **Configure** (Settings). Inside Admin the sidebar opens these as sub-items;
 every view links to the parts of the site it manages and to each provider's console, and site pages show
 administrators where they're managed. The `ia` CLI calls the same admin API.
+
+## 14. Defensible first
+
+The site runs defensible by default. Links out, open data (credited under its license), members' own data and our
+community's own rankings are always on. Every feature-first data use is a switch in Admin › Data › Feature switches, off
+by default: stored Foursquare ratings, Foursquare Places discovery, web research of third-party catalogs and the
+Foursquare friend graph are built and can be turned on; Google place details, copied editorial lists and AI summaries
+of third-party pages are defined for later, so they land behind their switch the day they're built
+(`server/features/switches.ts`).
+
+- **On** takes effect within the settings cache (about 30 seconds) on every server; **off** hides the data in every API
+  response (a scrub backstop on `/api/v1/*`), stops fetching, and drops it from scores and best-of lists (each member
+  transaction carries `ia.ratings`); **purge** needs the switch off and a typed `PURGE`.
+- The public config tells the app which feature-first views to show (`features` in `/api/v1/public/config`).
+- Swarm stickers are retired: their views and endpoints are gone, members keep their own in their archive, and our
+  badges replace them (`server/features/badges.ts`, `server/features/progress.ts`).
+- Members start private; the public page and the explorer level are separate opt-ins.
+- Every outside flow, with what we keep and its terms, is one registry (`web/src/lib/dataflows.ts`) shown on `/legal`
+  and `/data`.
+
+## 15. The end-state architecture
+
+Where the platform is going (see [Vision and roadmap](vision.md) and the specs), designed so each phase lands without a
+rewrite:
+
+```mermaid
+flowchart LR
+  subgraph clients["Clients"]
+    WEB["Web (SolidJS)"]
+    IOS["iOS · SwiftUI"]
+    AND["Android · Compose"]
+    WATCH["watchOS · Wear OS"]
+    MAC["Mac ops app · SwiftUI + MLX"]
+  end
+  CORE["Shared mobile core<br/>Kotlin Multiplatform"]
+  subgraph api["API (Hono)"]
+    PUB["Public API · open data"]
+    MEM["Member API"]
+    AP["ActivityPub<br/>actors · inbox · outbox"]
+    ADM["Admin API"]
+  end
+  subgraph store["Data"]
+    LOC[("Location layer<br/>PostGIS points · stays")]
+    RES[("Resolved places<br/>open place index")]
+    KNOW[("Knowledge<br/>designations · lists · sources")]
+    COMM[("Community aggregates<br/>opt-in · min group size")]
+  end
+  IDX[("Open place index<br/>FSQ OS · Overture · OSM · Wikidata<br/>Parquet in R2")]
+  ARCH[("Open archive<br/>monthly · one layer per license")]
+  IOS & AND & WATCH --> CORE --> MEM
+  WEB --> PUB & MEM
+  MAC --> ADM
+  MEM --> LOC & RES & KNOW & COMM
+  AP <--> MEM
+  RES --> IDX
+  IDX --> ARCH
+  PUB --> ARCH
+```
+
+- **Location layer:** raw points, stays and trips from every import (and later our apps), private per member, with
+  provenance on every visit and privacy zones; feature parity with Dawarich.
+- **Resolved places:** each stay matched to our own open place index (Foursquare OS Places, Overture, OpenStreetMap,
+  Wikidata, conflated in Parquet in our bucket) with a confidence, a reason and the member's override.
+- **Knowledge:** parks, trails, UNESCO, awards and lists, every fact with its source, license and retrieval date.
+- **Community:** opted-in aggregates only, above a minimum group size: levels, seasons, bests, leaderboards.
+- **Social and federation:** circles with precision levels; our own check-ins as ActivityPub `Arrive` activities on
+  `Place` objects; safety (last seen, Check In, SOS).
+- **Clients:** the web app now; iOS and Android on one Kotlin Multiplatform core; watch apps last; a Mac ops app beside
+  the web admin that runs AI and heavy processing locally on MLX.
+- **AI:** Claude for trip research under a monthly cap (Admin › Settings › AI), every answer citing open sources; jobs
+  move to the Mac ops app when it runs.
+- **Cost target:** up to $100 a month for providers and compute; nothing is spent on data or licenses. Storage for the
+  open place index beyond R2's free tier is the main new cost.
+- **Reset:** after phase 1 ships, production starts fresh: one squashed baseline migration and a re-import.

@@ -27,7 +27,8 @@ const GROUPS = [
   { id: "foursquare", label: "Foursquare", help: "Optional Foursquare features." },
   { id: "services", label: "Open data services", help: "Point these at your own copies (Nominatim, Overpass, Firecrawl) when you self-host." },
   { id: "ops", label: "Operations", help: "Where the data jobs run." },
-  { id: "features", label: "Feature switches", help: "Data uses that aren't plainly defensible, each with its own off switch (Admin › Data › Feature switches shows what each stores and can purge it). Links out, open data and members' own data are always on." },
+  { id: "features", label: "Feature switches", help: "Feature-first data uses, off by default (the site runs defensible first), each with its own switch (Admin › Data › Feature switches shows what each stores and can purge it). Links out, open data and members' own data are always on." },
+  { id: "ai", label: "AI", help: "AI trip research with Claude, every answer citing open sources; jobs move to the Mac ops app when it runs." },
   { id: "cleanup", label: "Clean-up", help: "What the monthly clean-up keeps in normal mode. Low-cost and minimal modes keep only the bare minimum whatever these say." },
 ] as const;
 
@@ -47,9 +48,14 @@ const SETTINGS: Def[] = [
   { key: "services.wikidata", group: "services", label: "Wikidata SPARQL", help: "Wikidata query endpoint.", type: "url", default: "https://query.wikidata.org/sparql" },
   { key: "services.geoboundaries", group: "services", label: "geoBoundaries", help: "Country boundaries metadata; {iso3} is replaced by the country code.", type: "url", default: "https://www.geoboundaries.org/api/current/gbOpen/{iso3}/ALL/" },
   { key: "services.firecrawl", group: "services", label: "Firecrawl", help: "Firecrawl API (self-hosted Firecrawl works too).", type: "url", default: "https://api.firecrawl.dev" },
-  { key: "features.stored_ratings", group: "features", label: "Stored Foursquare ratings", help: "Ratings, rating counts, price and popularity on members' places, in best-of lists, scores, maps and exports. Off: hidden everywhere at once and no more fetched.", type: "bool", default: true },
-  { key: "features.places_discovery", group: "features", label: "Foursquare Places discovery", help: "Rating-sorted Places searches around members' cities, kept as discovered lists. Off: no more searches, and discovered lists stop showing and counting.", type: "bool", default: true },
-  { key: "features.scraped_catalogs", group: "features", label: "Web research of third-party catalogs", help: "The weekly research run's sticker catalog and ranking checks. Off: those jobs stop; health checks and Wikipedia fills continue.", type: "bool", default: true },
+  { key: "features.stored_ratings", group: "features", label: "Stored Foursquare ratings", help: "Ratings, rating counts, price and popularity on members' places, in best-of lists, scores, maps and exports. Off: hidden everywhere at once and no more fetched.", type: "bool", default: false },
+  { key: "features.places_discovery", group: "features", label: "Foursquare Places discovery", help: "Rating-sorted Places searches around members' cities, kept as discovered lists. Off: no more searches, and discovered lists stop showing and counting.", type: "bool", default: false },
+  { key: "features.scraped_catalogs", group: "features", label: "Web research of third-party catalogs", help: "The weekly research run's sticker catalog and ranking checks. Off: those jobs stop; health checks and Wikipedia fills continue.", type: "bool", default: false },
+  { key: "features.fsq_friend_graph", group: "features", label: "Foursquare friend graph", help: "Friends from Foursquare and where you went together (other people's data, through your account). Off: the Friends page and its data are hidden; our own circles replace it.", type: "bool", default: false },
+  { key: "features.google_details", group: "features", label: "Google place details", help: "Defined for later, not built: hours, photos and ratings from Google Places beyond place ids.", type: "bool", default: false },
+  { key: "features.editorial_copies", group: "features", label: "Copied editorial lists", help: "Defined for later, not built: full best-of lists copied from publishers (beyond links and open facts).", type: "bool", default: false },
+  { key: "features.ai_third_party", group: "features", label: "AI summaries of third-party pages", help: "Defined for later, not built: AI summaries of blogs and guides beyond open sources.", type: "bool", default: false },
+  { key: "ai.monthly_usd", group: "ai", label: "AI monthly cap (USD)", help: "AI trip research stops for the month at this spend. 0 turns cloud AI off (the Mac ops app can still run it locally).", type: "number", default: 20, min: 0, max: 1000 },
   { key: "cleanup.monthly", group: "cleanup", label: "Monthly clean-up", help: "Remove stale resources on the 1st of each month (deployments, backups past retention, old caches, CI runs, database branches) and email a report.", type: "bool", default: true },
   { key: "cleanup.keep_deployments", group: "cleanup", label: "Deployments to keep", help: "The live deployment plus this many minus one to roll back to.", type: "int", default: 10, min: 2, max: 100 },
   { key: "cleanup.preview_days", group: "cleanup", label: "Preview deployments, days", help: "Preview deployments older than this go.", type: "int", default: 14, min: 0, max: 365 },
@@ -86,6 +92,9 @@ export const ENVIRONMENT: { name: string; kind: "secret" | "boot"; group: string
   { name: "VERCEL_API_TOKEN", kind: "secret", group: "ops", why: "builds, domains and billed spend in Admin (Vercel only)" },
   { name: "VERCEL_CLEANUP_TOKEN", kind: "secret", group: "ops", why: "the clean-up removing old Vercel deployments (full access, this team only; Vercel only)" },
   { name: "NEON_API_KEY", kind: "secret", group: "ops", why: "the clean-up removing old Neon branches (Neon only)" },
+  { name: "NPS_API_KEY", kind: "secret", group: "extras", why: "US National Park Service data (free key from nps.gov)" },
+  { name: "OPENTRIPMAP_API_KEY", kind: "secret", group: "extras", why: "ranked attractions from OpenTripMap (free key)" },
+  { name: "ANTHROPIC_API_KEY", kind: "secret", group: "extras", why: "AI trip research with Claude, under the monthly cap in Settings" },
   { name: "QUEUE_MODE", kind: "boot", group: "core", why: "background work: unset on Vercel (Vercel Queues); \"local\" elsewhere (the database queue)" },
 ];
 type Stored = Record<string, string | number | boolean>;

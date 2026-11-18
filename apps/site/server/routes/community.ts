@@ -15,6 +15,8 @@ import { isApproved } from "../auth.js";
 import { env, siteUrl } from "../env.js";
 import { setting } from "../config.js";
 import * as stickers from "../features/stickers.js";
+import { flags, STICKERS_RETIRED } from "../features/switches.js";
+import * as progress from "../features/progress.js";
 import { countries, countryName } from "../geo/taxonomy.js";
 import { BOARD_METRICS, cdn, epoch, PUBLIC_MEMBER, statCols } from "./helpers.js";
 import type { Env } from "./types.js";
@@ -67,7 +69,7 @@ export function communityRoutes() {
     cdn(c, 60, false);
     const m = await costs.mode();
     const fx = costs.EFFECTS[m.mode];
-    return c.json({ google_client_id: env("GOOGLE_CLIENT_ID") ?? null, gmaps_exact: gmaps.enabled(), mode: m.mode,
+    return c.json({ google_client_id: env("GOOGLE_CLIENT_ID") ?? null, gmaps_exact: gmaps.enabled(), mode: m.mode, features: flags(),
       play: { rooms: fx.rooms, room_poll_ms: fx.roomPollMs, lobby_poll_ms: fx.lobbyPollMs }, snapshots: fx.snapshots,
       map: await basemap.publicConfig() });
   });
@@ -154,7 +156,11 @@ export function communityRoutes() {
   });
 
   // Stickers: the rarest (fewest explorers have them) and the most collected, with public holders of the rarest
+  // explorer levels: members who opted in, by level, and the public ones at the top
+  app.get("/api/v1/community/levels", async (c) => { cdn(c, 300); return c.json(await progress.community()); });
+
   app.get("/api/v1/community/stickers", async (c) => {
+    if (STICKERS_RETIRED) return c.json({ detail: "Swarm stickers are retired; see badges." }, 410);
     cdn(c);
     return c.json(await communityCached("stickers", () => stickers.community()));
   });
@@ -183,7 +189,7 @@ export function communityRoutes() {
   });
 
   app.get("/api/v1/community/explorers/:handle", async (c) => {
-    const [r] = await db().select({ id: user.id, handle: user.handle, name: user.name, photo: user.image, home_city: user.homeCity, created: user.createdAt,
+    const [r] = await db().select({ id: user.id, handle: user.handle, name: user.name, photo: user.image, home_city: user.homeCity, created: user.createdAt, show_level: user.showLevel,
       ...statCols, headline: userStats.headline }).from(user).innerJoin(userStats, eq(userStats.userId, user.id))
       .where(and(eq(user.handle, c.req.param("handle")), PUBLIC_MEMBER)).limit(1);
     if (!r) throw new HTTPException(404, { message: "No public explorer with that name." });
@@ -192,14 +198,15 @@ export function communityRoutes() {
     const [[x], shelf] = await Promise.all([
       db().select({ countries: ahead("countries"), cities: ahead("cities"), checkins: ahead("checkins") })
         .from(user).innerJoin(userStats, eq(userStats.userId, user.id)).where(PUBLIC_MEMBER),
-      communityCached(`stickers:profile:${r.id}`, () => stickers.profile(r.id)),
+      STICKERS_RETIRED ? Promise.resolve(null) : communityCached(`stickers:profile:${r.id}`, () => stickers.profile(r.id)),
     ]);
+    const level = r.show_level ? await communityCached(`progress:${r.id}`, () => progress.publicShelf(r.id), 600) : null;
     const ranks = { countries: 1 + x.countries, cities: 1 + x.cities, checkins: 1 + x.checkins };
     const data = JSON.parse(r.headline ?? "{}");
-    const { headline: _h, created, id: _id, ...profile } = r;
+    const { headline: _h, created, id: _id, show_level: _sl, ...profile } = r;
     cdn(c, 15, false);
     return c.json({ explorer: { ...profile, created_at: epoch(created) }, ranks, headline: data.headline ?? null, globe: data.globe ?? [],
-      trips: data.trips ?? null, stickers: shelf });
+      trips: data.trips ?? null, stickers: shelf, progress: level });
   });
   return app;
 }

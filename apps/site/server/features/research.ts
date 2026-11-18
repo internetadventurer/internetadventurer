@@ -15,7 +15,7 @@ import { env, OSM_SEARCH, OVERPASS, WIKIDATA_SPARQL, BOUNDARIES_META, USER_AGENT
 import { US_CODES } from "../geo/admin1.js";
 import { invalidateCommunity } from "./cache.js";
 import { stateGet, stateSet } from "./settings.js";
-import { catalogsOn } from "./switches.js";
+import { catalogsOn, STICKERS_RETIRED } from "./switches.js";
 
 const API = () => setting("services.firecrawl");
 const KEY = () => env("FIRECRAWL_API_KEY");
@@ -192,7 +192,7 @@ async function plan(): Promise<Job[]> {
     order by at limit 20`)).rows as any[]).map((r) => r.source as string);
   return [
     { key: "health", title: "Data-source health check", run: health },
-    ...(catalogsOn() ? [{ key: "stickers", title: "Swarm sticker catalog", run: stickerCatalog },
+    ...(catalogsOn() ? [...(STICKERS_RETIRED ? [] : [{ key: "stickers", title: "Swarm sticker catalog", run: stickerCatalog }]),
       ...Object.keys(LISTS).map((k) => ({ key: `list:${k}`, title: `Check the ${k.replace("_", " ")} list`, run: () => checkList(k) }))] : []),
     ...failed.map((s) => ({ key: `fill:${s}`, title: `Fill ${US_CODES[s.slice(6)]} state parks`, run: () => fillStateParks(s) })),
   ];

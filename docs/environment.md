@@ -32,6 +32,10 @@ expect keep their usual form: `DATABASE_URL`, `BETTER_AUTH_*`, `CRON_SECRET`, `G
 | `GOOGLE_CLIENT_ID` | secret | saving exports to Google Drive | [Google Cloud credentials](https://console.cloud.google.com/apis/credentials) | set | — |
 | `GOOGLE_PLACES_API_KEY` | secret | matching places to Google place IDs (free ID lookups; paid calls stay off until Admin › Data › Paid APIs allows them) | Google Cloud credentials | set | — |
 | `FIRECRAWL_API_KEY` | secret | weekly web research | [Firecrawl keys](https://www.firecrawl.dev/app/api-keys) | set | — |
+| `NPS_API_KEY` | secret | US National Park Service data (parks, alerts, visitor centres) | [NPS: get an API key](https://www.nps.gov/subjects/developer/get-started.htm) (free, email only) | missing | add (Production and Preview) |
+| `OPENTRIPMAP_API_KEY` | secret | ranked attractions from OpenTripMap (OpenStreetMap, Wikidata and Wikipedia) | [OpenTripMap developer site](https://dev.opentripmap.com) (free account, then the key on your profile) | missing | add (Production and Preview) |
+| `ANTHROPIC_API_KEY` | secret | AI trip research with Claude, under the monthly cap in Admin › Settings › AI ($20 to start) | [Claude Console API keys](https://console.anthropic.com/settings/keys) (set a matching spend limit there too) | missing | add (Production only) |
+| `VERCEL_CLEANUP_TOKEN` | secret | the clean-up removing old Vercel deployments | [Vercel tokens](https://vercel.com/account/settings/tokens), scoped to the team, full access | missing | add to finish deleting old deployments |
 | `GITHUB_TOKEN` | secret | source in backups; starting the data jobs from Admin › Data | [GitHub fine-grained token](https://github.com/settings/personal-access-tokens) (Contents: read, Actions: write) | missing (optional) | optional |
 | `VERCEL_API_TOKEN` | secret | builds, domains and billed spend in Admin | [Vercel tokens](https://vercel.com/account/settings/tokens) (read-only) | set | — |
 

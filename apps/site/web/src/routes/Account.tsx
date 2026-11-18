@@ -73,6 +73,12 @@ export default function Account() {
                   individual checkins, times or location.</p></div>
             </div>
             <div class="flex gap-4">
+              <Toggle on={!!u().show_level} label="Explorer level in the community" onChange={(v) => settings.mutate({ showLevel: v })} />
+              <div><div class="font-semibold">Show my explorer level and badges</div>
+                <p class="mt-1 text-muted-foreground">Off by default. When on, the community counts your level, and your public page (if it's on) shows
+                  your level and earned badges. Never the numbers behind them. Your own progress is always on your <Link to="/progress" class="text-primary">Progress</Link> page.</p></div>
+            </div>
+            <div class="flex gap-4">
               <Toggle on={!!u().allow_writes} label="Foursquare writes" onChange={(v) => settings.mutate({ allowWrites: v })} />
               <div><div class="font-semibold">Save & publish on my Foursquare account</div>
                 <p class="mt-1 text-muted-foreground">Off by default. When on, the sync may add best-of places to your Saved list, and publishes only the "Best of" lists you choose below. Turning it off stops all writes immediately.</p></div>

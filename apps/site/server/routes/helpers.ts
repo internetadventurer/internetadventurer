@@ -18,7 +18,7 @@ export const member = <T>(c: Context<Env>, fn: (tx: Tx, uid: string) => Promise<
 
 /** The account fields the SPA reads. */
 export const publicUser = (u: Member) => ({ id: u.id, handle: u.handle, name: u.name, photo: u.image, home_city: u.homeCity,
-  fsq_id: u.fsqId ?? null, public: u.isPublic, allow_writes: u.allowWrites, is_owner: isAdmin(u), role: u.role, status: statusOf(u), status_reason: u.banReason,
+  fsq_id: u.fsqId ?? null, public: u.isPublic, show_level: Boolean((u as any).showLevel), allow_writes: u.allowWrites, is_owner: isAdmin(u), role: u.role, status: statusOf(u), status_reason: u.banReason,
   sync_state: u.syncState, sync_message: u.syncMessage, last_tick: u.lastTick, created_at: epoch(u.createdAt),
   last_seen: u.lastSeen, decided_at: u.decidedAt });
 export const withEmail = (u: Member) => ({ ...publicUser(u), email: contactEmail(u), email_verified: u.emailVerified });
@@ -31,7 +31,7 @@ export const cdn = (c: Context, seconds = 60, swr = true) =>
 export const PUBLIC_MEMBER = and(eq(user.isPublic, true), APPROVED);
 
 export const BOARD_METRICS = ["countries", "continents", "regions", "provinces", "cities", "checkins", "places", "km", "streak", "years",
-  "trips", "checkins_year", "new_places_month", "category_count", "us_parks", "state_parks", "world_parks", "unesco", "wonders", "stickers"] as const;
+  "trips", "checkins_year", "new_places_month", "category_count", "us_parks", "state_parks", "world_parks", "unesco", "wonders"] as const;   // stickers retired
 export const statCols = { countries: userStats.countries, continents: userStats.continents, regions: userStats.regions, cities: userStats.cities,
   checkins: userStats.checkins, places: userStats.places, km: userStats.km, years: userStats.years, updated_at: userStats.updatedAt,
   provinces: userStats.provinces, streak: userStats.streak, trips: userStats.trips, checkins_year: userStats.checkinsYear,

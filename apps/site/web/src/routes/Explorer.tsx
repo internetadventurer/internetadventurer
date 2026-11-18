@@ -7,7 +7,7 @@ import { approved, LOGIN, useSession } from "~/lib/session";
 import { Globe } from "~/components/Globe";
 import { compact, date, n } from "~/lib/utils";
 import { Avatar } from "./Community";
-import { ProfileStickers } from "~/components/Stickers";
+import { ProfileProgress } from "~/components/Progress";
 
 const CONT_ORDER = ["NA", "SA", "EU", "AF", "AS", "OC", "AN"];   // the Americas side by side
 const rank = (c: string) => { const i = CONT_ORDER.indexOf(c); return i >= 0 ? i : CONT_ORDER.findIndex((k) => CONTINENT_NAMES[k] === c); };
@@ -69,7 +69,7 @@ export default function Explorer() {
                   )}</For>
                 </section>
 
-                <ProfileStickers s={d().stickers} />
+                <ProfileProgress p={d().progress} />
                 <Show when={d().trips?.total}>
                   <section class="rounded-[24px] border bg-card p-5 md:p-6" data-testid="explorer-trips">
                     <div class="eyebrow text-glow">Trips</div>

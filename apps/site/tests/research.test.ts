@@ -22,9 +22,7 @@ describe("weekly research", () => {
     r = await (await h.client.post("/api/v1/admin/research/run")).json();
     expect(r.run.finished).toBeTruthy();
     expect(r.results.health.sources.map((s: any) => s.name)).toContain("Wikidata SPARQL");
-    expect(r.results.stickers).toMatchObject({ ok: true, found: 3, added: 1 });   // Night Owl is new; Sunny and Mile High are known
-    const owl = (await db().execute(sql`select id, image, tease from stickers where name = 'Night Owl'`)).rows[0] as any;
-    expect(owl).toMatchObject({ id: "fc:night-owl", tease: "Check in after 3am" });
+    expect(r.results.stickers).toBeUndefined();   // Swarm stickers are retired: no catalog research
     expect(r.results["list:gardens"]).toMatchObject({ ok: true, checked: 5, matched: 4 });
     expect(r.results["list:gardens"].missing.map((p: any) => p.name)).toEqual(["Imaginary Garden of Tests"]);
     expect(r.results["fill:us_sp:CA"]).toMatchObject({ ok: true, parks: 1 });
@@ -32,9 +30,6 @@ describe("weekly research", () => {
     expect(src).toMatchObject({ status: "ok", count: 1, detail: "Wikipedia via Firecrawl" });
     expect(r.used).toBeGreaterThan(0);
     expect(r.used).toBeLessThanOrEqual(240);
-    // the "still to unlock" shelf now includes researched stickers
-    const me = await h.client.json("/api/v1/stickers");
-    expect(me.missing.map((s: any) => s.name)).toContain("Night Owl");
     // a tight budget stops the run for the week instead of overspending
     const cap = r.used + 3;
     await h.client.json("/api/v1/admin/settings", { method: "POST", json: { values: { "limits.firecrawl_weekly_credits": cap } } });

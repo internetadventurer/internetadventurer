@@ -31,7 +31,8 @@ export const user = pgTable("user", {
   fsqId: text().unique(),
   handle: text().unique(),
   homeCity: text(),
-  isPublic: boolean().notNull().default(true),        // public by default; opt out on the Account page
+  isPublic: boolean().notNull().default(false),       // private by default; opt in on the Account page
+  showLevel: boolean().notNull().default(false),      // opt in: explorer level and badges in the community
   allowWrites: boolean().notNull().default(false),    // opt in: auto-save + publish chosen "Best of" lists
   // Better Auth admin plugin
   role: text().notNull().default("pending"),           // admin | member | pending
