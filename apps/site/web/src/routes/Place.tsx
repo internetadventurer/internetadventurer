@@ -13,6 +13,7 @@ import { compact, n } from "~/lib/utils";
 import { Flag } from "~/components/Flag";
 import { BestTime } from "~/components/BestTime";
 import { Awards, PlaceLocal } from "~/components/PlaceLocal";
+import { PlaceWorld } from "~/components/PlaceWorld";
 
 type Cite = { value: any; unit: string | null; as_of: string | null; source: string; source_name: string; record: string | null; revision: string | null;
   retrieved_at: number; license: string | null; url: string | null; qualifiers: any; superseded_at: number | null };
@@ -26,6 +27,9 @@ const LABELS: Record<string, string> = {
   natural_resources: "Natural resources", natural_hazards: "Natural hazards", languages: "Languages", median_age: "Median age",
   national_symbols: "National symbols", national_anthem: "National anthem", independence: "Independence", area_comparative: "Size, compared",
   world_heritage_sites: "World Heritage sites", national_parks: "National parks", botanical_gardens: "Botanical gardens",
+  unesco_cultural_sites: "Cultural World Heritage", unesco_natural_sites: "Natural World Heritage", unesco_mixed_sites: "Mixed World Heritage",
+  unesco_in_danger: "World Heritage in danger", unesco_tentative_sites: "On the Tentative List", biosphere_reserves: "Biosphere Reserves", global_geoparks: "Global Geoparks",
+  long_distance_trails: "Long-distance trails", length_km: "Length (km)", route_type: "Kind of route", iucn_category: "IUCN category",
   type: "Type", heritage: "Heritage status", visitors_per_year: "Visitors a year", height_m: "Height", website: "Official website", official_name: "Official name",
   local_tip: "Local tip", known_for: "Known for", best_time_to_visit: "Best time to visit", nickname: "Nickname", pronunciation: "Pronunciation", fun_fact: "Fun fact",
   length_m: "Length", named_after: "Named after", michelin_stars: "Michelin stars", notability: "Wikipedia articles about it",
@@ -34,10 +38,11 @@ const LABELS: Record<string, string> = {
   physicians_per_1000: "Doctors", hospital_beds_per_1000: "Hospital beds", infant_mortality_per_1000: "Infant mortality",
   renewable_energy_pct: "Renewable energy", pm25: "Air pollution (PM2.5)", environmental_issues: "Environmental issues", homicides_per_100k: "Homicide rate",
 };
-const KEY = ["type", "michelin_stars", "heritage", "length_m", "named_after", "notability", "inception", "height_m", "visitors_per_year", "website", "official_name", "population", "area_km2", "capital", "continent", "gdp_per_capita", "life_expectancy", "hdi", "density_per_km2", "urban_pct", "internet_users_pct", "tourist_arrivals", "elevation_m", "inception"];
+const KEY = ["type", "route_type", "length_km", "iucn_category", "michelin_stars", "heritage", "length_m", "named_after", "notability", "inception", "height_m", "visitors_per_year", "website", "official_name", "population", "area_km2", "capital", "continent", "gdp_per_capita", "life_expectancy", "hdi", "density_per_km2", "urban_pct", "internet_users_pct", "tourist_arrivals", "elevation_m", "inception"];
 const LAND = ["area_comparative", "coastline_km", "highest_point", "lowest_point", "mean_elevation", "climate", "terrain", "natural_resources", "natural_hazards", "forest_pct"];
 const CULTURE = ["languages", "median_age", "national_symbols", "national_anthem", "independence"];
-const NATURE = ["world_heritage_sites", "national_parks", "botanical_gardens"];
+const NATURE = ["world_heritage_sites", "national_parks", "botanical_gardens", "unesco_cultural_sites", "unesco_natural_sites", "unesco_mixed_sites", "unesco_in_danger",
+  "unesco_tentative_sites", "biosphere_reserves", "global_geoparks", "long_distance_trails"];
 const COMMUNITY = ["known_for", "best_time_to_visit", "local_tip", "nickname", "pronunciation", "fun_fact"];
 /** Countries: life there, by theme (World Bank and the Factbook), each figure with its year and source. */
 const LIFE: [string, string[]][] = [["Infrastructure", ["electricity_access_pct", "safe_water_pct", "airports", "railways_km", "roadways_km"]],
@@ -158,6 +163,7 @@ export default function PlacePage() {
             <Section title="When to go" note="From climate normals and when explorers visit" id="best-time"><BestTime season={season.data} /></Section>
           </Show>
           <PlaceLocal d={d()} slug={params().slug} />
+          <PlaceWorld slug={params().slug} kind={d().place.kind} />
           <Show when={ranks().length}>
             <Section title="Rankings" note="Rank and year as published; the full list is on each publisher's site">
               <ul class="grid gap-2 sm:grid-cols-2">

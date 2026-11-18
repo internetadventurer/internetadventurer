@@ -59,6 +59,10 @@ export const SOURCES: Source[] = [
     attribution: "Weather data by Open-Meteo.com (CC BY 4.0)", levels: ["store"], level: "store", cadenceDays: 365 },
   { id: "nager", name: "Nager.Date", url: "https://date.nager.at", kind: "open", license: "MIT",
     attribution: "Public holidays from Nager.Date (MIT)", levels: ["store"], level: "store", cadenceDays: 365 },
+  // OpenStreetMap route relations, read through Overpass for one tag only (distance) where Wikidata has no length.
+  // Tags only, never geometry; each length keeps the relation it came from.
+  { id: "overpass", name: "OpenStreetMap route relations (via Overpass)", url: "https://www.openstreetmap.org/copyright", kind: "open", license: "ODbL-1.0",
+    attribution: "© OpenStreetMap contributors (ODbL): route lengths only", levels: ["store"], level: "store", cadenceDays: 90 },
   { id: "community", name: "Internet Adventurer community", url: "https://internetadventurer.com/open/impact", kind: "open", license: "CC0-1.0",
     attribution: "Internet Adventurer members (CC0)", levels: ["store"], level: "store" },
   // ----------------------------------------------------------------------- aggregate: rank, year and source only
@@ -85,10 +89,18 @@ export const SOURCES: Source[] = [
     levels: ["link", "store"], level: "link", card: "Names in every language and nearby places", link: (p) => p.ids.geonames ? `https://www.geonames.org/${p.ids.geonames}` : null, verified: true },
   { id: "unesco", name: "UNESCO World Heritage Centre", url: "https://whc.unesco.org", kind: "restricted", license: "© UNESCO/WHC, permission required", attribution: "UNESCO World Heritage Centre",
     levels: ["link"], level: "link", card: "World Heritage sites and the official list",
-    link: (p) => p.kind === "country" && p.cc ? `https://whc.unesco.org/en/statesparties/${p.cc.toLowerCase()}` : null, verified: true },
+    // a World Heritage site's own page (its id from Wikidata, P757), or a country's page; nothing from UNESCO is copied
+    link: (p) => p.ids.unesco_whs ? `https://whc.unesco.org/en/list/${enc(p.ids.unesco_whs)}` : p.kind === "country" && p.cc ? `https://whc.unesco.org/en/statesparties/${p.cc.toLowerCase()}` : null, verified: true },
   { id: "protected_planet", name: "Protected Planet", url: "https://www.protectedplanet.net", kind: "restricted", license: "UNEP-WCMC terms, display only", attribution: "UNEP-WCMC and IUCN, Protected Planet",
     levels: ["link", "live"], level: "link", card: "Protected areas: parks, reserves and marine areas",
-    link: (p) => p.kind === "country" && p.ids.iso3 ? `https://www.protectedplanet.net/en/country/${p.ids.iso3}` : null, verified: true },
+    // a protected area's own page by its WDPA id (Wikidata P809, whose formatter URL this is), or a country's page
+    link: (p) => p.ids.wdpa ? `https://www.protectedplanet.net/${enc(p.ids.wdpa)}` : p.kind === "country" && p.ids.iso3 ? `https://www.protectedplanet.net/en/country/${p.ids.iso3}` : null, verified: true },
+  // Long-distance trails and scenic routes (world.ts): the route itself is drawn on OpenStreetMap and Waymarked Trails.
+  // Their geometry is ODbL (share-alike) and is never stored: we keep only the relation id (from Wikidata) and, where
+  // Wikidata has no length, the relation's distance tag read through Overpass (the "overpass" source above).
+  { id: "waymarked_trails", name: "Waymarked Trails", url: "https://waymarkedtrails.org", kind: "restricted", license: "map data © OpenStreetMap contributors (ODbL), link only",
+    attribution: "Waymarked Trails", levels: ["link"], level: "link", card: "The route on a hiking map, with its stages and elevation",
+    link: (p) => p.ids.osm_route ? `https://hiking.waymarkedtrails.org/#route?id=${enc(p.ids.osm_route)}` : null, verified: false },
   { id: "atlas_obscura", name: "Atlas Obscura", url: "https://www.atlasobscura.com", kind: "restricted", license: "© Atlas Obscura, link only", attribution: "Atlas Obscura",
     levels: ["link"], level: "link", card: "Hidden wonders and curious places",
     link: (p) => p.ids.atlas_obscura ? `https://www.atlasobscura.com/places/${p.ids.atlas_obscura}` : `https://www.atlasobscura.com/search?q=${enc(p.name)}`, verified: true },

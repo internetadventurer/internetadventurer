@@ -226,7 +226,7 @@ export class FakeFoursquare {
       return c.json({ daily: { time: days, precipitation_probability_max: this.rainyWeekend ? [85, 70] : [5, 10], temperature_2m_max: this.rainyWeekend ? [12, 13] : [24, 26] } });
     });
     // Overpass: one state park in California, none elsewhere
-    app.get("/overpass", (c) => { this.refCalls++; return c.json({ elements: /US-CA/.test(String(c.req.query("data")))
+    app.get("/overpass", (c) => { this.refCalls++; if (/relation\(id:/.test(String(c.req.query("data")))) return c.json({ elements: worldRelations(String(c.req.query("data"))) }); return c.json({ elements: /US-CA/.test(String(c.req.query("data")))
       ? [{ type: "way", id: 1, center: { lat: 37.8, lon: -122.4 }, tags: { name: "Example State Park" } }] : [] }); });
     app.get("/gbfiles/:file", (c) => { this.geoCalls++; return c.json(espBoundaries(Number(c.req.param("file").at(-9)))); });
 
@@ -538,6 +538,50 @@ function reference(q: string): Record<string, string>[] {
   if (kind === "tour:mlb-ballparks") return [{ item: E("Q7001"), itemLabel: "Venue One Ballpark", coord: "Point(-2.9 40.02)", iso: "ES", links: "30" },
     { item: E("Q7002"), itemLabel: "Far Ballpark", coord: "Point(-118.24 34.07)", iso: "US", links: "50" }];
   if (kind.startsWith("tour:")) return [{ item: E(`Q8${kind.length}`), itemLabel: `${kind.slice(5)} stop`, coord: "Point(-100 40)", iso: "US", links: "5" }];
-  return [];
+  return worldFixtures(kind, q);
 }
 
+// ------------------------------------------------------------------------------------ the world's designations (fake)
+/** UNESCO, park systems and trails (#ia:world:*): classes found by label (a non-class with the same label loses), two
+ * national-park classes, a cultural site at Venue 1 (the owner has been), a mixed serial site in danger, a natural site,
+ * a transnational one, a Tentative List site, a Biosphere Reserve, a Geopark, parks in Spain and Japan, and three routes. */
+const WORLD_CLASSES: Record<string, { q: string; cls: boolean; sl: number }[]> = {
+  "World Heritage Site": [{ q: "Q9259", cls: true, sl: 100 }, { q: "Q9258", cls: false, sl: 300 }], "List of World Heritage in Danger": [{ q: "Q1065371", cls: false, sl: 40 }],
+  "tentative World Heritage Site": [{ q: "Q1456286", cls: true, sl: 10 }], "biosphere reserve": [{ q: "Q158454", cls: true, sl: 50 }],
+  "UNESCO Global Geopark": [{ q: "Q1531478", cls: true, sl: 30 }], "natural park": [{ q: "Q95002", cls: true, sl: 20 }],
+  "long-distance trail": [{ q: "Q95010", cls: true, sl: 20 }], "pilgrimage route": [{ q: "Q95011", cls: true, sl: 20 }], "National Scenic Byway": [{ q: "Q95012", cls: true, sl: 5 }],
+};
+const H = (x: string, name: string, o: Record<string, string> = {}) => ({ x: E(x), xLabel: name, rev: "21", ...o });
+function worldFixtures(kind: string, q: string): Record<string, string>[] {
+  if (kind === "world:classes") return Object.entries(WORLD_CLASSES).filter(([l]) => q.includes(`"${l}"@en`))
+    .flatMap(([label, xs]) => xs.map((x) => ({ label, c: E(x.q), sl: String(x.sl), isClass: String(x.cls) })));
+  if (kind === "world:np_classes") return [{ cls: E("Q95021"), clsLabel: "national park of Japan", iso: "JP" }, { cls: E("Q34918903"), clsLabel: "national park of the United States", iso: "US" }];
+  if (kind === "world:heritage") {
+    if (/wd:Q9259\b/.test(q)) return [
+      H("Q91001", "Old Town of Venue One", { iso: "ES", coord: "Point(-2.9 40.02)", whs: "999", critLabel: "World Heritage selection criterion (ii)", from: "1985-01-01T00:00:00Z", sl: "40" }),
+      H("Q91001", "Old Town of Venue One", { iso: "ES", coord: "Point(-2.9 40.02)", whs: "999", critLabel: "World Heritage selection criterion (iv)", from: "1985-01-01T00:00:00Z", sl: "40" }),
+      H("Q91002", "Far Temple", { iso: "JO", coord: "Point(35.44 30.33)", whs: "998", critLabel: "(i)", from: "1985-01-01T00:00:00Z", sl: "90" }),
+      H("Q91003", "Far Temple, part 2", { iso: "JO", coord: "Point(35.50 30.40)", whs: "998-002", critLabel: "(vii)", sl: "3" }),
+      H("Q91004", "Sierra Natural", { iso: "ES", coord: "Point(-6 37)", whs: "997", critLabel: "(ix)", from: "1994-01-01T00:00:00Z", sl: "30", area: "500000000" }),
+      H("Q91005", "Border Beechwoods", { iso: "DE", coord: "Point(8 49)", whs: "996", critLabel: "(ix)", from: "2007-01-01T00:00:00Z", sl: "20" }),
+      H("Q91005", "Border Beechwoods", { iso: "FR", coord: "Point(8 49)", whs: "996", critLabel: "(ix)", from: "2007-01-01T00:00:00Z", sl: "20" })];
+    if (/wd:Q1065371\b/.test(q)) return [H("Q91002", "Far Temple", { iso: "JO", whs: "998", from: "2016-01-01T00:00:00Z" })];
+    if (/wd:Q1456286\b/.test(q)) return [H("Q91010", "Hopeful Hill", { iso: "ES", coord: "Point(-4 41)", from: "2002-01-01T00:00:00Z", sl: "4" })];
+    if (/wd:Q158454\b/.test(q)) return [H("Q91011", "Valley Biosphere Reserve", { iso: "ES", coord: "Point(-5 42)", from: "1993-01-01T00:00:00Z", sl: "6", area: "900000000" })];
+    if (/wd:Q1531478\b/.test(q)) return [H("Q91012", "Fossil Coast Geopark", { iso: "PT", coord: "Point(-9 39)", sl: "5" })];
+    return [];
+  }
+  if (kind === "world:parks") return [
+    ...(/wd:Q29\b/.test(q) ? [H("Q91020", "Parque Nacional Uno", { cls: E("Q46169"), country: E("Q29"), coord: "Point(-2.86 40.03)", area: "50000000", wdpa: "555", iucnLabel: "category II", sl: "12" }),
+      H("Q91024", "Parque Natural Dos", { cls: E("Q95002"), country: E("Q29"), coord: "Point(-3.5 41.5)", sl: "3" })] : []),
+    ...(/wd:Q17\b/.test(q) ? [H("Q91022", "Fuji Fixture Park", { cls: E("Q95021"), country: E("Q17"), coord: "Point(138.7 35.4)", sl: "30" }),
+      H("Q91022", "Fuji Fixture Park", { cls: E("Q46169"), country: E("Q17"), coord: "Point(138.7 35.4)", sl: "30" })] : [])];
+  if (kind === "world:trails") return [
+    H("Q91030", "Camino Fixture", { cls: E("Q95011"), iso: "ES", startCoord: "Point(-1.5 43.1)", endCoord: "Point(-8.54 42.88)", len: "800000", osm: "1234", sl: "25" }),
+    H("Q91030", "Camino Fixture", { cls: E("Q95011"), iso: "FR", startCoord: "Point(-1.5 43.1)", endCoord: "Point(-8.54 42.88)", len: "800000", osm: "1234", sl: "25" }),
+    H("Q91031", "Great Fixture Trail", { cls: E("Q95010"), iso: "ES", coord: "Point(-2.9 40.03)", osm: "5678", sl: "8" }),
+    H("Q91032", "Byway Fixture", { cls: E("Q95012"), iso: "PT", coord: "Point(-8 40)", sl: "2" })];
+  return [];
+}
+/** Overpass: a route relation's tags (only the distance is read). */
+const worldRelations = (data: string) => (/\b5678\b/.test(data) ? [{ type: "relation", id: 5678, tags: { type: "route", route: "hiking", distance: "312 km" } }] : []);

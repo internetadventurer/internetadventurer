@@ -48,6 +48,41 @@
         "mesoshapes": "CC0-1.0 or CC-BY (Mesoshapes)", "naturalearth": "public-domain (Natural Earth)", "geonames": "CC-BY-4.0 (GeoNames)", "geoplanet": "CC-BY (GeoPlanet)",
         "osm": false, "openstreetmap": false, "overture": false
       }
+    },
+    "designation": {
+      "what": "UNESCO designations (Wikidata heritage designation, P1435), keyed by the English label of the designation's Wikidata item, to the designation we list. The world loader finds each item by its label, so a merged or renumbered item is found again.",
+      "source": "wikidata",
+      "map": {
+        "World Heritage Site": "unesco_whs",
+        "World Heritage in Danger": "wh_in_danger", "List of World Heritage in Danger": "wh_in_danger", "World Heritage Site in Danger": "wh_in_danger",
+        "tentative World Heritage Site": "unesco_tentative", "World Heritage Tentative List": "unesco_tentative", "UNESCO World Heritage Tentative List": "unesco_tentative",
+        "biosphere reserve": "biosphere_reserve", "UNESCO biosphere reserve": "biosphere_reserve",
+        "UNESCO Global Geopark": "global_geopark", "Global Geopark": "global_geopark"
+      }
+    },
+    "park_class": {
+      "what": "Park systems equivalent to national parks (Wikidata classes, P31), keyed by the class's English label, to the name of the system in plural. National parks themselves (Q46169 and every subclass) are always included.",
+      "source": "wikidata",
+      "map": {
+        "state park": "State parks", "provincial park": "Provincial parks", "national forest": "National forests", "national recreation area": "National recreation areas",
+        "national nature reserve": "National nature reserves", "natural park": "Natural parks", "nature park": "Nature parks", "marine park": "Marine parks",
+        "national seashore": "National seashores", "regional natural park": "Regional natural parks", "national landscape": "National landscapes"
+      }
+    },
+    "park_system": {
+      "what": "The everyday name of a park system, keyed by its Wikidata class (a subclass of national park, P279). Classes without a name here are named from their label and listed as needing one.",
+      "source": "wikidata",
+      "map": { "Q34918903": "US National Park System" }
+    },
+    "trail_class": {
+      "what": "Long-distance trails and scenic routes (Wikidata classes, P31), keyed by the class's English label, to the kind of route we list.",
+      "source": "wikidata",
+      "map": {
+        "long-distance trail": "long-distance trail", "long-distance footpath": "long-distance trail", "National Scenic Trail": "long-distance trail",
+        "National Historic Trail": "long-distance trail", "National Trail": "long-distance trail", "European long-distance path": "long-distance trail", "Great Walk": "long-distance trail",
+        "pilgrimage route": "pilgrimage route", "pilgrims' way": "pilgrimage route",
+        "scenic route": "scenic route", "scenic byway": "scenic route", "National Scenic Byway": "scenic route", "All-American Road": "scenic route", "tourist route": "scenic route"
+      }
     }
   }
 }

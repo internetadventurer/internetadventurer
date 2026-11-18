@@ -41,7 +41,14 @@ export function communityRoutes() {
       .filter((r): r is { handle: string; updated: number | null } => Boolean(r.handle)), 3600) : [];
     const placePages = ix.site ? await communityCached("sitemap:places", async () => (await db().execute(sql`select slug, updated_at updated from places
       where kind in ('country', 'region', 'city', 'neighbourhood', 'street') order by kind, slug limit 40000`)).rows as { slug: string; updated: number | null }[], 3600) : [];
-    return c.body(settings.sitemapXml(ix, siteUrl(), explorers, placePages), 200, { "Content-Type": "application/xml; charset=utf-8" });
+    // the world's landing pages: every UNESCO list, park system, country's parks and kind of route
+    const worldPages = ix.site ? await communityCached("sitemap:world", async () => {
+      const w = await import("../features/world.js");
+      const systems = (await db().execute(sql`select distinct category k, cc from designations where kind = 'park' order by 1 limit 20000`)).rows as { k: string; cc: string }[];
+      return [...w.HERITAGE.map((h) => `/places/heritage/${h.key}`), ...w.TRAIL_TYPES.map((t) => `/places/trails?type=${t.slug}`),
+        ...systems.map((s) => `/places/parks/system/${encodeURIComponent(s.k)}`), ...[...new Set(systems.map((s) => s.cc))].map((cc) => `/places/parks/country/${cc}`)];
+    }, 3600) : [];
+    return c.body(settings.sitemapXml(ix, siteUrl(), explorers, placePages, worldPages), 200, { "Content-Type": "application/xml; charset=utf-8" });
   });
   app.get("/api/v1/public/indexing", async (c) => {
     cdn(c, 60, false);

@@ -9,7 +9,7 @@
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/solid-router";
 import { useQuery, useQueryClient } from "@tanstack/solid-query";
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
-import { ArrowUpRight, Award, CheckCircle2, CloudRain, Compass, MapPin, Route, Star, Sun, Trophy, Users } from "@lucide/solid";
+import { ArrowUpRight, Award, CalendarDays, CheckCircle2, CloudRain, Compass, MapPin, PartyPopper, Route, Star, Sun, Trophy, Users } from "@lucide/solid";
 import { errText, get, put } from "~/lib/api";
 import { useSession, LOGIN } from "~/lib/session";
 import { cn, compact, n } from "~/lib/utils";
@@ -48,7 +48,7 @@ function PlacePicker(props: { kinds?: string; label: string; placeholder: string
 
 // ------------------------------------------------------------------------------------------- this weekend
 const REACHES: [string, string][] = [["near", "Close by"], ["drive", "A drive"], ["flight", "A short flight"]];
-const SOURCE: Record<string, string> = { saved: "Saved", community: "Community", reference: "Open data", collection: "To tick off" };
+const SOURCE: Record<string, string> = { saved: "Saved", community: "Community", like_you: "Members like you", reference: "Open data", collection: "To tick off" };
 
 /** This weekend, for you: suggestions near home (or a city you pick) for the coming weekend, each saying why. */
 export default function Weekend() {
@@ -101,6 +101,16 @@ export default function Weekend() {
               <span class="text-xs text-muted-foreground">Forecast: Open-Meteo</span>
             </p>
           </Show>
+          <Show when={d().seasons}>{(se) => (
+            <div class="flex flex-wrap items-center gap-2 text-sm" data-testid="weekend-season">
+              <Show when={se().climate}><span class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1"><CalendarDays class="h-4 w-4 text-primary" />
+                {se().month}{se().at ? ` in ${se().at}` : ""}: highs around {Math.round(se().climate.tmax)}°, {Math.round(se().climate.rain_days)} rainy days{se().good ? " · one of the best months" : ""}</span></Show>
+              <For each={se().holidays}>{(hd: any) => <span class="inline-flex items-center gap-1.5 rounded-full border border-warn/40 bg-warn/10 px-3 py-1"><PartyPopper class="h-4 w-4 text-warn" />{hd.day}: {hd.name}{se().long_weekend ? " · a long weekend" : ""}</span>}</For>
+              <Show when={se().crowds?.peak}><span class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1"><Users class="h-4 w-4 text-primary" />{se().month} is when explorers crowd in here</span></Show>
+              <Show when={se().climate}><span class="text-xs text-muted-foreground">Climate: Open-Meteo normals{se().holidays.length ? "; holidays: Nager.Date" : ""}</span></Show>
+            </div>)}
+          </Show>
+          <Show when={d().like_you}><p class="text-sm" data-testid="weekend-like-you"><Users class="mr-1 inline h-4 w-4 text-primary" />{n(d().like_you.explorers)} explorers with tastes like yours share their favourites; a place shows once at least two of them chose it.</p></Show>
           <Show when={d().thin}><p class="rounded-xl bg-muted px-4 py-3 text-sm">Your history is still short, so these lean on community favourites and open data. They get more personal with every check-in.</p></Show>
           <Show when={d().tastes?.length}><p class="text-xs text-muted-foreground">Your tastes: {d().tastes.map((t: any) => t.label).join(", ")}.</p></Show>
           <Show when={d().suggestions.length} fallback={<Card class="p-8 text-center text-sm text-muted-foreground">Nothing new within reach yet. Try a longer trip, or another city.</Card>}>

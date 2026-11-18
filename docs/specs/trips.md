@@ -54,7 +54,8 @@ Status: **Live** today · **Built** in the code, live with the next deploy · **
     - without a forecast, the season.
   - **Why:** every suggestion lists its reasons.
   - **Thin history:** under 20 check-ins, taste is left out.
-  - **Not yet:** holidays and crowds (they arrive with the seasons work below), and "members like you".
+  - **Members like you** (Built): explorers with a public profile whose published favourites, read as kinds of place, look like your check-ins (cosine of at least 0.8, at least 8 favourites each). Shown only when at least 3 of them exist, and a place only when at least 2 of them chose it; nobody is named.
+  - **Seasons, holidays and crowds** (Built): without a forecast, the month's climate normals where the weekend starts (`seasons.ts`) lift outdoor picks in one of the best months and indoor ones in a wet month. Public holidays from Friday to Monday (Nager.Date) are shown, and a Friday or Monday holiday makes a long weekend. On a holiday weekend, or in the month the community crowds in, the most famous places weigh a little less and say why.
 
 ## Group trips with shared profiles · Built (sharing and editing)
 - **What:** "plan a trip with three of my friends": pick friends from your circles, and the planner proposes when and where.

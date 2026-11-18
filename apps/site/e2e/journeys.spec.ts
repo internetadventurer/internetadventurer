@@ -1346,3 +1346,52 @@ test("admin content: edit llms.txt and the privacy page with checks and a previe
   await mail.fill("Subject: Your link\n\nHi {{first}}, no link here.\n");
   await expect(ed.getByTestId("content-check")).toContainText("Keep {{url}}");
 });
+
+test("the world's lists: UNESCO by category, park systems by country, trails and routes, designations on a place page, and your progress", async ({ page, browser }) => {
+  await signIn(page, "owner");
+  await settled(page);
+  const r = await page.request.post("/api/v1/admin/reference/refresh", { headers: { origin: new URL(page.url()).origin } });
+  expect(r.status()).toBe(200);
+  const v = await (await browser.newContext()).newPage();   // a visitor
+  await v.goto("/places/heritage");
+  await expect(v.getByTestId("heritage-categories")).toContainText("Natural World Heritage");
+  await expect(v.getByTestId("heritage-categories")).toContainText("Biosphere Reserves");
+  await v.getByRole("link", { name: /Natural World Heritage/ }).click();
+  await expect(v.getByTestId("heritage-list")).toContainText("Sierra Natural");
+  await expect(v.getByTestId("heritage-list").getByRole("link", { name: "UNESCO ↗" }).first()).toHaveAttribute("href", /^https:\/\/whc\.unesco\.org\/en\/list\//);
+  await v.getByRole("group", { name: "Country" }).getByRole("button", { name: /France/ }).click();
+  await expect(v.getByRole("heading", { level: 1 })).toHaveText("Natural World Heritage in France");
+  await expect(v.getByTestId("heritage-list")).toContainText("Border Beechwoods");
+  await expect(v.getByTestId("heritage-list")).not.toContainText("Sierra Natural");
+
+  // park systems: a country's systems, then one system with its Protected Planet link
+  await v.goto("/places/parks");
+  await v.getByTestId("park-countries").getByRole("link", { name: /Spain/ }).first().click();
+  await expect(v.getByTestId("park-country")).toContainText("Parque Nacional Uno");
+  await v.getByRole("link", { name: "National parks of Spain" }).first().click();
+  await expect(v.getByRole("heading", { level: 1 })).toHaveText("National parks of Spain");
+  await expect(v.getByRole("link", { name: /on Protected Planet/ })).toHaveAttribute("href", "https://www.protectedplanet.net/en/country/ESP");
+
+  // trails: by kind; a route's page shows its length and links to the map (its geometry is never copied)
+  await v.goto("/places/trails");
+  await v.getByRole("group", { name: "Kind of route" }).getByRole("button", { name: /Pilgrimage routes/ }).click();
+  await expect(v.getByTestId("trail-list")).toContainText("Camino Fixture");
+  await expect(v.getByTestId("trail-list")).not.toContainText("Byway Fixture");
+  await v.getByTestId("trail-list").getByRole("link", { name: "Camino Fixture" }).click();
+  const des = v.getByTestId("place-designations");
+  await expect(des).toContainText("Pilgrimage route");
+  await expect(des).toContainText("800 km");
+  await expect(des.getByRole("link", { name: /The route on OpenStreetMap/ })).toHaveAttribute("href", "https://www.openstreetmap.org/relation/1234");
+  // a country's page lists what's designated in it
+  await v.goto("/place/spain-q29");
+  await expect(v.getByTestId("nearby-heritage")).toContainText("Old Town of Venue One");
+  await expect(v.getByTestId("nearby-trails")).toContainText("Great Fixture Trail");
+  await v.close();
+
+  // signed in, your progress through each list
+  await page.goto("/places/heritage/cultural");
+  await expect(page.getByTestId("world-progress")).toContainText("You've been to 1 of 1");
+  await expect(page.getByTestId("heritage-list").getByLabel("You've been")).toHaveCount(1);
+  await page.goto("/places/trails");
+  await expect(page.getByTestId("world-progress")).toContainText("You've been on 1 of 3");
+});

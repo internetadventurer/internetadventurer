@@ -751,3 +751,22 @@ export const contentVersions = pgTable("content_versions", {
   revertOf: integer(),                               // revert: the version it restored
   authorId: text(), author: text(), reason: text().notNull(), createdAt: epoch().notNull(),
 }, (t) => [unique().on(t.key, t.version)]).enableRLS();
+// ------------------------------------------------------------------------------------------ designations ---
+/**
+ * The world's designated places in one index (docs/specs/world.md, "Wonders and collections"): UNESCO World Heritage
+ * (by category, with the sites in danger), the Tentative List, Biosphere Reserves and Global Geoparks, the world's park
+ * systems, and long-distance trails and scenic routes. One row per place and designation, written in bulk by the world
+ * loaders (server/features/world.ts) beside the sourced claims they assert, so landing pages, counts and members'
+ * progress read one small table. Every place here also has a page (places). Shared and public, written only by the server.
+ */
+export const designations = pgTable("designations", {
+  kind: text().notNull(),                            // unesco | tentative | biosphere | geopark | park | trail
+  placeId: text().notNull(),
+  category: text(),                                  // unesco: cultural | natural | mixed; park: its system; trail: its type
+  name: text().notNull(), slug: text().notNull(), cc: text(), ccs: text().array(),
+  lat: doublePrecision(), lng: doublePrecision(), r: doublePrecision().notNull(),   // match radius in km
+  points: jsonb(),                                   // more [lat, lng] pairs: a serial site's parts, a trail's ends
+  ref: text(),                                       // the designation's own id (World Heritage id) where it has one
+  year: integer(), danger: boolean().notNull().default(false), notability: integer(), meta: jsonb(),
+  updatedAt: epoch().notNull(),
+}, (t) => [primaryKey({ columns: [t.kind, t.placeId] }), index().on(t.kind, t.category), index().on(t.cc)]).enableRLS();

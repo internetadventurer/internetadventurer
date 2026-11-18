@@ -20,6 +20,11 @@ const PROPS: Record<string, string> = {
   internet_users_pct: "most connected {k} (share online)", tourist_arrivals: "most visited {k} (international arrivals)", elevation_m: "highest {k}",
   physicians_per_1000: "{k} with the most doctors per person", hospital_beds_per_1000: "{k} with the most hospital beds per person",
   broadband_per_100: "{k} with the most home broadband per person", renewable_energy_pct: "{k} with the largest share of renewable energy",
+  // UNESCO in full, park systems and trails (world.ts); never "the most sites in danger" (no worst rankings)
+  unesco_cultural_sites: "{k} with the most cultural World Heritage sites", unesco_natural_sites: "{k} with the most natural World Heritage sites",
+  unesco_mixed_sites: "{k} with the most mixed World Heritage sites", unesco_tentative_sites: "{k} with the most sites on UNESCO's Tentative List",
+  biosphere_reserves: "{k} with the most UNESCO Biosphere Reserves", global_geoparks: "{k} with the most UNESCO Global Geoparks",
+  long_distance_trails: "{k} with the most long-distance trails",
 };
 /** Neighbourhoods compare with the others in their city, streets with the city's other famous streets (same guardrails). */
 const LOCAL_PROPS: Record<string, Record<string, string>> = {
