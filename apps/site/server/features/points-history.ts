@@ -1,0 +1,127 @@
+/**
+ * The location layer's history: one zstd Parquet file per member per month on R2 (points/<member>/<yyyy-mm>.parquet),
+ * written and read with DuckDB. Only the points function (api/v1/points.ts) imports this file, so the 92 MB DuckDB
+ * binary never slows the main API's cold starts.
+ *
+ * DuckDB never touches the network: a query pulls just the months it needs from R2 into the function's temp folder and
+ * reads them there, so no extension is downloaded at runtime. Like a notebook copied into bound volumes each month:
+ * today's pages stay loose (the `points` table); old months are shelved and opened only when asked.
+ */
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { sql } from "drizzle-orm";
+import { db, queryRows, withMember } from "../db/client.js";
+import * as storage from "./storage.js";
+import { hide, listZones, type Point } from "./points.js";
+
+/** Points stay in the table this long before they're compacted (late offline batches usually land within a day). */
+const KEEP_DAYS = 3;
+const COLS = "t BIGINT, lat DOUBLE, lng DOUBLE, acc FLOAT, alt FLOAT, speed FLOAT, src VARCHAR, flag VARCHAR";
+const keyOf = (uid: string, month: string) => `points/${uid}/${month}.parquet`;
+const monthOf = (t: number) => new Date(t * 1000).toISOString().slice(0, 7);
+const monthsBetween = (from: number, to: number) => {
+  const out: string[] = []; const d = new Date(from * 1000); d.setUTCDate(1); d.setUTCHours(0, 0, 0, 0);
+  while (d.getTime() / 1000 <= to && out.length < 600) { out.push(d.toISOString().slice(0, 7)); d.setUTCMonth(d.getUTCMonth() + 1); }
+  return out;
+};
+
+async function duck() {
+  const { DuckDBInstance } = await import("@duckdb/node-api");
+  const inst = await DuckDBInstance.create(":memory:", { threads: "2", memory_limit: "512MB" });
+  return inst.connect();
+}
+const q = (s: string) => `'${s.replace(/'/g, "''")}'`;
+
+/** Compact one member's points older than KEEP_DAYS into their monthly Parquet files, merging with what's already there. */
+async function compactMember(uid: string, before = Math.floor(Date.now() / 1000) - KEEP_DAYS * 86400) {
+  const rows = await withMember(uid, (tx) => queryRows<Point & { src: string; flag: string | null }>(tx,
+    sql`select t, lat, lng, acc, alt, speed, src, flag from points where user_id = ${uid} and t < ${before} order by t`));
+  if (!rows.length) return { months: 0, points: 0 };
+  const byMonth = new Map<string, typeof rows>();
+  for (const r of rows) { const m = monthOf(Number(r.t)); (byMonth.get(m) ?? byMonth.set(m, []).get(m)!).push(r); }
+  const dir = await mkdtemp(join(tmpdir(), "ia-pts-"));
+  const c = await duck();
+  try {
+    for (const [month, ps] of byMonth) {
+      const key = keyOf(uid, month), old = join(dir, `${month}-old.parquet`), fresh = join(dir, `${month}-new.json`), out = join(dir, `${month}.parquet`);
+      const prev = await storage.get(key);
+      const hasOld = Boolean(prev);
+      if (prev) await writeFile(old, new Uint8Array(await prev.arrayBuffer()));
+      await writeFile(fresh, ps.map((p) => JSON.stringify({ t: Number(p.t), lat: p.lat, lng: p.lng, acc: p.acc, alt: p.alt, speed: p.speed, src: p.src, flag: p.flag })).join("\n"));
+      const incoming = `select * from read_json(${q(fresh)}, format='newline_delimited', columns={t:'BIGINT', lat:'DOUBLE', lng:'DOUBLE', acc:'FLOAT', alt:'FLOAT', speed:'FLOAT', src:'VARCHAR', flag:'VARCHAR'})`;
+      const all = hasOld ? `select * from read_parquet(${q(old)}) union all ${incoming}` : incoming;
+      // one row per (source, time): the newest copy wins
+      await c.run(`copy (select ${COLS.split(", ").map((x) => x.split(" ")[0]).join(", ")} from (${all}) qualify row_number() over (partition by src, t) = 1 order by t)
+        to ${q(out)} (format parquet, compression zstd)`);
+      const stats = (await c.runAndReadAll(`select count(*)::int n, min(t)::bigint lo, max(t)::bigint hi from read_parquet(${q(out)})`)).getRowObjects()[0] as any;
+      const bytes = await readFile(out);
+      await storage.put(key, bytes, "application/vnd.apache.parquet");
+      await withMember(uid, async (tx) => {
+        await tx.execute(sql`insert into point_months(user_id, month, key, n, bytes, min_t, max_t, updated_at)
+          values (${uid}, ${month}, ${key}, ${Number(stats.n)}, ${bytes.length}, ${Number(stats.lo)}, ${Number(stats.hi)}, ${Math.floor(Date.now() / 1000)})
+          on conflict (user_id, month) do update set n = excluded.n, bytes = excluded.bytes, min_t = excluded.min_t, max_t = excluded.max_t, updated_at = excluded.updated_at`);
+        const lo = Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)) - 1, 1) / 1000;
+        await tx.execute(sql`delete from points where user_id = ${uid} and t < ${before} and t >= ${lo} and t < ${lo + 32 * 86400}
+          and to_char(to_timestamp(t) at time zone 'UTC', 'YYYY-MM') = ${month}`);
+      });
+    }
+  } finally {
+    c.closeSync();
+    await rm(dir, { recursive: true, force: true });
+  }
+  return { months: byMonth.size, points: rows.length };
+}
+
+/** Every member with points to compact, oldest first; stops when the time budget runs out. */
+export async function compactAll(budgetMs = 240_000) {
+  if (!storage.configured()) return { skipped: "object storage isn't configured" };
+  const end = Date.now() + budgetMs, before = Math.floor(Date.now() / 1000) - KEEP_DAYS * 86400;
+  const members = await queryRows<{ user_id: string }>(db(), sql`select user_id from points where t < ${before} group by user_id order by min(t) limit 200`);
+  const done: { uid: string; months: number; points: number }[] = [];
+  for (const m of members) {
+    if (Date.now() > end - 20_000) break;
+    done.push({ uid: m.user_id, ...(await compactMember(m.user_id, before)) });
+  }
+  return { members: done.length, points: done.reduce((a, d) => a + d.points, 0) };
+}
+
+export type Agg = "points" | "days" | "heat";
+/**
+ * A member's points between two times, from the Parquet months and the recent table together, with privacy zones applied.
+ * `every` thins the line to one point per that many seconds (replays and long ranges); `heat` returns ~100 m cells.
+ */
+export async function history(uid: string, from: number, to: number, o: { every?: number; agg?: Agg; limit?: number; zones?: boolean } = {}) {
+  const months = (await withMember(uid, (tx) => queryRows<{ month: string; key: string }>(tx,
+    sql`select month, key from point_months where user_id = ${uid} and max_t >= ${from} and min_t <= ${to} order by month`)))
+    .filter((m) => monthsBetween(from, to).includes(m.month));
+  const recent = await withMember(uid, (tx) => queryRows<any>(tx, sql`select t, lat, lng, acc, alt, speed, src, flag from points
+    where user_id = ${uid} and t between ${from} and ${to}`));
+  const dir = await mkdtemp(join(tmpdir(), "ia-hist-"));
+  const c = await duck();
+  try {
+    const files: string[] = [];
+    for (const m of months) {
+      const r = await storage.get(m.key); if (!r) continue;
+      const f = join(dir, `${m.month}.parquet`); await writeFile(f, new Uint8Array(await r.arrayBuffer())); files.push(f);
+    }
+    const fresh = join(dir, "recent.json");
+    await writeFile(fresh, recent.map((p) => JSON.stringify({ ...p, t: Number(p.t) })).join("\n") || "");
+    const parts = [...files.map((f) => `select * from read_parquet(${q(f)})`)];
+    if (recent.length) parts.push(`select * from read_json(${q(fresh)}, format='newline_delimited', columns={t:'BIGINT', lat:'DOUBLE', lng:'DOUBLE', acc:'FLOAT', alt:'FLOAT', speed:'FLOAT', src:'VARCHAR', flag:'VARCHAR'})`);
+    if (!parts.length) return [];
+    const base = `(select * from (${parts.join(" union all ")}) where t between ${Math.floor(from)} and ${Math.floor(to)} and flag is null)`;
+    const limit = Math.min(o.limit ?? 50_000, 200_000);
+    let query: string;
+    if (o.agg === "heat") query = `select round(lat, 3) lat, round(lng, 3) lng, count(*)::int n from ${base} group by 1, 2 order by n desc limit ${limit}`;
+    else if (o.agg === "days") query = `select strftime(to_timestamp(t), '%Y-%m-%d') "day", count(*)::int n, min(t)::bigint first, max(t)::bigint last from ${base} group by 1 order by 1`;
+    else if (o.every && o.every > 1) query = `select min(t)::bigint t, arg_min(lat, t) lat, arg_min(lng, t) lng from ${base} group by t // ${Math.floor(o.every)} order by 1 limit ${limit}`;
+    else query = `select t::bigint t, lat, lng, acc, alt, speed, src from ${base} qualify row_number() over (partition by src, t) = 1 order by t limit ${limit}`;
+    const rows = (await c.runAndReadAll(query)).getRowObjects().map((r: any) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === "bigint" ? Number(v) : v])));
+    if (o.agg === "days" || o.zones === false) return rows;
+    return hide(rows as any[], await listZones(uid));
+  } finally {
+    c.closeSync();
+    await rm(dir, { recursive: true, force: true });
+  }
+}

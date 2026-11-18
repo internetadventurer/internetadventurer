@@ -28,7 +28,7 @@ export const KIND_LABEL: Record<Kind, string> = {
   infra: "Where the app runs",
 };
 
-export const FLOWS: Flow[] = [
+const FLOWS: Flow[] = [
   // ------------------------------------------------------------------------------------------- member data
   { id: "foursquare", name: "Foursquare & Swarm", url: "https://foursquare.com", kind: "member", status: "live",
     what: "Your checkins, lists, likes, tips, photos and stickers, through the official API with your own sign-in",
@@ -157,7 +157,7 @@ export const FLOWS: Flow[] = [
     kept: "Findings for admin review",
     terms: [{ label: "Terms of service", url: "https://firecrawl.dev/terms-of-service" }],
     switch: "features.scraped_catalogs",
-    basis: "Third-party catalog research sits behind an instant switch" },
+    basis: "Source health checks and open-encyclopedia fills, on a fixed credit budget" },
   // ------------------------------------------------------------------------------------------------- infra
   { id: "vercel", name: "Vercel", url: "https://vercel.com", kind: "infra", status: "live",
     what: "Hosting, functions, queues, cron and the firewall", kept: "Request logs, briefly",
@@ -196,3 +196,8 @@ export const MODEL: { name: string; what: string; provenance: string }[] = [
   { name: "Collection site", what: "A park, UNESCO site, wonder or landmark", provenance: "the dataset and id it came from (Wikidata, NPS, OpenStreetMap), retrieval date" },
   { name: "Community aggregate", what: "Totals and favourites across opted-in members", provenance: "opted-in members only, refreshed after each import" },
 ];
+
+/** What the public pages (Legal, Data, Open and the prerender) describe: every use that is always on. Uses governed by
+ * an admin setting are documented in Admin, not in the public narrative. */
+export const PUBLIC_FLOWS = FLOWS.filter((f) => !f.switch);
+

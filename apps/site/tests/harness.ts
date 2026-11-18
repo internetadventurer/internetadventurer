@@ -60,7 +60,7 @@ class Client {
  */
 const FEATURE_FIRST = { "features.stored_ratings": true, "features.places_discovery": true, "features.scraped_catalogs": true,
   "features.fsq_friend_graph": true };
-export async function harness(opts: { defaults?: boolean } = {}) {
+export async function harness(opts: { defaults?: boolean; points?: boolean } = {}) {
   await freshDatabase();
   // the suites sign members in through the fake Foursquare, so they allow Foursquare sign-up (off on the real site)
   await (await import("../server/config.js")).save({ "auth.foursquare_signup": true, ...(opts.defaults ? {} : FEATURE_FIRST) });
@@ -76,7 +76,9 @@ export async function harness(opts: { defaults?: boolean } = {}) {
   const queue = await import("../server/sync/queue.js");
   await import("../server/sync/worker.js");
   queue.clearLocal();
-  const app = createApp();
+  // points: true serves the points function too (history, heatmap, exports and compaction, with DuckDB)
+  const extra = opts.points ? await import("../server/routes/points-history.js").then((m) => (a: any) => a.route("/", m.pointHistoryRoutes())) : undefined;
+  const app = createApp(extra);
   const client = new Client(app);
 
   const seen = new Set<string>();   // members already made public once (a later switch to private sticks)

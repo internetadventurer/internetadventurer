@@ -92,6 +92,15 @@ test("sign up with email: confirm, sign out, wrong then right password, and a fa
   expect(me).toMatchObject({ name: "Nia Walker", public: false, fsq_id: null });   // our own account, private from the start
   await page.goto("/account");
   await expect(page.getByTestId("connections")).toContainText("Connect to import");
+  // a phone that records points: its token shows once, ready for the tracker app; a privacy zone around home
+  await page.getByLabel("Device name").fill("Nia's phone");
+  await page.getByRole("button", { name: "Add device" }).click();
+  await expect(page.getByTestId("device-token")).toContainText("/api/v1/ingest/owntracks");
+  await expect(page.getByTestId("devices")).toContainText("waiting for its first point");
+  await page.getByLabel("Latitude").fill("40.7128");
+  await page.getByLabel("Longitude").fill("-74.006");
+  await page.getByRole("button", { name: "Add zone" }).click();
+  await expect(page.getByTestId("devices")).toContainText("Home · 500 m");
   await ctx.clearCookies();   // signed out
 
   await page.goto("/authentication/login");

@@ -21,6 +21,7 @@
     "start": "node --import tsx server/node.ts"
   },
   "dependencies": {
+    "@duckdb/node-api": "^2.0.0-r.1",
     "@hono/node-server": "^2.1.9",
     "@turf/area": "^7.4.0",
     "@turf/bbox": "^7.4.0",

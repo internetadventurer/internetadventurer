@@ -29,6 +29,13 @@
       "when": 1794963244554,
       "tag": "0003_level_opt_in",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794970687503,
+      "tag": "0004_location_layer",
+      "breakpoints": true
     }
   ]
 }

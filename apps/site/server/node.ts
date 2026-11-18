@@ -31,10 +31,12 @@ export async function selfHosted(opts: { root?: string; local?: boolean } = {}) 
   const vercel = JSON.parse(readFileSync(`${root}/vercel.json`, "utf8")) as { rewrites: Rule[]; headers: Rule[]; redirects?: Rule[] };
   const middleware = await import("../middleware.js");
   const { createApp } = await import("./app.js");
-  const api = createApp();
+  // one process serves everything here, the points function's DuckDB routes included
+  const { pointHistoryRoutes } = await import("./routes/points-history.js");
+  const api = createApp((a) => a.route("/", pointHistoryRoutes()));
   const dist = `${root}/web/dist`;
   const pageMatch = pattern(middleware.config.matcher[0]);
-  const toApi = vercel.rewrites.filter((r) => r.destination === "/api/index").map((r) => pattern(r.source));
+  const toApi = vercel.rewrites.filter((r) => r.destination === "/api/index" || r.destination === "/api/v1/points").map((r) => pattern(r.source));
   const headerRules = vercel.headers.map((h) => ({ re: pattern(h.source), headers: h.headers ?? [] }));
   const tidy = (k: string, v: string) => (opts.local && k.startsWith("Content-Security-Policy") ? v.replace("; upgrade-insecure-requests", "") : v);
 

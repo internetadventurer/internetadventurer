@@ -15,7 +15,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { fullTitle, jsonLd, ldScript, PAGES, SITE_ORIGIN as SITE, type PageMeta } from "../web/src/lib/seo.js";
-import { FLOWS, KIND_LABEL, PUBLIC_API } from "../web/src/lib/dataflows.js";
+import { PUBLIC_FLOWS as FLOWS, KIND_LABEL, PUBLIC_API } from "../web/src/lib/dataflows.js";
 
 const DIST = join(dirname(fileURLToPath(import.meta.url)), "..", "web", "dist");
 const write = (rel: string, body: string) => { const p = join(DIST, rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, body); };

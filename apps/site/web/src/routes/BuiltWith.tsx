@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/solid-query";
 import { Link } from "@tanstack/solid-router";
 import { For, Show } from "solid-js";
-import { Archive, Lock, Settings2, CalendarClock, Coins, Feather, Gauge, HardDrive, Moon, Search, Zap, Award, BookOpen, Bot, CalendarHeart, Compass, Database, Dices, FlaskConical, Globe2, Grid3x3, History, Layers, Map as MapIcon, Mountain, Route, ShieldCheck, Stamp, Users, Wine, Workflow } from "@lucide/solid";
+import { Archive, Lock, Settings2, CalendarClock, Feather, Gauge, HardDrive, Moon, Search, Zap, Award, BookOpen, Bot, CalendarHeart, Compass, Database, Dices, FlaskConical, Globe2, Grid3x3, History, Layers, Map as MapIcon, Mountain, Route, ShieldCheck, Stamp, Users, Wine, Workflow } from "@lucide/solid";
 import { get } from "~/lib/api";
 import { compact, n } from "~/lib/utils";
 
@@ -35,7 +35,6 @@ const LEAN = [
   { icon: Workflow, title: "ia, the ops command line", body: "Status, costs and low-cost mode, data refreshes, members, backups, checks and deploys from a terminal, over the same admin API with a personal token; or straight to the database when the app is down." },
   { icon: Zap, title: "Deploy-time snapshots", body: "Every deploy prerenders the public pages and writes JSON snapshots, so they load instantly and keep working if the API or database doesn't." },
   { icon: MapIcon, title: "Your choice of map", body: "OpenFreeMap by default, our own Protomaps planet (one file in our bucket, served from internetadventurer.com/tiles/ with byte ranges, so no map host sees who's looking), or Mapbox's vector styles. If tiles fail, maps fall back to OpenFreeMap on their own." },
-  { icon: Coins, title: "Pay once, share forever", body: "Paid place data is off by default. If it's ever switched on, each city, site or place is fetched once, stored, and shared by every explorer, under a monthly cap ($40 to start)." },
   { icon: Moon, title: "A database that sleeps", body: "One scheduler tick every 30 minutes, with one shared deadline for all its jobs, so the database can scale to zero between them." },
   { icon: Feather, title: "Lean by default", body: "About 125 KB for the first load, maps and charts loaded only when shown, the schema squashed into one migration, and unused code that fails the build." },
   { icon: HardDrive, title: "Two buckets, two keys", body: "Everything the site uses lives in one bucket, recent backups included; backups kept for months go to a second, cheaper Infrequent Access bucket with its own key, so a leaked key never reaches both. Any S3-compatible store works. Backups move only after a check, each copy verified; Admin sees every byte with the saving per clean-up, and backups pause until a date or start fresh." },
@@ -44,7 +43,7 @@ const LEAN = [
 LEAN.push(
   { icon: Settings2, title: "Settings in the admin, keys in the environment", body: "Every setting has a sensible default and is changed in Admin › Settings; only keys, client ids and the few boot settings live in the environment, shown by name, never by value. A getting-started checklist names exactly what's missing." },
   { icon: ShieldCheck, title: "Errors you can act on", body: "Every failure says what broke and what to do, with a reference that matches the server log (RFC 9457 problem details), whether it's the database, Foursquare, storage, a timeout or the network." },
-  { icon: Lock, title: "A policy built from what's switched on", body: "The Content-Security-Policy is computed from the services this deployment uses, with a stricter report-only successor whose reports land in Admin › Security." },
+  { icon: Lock, title: "A policy built from the services in use", body: "The Content-Security-Policy is computed from the services this deployment uses, with a stricter report-only successor whose reports land in Admin › Security." },
 );
 /** The platform we're building towards (see the roadmap on /use-cases): planned, not yet live. */
 const PLANNED: Item[] = [
@@ -231,8 +230,8 @@ export default function BuiltWith() {
 
       <section class="rounded-[24px] border border-dashed bg-card p-5 md:p-6" data-testid="planned">
         <div class="eyebrow text-glow"><Compass class="mr-1 inline h-3.5 w-3.5" />Where it's headed</div>
-        <p class="mt-2 text-sm text-muted-foreground">An open-data, federated location platform, open source from its first public release, built in phases. Risky data uses sit behind
-          admin switches that turn them off in seconds; links out and open data always stay on. Planned, not live yet:</p>
+        <p class="mt-2 text-sm text-muted-foreground">An open-data, federated location platform, open source from its first public release, built in phases on open data and
+          your own history. Planned, not live yet:</p>
         <div class="mt-4"><Grid items={PLANNED} /></div>
       </section>
 

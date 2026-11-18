@@ -11,7 +11,7 @@
  */
 import { sql } from "drizzle-orm";
 import {
-  bigint, boolean, doublePrecision, index, integer, jsonb, pgPolicy, pgRole, pgTable, primaryKey, text, timestamp, unique,
+  bigint, boolean, doublePrecision, index, real, integer, jsonb, pgPolicy, pgRole, pgTable, primaryKey, text, timestamp, unique,
 } from "drizzle-orm/pg-core";
 
 export const memberRole = pgRole("ia_member").existing();
@@ -401,3 +401,31 @@ export const fsqItems = pgTable("fsq_items", {
 
 export const MEMBER_TABLES = ["kv", "venues", "categories", "checkins", "lists", "list_items", "managed_lists",
   "managed_items", "venue_areas", "writes", "tasks", "api_calls", "rate_state", "fsq_items", "checkin_people", "checkin_stickers"] as const;
+
+// --------------------------------------------------------------------------------------- location layer ---
+/** A phone or GPS tracker that sends points (OwnTracks, Overland, GPSLogger, Traccar, Home Assistant). Each has its own
+ * revocable token, stored only as a SHA-256 hash, that can do one thing: add points. */
+export const devices = pgTable("devices", {
+  ...owned(), id: text().notNull(), name: text().notNull(), kind: text().notNull(),
+  tokenHash: text().notNull().unique(), createdAt: epoch().notNull(), lastSeenAt: epoch(), revokedAt: epoch(), points: bigint({ mode: "number" }).default(0),
+}, (t) => [primaryKey({ columns: [t.userId, t.id] }), memberRows]).enableRLS();
+
+/** Recent raw points (the last days). Older months are compacted into Parquet on R2 (point_months) and removed here.
+ * Raw points are always private: only places, visits and countries derived from them can count publicly. */
+export const points = pgTable("points", {
+  ...owned(), t: epoch().notNull(), lat: doublePrecision().notNull(), lng: doublePrecision().notNull(),
+  acc: real(), alt: real(), speed: real(), src: text().notNull(), device: text(), flag: text(),
+}, (t) => [primaryKey({ columns: [t.userId, t.src, t.t] }), index().on(t.userId, t.t), memberRows]).enableRLS();
+
+/** One Parquet file per member per month on R2: points/<member>/<yyyy-mm>.parquet. */
+export const pointMonths = pgTable("point_months", {
+  ...owned(), month: text().notNull(), key: text().notNull(), n: integer().notNull(), bytes: integer().notNull(),
+  minT: epoch(), maxT: epoch(), updatedAt: epoch().notNull(),
+}, (t) => [primaryKey({ columns: [t.userId, t.month] }), memberRows]).enableRLS();
+
+/** Places whose surroundings are hidden from maps, replays, shares and exports (home, work). 500 m by default. */
+export const privacyZones = pgTable("privacy_zones", {
+  ...owned(), id: text().notNull(), name: text().notNull(), lat: doublePrecision().notNull(), lng: doublePrecision().notNull(),
+  radiusM: integer().notNull().default(500),
+}, (t) => [primaryKey({ columns: [t.userId, t.id] }), memberRows]).enableRLS();
+

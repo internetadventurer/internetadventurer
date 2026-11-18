@@ -1,0 +1,69 @@
+/**
+ * The location layer in the main API: trackers send points here (token auth, no session), and members manage their
+ * devices and privacy zones. History, heatmaps, exports and compaction live in the points function
+ * (routes/points-history.ts), which carries DuckDB.
+ */
+import { Hono } from "hono";
+import { HTTPException } from "hono/http-exception";
+import * as points from "../features/points.js";
+import type { Env } from "./types.js";
+
+const isKind = (k: string): k is points.Kind => (points.KINDS as readonly string[]).includes(k);
+
+export function pointRoutes() {
+  const app = new Hono<Env>();
+
+  // ---------------------------------------------------------------------------------------- trackers (token)
+  const ingest = async (c: any) => {
+    const kind = c.req.param("kind");
+    if (!isKind(kind)) throw new HTTPException(404, { message: `Unknown tracker "${kind}". Use one of: ${points.KINDS.join(", ")}.` });
+    const q = c.req.query() as Record<string, string>;
+    const d = await points.deviceFor(points.tokenOf((k) => c.req.header(k), q));
+    if (!d) return c.json({ detail: "Unknown or revoked device token. Add the device again from Account › Devices." }, 401);
+    let b: any = null;
+    if (c.req.method === "POST") {
+      const type = c.req.header("content-type") ?? "";
+      b = type.includes("json") ? await c.req.json().catch(() => null)
+        : type.includes("form") ? Object.fromEntries((await c.req.formData().catch(() => new FormData())).entries()) : null;
+    }
+    const ps = points.parse(kind, q, b);
+    const r = await points.ingest(d.user_id, kind, d.id, ps);
+    c.header("X-IA-Points", `${r.added} added, ${r.flagged} flagged`);
+    return c.json(points.reply(kind));
+  };
+  app.post("/api/v1/ingest/:kind", ingest);
+  app.get("/api/v1/ingest/:kind", ingest);   // GPSLogger and Traccar can send by GET
+
+  // ----------------------------------------------------------------------------------------- devices (member)
+  app.get("/api/v1/devices", async (c) => c.json({ devices: await points.listDevices(c.get("user").id), kinds: points.KINDS }));
+  app.post("/api/v1/devices", async (c) => {
+    const b = await c.req.json().catch(() => ({}));
+    if (!isKind(b.kind)) throw new HTTPException(400, { message: `Choose a tracker: ${points.KINDS.join(", ")}.` });
+    return c.json(await points.addDevice(c.get("user").id, String(b.name ?? ""), b.kind), 201);
+  });
+  app.delete("/api/v1/devices/:id", async (c) => {
+    const r = await points.revokeDevice(c.get("user").id, c.req.param("id"));
+    if (!r.length) throw new HTTPException(404, { message: "No such device (or it's already revoked)." });
+    return c.json({ revoked: true });
+  });
+
+  // ------------------------------------------------------------------------------------ privacy zones (member)
+  app.get("/api/v1/privacy-zones", async (c) => c.json({ zones: await points.listZones(c.get("user").id), default_radius_m: 500 }));
+  app.post("/api/v1/privacy-zones", async (c) => {
+    const b = await c.req.json().catch(() => ({}));
+    const lat = Number(b.lat), lng = Number(b.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180)
+      throw new HTTPException(400, { message: "A privacy zone needs a valid latitude and longitude." });
+    return c.json(await points.addZone(c.get("user").id, { name: String(b.name ?? ""), lat, lng, radius_m: b.radius_m == null ? undefined : Number(b.radius_m) }), 201);
+  });
+  app.delete("/api/v1/privacy-zones/:id", async (c) => { await points.removeZone(c.get("user").id, c.req.param("id")); return c.json({ removed: true }); });
+
+  // the last days (not yet compacted), with zones applied: the live map's tail
+  app.get("/api/v1/points/recent", async (c) => {
+    const uid = c.get("user").id, now = Math.floor(Date.now() / 1000);
+    const from = Number(c.req.query("from") ?? now - 86400), to = Number(c.req.query("to") ?? now);
+    const ps = points.hide(await points.recent(uid, from, to), await points.listZones(uid));
+    return c.json({ points: ps.filter((p) => !p.flag).map(({ t, lat, lng, acc, speed }) => ({ t: Number(t), lat, lng, acc, speed })) });
+  });
+  return app;
+}

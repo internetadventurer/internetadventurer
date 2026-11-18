@@ -7,7 +7,7 @@ import { For, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { Link, useLocation } from "@tanstack/solid-router";
 import { Code2, Database, Heart, Layers, Network, Scale, Users } from "@lucide/solid";
-import { FLOWS } from "~/lib/dataflows";
+import { PUBLIC_FLOWS as FLOWS } from "~/lib/dataflows";
 
 const SECTIONS = [
   { to: "/open/philosophy", label: "Philosophy", icon: Heart, blurb: "Why we're building this, and the principles we hold to." },
@@ -94,7 +94,7 @@ export function Philosophy() {
           ["Yours", "Your history is yours: import it, export all of it, delete it. Nothing is sold, ever."],
           ["Import, not lock-in", "Bring your past from anywhere and take it anywhere. Connections only make re-imports easier."],
           ["Open data, every fact credited", "We build on open data and say where each fact comes from, with its license."],
-          ["Defensible by default", "Links out and open data are always on; anything riskier sits behind a switch we can turn off in seconds."],
+          ["Defensible from the start", "We use open data with credit, your own data with your permission, and links out for everything else."],
           ["Private first", "Nothing about you is public until you choose; the community sees only what you opt into."],
           ["Free, and built to last", "No plans, no ads, no paywall, and a design that keeps running if any one company changes course."],
         ]} />
@@ -176,7 +176,6 @@ export function Platform() {
           ["Web app and API", "SolidJS on the front, Hono on the server, Postgres with row-level security so each member reads only their own rows.", true],
           ["Runs lean", "Cost modes that switch to low-cost on their own, a database that sleeps between jobs, and a monthly clean-up of stale resources.", true],
           ["Stays up", "Offline mode serves saved copies if the database stops answering; daily backups to a separate bucket.", true],
-          ["Feature switches", "Every risky data use can be turned off in seconds and purged, from the admin.", true],
           ["Open data index", "Our own copy of Foursquare Open Source Places, read in ranges straight from storage.", true],
         ]} />
         <p>Every library, service and dataset is on <Link to="/built-with" class="text-primary underline">Built with</Link>.</p>

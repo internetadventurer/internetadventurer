@@ -20,7 +20,7 @@ export const PAGES: Record<string, PageMeta> = {
   "/open/philosophy": { title: "Philosophy", description: "Why Internet Adventurer exists, in the founder's words, and the principles it follows: yours, import not lock-in, open data, private first." },
   "/open/community": { title: "Community", description: "How the Internet Adventurer community works: totals not tracks, opt in, trusted imports with provenance, and safety for your circles." },
   "/open/data": { title: "Open data", description: "The open data Internet Adventurer stands on, credited under each license, and how we'll give our resolved data back as an API and archive." },
-  "/open/platform": { title: "Platform", description: "How Internet Adventurer is built and run: lean, resilient, private by row, with every risky data use behind an instant switch." },
+  "/open/platform": { title: "Platform", description: "How Internet Adventurer is built and run: lean, resilient, private by row, and built on open data from the start." },
   "/open/source": { title: "Open source", description: "Internet Adventurer goes open source under the GNU AGPL v3.0 with its first public release." },
   "/open/federated": { title: "Federated", description: "Our own check-ins over ActivityPub: members as actors, check-ins as Arrive activities, friends as approved follows." },
   "/legal": { title: "Legal and data flows", description: "Internet Adventurer's whole data pipeline, why each use is defensible, every service and dataset with its terms, and our terms of data." },

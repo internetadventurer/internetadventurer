@@ -128,6 +128,8 @@ export const auth = betterAuth({
         await stateSet("deleted_users_at", { ...at, [u.id]: Math.floor(Date.now() / 1000) });
         // their offline copies go at once (they're a cache, not a backup)
         await import("./features/offline.js").then((o) => o.dropMember(u.id)).catch((e) => console.error(`offline copies of ${u.id} not deleted`, e));
+        // and their location history on object storage (the table rows go with the account)
+        await import("./features/storage.js").then((s) => s.delPrefix(`points/${u.id}/`)).catch((e) => console.error(`points of ${u.id} not deleted`, e));
       },
     },
     additionalFields: {

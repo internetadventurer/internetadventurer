@@ -59,6 +59,7 @@ export default function Account() {
               : "Your beta access is waiting for approval. You can still export or delete your account below."}</p></Show>
           </CardContent></Card>
         <ConnectionsCard />
+        <DevicesCard />
 
         <ProfileCard user={u()} />
         <EmailCard user={u()} />
@@ -318,3 +319,82 @@ function ConnectionsCard() {
       </CardContent></Card>
   );
 }
+
+const SETUP: Record<string, { name: string; how: (url: string, token: string) => string }> = {
+  owntracks: { name: "OwnTracks", how: (u, t) => `Mode: HTTP · URL: ${u} · Authentication: on, any username, password: ${t}` },
+  overland: { name: "Overland", how: (u, t) => `Receiver endpoint: ${u}?token=${t}` },
+  gpslogger: { name: "GPSLogger", how: (u, t) => `Custom URL: ${u}?token=${t}&lat=%LAT&lon=%LON&timestamp=%TIMESTAMP&acc=%ACC&alt=%ALT&spd=%SPD` },
+  traccar: { name: "Traccar Client", how: (u, t) => `Server URL: ${u} · Device identifier: ${t}` },
+  homeassistant: { name: "Home Assistant", how: (u, t) => `rest_command: POST ${u} with header X-API-Key: ${t} and JSON {latitude, longitude, gps_accuracy, timestamp}` },
+  points: { name: "Our own format (API)", how: (u, t) => `POST ${u} with Authorization: Bearer ${t} and JSON {points: [{t, lat, lng}]}` },
+};
+
+/** Account › Devices: phones and GPS trackers that send your location, each with its own revocable token, and the
+ * privacy zones (home, work) whose surroundings stay hidden everywhere. Raw points are never public. */
+function DevicesCard() {
+  const qc = useQueryClient();
+  const devs = useQuery(() => ({ queryKey: ["devices"], queryFn: () => get("/api/v1/devices") }));
+  const zones = useQuery(() => ({ queryKey: ["zones"], queryFn: () => get("/api/v1/privacy-zones") }));
+  const [kind, setKind] = createSignal("owntracks"), [name, setName] = createSignal("");
+  const [fresh, setFresh] = createSignal<{ kind: string; token: string } | null>(null), [err, setErr] = createSignal("");
+  const [zone, setZone] = createSignal({ name: "Home", lat: "", lng: "", radius_m: "500" });
+  const send = async (method: string, path: string, body?: unknown) => {
+    setErr("");
+    const r = await fetch(path, { method, credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.detail ?? j.message ?? `HTTP ${r.status}`);
+    return j;
+  };
+  const add = async (e: Event) => {
+    e.preventDefault();
+    try { const d = await send("POST", "/api/v1/devices", { kind: kind(), name: name() || SETUP[kind()].name }); setFresh({ kind: d.kind, token: d.token }); setName(""); qc.invalidateQueries({ queryKey: ["devices"] }); }
+    catch (x: any) { setErr(x.message); }
+  };
+  const revoke = async (id: string) => { try { await send("DELETE", `/api/v1/devices/${id}`); qc.invalidateQueries({ queryKey: ["devices"] }); } catch (x: any) { setErr(x.message); } };
+  const addZone = async (e: Event) => {
+    e.preventDefault();
+    try { await send("POST", "/api/v1/privacy-zones", { name: zone().name, lat: Number(zone().lat), lng: Number(zone().lng), radius_m: Number(zone().radius_m) });
+      setZone({ name: zone().name === "Home" ? "Work" : "Private place", lat: "", lng: "", radius_m: "500" }); qc.invalidateQueries({ queryKey: ["zones"] }); }
+    catch (x: any) { setErr(x.message); }
+  };
+  const removeZone = async (id: string) => { await send("DELETE", `/api/v1/privacy-zones/${id}`).catch(() => {}); qc.invalidateQueries({ queryKey: ["zones"] }); };
+  const url = (k: string) => `${location.origin}/api/v1/ingest/${k}`;
+  const live = () => (devs.data?.devices ?? []).filter((d: any) => !d.revoked_at);
+  return (
+    <Card data-testid="devices"><CardHeader title="Devices" subtitle="Phones and GPS trackers that record where you go. Your exact trail is never public." />
+      <CardContent class="space-y-3 text-sm">
+        <For each={live()}>{(d: any) => (
+          <div class="flex flex-wrap items-center gap-3 rounded-xl border p-3">
+            <div class="min-w-0 flex-1"><div class="font-semibold">{d.name}</div>
+              <div class="text-xs text-muted-foreground">{SETUP[d.kind]?.name ?? d.kind} · {Number(d.points ?? 0).toLocaleString()} points{d.last_seen_at ? ` · last seen ${new Date(d.last_seen_at * 1000).toLocaleString()}` : " · waiting for its first point"}</div></div>
+            <Button variant="outline" size="sm" onClick={() => revoke(d.id)}>Revoke</Button>
+          </div>)}</For>
+        <form onSubmit={add} class="flex flex-wrap items-end gap-2">
+          <label class="text-xs font-medium">Tracker<select aria-label="Tracker app" class="mt-1 block rounded-xl border bg-background px-3 py-2 text-sm" value={kind()} onChange={(e) => setKind(e.currentTarget.value)}>
+            <For each={Object.entries(SETUP)}>{([k, v]) => <option value={k}>{v.name}</option>}</For></select></label>
+          <label class="min-w-40 flex-1 text-xs font-medium">Name<Input aria-label="Device name" placeholder="My phone" value={name()} onInput={(e: any) => setName(e.currentTarget.value)} class="mt-1" /></label>
+          <Button type="submit">Add device</Button>
+        </form>
+        <Show when={fresh()}>{(f) => (
+          <div role="status" class="space-y-1 rounded-xl bg-ok-soft p-3 text-xs text-ok-fg" data-testid="device-token">
+            <div class="font-semibold">Copy this now; it won't be shown again.</div>
+            <code class="block break-all">{SETUP[f().kind].how(url(f().kind), f().token)}</code>
+          </div>)}</Show>
+        <div class="border-t pt-3">
+          <div class="font-semibold">Privacy zones</div>
+          <p class="text-xs text-muted-foreground">Points near these places are hidden from your maps, replays, shares and exports. Add home and work first; 500 m is a good start.</p>
+          <ul class="mt-2 space-y-1"><For each={zones.data?.zones ?? []}>{(z: any) => (
+            <li class="flex items-center gap-2"><span class="flex-1">{z.name} · {z.radius_m} m</span><button type="button" class="text-xs text-bad hover:underline" onClick={() => removeZone(z.id)}>Remove</button></li>)}</For></ul>
+          <form onSubmit={addZone} class="mt-2 flex flex-wrap items-end gap-2" data-testid="zone-form">
+            <Input aria-label="Zone name" value={zone().name} onInput={(e: any) => setZone({ ...zone(), name: e.currentTarget.value })} class="w-28" />
+            <Input aria-label="Latitude" placeholder="Latitude" inputmode="decimal" value={zone().lat} onInput={(e: any) => setZone({ ...zone(), lat: e.currentTarget.value })} class="w-28" />
+            <Input aria-label="Longitude" placeholder="Longitude" inputmode="decimal" value={zone().lng} onInput={(e: any) => setZone({ ...zone(), lng: e.currentTarget.value })} class="w-28" />
+            <Input aria-label="Radius in metres" value={zone().radius_m} onInput={(e: any) => setZone({ ...zone(), radius_m: e.currentTarget.value })} class="w-20" />
+            <Button type="submit" variant="outline">Add zone</Button>
+          </form>
+        </div>
+        <Show when={err()}><p role="alert" class="text-bad">{err()}</p></Show>
+      </CardContent></Card>
+  );
+}
+

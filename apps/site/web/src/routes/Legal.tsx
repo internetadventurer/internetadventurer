@@ -3,10 +3,10 @@
  * consolidated terms of data. /data: the canonical reference (every flow in detail, our public API and the data model).
  * Both read the one registry in lib/dataflows.ts.
  */
-import { For, Show } from "solid-js";
+import { For } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { Link } from "@tanstack/solid-router";
-import { FLOWS, KIND_LABEL, MODEL, PUBLIC_API, type Flow, type Kind } from "~/lib/dataflows";
+import { PUBLIC_FLOWS as FLOWS, KIND_LABEL, MODEL, PUBLIC_API, type Flow, type Kind } from "~/lib/dataflows";
 
 const KINDS: Kind[] = ["member", "open", "api", "link", "infra"];
 const Terms = (p: { f: Flow }) => (
@@ -40,7 +40,7 @@ function Pipeline() {
         <path d="M0 0L10 5L0 10z" class="fill-[var(--muted-foreground)]" /></marker></defs>
       <B x={10} y={20} w={170} t="Your imports" s="Foursquare, files, photos" />
       <B x={10} y={120} w={170} t="Open data" s="Wikidata · OSM · FSQ OS" />
-      <B x={10} y={220} w={170} t="Switchable sources" s="ratings · discovery" />
+      <B x={10} y={220} w={170} t="Your trackers" s="phones · GPS · photos" />
       <B x={240} y={120} w={170} t="Resolve" s="match to open places" hi />
       <B x={470} y={120} w={170} t="Your account" s="private, row-level security" hi />
       <B x={700} y={20} w={190} t="Community" s="opted-in totals only" />
@@ -48,13 +48,11 @@ function Pipeline() {
       <B x={700} y={220} w={190} t="Links out" s="publishers, UNESCO, Google" />
       <A d="M180 49C215 49 215 140 236 145" /><A d="M180 149H236" /><A d="M180 249C215 249 215 158 236 153" />
       <A d="M410 149H466" /><A d="M640 140C670 120 670 55 696 49" /><A d="M640 149H696" /><A d="M640 158C670 180 670 245 696 249" />
-      <text x="190" y="292" class="fill-[var(--muted-foreground)] text-[10px]">each switchable source has an off switch and a purge in Admin</text>
     </svg>
   );
 }
 
 export default function Legal() {
-  const switched = FLOWS.filter((f) => f.switch);
   return (
     <div class="mx-auto max-w-5xl space-y-6" data-testid="legal">
       <section class="night topo rounded-[28px] p-7 text-white ring-1 ring-white/10 md:p-10">
@@ -81,13 +79,9 @@ export default function Legal() {
       <Section id="design" title="Defensible by design">
         <ul class="grid gap-2 sm:grid-cols-2">
           <li class="rounded-2xl border p-4"><b class="text-foreground">Always on</b>: links out, open data with credit, members' own data, our community's own rankings.</li>
-          <li class="rounded-2xl border p-4"><b class="text-foreground">Behind a switch</b>: anything with caching or reuse limits, off in seconds from Admin, with a separate purge.</li>
+          <li class="rounded-2xl border p-4"><b class="text-foreground">Least access</b>: we ask only for what a feature needs, read-only wherever we can, and keep nothing we don't use.</li>
           <li class="rounded-2xl border p-4"><b class="text-foreground">Never</b>: scraping guides, copying reviews or rankings, storing Google Places content beyond place ids, selling data.</li>
           <li class="rounded-2xl border p-4"><b class="text-foreground">Provenance</b>: every fact keeps its source, license and retrieval date, shown where it appears.</li>
-        </ul>
-        <p class="font-medium text-foreground">The switches today:</p>
-        <ul class="list-disc space-y-1 pl-5">
-          <For each={switched}>{(f) => <li><b class="text-foreground">{f.name}</b>: {f.basis}. <Terms f={f} /></li>}</For>
         </ul>
       </Section>
 
@@ -111,8 +105,8 @@ export default function Legal() {
           <li><b class="text-foreground">Your data is yours.</b> You can export all of it at any time and delete your account; deleted accounts leave every backup within 30 days.</li>
           <li><b class="text-foreground">We never sell data</b>, show ads, or share your data with anyone except the processors that run the site (listed above).</li>
           <li><b class="text-foreground">Private by default.</b> Your checkins, times and homes are never public; community pages use only totals and favourites, and one switch takes you off them.</li>
-          <li><b class="text-foreground">We respect every source's terms.</b> Open data is credited under its license; restricted sources are linked, not copied; anything with limits sits behind a switch.</li>
-          <li><b class="text-foreground">We honour takedowns.</b> A rights holder who objects to a use gets it switched off at once and purged on request.</li>
+          <li><b class="text-foreground">We respect every source's terms.</b> Open data is credited under its license; restricted sources are linked, not copied.</li>
+          <li><b class="text-foreground">We honour takedowns.</b> A rights holder who objects to a use gets it stopped at once and removed on request.</li>
           <li><b class="text-foreground">We give back.</b> What we resolve from open data will be published under the same open terms, one layer per license.</li>
           <li><b class="text-foreground">Provenance always.</b> Every visit and fact says where it came from.</li>
         </ol>
@@ -137,13 +131,13 @@ export function DataReference() {
       <Section id="sources" title="Sources and services">
         <div class="overflow-x-auto">
           <table class="w-full min-w-[720px] text-left text-xs">
-            <thead><tr class="border-b text-foreground"><th class="py-2 pr-3">Source</th><th class="pr-3">What</th><th class="pr-3">What we keep</th><th class="pr-3">Basis</th><th class="pr-3">Terms</th><th>Switch</th></tr></thead>
+            <thead><tr class="border-b text-foreground"><th class="py-2 pr-3">Source</th><th class="pr-3">What</th><th class="pr-3">What we keep</th><th class="pr-3">Basis</th><th>Terms</th></tr></thead>
             <tbody>
               <For each={FLOWS}>{(f) => (
                 <tr class="border-b align-top" id={`ref-${f.id}`}>
                   <td class="py-2 pr-3"><a href={f.url} target="_blank" rel="noopener" class="font-semibold text-foreground hover:underline">{f.name}</a><div class="mt-1"><Status s={f.status} /></div></td>
                   <td class="py-2 pr-3">{f.what}</td><td class="py-2 pr-3">{f.kept}</td><td class="py-2 pr-3">{f.basis}</td>
-                  <td class="py-2 pr-3"><Terms f={f} /></td><td class="py-2"><Show when={f.switch} fallback="—"><code>{f.switch}</code></Show></td>
+                  <td class="py-2"><Terms f={f} /></td>
                 </tr>)}</For>
             </tbody>
           </table>

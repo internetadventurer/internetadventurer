@@ -38,15 +38,16 @@ import * as opstokens from "./features/opstokens.js";
 import { waitUntil } from "@vercel/functions";
 import { funRoutes } from "./routes/fun.js";
 import { archiveRoutes } from "./routes/archive.js";
+import { pointRoutes } from "./routes/points.js";
 import { assetRoutes } from "./routes/assets.js";
 import type { Env } from "./routes/types.js";
 import { describe, problem } from "./errors.js";
 import * as config from "./config.js";
 import * as switches from "./features/switches.js";
 
-const PUBLIC_API = ["/api/v1/session", "/api/v1/security/csp", "/api/v1/public/", "/api/v1/community", "/api/v1/vercel/cron/", "/api/v1/system/places/", "/api/v1/search", "/api/v1/health", "/api/authentication/", SWARM_PATH + "/"];
+const PUBLIC_API = ["/api/v1/session", "/api/v1/security/csp", "/api/v1/public/", "/api/v1/community", "/api/v1/vercel/cron/", "/api/v1/system/places/", "/api/v1/search", "/api/v1/health", "/api/authentication/", "/api/v1/ingest/", "/api/v1/points/compact", SWARM_PATH + "/"];
 const PROTECTED = ["/api/", "/checkins/export", "/top/export", "/best/export", "/atlas/export", "/trips/export", "/lists/export", "/collections/export", "/journeys/export", "/story/export", "/tripplaces/export", "/tastes/export"];
-const SELF_SERVICE = ["/api/v1/account"];   // your own account (export), even while pending
+const SELF_SERVICE = ["/api/v1/account", "/api/v1/devices", "/api/v1/privacy-zones"];   // your own account (export, devices, zones), even while pending
 const starts = (p: string, xs: string[]) => xs.some((x) => p.startsWith(x));
 
 /** Blocks and rate limits for one request (administrators are never blocked, so a mistake can always be undone). */
@@ -78,7 +79,8 @@ async function provenByLink(token?: string) {
   } catch { /* not a magic-link record */ }
 }
 
-export function createApp() {
+/** The HTTP API. `extra` adds routes before the not-found handler: the points function adds its DuckDB routes there. */
+export function createApp(extra?: (app: Hono<Env>) => void) {
   const app = new Hono<Env>();
 
   // every response carries a reference that matches its log line (Vercel's own id when there is one)
@@ -187,7 +189,7 @@ export function createApp() {
       if (stop) return stop;
     }
     if (starts(path, PROTECTED) && !starts(path, PUBLIC_API)) {
-      if (!u) return c.json({ detail: "Sign in with Foursquare first." }, 401);
+      if (!u) return c.json({ detail: "Sign in first." }, 401);
       if (!isApproved(u) && !starts(path, SELF_SERVICE))
         return c.json({ detail: "Your beta access is pending approval.", status: statusOf(u) }, 403);
       if (path.startsWith("/api/v1/admin/") && !isAdmin(u)) return c.json({ detail: "Administrator only." }, 403);
@@ -258,6 +260,8 @@ export function createApp() {
   app.route("/", tripRoutes());
   app.route("/", dataRoutes());
   app.route("/", assetRoutes());
+  app.route("/", pointRoutes());
+  extra?.(app);
   app.notFound((c) => problem(c, { title: "Not found", status: 404, code: "no_route", detail: `There is no ${c.req.method} ${c.req.path}.` }));
   return app;
 }

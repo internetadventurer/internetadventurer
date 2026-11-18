@@ -125,7 +125,7 @@ function Welcome() {
         </div>
         <div class="rounded-2xl border bg-card p-6">
           <h2 class="text-2xl font-semibold tracking-tight">Open by design</h2>
-          <p class="mt-2 text-sm text-muted-foreground">Built on open data with every source credited, defensible by default, private until you
+          <p class="mt-2 text-sm text-muted-foreground">Built on open data with every source credited, defensible from the start, private until you
             opt in, federated over ActivityPub, and open source from our first public release.</p>
           <div class="mt-4 flex flex-wrap gap-2 text-sm">
             <For each={[["/open/philosophy", "Why we're building this"], ["/open/data", "Open data"], ["/legal", "Data flows and terms"], ["/use-cases", "Where it's headed"]] as const}>{([to, l]) => (
