@@ -60,7 +60,7 @@ function Uploads(p: { onDone: (text: string) => void }) {
   const go = (list: FileList | null) => {
     const files = [...(list ?? [])];
     if (!files.length) return;
-    setState("Reading your photos on this device…");
+    setState("Reading your photos…");
     const w = new Worker(new URL("../lib/photo-upload.worker.ts", import.meta.url), { type: "module" });
     w.onmessage = async (e) => {
       if (e.data.progress) return setState(`Reading ${e.data.progress} of ${e.data.of}…`);
@@ -80,7 +80,7 @@ function Uploads(p: { onDone: (text: string) => void }) {
           const r = await fetch(`/api/v1/photo-libraries/uploads/${it.id}/thumb`, { method: "PUT", headers: { "content-type": it.thumb!.type }, body: it.thumb, credentials: "same-origin" });
           if (r.ok) thumbs++;
         }
-        p.onDone(`Added ${n(added)} photos (${n(located)} with a place${thumbs ? `, ${n(thumbs)} thumbnails` : ""}${dups ? `, ${n(dups)} already in a linked library` : ""}). Originals stayed on your device.`);
+        p.onDone(`Added ${n(added)} photos (${n(located)} with a place${thumbs ? `, ${n(thumbs)} thumbnails` : ""}${dups ? `, ${n(dups)} already in a linked library` : ""}). Originals never left your computer.`);
       } catch (x) { p.onDone(errText(x)); } finally { setState(""); }
     };
     w.postMessage({ files });
@@ -88,7 +88,7 @@ function Uploads(p: { onDone: (text: string) => void }) {
   return (
     <div class="rounded-xl border border-dashed p-3">
       <p class="font-medium">Or upload photos</p>
-      <p class="text-xs text-muted-foreground">Read on this device: only when and where each was taken, and a small thumbnail, are sent. For Google Photos, choose the folder from a Google Takeout export: its .json files keep each photo's place.</p>
+      <p class="text-xs text-muted-foreground">Read in your browser: only when and where each was taken, and a small thumbnail, are sent. For Google Photos, choose the folder from a Google Takeout export: its .json files keep each photo's place.</p>
       <div class="mt-2 flex flex-wrap gap-2">
         <label class="cursor-pointer rounded-full border px-3 py-1.5 text-xs hover:bg-muted">Choose photos
           <input type="file" multiple accept="image/*,.heic,.json" class="sr-only" aria-label="Photos to upload" onChange={(e) => { go(e.currentTarget.files); e.currentTarget.value = ""; }} /></label>
