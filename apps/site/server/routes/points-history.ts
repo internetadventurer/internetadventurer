@@ -29,6 +29,14 @@ export function pointHistoryRoutes() {
     const { from, to } = range(c);
     return c.json({ cells: await hist.history(c.get("user").id, from, to, { agg: "heat", limit: 20_000 }) });
   });
+  // find visits (stays) in a range of your points; corrections and visits you added are kept
+  app.post("/api/v1/points/visits", async (c) => {
+    const { from, to } = range(c);
+    const uid = c.get("user").id;
+    const ps = await hist.history(uid, from, to, { zones: false, limit: 200_000 });
+    const visits = await import("../features/visits.js");
+    return c.json(await visits.rebuild(uid, from, to, ps as any[]));
+  });
   app.get("/api/v1/points/days", async (c) => {
     const { from, to } = range(c);
     return c.json({ days: await hist.history(c.get("user").id, from, to, { agg: "days" }) });

@@ -31,7 +31,7 @@
   },
   "rewrites": [
     {
-      "source": "/api/v1/points/:op(history|heat|days|export.gpx|export.geojson|compact)",
+      "source": "/api/v1/points/:op(history|heat|days|visits|export.gpx|export.geojson|compact)",
       "destination": "/api/v1/points"
     },
     {

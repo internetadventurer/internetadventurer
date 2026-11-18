@@ -33,7 +33,21 @@ Status: **Live** today · **Next** in the coming phases · **Later** after the a
 - **What we take from Immich and PhotoPrism:** photos as location evidence (filling timeline gaps, a trip's cover), memories ("on this day", "a year ago here"), photos on the map and inside places, search by what's in a photo, and duplicate detection.
 - **Faces (decided):** later, and only on-device in the Mac and mobile apps, opt-in, never on our servers.
 
-## Timeline · Live (checkins) · Next (every source)
+## Visits · Live
+- **How:** stays of at least 10 minutes within about 100 m are found in your points (nightly for the last two days, or
+  "Find visits this month" on the Timeline) and matched: a check-in during the stay (95%), one of your places nearby
+  (60–75%), a notable place from the place reference (30–45%), or nothing known (10%, "name it to remember it"). Each
+  carries a one-line reason. Your corrections and visits you add by hand are never replaced
+  (`server/features/visits.ts`).
+
+## Timeline · Live
+- **How:** `/timeline` shows each month with check-ins and visits per day; a day lists its visits with how sure we are
+  and why, to fix or add by hand, and links to the full day replay (`/day`).
+- **Ask your history:** exact answers from your own records, with the records behind them: when you were last or first
+  somewhere, how many days, where you were on a date, countries or cities in a year, totals, and every kind of place
+  (`server/features/ask.ts`). Questions it doesn't understand get examples, never a guess.
+
+## Timeline · Plan
 - **How:** a calendar by day, week and month, search, any day replayed in local time, and fix or add a visit by hand.
 
 ## Trust · Next

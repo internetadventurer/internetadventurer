@@ -3,7 +3,7 @@
  * pages), the mobile tab bar shows the five hubs, hub pages show their shelf as cards, and search indexes it all.
  * One list, so navigation can't drift out of sync.
  */
-import { CircleDot, LifeBuoy, Medal, Award, BarChart3, BookOpen, CalendarHeart, Compass, Dices, FlaskConical, Globe2, Grid3x3, HeartHandshake, History, LayoutGrid, List, Map as MapIcon, Mountain, Navigation, Plane, Repeat, Sparkles, Stamp, Users, Wine, CalendarClock } from "@lucide/solid";
+import { CalendarDays, CircleDot, LifeBuoy, Medal, Award, BarChart3, BookOpen, CalendarHeart, Compass, Dices, FlaskConical, Globe2, Grid3x3, HeartHandshake, History, LayoutGrid, List, Map as MapIcon, Mountain, Navigation, Plane, Repeat, Sparkles, Stamp, Users, Wine, CalendarClock } from "@lucide/solid";
 
 type Page = { to: string; label: string; icon: any; blurb: string; public?: boolean; feature?: "friends" | "discovery" };
 export type Hub = { id: "home" | "places" | "you" | "play" | "together"; to: string; label: string; short: string; icon: any; blurb: string; pages: Page[] };
@@ -30,6 +30,7 @@ export const HUBS: Hub[] = [
     { to: "/trips", label: "Trips", icon: Plane, blurb: "Trips found in your history, each with a journal, photos and route." },
     { to: "/passport", label: "Passport", icon: Stamp, blurb: "A stamp for every country, ready to share." },
     { to: "/year", label: "Year in review", icon: CalendarHeart, blurb: "Wrapped for any year you travelled." },
+    { to: "/timeline", label: "Timeline", icon: CalendarDays, blurb: "Every day you've been somewhere, with visits found in your location history." },
     { to: "/day", label: "On this day", icon: CalendarClock, blurb: "Replay any day: the cities and every place you went, in local time." },
     { to: "/time-machine", label: "Time machine", icon: History, blurb: "Watch your whole life fill the map, day by day." },
     { to: "/habits", label: "Habits", icon: Repeat, blurb: "Favourite times, regular places and streaks." },

@@ -1097,3 +1097,28 @@ test("import a GPX file: preview what it holds, import it in batches, then remov
   await card.getByRole("button", { name: "Remove its 3 points?" }).click();
   await expect(card).toContainText("removing");
 });
+
+test("timeline: a month at a glance, a day's visits, add one by hand and fix it", async ({ page }) => {
+  await signIn(page, "owner");
+  await page.context().grantPermissions(["geolocation"]);
+  await page.context().setGeolocation({ latitude: 41.4036, longitude: 2.1744 });
+  await page.request.post("/api/v1/checkin", { data: { name: "Park Güell", lat: 41.4145, lng: 2.1527 } });
+  const today = new Date().toISOString().slice(0, 10);
+  await page.goto("/timeline");
+  await page.getByTestId("timeline-month").getByRole("button", { name: new RegExp(`^${today}: \\d+ check-ins`) }).click();
+  const dayCard = page.getByTestId("timeline-day");
+  await expect(dayCard).toContainText(today);
+  await dayCard.getByRole("button", { name: "Add a visit by hand" }).click();
+  await dayCard.getByLabel("Place name").fill("Breakfast spot");
+  await dayCard.getByRole("button", { name: "Add" }).click();
+  await expect(dayCard.getByTestId("visit")).toContainText("Breakfast spot");
+  await dayCard.getByRole("button", { name: "Fix" }).click();
+  await dayCard.getByLabel("Where you were").fill("Café Federal");
+  await dayCard.getByRole("button", { name: "Save" }).click();
+  await expect(dayCard.getByTestId("visit")).toContainText("Café Federal");
+  await expect(dayCard.getByTestId("visit")).toContainText("You set this.");
+  // ask your history
+  await page.getByLabel("Ask your history").fill("When was I last in Barcelona?");
+  await page.getByRole("button", { name: "Ask" }).click();
+  await expect(page.getByTestId("ask").getByRole("status")).toContainText(/Last time: .* at Park Güell|No check-ins in or at Barcelona yet/);
+});

@@ -69,6 +69,47 @@ describe("location layer", () => {
     expect((await h.client.post("/api/v1/privacy-zones", { name: "x", lat: 200, lng: 0 })).status).toBe(400);
   });
 
+  it("finds visits in points, matches them to a check-in, and keeps the member's corrections", async () => {
+    const { detectStays } = await import("../server/features/visits.js");
+    // 20 minutes at one spot, a walk, 5 minutes elsewhere (too short), then 15 minutes back at the first spot within the hour
+    const at = (t: number, lat: number, lng: number) => ({ t, lat, lng });
+    const base = 1_700_000_000;
+    const ps = [...Array.from({ length: 21 }, (_, i) => at(base + i * 60, 40.4168 + (i % 2) * 0.0002, -3.7038)),
+      ...Array.from({ length: 6 }, (_, i) => at(base + 1300 + i * 60, 40.43, -3.69)),
+      ...Array.from({ length: 16 }, (_, i) => at(base + 2000 + i * 60, 40.4169, -3.7037))];
+    const stays = detectStays(ps);
+    expect(stays).toHaveLength(1);   // the return visit merges into the first stay
+    expect(stays[0]).toMatchObject({ start: base, end: base + 2000 + 15 * 60 });
+
+    await h.signIn("owner");
+    const d = await device("points");
+    const t0 = now() - 3 * 3600;
+    const send = (pts: any[]) => tracker("/api/v1/ingest/points", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${d.token}` }, body: JSON.stringify({ points: pts }) });
+    // a stay with no known place, then one where the member checks in
+    await send(Array.from({ length: 15 }, (_, i) => ({ t: t0 + i * 60, lat: 41.3851, lng: 2.1734 })));
+    const t1 = now() - 1200;   // ends 6 minutes before the check-in below
+    await send(Array.from({ length: 15 }, (_, i) => ({ t: t1 + i * 60, lat: 41.4036, lng: 2.1744 })));
+    await h.client.json("/api/v1/checkin", { method: "POST", json: { name: "Sagrada Família", lat: 41.4036, lng: 2.1744 } });
+    const found = await h.client.json(`/api/v1/points/visits?from=${t0 - 60}&to=${now()}`, { method: "POST" });
+    expect(found).toMatchObject({ stays: 2, added: 2, kept: 0 });
+    let vs = (await h.client.json(`/api/v1/visits?from=${t0 - 60}&to=${now()}`)).visits;
+    expect(vs.map((v: any) => [v.name, v.confidence])).toEqual([[null, 0.1], ["Sagrada Família", 0.95]]);
+    expect(vs[1].reason).toBe("You checked in here during this stay.");
+    // the member names the first; a rebuild keeps it
+    await h.client.req(`/api/v1/visits/${vs[0].id}`, { method: "PATCH", json: { name: "Barceloneta beach" } });
+    expect(await h.client.json(`/api/v1/points/visits?from=${t0 - 60}&to=${now()}`, { method: "POST" })).toMatchObject({ added: 1, kept: 1 });
+    vs = (await h.client.json(`/api/v1/visits?from=${t0 - 60}&to=${now()}`)).visits;
+    expect(vs[0]).toMatchObject({ name: "Barceloneta beach", corrected: true, confidence: 1, reason: "You set this." });
+    // add one by hand; the month view counts visits and check-ins per day
+    expect((await h.client.post("/api/v1/visits", { start_t: t0 - 7200, end_t: t0 - 6000, lat: 41.38, lng: 2.17, name: "Breakfast" })).status).toBe(201);
+    expect((await h.client.post("/api/v1/visits", { start_t: t0, end_t: t0 - 10, name: "x", lat: 1, lng: 1 })).status).toBe(400);
+    const ym = new Date(now() * 1000).toISOString().slice(0, 7);
+    const m = await h.client.json(`/api/v1/timeline?month=${ym}`);
+    expect(m.days.reduce((a: number, d: any) => a + d.visits, 0)).toBe(3);
+    expect(m.days.reduce((a: number, d: any) => a + d.checkins, 0)).toBe(1);
+    expect((await h.client.get("/api/v1/timeline?month=2024-13")).status).toBe(400);
+  });
+
   it("a removed import disappears from history at once, and compaction rewrites its months without it", async () => {
     await h.signIn("owner");
     const d = await device("points");
@@ -97,7 +138,7 @@ describe("location layer", () => {
     await send(Array.from({ length: 50 }, (_, i) => ({ t: old + i * 60, lat: 48.85 + i * 0.0001, lng: 2.35, alt: 35 })));
     await send([{ t: Date.UTC(2024, 5, 2) / 1000, lat: 48.86, lng: 2.34 }, { t: now() - 600, lat: 48.87, lng: 2.33 }]);
     const cron = await h.newClient().req("/api/v1/points/compact", { headers: { authorization: "Bearer cron" } });
-    expect(await cron.json()).toEqual({ members: 1, points: 51, purged: 0 });
+    expect(await cron.json()).toMatchObject({ members: 1, points: 51, purged: 0 });
     const me = await h.client.json("/api/v1/session");
     expect(h.fake.s3.has(`points/${me.user.id}/2024-05.parquet`)).toBe(true);
     expect(h.fake.s3.has(`points/${me.user.id}/2024-06.parquet`)).toBe(true);

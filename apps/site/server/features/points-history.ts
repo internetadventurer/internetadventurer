@@ -84,7 +84,23 @@ export async function compactAll(budgetMs = 240_000) {
     if (Date.now() > end - 20_000) break;
     done.push({ uid: m.user_id, ...(await compactMember(m.user_id, before)) });
   }
-  return { members: done.length, points: done.reduce((a, d) => a + d.points, 0), purged };
+  const visited = await recentVisits(end - 15_000);
+  return { members: done.length, points: done.reduce((a, d) => a + d.points, 0), purged, visits: visited };
+}
+
+/** Nightly: find visits in the last two days for members whose trackers sent points. */
+async function recentVisits(until: number) {
+  const since = Math.floor(Date.now() / 1000) - 2 * 86400;
+  const members = await queryRows<{ user_id: string }>(db(), sql`select user_id from points where t >= ${since} group by user_id limit 500`);
+  const v = await import("./visits.js");
+  let n = 0;
+  for (const m of members) {
+    if (Date.now() > until) break;
+    const to = Math.floor(Date.now() / 1000);
+    await v.rebuild(m.user_id, since, to, (await history(m.user_id, since, to, { zones: false, limit: 200_000 })) as any[]).catch(() => null);
+    n++;
+  }
+  return n;
 }
 
 /** Removed imports: rewrite each compacted month they touched without their points, then mark them deleted. */

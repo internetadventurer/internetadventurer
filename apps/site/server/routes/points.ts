@@ -6,6 +6,7 @@
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import * as imports from "../features/imports.js";
+import * as visits from "../features/visits.js";
 import * as points from "../features/points.js";
 import type { Env } from "./types.js";
 
@@ -42,6 +43,19 @@ export function pointRoutes() {
   app.post("/api/v1/imports/:id/batch", async (c) => { const b = await body(c); return c.json(await imports.batch(c.get("user").id, c.req.param("id"), Number(b.seq), b.points)); });
   app.post("/api/v1/imports/:id/done", async (c) => c.json(await imports.finish(c.get("user").id, c.req.param("id"))));
   app.delete("/api/v1/imports/:id", async (c) => c.json(await imports.remove(c.get("user").id, c.req.param("id"))));
+
+  // ------------------------------------------------------------------------------------------- visits, timeline
+  const span = (c: any) => {
+    const now = Math.floor(Date.now() / 1000), from = Number(c.req.query("from") ?? now - 7 * 86400), to = Number(c.req.query("to") ?? now);
+    if (!Number.isFinite(from) || !Number.isFinite(to) || to < from || to - from > 400 * 86400) throw new HTTPException(400, { message: "from and to are seconds, at most 400 days apart." });
+    return { from, to };
+  };
+  app.get("/api/v1/visits", async (c) => { const { from, to } = span(c); return c.json({ visits: await visits.list(c.get("user").id, from, to) }); });
+  app.post("/api/v1/visits", async (c) => c.json(await visits.add(c.get("user").id, await body(c)), 201));
+  app.patch("/api/v1/visits/:id", async (c) => c.json(await visits.correct(c.get("user").id, c.req.param("id"), await body(c))));
+  app.delete("/api/v1/visits/:id", async (c) => c.json(await visits.remove(c.get("user").id, c.req.param("id"))));
+  app.get("/api/v1/ask", async (c) => c.json(await (await import("../features/ask.js")).ask(c.get("user").id, String(c.req.query("q") ?? ""))));
+  app.get("/api/v1/timeline", async (c) => c.json(await visits.month(c.get("user").id, String(c.req.query("month") ?? ""))));
 
   // ----------------------------------------------------------------------------------------- devices (member)
   app.get("/api/v1/devices", async (c) => c.json({ devices: await points.listDevices(c.get("user").id), kinds: points.KINDS }));

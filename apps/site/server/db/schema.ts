@@ -630,3 +630,12 @@ export const imports = pgTable("imports", {
   total: integer(), received: integer().notNull().default(0), added: integer().notNull().default(0), cursor: integer().notNull().default(-1),
   firstT: epoch(), lastT: epoch(), createdAt: epoch().notNull(), finishedAt: epoch(), error: text(),
 }, (t) => [primaryKey({ columns: [t.userId, t.id] }), memberRows]).enableRLS();
+
+/** Visits: stays found in a member's points (at least 10 minutes within about 100 m), each matched to a place with a
+ * confidence and a one-line reason. A member's correction wins and survives every rebuild. Private like points. */
+export const visits = pgTable("visits", {
+  ...owned(), id: text().notNull(), startT: epoch().notNull(), endT: epoch().notNull(), lat: doublePrecision().notNull(), lng: doublePrecision().notNull(),
+  n: integer().notNull().default(0), venueId: text(), placeId: text(), name: text(), city: text(), cc: text(),
+  confidence: real().notNull().default(0), reason: text().notNull(), source: text().notNull().default("points"),   // points | manual
+  corrected: boolean().notNull().default(false), createdAt: epoch().notNull(),
+}, (t) => [primaryKey({ columns: [t.userId, t.id] }), index().on(t.userId, t.startT), memberRows]).enableRLS();
