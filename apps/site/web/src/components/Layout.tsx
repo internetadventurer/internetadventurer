@@ -40,8 +40,8 @@ function useStatus() {
 }
 
 const PUBLIC_PATHS = new Set(["/", "/places", "/you", "/play", "/features", "/use-cases", "/community", "/games", "/games/guess", "/games/higher-lower", "/privacy-policy", "/terms-of-use", "/built-with", "/authentication/login", "/authentication/signup", "/authentication/reset",
-  "/open", "/open/philosophy", "/open/community", "/open/data", "/open/platform", "/open/source", "/open/federated", "/legal", "/data"]);  // plus /u/<handle>; the rest needs an approved account
-const isPublic = (path: string) => PUBLIC_PATHS.has(path) || path.startsWith("/u/") || path.startsWith("/j/") || path.startsWith("/games/");
+  "/open", "/open/philosophy", "/open/community", "/open/data", "/open/platform", "/open/source", "/open/federated", "/open/impact", "/places/world", "/legal", "/data"]);  // plus /u/<handle>; the rest needs an approved account
+const isPublic = (path: string) => PUBLIC_PATHS.has(path) || path.startsWith("/u/") || path.startsWith("/place/") || path.startsWith("/j/") || path.startsWith("/games/");
 
 function SignInCard(props: { pending: boolean }) {
   return (

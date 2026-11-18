@@ -1,5 +1,5 @@
 /** The admin's sections, grouped by the job at hand. One list drives the sidebar's sub-menu, the mobile tabs and each page's header. */
-import { Activity, Archive, Cog, Coins, Database, Gauge, LayoutDashboard, ListChecks, Shield, Users } from "@lucide/solid";
+import { Activity, Archive, Cog, Coins, Database, Gauge, LayoutDashboard, Library, ListChecks, Shield, Users } from "@lucide/solid";
 
 export type AdminSection = { id: string; label: string; icon: typeof Activity; what: string };
 export const ADMIN_GROUPS: { label: string; sections: AdminSection[] }[] = [
@@ -12,6 +12,7 @@ export const ADMIN_GROUPS: { label: string; sections: AdminSection[] }[] = [
   { label: "Run", sections: [
     { id: "operations", label: "Operations", icon: Gauge, what: "Builds, the sync fleet, search engines, research, the map and CLI tokens." },
     { id: "data", label: "Data", icon: Database, what: "How fresh every dataset is, and refreshing it." },
+    { id: "sources", label: "Sources", icon: Library, what: "The place reference: each source's level, purge, and members' suggestions to review." },
     { id: "costs", label: "Costs", icon: Coins, what: "Spend by provider, the forecast, low-cost modes and storage savings." }] },
   { label: "Protect", sections: [
     { id: "security", label: "Security", icon: Shield, what: "Sign-in protection, rate limits and the Content-Security-Policy." },

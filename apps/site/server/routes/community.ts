@@ -38,7 +38,9 @@ export function communityRoutes() {
     const explorers = ix.site && ix.people ? await communityCached("sitemap:explorers", async () => (await db().select({ handle: user.handle, updated: userStats.updatedAt })
       .from(user).innerJoin(userStats, eq(userStats.userId, user.id)).where(PUBLIC_MEMBER).orderBy(asc(user.handle)).limit(45_000))
       .filter((r): r is { handle: string; updated: number | null } => Boolean(r.handle)), 3600) : [];
-    return c.body(settings.sitemapXml(ix, siteUrl(), explorers), 200, { "Content-Type": "application/xml; charset=utf-8" });
+    const placePages = ix.site ? await communityCached("sitemap:places", async () => (await db().execute(sql`select slug, updated_at updated from places
+      where kind in ('country', 'region', 'city') order by kind, slug limit 40000`)).rows as { slug: string; updated: number | null }[], 3600) : [];
+    return c.body(settings.sitemapXml(ix, siteUrl(), explorers, placePages), 200, { "Content-Type": "application/xml; charset=utf-8" });
   });
   app.get("/api/v1/public/indexing", async (c) => {
     cdn(c, 60, false);

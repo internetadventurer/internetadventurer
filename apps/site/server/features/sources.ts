@@ -1,0 +1,136 @@
+/**
+ * Every outside source a place page draws on or points to, with its licence, attribution and level.
+ *
+ * Levels (internal; never described in public copy):
+ *   link   a reference card only: the source has information for this place, here is where to find it
+ *   live   fetched when the page is viewed, shown with the source's attribution and link-back, never stored
+ *   store  stored as claims, shown and refreshed on the source's cadence
+ * Open sources are always `store`. Restricted sources start at `link` and can be raised where their terms change or
+ * they grant an exemption. Lowering a level hides what's stored; purging deletes it (a separate, confirmed step).
+ * Every change is logged with who, when and why (source_log).
+ */
+import { sql } from "drizzle-orm";
+import { db, queryRows } from "../db/client.js";
+import { stateGet, stateSet } from "./settings.js";
+
+export type Level = "link" | "live" | "store";
+type Kind = "open" | "aggregate" | "restricted";
+export type Place = { id: string; kind: string; name: string; cc: string | null; code: string | null; region?: string | null; ids: Record<string, string> };
+export type Source = {
+  id: string; name: string; url: string; kind: Kind; license: string; attribution: string;
+  levels: Level[]; level: Level; cadenceDays?: number; frozen?: boolean;
+  /** What this source tells you about a place, in a few words (shown on the reference card). */
+  card?: string;
+  /** The deep link for a place, or null when it has nothing for it. `verified` says whether the pattern is documented. */
+  link?: (p: Place) => string | null; verified?: boolean;
+};
+
+const slug = (s: string, sep = "-") => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").trim().replace(/[^A-Za-z0-9]+/g, sep).replace(new RegExp(`^\\${sep}|\\${sep}$`, "g"), "");
+const enc = encodeURIComponent;
+const city = (p: Place) => p.kind === "city";
+
+export const SOURCES: Source[] = [
+  // ------------------------------------------------------------------------------------------ open: stored as claims
+  { id: "wikidata", name: "Wikidata", url: "https://www.wikidata.org", kind: "open", license: "CC0-1.0", attribution: "Wikidata (CC0)",
+    levels: ["store"], level: "store", cadenceDays: 7, card: "Structured facts, identifiers and references",
+    link: (p) => p.ids.wikidata ? `https://www.wikidata.org/wiki/${p.ids.wikidata}` : null, verified: true },
+  { id: "worldbank", name: "World Bank, World Development Indicators", url: "https://data.worldbank.org", kind: "open", license: "CC-BY-4.0",
+    attribution: "World Bank, World Development Indicators (CC BY 4.0)", levels: ["store"], level: "store", cadenceDays: 30,
+    link: (p) => p.kind === "country" && p.ids.iso3 ? `https://data.worldbank.org/country/${p.ids.iso3.toLowerCase()}` : null, verified: true },
+  { id: "factbook", name: "CIA World Factbook (final 2025 edition)", url: "https://github.com/factbook/factbook.json", kind: "open", license: "public-domain",
+    attribution: "CIA World Factbook, final edition (US government work, public domain); archived by factbook.json", levels: ["store"], level: "store", frozen: true },
+  { id: "nominatim", name: "OpenStreetMap Nominatim", url: "https://nominatim.openstreetmap.org", kind: "open", license: "ODbL-1.0",
+    attribution: "© OpenStreetMap contributors (ODbL), via Nominatim", levels: ["store"], level: "store", cadenceDays: 180 },
+  { id: "overture", name: "Overture Maps", url: "https://overturemaps.org", kind: "open", license: "CDLA-Permissive-2.0",
+    attribution: "Overture Maps Foundation (CDLA Permissive 2.0)", levels: ["store"], level: "store", cadenceDays: 30 },
+  { id: "fsq_os", name: "Foursquare Open Source Places", url: "https://opensource.foursquare.com/os-places/", kind: "open", license: "Apache-2.0",
+    attribution: "Foursquare Open Source Places (Apache 2.0)", levels: ["store"], level: "store", cadenceDays: 30 },
+  { id: "mapbox", name: "Mapbox permanent geocoding", url: "https://www.mapbox.com", kind: "restricted", license: "Mapbox permanent geocoding terms",
+    attribution: "© Mapbox", levels: ["link", "store"], level: "store" },
+  { id: "community", name: "Internet Adventurer community", url: "https://internetadventurer.com/open/impact", kind: "open", license: "CC0-1.0",
+    attribution: "Internet Adventurer members (CC0)", levels: ["store"], level: "store" },
+  // ----------------------------------------------------------------------- aggregate: rank, year and source only
+  ...([
+    ["world_happiness", "World Happiness Report", "https://worldhappiness.report"],
+    ["eiu_liveability", "EIU Global Liveability Index", "https://www.eiu.com/n/campaigns/global-liveability-index/"],
+    ["happy_city", "Happy City Index", "https://happy-city-index.com"],
+    ["oxford_cities", "Oxford Economics Global Cities Index", "https://www.oxfordeconomics.com/global-cities-index/"],
+    ["monocle_qol", "Monocle Quality of Life Survey", "https://monocle.com"],
+    ["usnews_states", "U.S. News Best States", "https://www.usnews.com/news/best-states"],
+    ["usnews_places", "U.S. News Best Places to Live", "https://realestate.usnews.com/places/rankings/best-places-to-live"],
+    ["wallethub_happiest", "WalletHub Happiest States", "https://wallethub.com/edu/happiest-states/6959"],
+  ] as const).map(([id, name, url]): Source => ({ id, name, url, kind: "aggregate", license: "facts (rank, year) with citation",
+    attribution: name, levels: ["link", "store"], level: "store", card: "Ranking", link: () => url, verified: true })),
+  // ------------------------------------------------------------------- restricted: reference cards (link) by default
+  { id: "wikipedia", name: "Wikipedia", url: "https://en.wikipedia.org", kind: "restricted", license: "CC-BY-SA-4.0", attribution: "Wikipedia (CC BY-SA 4.0)",
+    levels: ["link", "store"], level: "link", card: "The encyclopedia article", link: (p) => p.ids.enwiki ? `https://en.wikipedia.org/wiki/${enc(p.ids.enwiki.replace(/ /g, "_"))}` : null, verified: true },
+  { id: "wikivoyage", name: "Wikivoyage", url: "https://en.wikivoyage.org", kind: "restricted", license: "CC-BY-SA-4.0", attribution: "Wikivoyage (CC BY-SA 4.0)",
+    levels: ["link", "store"], level: "link", card: "The free travel guide", link: (p) => p.ids.enwikivoyage ? `https://en.wikivoyage.org/wiki/${enc(p.ids.enwikivoyage.replace(/ /g, "_"))}` : null, verified: true },
+  { id: "openstreetmap", name: "OpenStreetMap", url: "https://www.openstreetmap.org", kind: "restricted", license: "ODbL-1.0", attribution: "© OpenStreetMap contributors (ODbL)",
+    levels: ["link", "store"], level: "link", card: "The map, and its edit history", link: (p) => p.ids.osm_relation ? `https://www.openstreetmap.org/relation/${p.ids.osm_relation}` : null, verified: true },
+  { id: "geonames", name: "GeoNames", url: "https://www.geonames.org", kind: "restricted", license: "CC-BY-4.0", attribution: "GeoNames (CC BY 4.0)",
+    levels: ["link", "store"], level: "link", card: "Names in every language and nearby places", link: (p) => p.ids.geonames ? `https://www.geonames.org/${p.ids.geonames}` : null, verified: true },
+  { id: "unesco", name: "UNESCO World Heritage Centre", url: "https://whc.unesco.org", kind: "restricted", license: "© UNESCO/WHC, permission required", attribution: "UNESCO World Heritage Centre",
+    levels: ["link"], level: "link", card: "World Heritage sites and the official list",
+    link: (p) => p.kind === "country" && p.cc ? `https://whc.unesco.org/en/statesparties/${p.cc.toLowerCase()}` : null, verified: false },
+  { id: "protected_planet", name: "Protected Planet", url: "https://www.protectedplanet.net", kind: "restricted", license: "UNEP-WCMC terms, display only", attribution: "UNEP-WCMC and IUCN, Protected Planet",
+    levels: ["link", "live"], level: "link", card: "Protected areas: parks, reserves and marine areas",
+    link: (p) => p.kind === "country" && p.ids.iso3 ? `https://www.protectedplanet.net/country/${p.ids.iso3}` : null, verified: false },
+  { id: "atlas_obscura", name: "Atlas Obscura", url: "https://www.atlasobscura.com", kind: "restricted", license: "© Atlas Obscura, link only", attribution: "Atlas Obscura",
+    levels: ["link"], level: "link", card: "Hidden wonders and curious places",
+    link: (p) => p.ids.atlas_obscura ? `https://www.atlasobscura.com/places/${p.ids.atlas_obscura}` : `https://www.atlasobscura.com/search?q=${enc(p.name)}`, verified: true },
+  { id: "hoodmaps", name: "Hoodmaps", url: "https://hoodmaps.com", kind: "restricted", license: "credit and link back", attribution: "Hoodmaps",
+    levels: ["link"], level: "link", card: "What locals call each neighbourhood", link: (p) => city(p) ? `https://hoodmaps.com/${slug(p.name).toLowerCase()}-neighborhood-map` : null, verified: true },
+  { id: "nomads", name: "Nomads.com", url: "https://nomads.com", kind: "restricted", license: "link only", attribution: "Nomads.com",
+    levels: ["link"], level: "link", card: "Cost, internet and life for remote workers", link: (p) => city(p) ? `https://nomads.com/${slug(p.name).toLowerCase()}` : null, verified: false },
+  { id: "numbeo", name: "Numbeo", url: "https://www.numbeo.com", kind: "restricted", license: "link only (no copying)", attribution: "Numbeo",
+    levels: ["link", "live", "store"], level: "link", card: "Cost of living, crowd-sourced",
+    link: (p) => city(p) ? `https://www.numbeo.com/cost-of-living/in/${slug(p.name)}` : p.kind === "country" ? `https://www.numbeo.com/cost-of-living/country_result.jsp?country=${enc(p.name)}` : null, verified: false },
+  { id: "walkscore", name: "Walk Score", url: "https://www.walkscore.com", kind: "restricted", license: "Walk Score terms (no caching by default)", attribution: "Walk Score®",
+    levels: ["link", "live", "store"], level: "link", card: "Walk, transit and bike scores",
+    link: (p) => city(p) && p.cc === "US" && p.region ? `https://www.walkscore.com/${p.region.slice(-2)}/${slug(p.name, "_")}` : null, verified: false },
+  { id: "reddit", name: "Reddit", url: "https://www.reddit.com", kind: "restricted", license: "link only", attribution: "Reddit",
+    levels: ["link"], level: "link", card: "The local community", link: (p) => p.ids.subreddit ? `https://www.reddit.com/r/${p.ids.subreddit}/` : null, verified: true },
+  { id: "tripadvisor", name: "Tripadvisor", url: "https://www.tripadvisor.com", kind: "restricted", license: "link only", attribution: "Tripadvisor",
+    levels: ["link"], level: "link", card: "Reviews and things to do", link: (p) => p.ids.tripadvisor ? `https://www.tripadvisor.com/${p.ids.tripadvisor}` : null, verified: true },
+  { id: "google_maps", name: "Google Maps", url: "https://www.google.com/maps", kind: "restricted", license: "link only", attribution: "Google Maps",
+    levels: ["link"], level: "link", card: "Directions and what's open", link: (p) => `https://www.google.com/maps/search/?api=1&query=${enc(p.name)}`, verified: true },
+];
+export const byId = new Map(SOURCES.map((s) => [s.id, s]));
+
+let memo: { at: number; v: Record<string, Level> } | null = null;
+/** The configured level of every source (defaults where never set). */
+export async function levels(): Promise<Record<string, Level>> {
+  if (memo && Date.now() - memo.at < 30_000) return memo.v;
+  const saved = await stateGet<Record<string, Level>>("source_levels", {});
+  const v = Object.fromEntries(SOURCES.map((s) => [s.id, saved[s.id] && s.levels.includes(saved[s.id]) ? saved[s.id] : s.level]));
+  memo = { at: Date.now(), v };
+  return v;
+}
+
+/** Set a source's level, with who and why. Never deletes anything: purge does. */
+export async function setLevel(id: string, level: Level, by: string, reason: string) {
+  const s = byId.get(id);
+  if (!s) throw new Error(`No source "${id}".`);
+  if (!s.levels.includes(level)) throw new Error(`${s.name} can be: ${s.levels.join(", ")}.`);
+  if (!reason.trim()) throw new Error("Say why (for example: written exemption, terms changed, request from the source).");
+  const saved = await stateGet<Record<string, Level>>("source_levels", {});
+  await stateSet("source_levels", { ...saved, [id]: level });
+  await db().execute(sql`insert into source_log(source_id, action, level, by, reason, at) values (${id}, 'level', ${level}, ${by}, ${reason.slice(0, 500)}, ${Math.floor(Date.now() / 1000)})`);
+  memo = null;
+  return (await levels())[id];
+}
+
+/** Delete everything stored from a source: its claims and identifiers. The source must be at `link` first. */
+export async function purge(id: string, by: string, reason: string) {
+  const s = byId.get(id);
+  if (!s) throw new Error(`No source "${id}".`);
+  if (s.kind === "open") throw new Error(`${s.name} is open data; there is nothing to purge for licence reasons.`);
+  if ((await levels())[id] !== "link") throw new Error(`Set ${s.name} to link first, then purge.`);
+  const r = await db().execute(sql`delete from claims where source_id = ${id}`);
+  const i = await db().execute(sql`delete from place_ids where source_id = ${id}`);
+  await db().execute(sql`insert into source_log(source_id, action, level, by, reason, at) values (${id}, 'purge', null, ${by}, ${reason.slice(0, 500)}, ${Math.floor(Date.now() / 1000)})`);
+  return { claims: r.rowCount ?? 0, identifiers: i.rowCount ?? 0 };
+}
+
+export const log = (limit = 100) => queryRows(db(), sql`select source_id, action, level, by, reason, at from source_log order by at desc, id desc limit ${limit}`);

@@ -22,7 +22,7 @@ import { symmetricDecrypt } from "better-auth/crypto";
 import { admin, genericOAuth, magicLink } from "better-auth/plugins";
 import { createAccessControl } from "better-auth/plugins/access";
 import { adminAc, defaultStatements, userAc } from "better-auth/plugins/admin/access";
-import { and, asc, count, eq, inArray, isNull, ne } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNull, ne, sql as sqlTag } from "drizzle-orm";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { timingSafeEqual } from "node:crypto";
 import { db } from "./db/client.js";
@@ -32,6 +32,30 @@ import * as mailer from "./features/mailer.js";
 import { wake } from "./sync/queue.js";
 
 export const PROVIDER = "foursquare";
+
+/** OpenStreetMap and Wikimedia sign-ins, registered only when their client id and secret are set (environment). */
+function contributorProviders() {
+  const out: any[] = [];
+  for (const id of ["openstreetmap", "wikimedia"] as const) {
+    const cfg = CONTRIBUTOR_CONFIG[id];
+    if (!cfg.clientId() || !cfg.clientSecret()) continue;
+    out.push({ providerId: id, name: cfg.name, clientId: cfg.clientId()!, clientSecret: cfg.clientSecret()!, authorizationUrl: cfg.authorizationUrl,
+      tokenUrl: cfg.tokenUrl, scopes: cfg.scopes, pkce: true, disableSignUp: true, disableImplicitSignUp: true,
+      async getUserInfo(tokens: { accessToken?: string }) {
+        const { profile, justLinked } = await import("./features/contributors.js");
+        const p = await profile(id, tokens.accessToken!);
+        justLinked.set(`${id}:${p.id}`, { username: p.username, total: p.total, at: Date.now() });
+        return { id: p.id, name: p.username, email: `${id}-${p.id}@${PLACEHOLDER_DOMAIN}`, emailVerified: false };
+      } });
+  }
+  return out;
+}
+const CONTRIBUTOR_CONFIG = {
+  openstreetmap: { name: "OpenStreetMap", clientId: () => env("OSM_CLIENT_ID"), clientSecret: () => env("OSM_CLIENT_SECRET"),
+    authorizationUrl: "https://www.openstreetmap.org/oauth2/authorize", tokenUrl: "https://www.openstreetmap.org/oauth2/token", scopes: ["read_prefs"] },
+  wikimedia: { name: "Wikimedia", clientId: () => env("WIKIMEDIA_CLIENT_ID"), clientSecret: () => env("WIKIMEDIA_CLIENT_SECRET"),
+    authorizationUrl: "https://meta.wikimedia.org/w/rest.php/oauth2/authorize", tokenUrl: "https://meta.wikimedia.org/w/rest.php/oauth2/access_token", scopes: [] as string[] },
+};
 
 /** Constant-time string comparison for shared secrets (cron, push webhook). */
 export function safeEqual(got: string, want: string): boolean {
@@ -96,7 +120,7 @@ export const auth = betterAuth({
   session: { expiresIn: 30 * 86400, updateAge: 86400, freshAge: 86400 },
   onAPIError: { errorURL: `${siteUrl()}${LOGIN_PATH}` },   // sign-in failures land on the login page with ?error=<code>
   // linking is explicit (a signed-in member connects Foursquare); its placeholder address never matches anyone's email
-  account: { encryptOAuthTokens: true, accountLinking: { enabled: true, allowDifferentEmails: true, trustedProviders: [PROVIDER] } },
+  account: { encryptOAuthTokens: true, accountLinking: { enabled: true, allowDifferentEmails: true, trustedProviders: [PROVIDER, "openstreetmap", "wikimedia"] } },
   emailAndPassword: {
     enabled: true, requireEmailVerification: true, minPasswordLength: 10, maxPasswordLength: 128,
     revokeSessionsOnPasswordReset: true, resetPasswordTokenExpiresIn: 3600,
@@ -215,7 +239,9 @@ export const auth = betterAuth({
             email: `fsq-${p.id}@${PLACEHOLDER_DOMAIN}` };
         },
         overrideUserInfo: false,
-      }],
+      },
+      // OpenStreetMap and Wikimedia: linked from Account › Connections to become a Contributor, never a way to sign up
+      ...contributorProviders()],
     }),
   ],
   databaseHooks: {
@@ -253,6 +279,15 @@ export const auth = betterAuth({
       create: {
         // connecting Foursquare: remember the Foursquare id (real-time pushes find the member by it) and start the import
         async after(a: any) {
+          if (a.providerId === "openstreetmap" || a.providerId === "wikimedia") {
+            const { justLinked, linked } = await import("./features/contributors.js");
+            const seen = justLinked.get(`${a.providerId}:${a.accountId}`); justLinked.delete(`${a.providerId}:${a.accountId}`);
+            if (seen) await db().execute(sqlTag`insert into contributor_stats(user_id, provider, username, total, baseline, linked_at, checked_at)
+              values (${a.userId}, ${a.providerId}, ${seen.username}, ${seen.total}, ${seen.total}, ${Math.floor(Date.now() / 1000)}, ${Math.floor(Date.now() / 1000)})
+              on conflict (user_id, provider) do update set username = excluded.username, total = excluded.total, checked_at = excluded.checked_at`);
+            else await linked(a.userId, a.providerId, String(a.accountId), null);
+            return;
+          }
           if (a.providerId !== PROVIDER) return;
           await db().update(user).set({ fsqId: String(a.accountId) }).where(and(eq(user.id, a.userId), isNull(user.fsqId)));
           const [u] = await db().select({ role: user.role, banned: user.banned }).from(user).where(eq(user.id, a.userId)).limit(1);

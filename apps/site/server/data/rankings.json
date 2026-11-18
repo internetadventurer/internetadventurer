@@ -1,0 +1,36 @@
+{
+  "about": "Ranking facts only: rank, edition and the public source that reported them. No scores or tables are copied beyond what the publisher made public. Each entry is attached only when a place with this Wikidata id and name exists. Add an edition by appending a ranking with its own citation.",
+  "rankings": [
+    { "source": "world_happiness", "edition": "2026", "level": "countries",
+      "citation": "https://www.happierlivesinstitute.org/?p=36225",
+      "entries": [
+        { "place": "Q33", "name": "Finland", "rank": 1, "score": 7.764 }, { "place": "Q189", "name": "Iceland", "rank": 2, "score": 7.540 },
+        { "place": "Q35", "name": "Denmark", "rank": 3, "score": 7.539 }, { "place": "Q800", "name": "Costa Rica", "rank": 4, "score": 7.439 },
+        { "place": "Q34", "name": "Sweden", "rank": 5, "score": 7.255 }, { "place": "Q20", "name": "Norway", "rank": 6, "score": 7.242 },
+        { "place": "Q55", "name": "Netherlands", "rank": 7, "score": 7.223 }, { "place": "Q801", "name": "Israel", "rank": 8, "score": 7.187 },
+        { "place": "Q32", "name": "Luxembourg", "rank": 9, "score": 7.063 }, { "place": "Q39", "name": "Switzerland", "rank": 10, "score": 7.018 },
+        { "place": "Q30", "name": "United States", "rank": 23, "score": 6.816 }
+      ] },
+    { "source": "happy_city", "edition": "2026", "level": "cities",
+      "citation": "https://stadt.muenchen.de/lhm-ms-wirtschaftsfoerderung-en/en/business-news/happy-city-index-2026-munich-at-the-top.html",
+      "entries": [ { "place": "Q1748", "name": "Copenhagen", "rank": 1 }, { "place": "Q1757", "name": "Helsinki", "rank": 2 },
+        { "place": "Q71", "name": "Geneva", "rank": 3 }, { "place": "Q1726", "name": "Munich", "rank": 9 } ] },
+    { "source": "eiu_liveability", "edition": "2026", "level": "cities",
+      "citation": "https://smb.americanpress.com/article/EIU-Liveability-Index-2026-Copenhagen-Vienna-and-Melbourne-top-annual-city-ranking-with-New-York-recording-one-of-the-largest-score-gains/6a4c7a991f33de42266d664c",
+      "entries": [ { "place": "Q1748", "name": "Copenhagen", "rank": 1 }, { "place": "Q1741", "name": "Vienna", "rank": 2 }, { "place": "Q3141", "name": "Melbourne", "rank": 3 } ] },
+    { "source": "monocle_qol", "edition": "2026", "level": "cities",
+      "citation": "https://monocle.com/affairs/urbanism/qol/quality-of-life-2026-most-liveable-cities/",
+      "entries": [ { "place": "Q1490", "name": "Tokyo", "rank": 1 }, { "place": "Q1748", "name": "Copenhagen", "rank": 2 }, { "place": "Q597", "name": "Lisbon", "rank": 3 },
+        { "place": "Q1741", "name": "Vienna", "rank": 4 }, { "place": "Q3130", "name": "Sydney", "rank": 5 }, { "place": "Q72", "name": "Zürich", "rank": 6 },
+        { "place": "Q2807", "name": "Madrid", "rank": 7 }, { "place": "Q90", "name": "Paris", "rank": 8 }, { "place": "Q1726", "name": "Munich", "rank": 9 }, { "place": "Q585", "name": "Oslo", "rank": 10 } ] },
+    { "source": "oxford_cities", "edition": "2026", "level": "cities",
+      "citation": "https://www.oxfordeconomics.com/resource/the-worlds-top-performing-cities-in-2026/",
+      "entries": [ { "place": "Q60", "name": "New York", "rank": 1 }, { "place": "Q84", "name": "London", "rank": 2 }, { "place": "Q90", "name": "Paris", "rank": 3 },
+        { "place": "Q5083", "name": "Seattle", "rank": 4 }, { "place": "Q62", "name": "San Francisco", "rank": 5 }, { "place": "Q1761", "name": "Dublin", "rank": 6 },
+        { "place": "Q100", "name": "Boston", "rank": 7 }, { "place": "Q16553", "name": "San Jose", "rank": 8 }, { "place": "Q1490", "name": "Tokyo", "rank": 9 }, { "place": "Q72", "name": "Zürich", "rank": 10 } ] },
+    { "source": "usnews_states", "edition": "2026", "level": "US states", "citation": "https://www.fox13now.com/the-place/utah-is-still-no-1",
+      "entries": [ { "place": "Q829", "name": "Utah", "rank": 1 } ] },
+    { "source": "wallethub_happiest", "edition": "2026", "level": "US states", "citation": "https://www.mentalfloss.com/geography/states/happiest-states-2026-ranked",
+      "entries": [ { "place": "Q782", "name": "Hawaii", "rank": 1 } ] }
+  ]
+}

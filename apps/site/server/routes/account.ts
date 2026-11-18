@@ -64,7 +64,16 @@ export function accountRoutes() {
     const fsq = rows.find((r) => r.provider === PROVIDER);
     return c.json({ password: rows.some((r) => r.provider === "credential"),
       sources: [{ id: PROVIDER, name: "Foursquare & Swarm", connected: Boolean(fsq), since: fsq ? Math.floor(new Date(fsq.since).getTime() / 1000) : null,
-        what: "Your checkins, lists, likes, tips and photos, imported with your permission and refreshed on demand." }] });
+        what: "Your checkins, lists, likes, tips and photos, imported with your permission and refreshed on demand." }],
+      contribute: await (async () => {
+        const ctb = await import("../features/contributors.js");
+        const me = await ctb.forMember(uid);
+        return { tier: me.tier, badges: me.badges, accounts: (["openstreetmap", "wikimedia"] as const).map((p) => {
+          const s = p === "openstreetmap" ? me.osm : me.wikidata;
+          return { id: p, name: ctb.PROVIDERS[p].project, ready: ctb.configured(p), connected: rows.some((r) => r.provider === p), username: s?.username ?? null,
+            total: s?.total ?? null, since: s?.since ?? null, unit: ctb.PROVIDERS[p].unit, profile: s?.profile ?? null };
+        }) };
+      })() });
   });
   // Profile edits, email change, sessions and account deletion are Better Auth endpoints (/api/authentication/*);
   // a profile change re-publishes community stats and parks or resumes queued writes.

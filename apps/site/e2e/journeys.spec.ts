@@ -814,7 +814,7 @@ test("admin overview: a jump-off point with quick approve, cost mode, alerts and
   await expect(page).toHaveURL(/\/administration$/);
   const ov = page.getByTestId("admin-overview");
   await expect(ov).toBeVisible();
-  await expect(page.getByTestId("subnav-admin").getByRole("link")).toHaveCount(10);
+  await expect(page.getByTestId("subnav-admin").getByRole("link")).toHaveCount(11);
   await expect(page.getByTestId("admin-alerts")).toBeVisible();
   const quick = page.getByTestId("quick-approve");
   const row = quick.locator('[data-testid^="quick-"]').first();
@@ -954,4 +954,40 @@ test("links run both ways: site pages jump to their admin section, admin views l
   await expect(page.getByTestId("admin-jump").getByRole("link", { name: /Vercel/ })).toHaveAttribute("target", "_blank");
   await page.goto("/administration/settings");
   await expect(page.getByTestId("env-RESEND_API_KEY").getByRole("link", { name: /Resend/ })).toHaveAttribute("href", "https://resend.com/api-keys");
+});
+
+test("place reference: the world index, a country with sourced facts and fun facts, a city, admin sources and the impact page", async ({ page, browser }) => {
+  await signIn(page, "owner");
+  const r = await page.request.post("/api/v1/admin/reference/refresh", { headers: { origin: new URL(page.url()).origin } });
+  expect(r.status()).toBe(200);
+  const v = await (await browser.newContext()).newPage();   // a visitor
+  await v.goto("/places/world");
+  await expect(v.getByTestId("world-index")).toContainText("Europe");
+  await v.getByLabel("Find a country").fill("ita");
+  await v.getByRole("link", { name: /Italy/ }).click();
+  await expect(v.getByRole("heading", { level: 1, name: "Italy" })).toBeVisible();
+  await expect(v.getByTestId("superlatives")).toContainText("Home to the most World Heritage sites");
+  await v.getByTestId("fact-population").getByText("How we know").click();
+  await expect(v.getByTestId("fact-population")).toContainText("World Bank, World Development Indicators");
+  await expect(v.getByTestId("fact-population")).toContainText("Also stated");
+  await expect(v.getByTestId("reference-cards")).toContainText("Wikipedia");
+  await expect(v.getByTestId("place-sources")).toContainText("Wikidata (CC0)");
+  await v.goto("/place/madrid-q2807");
+  await expect(v.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Community of Madrid");
+  await expect(v.getByTestId("superlatives")).toContainText("Most populous city in Spain");
+  await expect(v.getByTestId("reference-cards")).toContainText("Hoodmaps");
+  // a member suggests a tip; the administrator approves it in Admin › Sources
+  await page.goto("/place/madrid-q2807");
+  await page.getByLabel("Your fact").fill("Dinner starts after nine.");
+  await page.getByRole("button", { name: "Suggest" }).click();
+  await expect(page.getByTestId("suggest").getByRole("status")).toContainText("reviewed");
+  await page.goto("/administration/sources");
+  await expect(page.getByTestId("source-walkscore")).toContainText("link");
+  await page.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByTestId("admin-sources")).toContainText("Approved.");
+  const fresh = await (await browser.newContext({ serviceWorkers: "block" })).newPage();   // public pages are cached a few minutes; a new visitor sees it
+  await fresh.goto("/place/madrid-q2807");
+  await expect(fresh.getByTestId("fact-local_tip")).toContainText("Dinner starts after nine.");
+  await v.goto("/open/impact");
+  await expect(v.getByTestId("impact-totals")).toContainText("community facts shared");
 });

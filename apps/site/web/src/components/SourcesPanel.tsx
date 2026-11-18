@@ -1,0 +1,75 @@
+/**
+ * Admin › Sources: every source the place reference uses or points to, its level (link, live, store) with the reason
+ * for each change, purge, the refresh, and members' suggestions waiting for review. Internal only.
+ */
+import { useQuery, useQueryClient } from "@tanstack/solid-query";
+import { createSignal, For, Show } from "solid-js";
+import { Link } from "@tanstack/solid-router";
+import { get } from "~/lib/api";
+import { Card, CardContent, CardHeader } from "~/components/ui/card";
+import { Button } from "~/components/ui/button";
+
+const when = (s: number | null) => (s ? new Date(s * 1000).toLocaleString() : "never");
+async function send(path: string, body: unknown) {
+  const r = await fetch(path, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.detail ?? j.message ?? `HTTP ${r.status}`);
+  return j;
+}
+
+export function SourcesPanel() {
+  const qc = useQueryClient();
+  const q = useQuery(() => ({ queryKey: ["admin-sources"], queryFn: () => get("/api/v1/admin/sources") }));
+  const pending = useQuery(() => ({ queryKey: ["admin-pending-claims"], queryFn: () => get("/api/v1/admin/claims/pending") }));
+  const [reason, setReason] = createSignal<Record<string, string>>({}), [note, setNote] = createSignal(""), [busy, setBusy] = createSignal(false);
+  const act = async (fn: () => Promise<unknown>, ok: string) => {
+    setBusy(true); setNote("");
+    try { await fn(); setNote(ok); qc.invalidateQueries({ queryKey: ["admin-sources"] }); qc.invalidateQueries({ queryKey: ["admin-pending-claims"] }); }
+    catch (e: any) { setNote(e.message); } finally { setBusy(false); }
+  };
+  const level = (id: string, lv: string) => act(() => send(`/api/v1/admin/sources/${id}/level`, { level: lv, reason: reason()[id] ?? "" }), `Saved: ${id} is now ${lv}.`);
+  const purge = (id: string) => { const c = prompt(`Type PURGE to delete everything stored from ${id}. This can't be undone.`); if (c) act(() => send(`/api/v1/admin/sources/${id}/purge`, { confirm: c, reason: reason()[id] || "purged" }), `Purged ${id}.`); };
+  return (
+    <div class="space-y-6" data-testid="admin-sources">
+      <Card><CardHeader title="Sources" subtitle="Link: a reference card only. Live: shown at view time, never stored. Store: kept and refreshed. Lowering a level hides stored values; purge deletes them." />
+        <CardContent class="space-y-3 text-sm">
+          <div class="flex flex-wrap items-center gap-2">
+            <Button size="sm" disabled={busy()} onClick={() => act(() => send("/api/v1/admin/reference/refresh", {}), "Refreshed a slice of the reference.")}>Refresh the reference now</Button>
+            <Link to="/places/world" class="text-primary hover:underline">Open the world index →</Link>
+          </div>
+          <Show when={note()}><p role="status" class="rounded-xl bg-muted px-3 py-2">{note()}</p></Show>
+          <div class="overflow-x-auto"><table class="w-full min-w-[760px] text-left text-xs">
+            <thead><tr class="border-b"><th class="py-2 pr-3">Source</th><th class="pr-3">Licence</th><th class="pr-3">Facts</th><th class="pr-3">Level</th><th class="pr-3">Reason for a change</th><th /></tr></thead>
+            <tbody><For each={q.data?.sources ?? []}>{(s: any) => (
+              <tr class="border-b align-top" data-testid={`source-${s.id}`}>
+                <td class="py-2 pr-3"><a href={s.url} target="_blank" rel="noopener" class="font-semibold hover:underline">{s.name}</a>
+                  <div class="text-muted-foreground">{s.kind}{s.frozen ? " · frozen" : ""}{s.verified === false ? " · link pattern unverified" : ""}</div></td>
+                <td class="py-2 pr-3">{s.license}</td>
+                <td class="py-2 pr-3 tabular-nums">{s.claims}<div class="text-muted-foreground">{s.last ? when(s.last) : ""}</div></td>
+                <td class="py-2 pr-3"><div class="flex flex-wrap gap-1"><For each={s.levels}>{(lv: string) => (
+                  <button type="button" disabled={busy() || s.levels.length === 1} onClick={() => level(s.id, lv)}
+                    class={`rounded-full px-2.5 py-1 ring-1 ${s.level === lv ? "bg-primary text-primary-foreground ring-primary" : "ring-border hover:bg-muted"}`}>{lv}</button>)}</For></div></td>
+                <td class="py-2 pr-3"><Show when={s.levels.length > 1 || s.kind !== "open"}>
+                  <input aria-label={`Reason for ${s.name}`} class="w-56 rounded-lg border bg-background px-2 py-1" placeholder="e.g. written exemption, 2026-11-20" value={reason()[s.id] ?? ""} onInput={(e) => setReason({ ...reason(), [s.id]: e.currentTarget.value })} /></Show></td>
+                <td class="py-2"><Show when={s.kind !== "open" && s.claims > 0}><Button size="sm" variant="outline" disabled={busy() || s.level !== "link"} onClick={() => purge(s.id)}>Purge</Button></Show></td>
+              </tr>)}</For></tbody>
+          </table></div>
+          <details><summary class="cursor-pointer font-medium">Change log</summary>
+            <ul class="mt-2 space-y-1 text-xs"><For each={q.data?.log ?? []}>{(l: any) => <li>{when(l.at)} · <b>{l.source_id}</b> {l.action}{l.level ? ` → ${l.level}` : ""} by {l.by ?? "?"}: {l.reason}</li>}</For></ul></details>
+        </CardContent></Card>
+      <Card><CardHeader title="Suggestions to review" subtitle="Members' facts. Approved ones show on the place page, credited to the community, as open data (CC0)." />
+        <CardContent class="space-y-2 text-sm">
+          <Show when={(pending.data?.claims ?? []).length} fallback={<p class="text-muted-foreground">Nothing waiting.</p>}>
+            <For each={pending.data.claims}>{(c: any) => (
+              <div class="flex flex-wrap items-center gap-3 rounded-xl border p-3">
+                <div class="min-w-0 flex-1"><div><Link to="/place/$slug" params={{ slug: c.slug }} class="font-semibold hover:underline">{c.place}</Link> · {c.property.replace(/_/g, " ")}</div>
+                  <div>{String(c.value)}</div>
+                  <div class="text-xs text-muted-foreground">by {c.member ?? "a member"} · {when(c.retrieved_at)}{c.qualifiers?.reference_url ? <> · <a href={c.qualifiers.reference_url} target="_blank" rel="noopener" class="text-primary hover:underline">source</a></> : ""}</div></div>
+                <Button size="sm" disabled={busy()} onClick={() => act(() => send(`/api/v1/admin/claims/${c.id}/review`, { approve: true }), "Approved.")}>Approve</Button>
+                <Button size="sm" variant="outline" disabled={busy()} onClick={() => act(() => send(`/api/v1/admin/claims/${c.id}/review`, { approve: false }), "Declined.")}>Decline</Button>
+              </div>)}</For>
+          </Show>
+        </CardContent></Card>
+    </div>
+  );
+}

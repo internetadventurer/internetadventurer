@@ -22,6 +22,8 @@ export const PAGES: Record<string, PageMeta> = {
   "/open/data": { title: "Open data", description: "The open data Internet Adventurer stands on, credited under each license, and how we'll give our resolved data back as an API and archive." },
   "/open/platform": { title: "Platform", description: "How Internet Adventurer is built and run: lean, resilient, private by row, and built on open data from the start." },
   "/open/source": { title: "Open source", description: "Internet Adventurer goes open source under the GNU AGPL v3.0 with its first public release." },
+  "/open/impact": { title: "Impact", description: "What Internet Adventurer members give back: real OpenStreetMap and Wikidata edits, community facts shared as open data, and the contributors leaderboard." },
+  "/places/world": { title: "The place reference", description: "Every country, region and city with sourced facts, rankings, fun facts and where to find more. Every value shows its source, date and licence." },
   "/open/federated": { title: "Federated", description: "Our own check-ins over ActivityPub: members as actors, check-ins as Arrive activities, friends as approved follows." },
   "/legal": { title: "Legal and data flows", description: "Internet Adventurer's whole data pipeline, why each use is defensible, every service and dataset with its terms, and our terms of data." },
   "/data": { title: "Data reference", description: "The canonical reference: every data source and service in detail, the public API, and the data model with provenance." },

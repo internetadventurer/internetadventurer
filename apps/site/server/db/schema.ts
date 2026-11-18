@@ -429,3 +429,55 @@ export const privacyZones = pgTable("privacy_zones", {
   radiusM: integer().notNull().default(500),
 }, (t) => [primaryKey({ columns: [t.userId, t.id] }), memberRows]).enableRLS();
 
+// ------------------------------------------------------------------------------------------- place reference ---
+/**
+ * The place reference: every country, region and city (and, over time, every place) with its identifiers and every
+ * fact as a sourced claim. Shared and public, written only by the server. A place is keyed by its Wikidata item
+ * ("Q142") when it has one; venues use "fsq:<venue id>".
+ */
+export const places = pgTable("places", {
+  id: text().primaryKey(), kind: text().notNull(),           // country | region | city | venue
+  name: text().notNull(), slug: text().notNull().unique(), parentId: text(), cc: text(), code: text(),   // ISO 3166-1 alpha-2 or 3166-2
+  lat: doublePrecision(), lng: doublePrecision(), population: bigint({ mode: "number" }), updatedAt: epoch().notNull(),
+}, (t) => [index().on(t.kind, t.cc), index().on(t.parentId)]);
+
+/** Every identifier a place has in every source (Wikidata, GeoNames, OSM, ISO, Atlas Obscura…): the crosswalk that also
+ * builds the link-outs. */
+export const placeIds = pgTable("place_ids", {
+  placeId: text().notNull(), scheme: text().notNull(), value: text().notNull(), sourceId: text().notNull(),
+  firstSeen: epoch().notNull(), lastSeen: epoch().notNull(),
+}, (t) => [primaryKey({ columns: [t.placeId, t.scheme, t.value] }), index().on(t.scheme, t.value)]);
+
+/**
+ * One fact about a place, exactly as one source states it: the value, the date it describes, the source's own record and
+ * revision, when we retrieved it and under which licence. A newer statement from the same source supersedes the old one
+ * (kept, with superseded_at), so every value on a page can show where it came from and how it changed. Members' own
+ * facts are claims too (source "community", status pending until reviewed).
+ */
+export const claims = pgTable("claims", {
+  id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  placeId: text().notNull(), property: text().notNull(), value: jsonb().notNull(), unit: text(), asOf: text(),
+  sourceId: text().notNull(), sourceRef: text(), revision: text(), retrievedAt: epoch().notNull(), license: text(),
+  rank: text().notNull().default("normal"),                  // preferred | normal | deprecated (Wikidata ranks)
+  status: text().notNull().default("live"),                  // live | pending | rejected | hidden
+  qualifiers: jsonb(), contributor: text(), supersededAt: epoch(),
+}, (t) => [index().on(t.placeId, t.property), index().on(t.sourceId), index().on(t.status)]);
+
+/** Who set a source's level (link, live, store) or purged it, when, and why. */
+export const sourceLog = pgTable("source_log", {
+  id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  sourceId: text().notNull(), action: text().notNull(), level: text(), by: text(), reason: text(), at: epoch().notNull(),
+});
+
+/** A member's linked OpenStreetMap or Wikidata account and their edit counts there: in total, and since they linked. */
+export const contributorStats = pgTable("contributor_stats", {
+  userId: text().notNull().references(() => user.id, { onDelete: "cascade" }), provider: text().notNull(),
+  username: text().notNull(), total: integer().notNull().default(0), baseline: integer().notNull().default(0),
+  linkedAt: epoch().notNull(), checkedAt: epoch(),
+}, (t) => [primaryKey({ columns: [t.userId, t.provider] })]);
+
+/** The last check of every outside link a place page shows (reference cards, sources): status, when, and redirects. */
+export const linkChecks = pgTable("link_checks", {
+  url: text().primaryKey(), sourceId: text().notNull(), status: integer(), finalUrl: text(), checkedAt: epoch(),
+}, (t) => [index().on(t.sourceId), index().on(t.checkedAt)]);
+

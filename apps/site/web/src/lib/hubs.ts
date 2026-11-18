@@ -14,6 +14,7 @@ export const pagesOf = (h: Hub, f?: { friends?: boolean; discovery?: boolean }) 
 export const HUBS: Hub[] = [
   { id: "home", to: "/", label: "Home", short: "Home", icon: BarChart3, blurb: "Your atlas at a glance", pages: [] },
   { id: "places", to: "/places", label: "Map & places", short: "Places", icon: Compass, blurb: "Everywhere you've been, and everywhere you want to go", pages: [
+    { to: "/places/world", label: "Place reference", icon: Globe2, blurb: "Every country, region and city: sourced facts, rankings, fun facts and where to find more." },
     { to: "/explore", label: "Explore map", icon: Compass, blurb: "Every place on one map: visited in green, still to go in blue, heatmaps on top." },
     { to: "/best", label: "Best of", icon: Award, blurb: "Your highest-rated places, by country, region and city." },
     { to: "/atlas", label: "Atlas", icon: MapIcon, blurb: "Countries, states and cities you've been to, coloured in." },

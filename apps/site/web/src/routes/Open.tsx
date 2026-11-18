@@ -6,7 +6,10 @@
 import { For, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { Link, useLocation } from "@tanstack/solid-router";
-import { Code2, Database, Heart, Layers, Network, Scale, Users } from "@lucide/solid";
+import { Award, Code2, Database, Heart, Layers, Network, Scale, Users } from "@lucide/solid";
+import { useQuery } from "@tanstack/solid-query";
+import { get } from "~/lib/api";
+import { n } from "~/lib/utils";
 import { PUBLIC_FLOWS as FLOWS } from "~/lib/dataflows";
 
 const SECTIONS = [
@@ -16,6 +19,7 @@ const SECTIONS = [
   { to: "/open/platform", label: "Platform", icon: Layers, blurb: "How it's built and run, in full." },
   { to: "/open/source", label: "Source", icon: Code2, blurb: "The code, its license, and running your own copy." },
   { to: "/open/federated", label: "Federated", icon: Network, blurb: "Check-ins and friends across servers, over ActivityPub." },
+  { to: "/open/impact", label: "Impact", icon: Award, blurb: "What our community gives back to OpenStreetMap, Wikidata and open data." },
 ] as const;
 
 const Badge = (p: { live?: boolean }) => (
@@ -230,6 +234,44 @@ export function Federated() {
         <p><a class="text-primary underline" href="https://www.w3.org/TR/activitypub/" target="_blank" rel="noopener">The ActivityPub standard</a> ·{" "}
           <a class="text-primary underline" href="https://www.w3.org/TR/activitystreams-vocabulary/" target="_blank" rel="noopener">Activity Vocabulary (Arrive, Place)</a></p>
       </Card>
+    </Shell>
+  );
+}
+
+/** @public loaded by name from the router */
+export function Impact() {
+  const q = useQuery(() => ({ queryKey: ["impact"], queryFn: () => get("/api/v1/public/impact") }));
+  return (
+    <Shell eyebrow="Open · Impact" title="What we give back" lead="Our members improve the open maps and data everyone relies on. These are real edits, counted from OpenStreetMap and Wikidata themselves since each member linked their account.">
+      <Show when={q.data} fallback={<Card><p>Loading…</p></Card>}>{(d) => (<>
+        <div class="grid gap-3 sm:grid-cols-4" data-testid="impact-totals">
+          <For each={[[d().totals.contributors, "contributors"], [d().totals.osm_since, "OpenStreetMap changesets"], [d().totals.wikidata_since, "Wikidata edits"],
+            [d().community_facts.approved, "community facts shared (CC0)"]] as [number, string][]}>{([v, l]) => (
+            <div class="rounded-2xl border bg-card p-5"><div class="text-3xl font-semibold tabular-nums">{n(v)}</div><div class="mt-1 text-sm text-muted-foreground">{l}</div></div>)}</For>
+        </div>
+        <Card title="Contributors">
+          <Show when={d().leaderboard.length} fallback={<p>No public contributors yet. Link your OpenStreetMap or Wikidata account from your Account page to be the first.</p>}>
+            <ol class="divide-y" data-testid="impact-board">
+              <For each={d().leaderboard}>{(r: any, i) => (
+                <li class="flex flex-wrap items-center gap-3 py-2.5">
+                  <span class="w-6 text-right font-semibold tabular-nums text-muted-foreground">{i() + 1}</span>
+                  <Link to="/u/$handle" params={{ handle: r.handle }} class="font-medium text-foreground hover:text-primary">{r.name}</Link>
+                  <span class="text-xs">{r.badges.join(" · ")}</span>
+                  <span class="ml-auto text-sm tabular-nums">{n(r.since)} since joining{r.osm != null ? ` · ${n(r.osm)} OSM` : ""}{r.wikidata != null ? ` · ${n(r.wikidata)} Wikidata` : ""}</span>
+                </li>)}</For>
+            </ol>
+          </Show>
+          <p class="text-xs">Only members with a public profile appear here; totals count everyone. Counts come from each project's public API and refresh daily.</p>
+        </Card>
+        <Card title="How to contribute">
+          <List items={[
+            ["Link your accounts", "From Account › Connections, sign in to OpenStreetMap or Wikimedia (we never see your password). You become a Contributor.", true],
+            ["Fix what's missing", "Every place page lists missing or stale facts with a link to edit them at the source. Fixes made there show up here at the next refresh.", true],
+            ["Share what you know", "Add a local tip, the best time to visit or what a place is known for. After review it's shared as open data (CC0).", true],
+            ["Earn badges", "Contributor, Mapper, Data editor, then Regular, Cartographer and Atlas maker as your edits since joining grow.", true],
+          ]} />
+        </Card>
+      </>)}</Show>
     </Shell>
   );
 }

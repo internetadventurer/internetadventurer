@@ -1,0 +1,262 @@
+/**
+ * /places/world and /place/$slug: the place reference. Every value shows where it came from (open "How we know" on any
+ * fact), every outside source is a reference card with a deep link, fun facts carry their comparison, and anything
+ * missing or stale is listed with where to fix it.
+ */
+import { Link, useParams } from "@tanstack/solid-router";
+import { useQuery } from "@tanstack/solid-query";
+import { createMemo, createSignal, For, Show } from "solid-js";
+import { ArrowUpRight, BadgeCheck, BookOpen, ChevronRight, Globe2, Info, Link2, Sparkles, Trophy, Users } from "@lucide/solid";
+import { get } from "~/lib/api";
+import { useSession } from "~/lib/session";
+import { compact, n } from "~/lib/utils";
+import { Flag } from "~/components/Flag";
+
+type Cite = { value: any; unit: string | null; as_of: string | null; source: string; source_name: string; record: string | null; revision: string | null;
+  retrieved_at: number; license: string | null; url: string | null; qualifiers: any; superseded_at: number | null };
+type Fact = { value: any; unit: string | null; as_of: string | null; claims: Cite[]; history: Cite[] };
+
+const LABELS: Record<string, string> = {
+  population: "Population", area_km2: "Area", capital: "Capital", continent: "Continent", hdi: "Human Development Index", gdp_per_capita: "GDP per person",
+  life_expectancy: "Life expectancy", internet_users_pct: "People online", tourist_arrivals: "International visitors", urban_pct: "Living in cities",
+  forest_pct: "Forest cover", density_per_km2: "Population density", elevation_m: "Elevation", inception: "Founded", coastline_km: "Coastline",
+  highest_point: "Highest point", lowest_point: "Lowest point", mean_elevation: "Mean elevation", climate: "Climate", terrain: "Terrain",
+  natural_resources: "Natural resources", natural_hazards: "Natural hazards", languages: "Languages", median_age: "Median age",
+  national_symbols: "National symbols", national_anthem: "National anthem", independence: "Independence", area_comparative: "Size, compared",
+  world_heritage_sites: "World Heritage sites", national_parks: "National parks", botanical_gardens: "Botanical gardens",
+  local_tip: "Local tip", known_for: "Known for", best_time_to_visit: "Best time to visit", nickname: "Nickname", pronunciation: "Pronunciation", fun_fact: "Fun fact",
+};
+const KEY = ["population", "area_km2", "capital", "continent", "gdp_per_capita", "life_expectancy", "hdi", "density_per_km2", "urban_pct", "internet_users_pct", "tourist_arrivals", "elevation_m", "inception"];
+const LAND = ["area_comparative", "coastline_km", "highest_point", "lowest_point", "mean_elevation", "climate", "terrain", "natural_resources", "natural_hazards", "forest_pct"];
+const CULTURE = ["languages", "median_age", "national_symbols", "national_anthem", "independence"];
+const NATURE = ["world_heritage_sites", "national_parks", "botanical_gardens"];
+const COMMUNITY = ["known_for", "best_time_to_visit", "local_tip", "nickname", "pronunciation", "fun_fact"];
+const RANKS: Record<string, string> = { "rank.world_happiness": "World Happiness Report", "rank.happy_city": "Happy City Index", "rank.eiu_liveability": "EIU Global Liveability",
+  "rank.monocle_qol": "Monocle Quality of Life", "rank.oxford_cities": "Oxford Economics Global Cities", "rank.usnews_states": "U.S. News Best States",
+  "rank.wallethub_happiest": "WalletHub Happiest States", "rank.usnews_places": "U.S. News Best Places to Live" };
+
+function show(prop: string, v: any, unit: string | null) {
+  if (v == null) return "—";
+  if (typeof v === "object" && "name" in v) return v.name;
+  if (typeof v === "number") {
+    if (prop === "population" || prop === "tourist_arrivals") return v >= 1e6 ? `${(v / 1e6).toFixed(v >= 1e8 ? 0 : 1)} million` : n(v);
+    if (prop === "gdp_per_capita") return `$${n(Math.round(v))}`;
+    if (prop === "hdi") return v.toFixed(3);
+    if (unit === "%") return `${v.toFixed(1)}%`;
+    if (prop === "area_km2") return `${n(Math.round(v))} km²`;
+    return `${n(Math.round(v * 10) / 10)}${unit && unit !== "%" ? ` ${unit}` : ""}`;
+  }
+  return String(v);
+}
+const when = (s: number) => new Date(s * 1000).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+
+/** One fact with its sources: the best value, and "How we know" listing every source that states it. */
+function FactRow(p: { prop: string; f: Fact; wide?: boolean }) {
+  const top = () => p.f.claims[0];
+  return (
+    <div class={`rounded-2xl border bg-card p-4 ${p.wide ? "sm:col-span-2" : ""}`} data-testid={`fact-${p.prop}`}>
+      <div class="text-xs font-medium text-muted-foreground">{LABELS[p.prop] ?? p.prop.replace(/_/g, " ")}</div>
+      <div class={`mt-1 ${typeof p.f.value === "string" && p.f.value.length > 40 ? "text-sm leading-relaxed" : "text-xl font-semibold tracking-tight"}`}>{show(p.prop, p.f.value, p.f.unit)}</div>
+      <details class="group mt-2 text-xs">
+        <summary class="inline-flex cursor-pointer list-none items-center gap-1 text-muted-foreground hover:text-primary">
+          <BadgeCheck class="h-3.5 w-3.5" />{top().source_name}{top().as_of ? ` · ${top().as_of}` : ""}<span class="text-primary group-open:hidden">· How we know</span></summary>
+        <ul class="mt-2 space-y-2 border-t pt-2">
+          <For each={p.f.claims}>{(c, i) => (
+            <li class="space-y-0.5">
+              <div class="font-medium text-foreground">{i() === 0 ? "Shown: " : "Also stated: "}{show(p.prop, c.value, c.unit)} <span class="font-normal text-muted-foreground">by {c.source_name}</span></div>
+              <div class="text-muted-foreground">{c.as_of ? `Describes ${c.as_of}. ` : ""}Retrieved {when(c.retrieved_at)}{c.revision ? `, revision ${c.revision}` : ""}. Licence: {c.license ?? "see source"}.</div>
+              <Show when={c.qualifiers?.method}><div class="text-muted-foreground">Method: {c.qualifiers.method}</div></Show>
+              <Show when={c.qualifiers?.reference_url}><a href={c.qualifiers.reference_url} target="_blank" rel="noopener" class="text-primary hover:underline">Reference ↗</a> </Show>
+              <Show when={c.url}><a href={c.url!} target="_blank" rel="noopener" class="text-primary hover:underline">See the record ↗</a></Show>
+            </li>)}</For>
+          <Show when={p.f.history.length}>
+            <li class="text-muted-foreground">Earlier values: <For each={p.f.history}>{(h, i) => <>{i() ? "; " : ""}{show(p.prop, h.value, h.unit)} ({h.source_name}, until {when(h.superseded_at!)})</>}</For></li></Show>
+        </ul>
+      </details>
+    </div>
+  );
+}
+
+const Section = (p: { title: string; icon?: any; children: any; id?: string; note?: string }) => (
+  <section id={p.id} class="space-y-3">
+    <div class="flex items-baseline gap-2"><h2 class="text-lg font-semibold tracking-tight">{p.title}</h2><Show when={p.note}><span class="text-xs text-muted-foreground">{p.note}</span></Show></div>
+    {p.children}
+  </section>
+);
+
+export default function PlacePage() {
+  const params = useParams({ strict: false }) as () => { slug: string };
+  const ses = useSession();
+  const q = useQuery(() => ({ queryKey: ["place", params().slug], queryFn: () => get(`/api/v1/public/place/${params().slug}`) }));
+  const facts = createMemo(() => (q.data?.facts ?? {}) as Record<string, Fact>);
+  const have = (keys: string[]) => keys.filter((k) => facts()[k]);
+  const ranks = () => Object.keys(facts()).filter((k) => k.startsWith("rank."));
+  const missing = () => (q.data?.place.kind === "country" ? [...KEY, ...LAND] : ["population", "area_km2", "elevation_m", "inception"]).filter((k) => !facts()[k]);
+  const img = () => typeof facts().image?.value === "string" ? facts().image.value : null;
+  return (
+    <Show when={q.data} fallback={<div class="mx-auto max-w-5xl py-16 text-center text-muted-foreground">{q.isError ? "We don't have a page for that place yet." : "Loading…"}</div>}>
+      {(d) => (
+        <article class="mx-auto max-w-5xl space-y-10 pb-12" data-testid="place-page">
+          <header class="space-y-4">
+            <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
+              <Link to="/places/world" class="hover:text-primary">World</Link>
+              <For each={d().chain}>{(c: any) => <><ChevronRight class="h-3.5 w-3.5" /><Link to="/place/$slug" params={{ slug: c.slug }} class="hover:text-primary">{c.name}</Link></>}</For>
+            </nav>
+            <div class="flex flex-wrap items-end gap-4">
+              <Show when={d().place.kind === "country" && d().place.cc}><span class="text-5xl leading-none"><Flag cc={d().place.cc} /></span></Show>
+              <div>
+                <div class="text-xs font-semibold uppercase tracking-wider text-primary">{d().place.kind}{d().place.code ? ` · ${d().place.code}` : ""}</div>
+                <h1 class="text-4xl font-semibold tracking-tight md:text-5xl">{d().place.name}</h1>
+              </div>
+            </div>
+            <Show when={facts().background}><p class="max-w-3xl text-base leading-relaxed text-muted-foreground">{String(facts().background.value).slice(0, 600)}{String(facts().background.value).length > 600 ? "…" : ""}
+              <span class="ml-1 text-xs">({facts().background.claims[0].source_name})</span></p></Show>
+            <Show when={img()}><img src={img()!} alt="" class="max-h-80 w-full rounded-2xl border object-cover" loading="lazy" referrerpolicy="no-referrer" /></Show>
+          </header>
+
+          <Show when={d().superlatives.length}>
+            <Section title="Fun facts" note="Computed from the facts below, compared with every peer we have data for">
+              <ul class="grid gap-2 sm:grid-cols-2" data-testid="superlatives">
+                <For each={d().superlatives}>{(s: any) => (
+                  <li class="flex gap-3 rounded-2xl border bg-card p-4"><Sparkles class="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                    <div><div class="font-medium">{s.text}</div>
+                      <div class="mt-0.5 text-xs text-muted-foreground">#{s.rank} of {s.of} {s.scope}{s.as_of ? ` · data for ${s.as_of}` : ""}{s.runner_up ? ` · next: ` : ""}
+                        <Show when={s.runner_up}><Link to="/place/$slug" params={{ slug: s.runner_up.slug }} class="text-primary hover:underline">{s.runner_up.name}</Link></Show></div></div>
+                  </li>)}</For>
+              </ul>
+            </Section>
+          </Show>
+
+          <Show when={have(KEY).length}><Section title="At a glance"><div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><For each={have(KEY)}>{(k) => <FactRow prop={k} f={facts()[k]} />}</For></div></Section></Show>
+          <Show when={ranks().length}>
+            <Section title="Rankings" note="Rank and year as published; the full list is on each publisher's site">
+              <ul class="grid gap-2 sm:grid-cols-2">
+                <For each={ranks()}>{(k) => { const f = facts()[k], c = f.claims[0]; return (
+                  <li class="flex items-start gap-3 rounded-2xl border bg-card p-4"><Trophy class="mt-0.5 h-4 w-4 shrink-0 text-warn" />
+                    <div><div class="font-medium">#{f.value.rank} in the {RANKS[k] ?? k.slice(5)} {f.as_of}</div>
+                      <div class="mt-0.5 text-xs text-muted-foreground">{f.value.score != null ? `Score ${f.value.score}. ` : ""}Among {f.value.of}. <a href={c.url ?? "#"} target="_blank" rel="noopener" class="text-primary hover:underline">Source ↗</a></div></div>
+                  </li>); }}</For>
+              </ul>
+            </Section>
+          </Show>
+          <Show when={have(NATURE).length}><Section title="Nature and heritage" note="Counted from Wikidata"><div class="grid gap-3 sm:grid-cols-3"><For each={have(NATURE)}>{(k) => <FactRow prop={k} f={facts()[k]} />}</For></div></Section></Show>
+          <Show when={have(LAND).length}><Section title="The land"><div class="grid gap-3 sm:grid-cols-2"><For each={have(LAND)}>{(k) => <FactRow prop={k} f={facts()[k]} wide={String(facts()[k].value).length > 80} />}</For></div></Section></Show>
+          <Show when={have(CULTURE).length}><Section title="People and culture"><div class="grid gap-3 sm:grid-cols-2"><For each={have(CULTURE)}>{(k) => <FactRow prop={k} f={facts()[k]} />}</For></div></Section></Show>
+          <Show when={have(COMMUNITY).length}><Section title="From the community" note="Members' own knowledge, reviewed and shared as open data (CC0)"><div class="grid gap-3 sm:grid-cols-2"><For each={have(COMMUNITY)}>{(k) => <FactRow prop={k} f={facts()[k]} />}</For></div></Section></Show>
+
+          <Show when={d().community}>
+            <Section title="Explorers who've been">
+              <div class="flex items-center gap-3 rounded-2xl border bg-card p-4"><Users class="h-5 w-5 text-primary" />
+                <div><b>{n(d().community.explorers)}</b> {d().community.explorers === 1 ? "explorer" : "explorers"} with a public profile, <b>{compact(d().community.checkins)}</b> checkins. <Link to="/community" class="text-primary hover:underline">Community →</Link></div></div>
+            </Section>
+          </Show>
+
+          <Show when={d().children.length}>
+            <Section title={d().place.kind === "country" ? "Regions and cities" : "Places within"}>
+              <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" data-testid="children">
+                <For each={d().children}>{(c: any) => (
+                  <li><Link to="/place/$slug" params={{ slug: c.slug }} class="flex items-center justify-between rounded-xl border bg-card px-3.5 py-2.5 text-sm hover:border-primary/40">
+                    <span><span class="font-medium">{c.name}</span> <span class="text-xs text-muted-foreground">{c.kind}</span></span>
+                    <span class="text-xs tabular-nums text-muted-foreground">{c.population ? compact(c.population) : ""}</span></Link></li>)}</For>
+              </ul>
+            </Section>
+          </Show>
+
+          <Section title="Explore further" note="Where to find more about this place">
+            <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" data-testid="reference-cards">
+              <For each={d().links}>{(l: any) => (
+                <li><a href={l.url} target="_blank" rel="noopener" class="flex h-full flex-col rounded-2xl border bg-card p-4 transition hover:border-primary/40">
+                  <span class="flex items-center justify-between font-medium">{l.name}<ArrowUpRight class="h-4 w-4 text-muted-foreground" /></span>
+                  <span class="mt-1 text-xs text-muted-foreground">{l.what}</span>
+                  <span class="mt-auto pt-2 text-[11px] text-muted-foreground">{l.checked_at ? (l.status && l.status < 400 ? `Link checked ${when(l.checked_at)}` : l.status === null ? "Link not probed (sign-in site)" : `Link may be broken (checked ${when(l.checked_at)})`) : l.verified ? "Link built from its identifier" : "Search link"}</span>
+                </a></li>)}</For>
+            </ul>
+          </Section>
+
+          <Section title="Help improve this page" id="data-health">
+            <div class="space-y-3 rounded-2xl border bg-card p-4 text-sm">
+              <Show when={missing().length} fallback={<p class="text-muted-foreground">Every core fact has a source.</p>}>
+                <p><Info class="mr-1 inline h-4 w-4 text-warn" />Missing: {missing().map((k) => LABELS[k] ?? k).join(", ")}. Most facts come from Wikidata: add a sourced statement there and it appears here at the next refresh.
+                  <Show when={d().ids.wikidata ?? d().place.id}><a href={`https://www.wikidata.org/wiki/${d().ids.wikidata ?? d().place.id}`} target="_blank" rel="noopener" class="ml-1 text-primary hover:underline">Edit on Wikidata ↗</a></Show>
+                  <Show when={d().ids.osm_relation}><a href={`https://www.openstreetmap.org/relation/${d().ids.osm_relation}`} target="_blank" rel="noopener" class="ml-2 text-primary hover:underline">See on OpenStreetMap ↗</a></Show></p>
+              </Show>
+              <Show when={ses.data?.user} fallback={<p class="text-muted-foreground"><Link to="/authentication/signup" class="text-primary hover:underline">Create a free account</Link> to add what you know: a local tip, the best time to visit, what it's known for.</p>}>
+                <Suggest placeId={d().place.id} pending={d().pending} />
+              </Show>
+              <p class="text-xs text-muted-foreground">Link your OpenStreetMap or Wikidata account from your Account page to become a Contributor. <Link to="/open/impact" class="text-primary hover:underline">See our impact →</Link></p>
+            </div>
+          </Section>
+
+          <footer class="border-t pt-4 text-xs text-muted-foreground" data-testid="place-sources">
+            <div class="flex items-center gap-1 font-medium text-foreground"><BookOpen class="h-3.5 w-3.5" />Sources</div>
+            <ul class="mt-1 space-y-0.5"><For each={d().sources}>{(s: any) => <li><a href={s.url} target="_blank" rel="noopener" class="hover:text-primary">{s.attribution}</a></li>}</For></ul>
+            <p class="mt-2">Each fact shows its own source, date and licence. <Link to="/legal" class="text-primary hover:underline">How we source data</Link>.</p>
+          </footer>
+        </article>
+      )}
+    </Show>
+  );
+}
+
+function Suggest(p: { placeId: string; pending: number }) {
+  const [property, setProperty] = createSignal("local_tip"), [value, setValue] = createSignal(""), [url, setUrl] = createSignal("");
+  const [msg, setMsg] = createSignal(""), [err, setErr] = createSignal("");
+  const send = async (e: Event) => {
+    e.preventDefault(); setErr(""); setMsg("");
+    const r = await fetch(`/api/v1/places/${p.placeId}/suggest`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ property: property(), value: value(), source_url: url() || undefined }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) { setMsg(j.note); setValue(""); setUrl(""); } else setErr(j.detail ?? j.message ?? "Couldn't send that.");
+  };
+  return (
+    <form onSubmit={send} class="space-y-2" data-testid="suggest">
+      <div class="font-medium">Add what you know</div>
+      <div class="flex flex-wrap gap-2">
+        <select aria-label="What kind of fact" class="rounded-xl border bg-background px-3 py-2" value={property()} onChange={(e) => setProperty(e.currentTarget.value)}>
+          <For each={COMMUNITY}>{(k) => <option value={k}>{LABELS[k]}</option>}</For></select>
+        <input aria-label="Your fact" required minlength={2} maxlength={500} placeholder="What should visitors know?" class="min-w-60 flex-1 rounded-xl border bg-background px-3 py-2" value={value()} onInput={(e) => setValue(e.currentTarget.value)} />
+        <input aria-label="Source link (optional)" type="url" placeholder="https:// source (optional)" class="min-w-48 rounded-xl border bg-background px-3 py-2" value={url()} onInput={(e) => setUrl(e.currentTarget.value)} />
+        <button type="submit" class="rounded-xl bg-primary px-4 py-2 font-semibold text-primary-foreground">Suggest</button>
+      </div>
+      <Show when={msg()}><p role="status" class="text-ok-fg">{msg()}</p></Show>
+      <Show when={err()}><p role="alert" class="text-bad">{err()}</p></Show>
+      <Show when={p.pending}><p class="text-xs text-muted-foreground">{p.pending} suggestion{p.pending === 1 ? "" : "s"} waiting for review.</p></Show>
+    </form>
+  );
+}
+
+/** @public loaded by name from the router */
+export function WorldIndex() {
+  const q = useQuery(() => ({ queryKey: ["world"], queryFn: () => get("/api/v1/public/places/world") }));
+  const [filter, setFilter] = createSignal("");
+  const groups = createMemo(() => {
+    const m = new Map<string, any[]>();
+    for (const c of (q.data?.countries ?? []).filter((c: any) => c.name.toLowerCase().includes(filter().toLowerCase()))) (m.get(c.continent ?? "Elsewhere") ?? m.set(c.continent ?? "Elsewhere", []).get(c.continent ?? "Elsewhere")!).push(c);
+    return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  });
+  return (
+    <div class="mx-auto max-w-5xl space-y-8 pb-12" data-testid="world-index">
+      <header class="space-y-3">
+        <div class="text-xs font-semibold uppercase tracking-wider text-primary"><Globe2 class="mr-1 inline h-3.5 w-3.5" />The place reference</div>
+        <h1 class="text-4xl font-semibold tracking-tight md:text-5xl">Every country, region and city</h1>
+        <p class="max-w-2xl text-muted-foreground">Facts from open data, each with its source, date and licence, plus where to find more, and what our community knows.</p>
+        <Show when={q.data?.counts}>{(c) => <p class="text-sm text-muted-foreground">{n(c().countries)} countries · {n(c().regions)} regions · {n(c().cities)} cities · {compact(c().claims)} sourced facts</p>}</Show>
+        <input aria-label="Find a country" placeholder="Find a country" class="w-full max-w-sm rounded-xl border bg-background px-3.5 py-2.5 text-sm" value={filter()} onInput={(e) => setFilter(e.currentTarget.value)} />
+      </header>
+      <Show when={q.data} fallback={<p class="text-muted-foreground">Loading…</p>}>
+        <Show when={q.data.countries.length} fallback={<p class="text-muted-foreground">The reference is being built from open data. Check back shortly.</p>}>
+          <For each={groups()}>{([cont, cs]) => (
+            <section class="space-y-2"><h2 class="text-lg font-semibold">{cont}</h2>
+              <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                <For each={cs}>{(c: any) => (
+                  <li><Link to="/place/$slug" params={{ slug: c.slug }} class="flex items-center gap-3 rounded-xl border bg-card px-3.5 py-2.5 text-sm hover:border-primary/40">
+                    <Flag cc={c.cc} /><span class="flex-1 font-medium">{c.name}</span>
+                    <span class="text-xs tabular-nums text-muted-foreground">{c.population ? compact(c.population) : ""}</span></Link></li>)}</For>
+              </ul>
+            </section>)}</For>
+        </Show>
+      </Show>
+      <p class="text-xs text-muted-foreground"><Link2 class="mr-1 inline h-3 w-3" />Built from Wikidata, the World Bank and the CIA World Factbook (final edition). <Link to="/legal" class="text-primary hover:underline">Sources and licences</Link>.</p>
+    </div>
+  );
+}

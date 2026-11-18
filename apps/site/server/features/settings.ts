@@ -51,7 +51,7 @@ const CONTENT_PAGES: { path: string; changefreq: "daily" | "weekly" | "monthly";
   { path: "/games/guess", changefreq: "daily", priority: 0.5 },
   { path: "/games/higher-lower", changefreq: "monthly", priority: 0.5 },
   { path: "/built-with", changefreq: "monthly", priority: 0.6 },
-  ...["/open", "/open/philosophy", "/open/community", "/open/data", "/open/platform", "/open/source", "/open/federated", "/legal", "/data"]
+  ...["/open", "/open/philosophy", "/open/community", "/open/data", "/open/platform", "/open/source", "/open/federated", "/open/impact", "/places/world", "/legal", "/data"]
     .map((path) => ({ path, changefreq: "monthly" as const, priority: 0.5 })),
   { path: "/community", changefreq: "daily", priority: 0.7, people: true },
   { path: "/privacy-policy", changefreq: "monthly", priority: 0.3 },
@@ -59,13 +59,14 @@ const CONTENT_PAGES: { path: string; changefreq: "daily" | "weekly" | "monthly";
 ];
 
 /** sitemap.xml: the content pages and (when people pages may be indexed) every public explorer, nothing while indexing is off. */
-export function sitemapXml(ix: Indexing, origin: string, explorers: { handle: string; updated: number | null }[]): string {
+export function sitemapXml(ix: Indexing, origin: string, explorers: { handle: string; updated: number | null }[], places: { slug: string; updated: number | null }[] = []): string {
   const x = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c]!);
   const url = (loc: string, extra = "") => `<url><loc>${x(origin + loc)}</loc>${extra}</url>`;
   const urls = !ix.site ? [] : [
     ...CONTENT_PAGES.filter((p) => !p.people || ix.people).map((p) => url(p.path, `<changefreq>${p.changefreq}</changefreq><priority>${p.priority}</priority>`)),
     ...(ix.people ? explorers.map((e) => url(`/u/${encodeURIComponent(e.handle)}`,
       `${e.updated ? `<lastmod>${new Date(e.updated * 1000).toISOString().slice(0, 10)}</lastmod>` : ""}<changefreq>weekly</changefreq><priority>0.4</priority>`)) : []),
+    ...places.map((p) => url(`/place/${encodeURIComponent(p.slug)}`, `${p.updated ? `<lastmod>${new Date(p.updated * 1000).toISOString().slice(0, 10)}</lastmod>` : ""}<changefreq>weekly</changefreq><priority>0.5</priority>`)),
   ];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}${urls.length ? "\n" : ""}</urlset>\n`;
 }

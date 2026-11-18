@@ -297,14 +297,15 @@ function OfflineSave() {
 function ConnectionsCard() {
   const q = useQuery(() => ({ queryKey: ["connections"], queryFn: () => get("/api/v1/account/connections") }));
   const [busy, setBusy] = createSignal(false), [err, setErr] = createSignal("");
-  const connect = async () => {
+  const connectTo = async (provider: string) => {
     setBusy(true); setErr("");
     const r = await fetch("/api/authentication/link-social", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ provider: "foursquare", callbackURL: "/account?connected=foursquare", errorCallbackURL: "/account?connected=failed" }) }).catch(() => null);
+      body: JSON.stringify({ provider, callbackURL: `/account?connected=${provider}`, errorCallbackURL: "/account?connected=failed" }) }).catch(() => null);
     const j = await r?.json().catch(() => null);
     if (r?.ok && j?.url) { location.href = j.url; return; }
     setBusy(false); setErr(j?.message ?? "Couldn't start the connection. Try again in a moment.");
   };
+  const connect = () => connectTo("foursquare");
   return (
     <Card data-testid="connections"><CardHeader title="Connections" subtitle="Import your history from the places you've kept it" />
       <CardContent class="space-y-3 text-sm">
@@ -315,6 +316,20 @@ function ConnectionsCard() {
               <Badge variant="ok">Connected</Badge></Show>
           </div>)}</For>}</Show>
         <p class="text-xs text-muted-foreground">Coming next: Google Timeline, GPX, KML, GeoJSON and your photo library.</p>
+        <Show when={q.data?.contribute}>{(k) => (
+          <div class="space-y-2 border-t pt-3" data-testid="contribute">
+            <div class="flex items-center gap-2 font-semibold">Contribute to open data<Show when={k().tier}><Badge variant="ok">Contributor</Badge></Show></div>
+            <p class="text-xs text-muted-foreground">Link the accounts you edit with. We never see your password, only your public username and edit count.</p>
+            <For each={k().accounts}>{(a: any) => (
+              <div class="flex flex-wrap items-center gap-3 rounded-xl border p-3">
+                <div class="min-w-0 flex-1"><div class="font-semibold">{a.name}</div>
+                  <div class="text-xs text-muted-foreground">{a.connected ? <><a href={a.profile ?? "#"} target="_blank" rel="noopener" class="text-primary hover:underline">{a.username}</a> · {a.since ?? 0} {a.unit} since joining ({a.total ?? 0} in total)</> : a.ready ? `Link to count your ${a.unit}` : "Not available yet"}</div></div>
+                <Show when={!a.connected && a.ready}><Button variant="outline" disabled={busy()} onClick={() => connectTo(a.id)}>Link account</Button></Show>
+                <Show when={a.connected}><Badge variant="ok">Linked</Badge></Show>
+              </div>)}</For>
+            <Show when={k().badges.length}><div class="flex flex-wrap gap-1.5"><For each={k().badges}>{(b: any) => <span title={b.rule} class="rounded-full bg-ok-soft px-2.5 py-1 text-xs font-medium text-ok-fg">{b.name}</span>}</For></div></Show>
+            <p class="text-xs"><Link to="/open/impact" class="text-primary hover:underline">See the community's impact →</Link></p>
+          </div>)}</Show>
         <Show when={err()}><p role="alert" class="text-bad">{err()}</p></Show>
       </CardContent></Card>
   );

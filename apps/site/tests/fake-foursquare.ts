@@ -56,6 +56,7 @@ export class FakeFoursquare {
   tips: any[] = []; libraryPhotos: any[] = [];
   /** place details: the member token is out of premium quota (402) → the app falls back to the Places API key */
   venue402 = false; venueCalls = 0; placesCalls = 0; searchCalls = 0; refCalls = 0; placesKey = "PLACES-KEY";
+  osmChangesets = 120; wikidataEdits = 30;   // linked contributor accounts (the counts rise as tests "edit")
   /** the owner's Foursquare profile */
   owner: any = { id: "1", firstName: "D", lastName: "Owner", homeCity: "Madrid, Spain", contact: { email: "owner@example.com" } };
   /** who the next authorization code signs in as */
@@ -141,10 +142,32 @@ export class FakeFoursquare {
       : c.json({ type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Polygon",
         coordinates: [[[6.5, 36.5], [18.6, 36.5], [18.6, 47.1], [6.5, 47.1], [6.5, 36.5]]] } }] }));
     // Wikidata SPARQL: two UNESCO sites (one a serial site with a component at Venue 1), one national park at Venue 2
+    // the place reference: World Bank indicators, the Factbook archive (index and raw files), OSM and Wikidata user APIs
+    app.get("/worldbank/country/all/indicator/:code", (c) => {
+      const code = c.req.param("code"), v = WB[code] ?? {};
+      return c.json([{ page: 1, pages: 1, lastupdated: "2026-10-28" }, Object.entries(v).map(([iso3, value]) => ({ countryiso3code: iso3, date: "2025", value, indicator: { id: code } }))]);
+    });
+    app.get("/factbook-api/commits/master", (c) => c.json({ sha: "f4c7b00c" }));
+    app.get("/factbook-api/git/trees/:sha", (c) => c.json({ tree: [{ path: "europe/sp.json" }, { path: "europe/fr.json" }, { path: "README.md" }] }));
+    app.get("/factbook/:sha/:region/:file", (c) => {
+      const f = c.req.param("file");
+      const doc = (name: string, coast: string, high: string) => ({ Introduction: { Background: { text: `<p>${name} background.</p>` } },
+        Geography: { "Area - comparative": { text: `slightly larger than an example for ${name}` }, Coastline: { text: coast }, Climate: { text: "temperate" },
+          Elevation: { "highest point": { text: high }, "lowest point": { text: "Atlantic Ocean 0 m" } } },
+        "People and Society": { Languages: { text: "Example language" } }, Government: { "National symbol(s)": { text: "an example symbol" } } });
+      if (f === "sp.json") return c.json(doc("Spain", "4,964 km", "Pico del Teide 3,718 m"));
+      if (f === "fr.json") return c.json(doc("France", "4,853 km", "Mont Blanc 4,810"));
+      return c.json({}, 404);
+    });
+    app.get("/osmapi/user/details.json", (c) => (c.req.header("authorization") === "Bearer osm-token"
+      ? c.json({ user: { id: 4242, display_name: "mapper_dana", changesets: { count: this.osmChangesets } } }) : c.json({}, 401)));
+    app.get("/osmapi/user/:id", (c) => c.json({ user: { id: 4242, display_name: "mapper_dana", changesets: { count: this.osmChangesets } } }));
+    app.get("/wikidataapi", (c) => c.json({ query: { users: [{ name: c.req.query("ususers"), editcount: this.wikidataEdits }] } }));
     app.get("/wikidata/sparql", (c) => {
       this.refCalls++;
       const q = String(c.req.query("query"));
       const b = (o: Record<string, string>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }]));
+      if (q.startsWith("#ia:")) return c.json({ results: { bindings: reference(q).map(b) } });
       // open-data sets: class labels (castle's id has "moved", so it's looked up by name), lookups, and two sets
       // game photos (Wikimedia Commons via P18): only the tallest tower has one
       if (/wdt:P18 \?img/.test(q)) return c.json({ results: { bindings: /wd:Q501\b/.test(q)
@@ -396,8 +419,44 @@ export class FakeFoursquare {
 
 /** The settings that point the app's open-data services at a fake (set per process with config.override, never saved). */
 export const fakeServices = (url: string): Record<string, string> => ({
+  "services.worldbank": `${url}/worldbank`, "services.factbook": `${url}/factbook`, "services.factbook_api": `${url}/factbook-api`,
+  "services.osm_api": `${url}/osmapi`, "services.wikidata_api": `${url}/wikidataapi`,
   "services.geoboundaries": `${url}/gb/{iso3}/ALL/`, "services.nominatim": `${url}/osm/search`, "services.wikidata": `${url}/wikidata/sparql`,
   "services.overpass": `${url}/overpass`, "services.firecrawl": `${url}/firecrawl`,
 });
 
 const range = (a: number, b: number) => Array.from({ length: b - a }, (_, i) => `v${a + i}`);
+
+// ------------------------------------------------------------------------------------- the place reference (fake)
+const E = (q: string) => `http://www.wikidata.org/entity/${q}`;
+const COUNTRIES = [
+  { q: "Q29", name: "Spain", iso2: "ES", iso3: "ESP", fips: "SP", cont: "Europe", pop: "48000000", area: "505990", wh: 50, np: 16 },
+  { q: "Q142", name: "France", iso2: "FR", iso3: "FRA", fips: "FR", cont: "Europe", pop: "68000000", area: "643801", wh: 52, np: 11 },
+  { q: "Q38", name: "Italy", iso2: "IT", iso3: "ITA", fips: "IT", cont: "Europe", pop: "59000000", area: "301340", wh: 60, np: 25 },
+  { q: "Q45", name: "Portugal", iso2: "PT", iso3: "PRT", fips: "PO", cont: "Europe", pop: "10400000", area: "92212", wh: 17, np: 1 },
+  { q: "Q183", name: "Germany", iso2: "DE", iso3: "DEU", fips: "GM", cont: "Europe", pop: "84000000", area: "357588", wh: 54, np: 16 },
+  { q: "Q33", name: "Finland", iso2: "FI", iso3: "FIN", fips: "FI", cont: "Europe", pop: "5600000", area: "338455", wh: 7, np: 41 },
+  { q: "Q17", name: "Japan", iso2: "JP", iso3: "JPN", fips: "JA", cont: "Asia", pop: "124000000", area: "377975", wh: 26, np: 34 },
+];
+const REGIONS = [{ q: "Q5756", name: "Community of Madrid", code: "ES-MD", pop: "7000000" }, { q: "Q5705", name: "Catalonia", code: "ES-CT", pop: "8000000" }];
+const CITIES = [
+  { q: "Q2807", name: "Madrid", r: "Q5756", pop: "3300000", sub: "madrid" }, { q: "Q1492", name: "Barcelona", r: "Q5705", pop: "1600000", ao: "sagrada-familia" },
+  { q: "Q8818", name: "Valencia", r: "", pop: "800000" }, { q: "Q8717", name: "Seville", r: "", pop: "680000" }, { q: "Q10305", name: "Zaragoza", r: "", pop: "675000" },
+];
+const WB: Record<string, Record<string, number>> = {
+  "SP.POP.TOTL": { ESP: 48600000, FRA: 68300000, ITA: 58900000, PRT: 10500000, DEU: 83500000, FIN: 5600000, JPN: 124000000 },
+  "SP.DYN.LE00.IN": { ESP: 83.8, FRA: 83.0, ITA: 83.5, PRT: 82.0, DEU: 81.2, FIN: 82.1, JPN: 84.7 },
+  "ST.INT.ARVL": { ESP: 85000000, FRA: 100000000, ITA: 57000000, PRT: 18000000, DEU: 35000000, FIN: 3000000, JPN: 25000000 },
+};
+function reference(q: string): Record<string, string>[] {
+  const kind = q.slice(4, q.indexOf("\n") < 0 ? undefined : q.indexOf("\n")).trim();
+  if (kind === "countries") return COUNTRIES.map((c) => ({ p: E(c.q), name: c.name, iso2: c.iso2, iso3: c.iso3, fips: c.fips, cont: E("Q46"), contLabel: c.cont,
+    pop: c.pop, popAt: "2024-01-01T00:00:00Z", area: c.area, coord: "Point(-3.7 40.4)", rev: `9${c.q.slice(1)}`, enwiki: c.name, voy: c.name, osm: "1311341", gn: "2510769" }));
+  if (kind === "regions") return REGIONS.map((r) => ({ p: E(r.q), name: r.name, code: r.code, country: E("Q29"), pop: r.pop, rev: "77" }));
+  if (kind === "cities") return /wd:Q29\b/.test(q) ? CITIES.map((c) => ({ p: E(c.q), name: c.name, ...(c.r ? { r: E(c.r) } : {}), pop: c.pop, popAt: "2023-01-01T00:00:00Z",
+    coord: "Point(-3.7 40.4)", rev: "55", enwiki: c.name, ...(c.sub ? { sub: c.sub } : {}), ...(c.ao ? { ao: c.ao } : {}) })) : [];
+  if (kind === "count:world_heritage_sites") return COUNTRIES.map((c) => ({ p: E(c.q), n: String(c.wh) }));
+  if (kind === "count:national_parks") return COUNTRIES.map((c) => ({ p: E(c.q), n: String(c.np) }));
+  return [];
+}
+

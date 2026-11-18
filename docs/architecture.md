@@ -364,6 +364,46 @@ of third-party pages are defined for later, so they land behind their switch the
   - Stored values from `live` or `store` sources never go into the open-data dumps unless the source's licence allows
     it.
 
+## 14a. The place reference
+
+Every country, region (first-level subdivision) and city of 100,000 or more has a public page at `/place/<name>-<wikidata id>`,
+indexed from `/places/world` (`server/features/reference.ts`, `web/src/routes/Place.tsx`).
+
+- **Claims, not columns.** Every fact is a row in `claims`: one source's statement of one property. It records the value,
+  the date it describes (`as_of`), the source's record and revision, when we retrieved it and its licence. A changed
+  statement supersedes the old one, which is kept with `superseded_at` and shown as "earlier values". The page shows the
+  best claim per property by rank and source order, and "How we know" lists every source that states it, with a link to
+  the exact record. Venue facts from the enrichment job are claims too; `place_facts` is now the display view rebuilt
+  from them.
+- **Sources** (`server/features/sources.ts`):
+  - Wikidata (CC0) is the hub for identity, hierarchy, identifiers and counts: World Heritage sites, national parks and
+    botanical gardens.
+  - The World Bank (CC BY 4.0) supplies yearly statistics.
+  - The final CIA World Factbook edition (public domain, pinned to the factbook.json commit, frozen) supplies geography
+    and slow-changing details.
+  - Rankings contribute rank, year and citation only (`server/data/rankings.json`), attached only when the place's id
+    and name both match.
+  - Everything else is a reference card built from identifiers, with a monthly link check. Sign-in sites are listed but
+    not probed.
+- **Fun facts** (`server/features/superlatives.ts`): stated only with at least 5 peers, a lead of at least 1% for "the
+  most" (otherwise "tied"), and a rank of 1 to 3. They cover only properties where bigger is unambiguous, so there are
+  no crime or "worst" rankings. Each shows its comparison and the runner-up.
+- **Refresh**, a slice per scheduler tick:
+  - countries and regions weekly;
+  - cities 25 countries at a time, monthly each;
+  - counts and World Bank monthly;
+  - the Factbook once;
+  - rankings daily;
+  - then link checks and contributor counts.
+  Admin › Sources › Refresh runs a slice on demand.
+- **Members** suggest tips, "known for" and the best time to visit, optionally with a source link. These are stored as
+  pending community claims (CC0) and shown once an administrator approves them in Admin › Sources.
+- **Contributors** (`server/features/contributors.ts`): members link OpenStreetMap and Wikimedia accounts through each
+  project's own OAuth (`OSM_CLIENT_*`, `WIKIMEDIA_CLIENT_*`; registered with `disableSignUp`, so they can never create an
+  account). We read only the public username and edit count. The count at linking is the baseline, so "since joining"
+  measures what members added while part of the community. Badges come from real edits. `/open/impact` shows totals
+  for everyone and a leaderboard of public members.
+
 ## 15. The end-state architecture
 
 Where the platform is going (see [Vision and roadmap](vision.md) and the specs), designed so each phase lands without a

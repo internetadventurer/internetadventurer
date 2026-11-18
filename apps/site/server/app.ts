@@ -39,6 +39,7 @@ import { waitUntil } from "@vercel/functions";
 import { funRoutes } from "./routes/fun.js";
 import { archiveRoutes } from "./routes/archive.js";
 import { pointRoutes } from "./routes/points.js";
+import { referenceRoutes } from "./routes/reference.js";
 import { assetRoutes } from "./routes/assets.js";
 import type { Env } from "./routes/types.js";
 import { describe, problem } from "./errors.js";
@@ -261,6 +262,7 @@ export function createApp(extra?: (app: Hono<Env>) => void) {
   app.route("/", dataRoutes());
   app.route("/", assetRoutes());
   app.route("/", pointRoutes());
+  app.route("/", referenceRoutes());
   extra?.(app);
   app.notFound((c) => problem(c, { title: "Not found", status: 404, code: "no_route", detail: `There is no ${c.req.method} ${c.req.path}.` }));
   return app;
