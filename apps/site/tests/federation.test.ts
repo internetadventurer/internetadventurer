@@ -7,8 +7,9 @@ import { createFederation, generateCryptoKeyPair, MemoryKvStore, type Context } 
 import { Accept, Create, Endpoints, Follow, Note, Person, PUBLIC_COLLECTION, Undo, isActor } from "@fedify/fedify/vocab";
 import { Temporal } from "temporal-polyfill";
 import { harness } from "./harness.js";
+import { PORT_OFFSET } from "./setup.js";
 
-const OUR = 18571, REMOTE = 18572;
+const OUR = 18571 + PORT_OFFSET, REMOTE = 18572 + PORT_OFFSET;
 process.env.FED_ORIGIN = `http://127.0.0.1:${OUR}`;
 process.env.FED_ALLOW_PRIVATE = "1";
 

@@ -1,7 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
 const live = process.env.BASE_URL;   // set to smoke-test a deployed site (read-only checks only)
-const port = 4173;
+const port = 4173 + Number(process.env.IA_PORT_OFFSET ?? 0);   // IA_PORT_OFFSET: run several checkouts at once
 
 export default defineConfig({
   testDir: "e2e",

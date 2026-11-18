@@ -1,5 +1,7 @@
 /** Test environment, set before the app is imported: a dedicated Postgres database and the fake Foursquare. */
-export const FAKE_PORT = 18555;
+/** IA_PORT_OFFSET shifts every test port, so several checkouts can run their suites at once. */
+export const PORT_OFFSET = Number(process.env.IA_PORT_OFFSET ?? 0);
+export const FAKE_PORT = 18555 + PORT_OFFSET;
 const fake = `http://127.0.0.1:${FAKE_PORT}`;
 Object.assign(process.env, {
   DATABASE_URL: process.env.TEST_DATABASE_URL ?? "postgresql://postgres@localhost:5433/ia_test",
