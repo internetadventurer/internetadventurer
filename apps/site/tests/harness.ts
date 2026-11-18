@@ -58,7 +58,7 @@ class Client {
  * pages too, so by default the harness switches the built feature-first uses on and makes signed-in members public
  * (as an administrator and the members themselves would). tests/switches.test.ts covers the real defaults.
  */
-export const FEATURE_FIRST = { "features.stored_ratings": true, "features.places_discovery": true, "features.scraped_catalogs": true,
+const FEATURE_FIRST = { "features.stored_ratings": true, "features.places_discovery": true, "features.scraped_catalogs": true,
   "features.fsq_friend_graph": true };
 export async function harness(opts: { defaults?: boolean } = {}) {
   await freshDatabase();
