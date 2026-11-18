@@ -1,0 +1,28 @@
+{
+  "about": "Editorial best-of lists and guides we point to. Links only: we never copy a list's entries, order or text. Each list says what it covers (the world, or the Wikidata ids of the countries or cities it has a guide for) and its topic, so a place page can show every list that covers it. Rankings whose rank and year we state as facts live in rankings.json; open award records (Michelin stars, awards) come from Wikidata.",
+  "lists": [
+    { "id": "michelin_guide", "publisher": "MICHELIN Guide", "title": "The MICHELIN Guide", "topic": "restaurants", "covers": "world",
+      "url": "https://guide.michelin.com", "what": "Starred restaurants, Bib Gourmands and hotels, by city" },
+    { "id": "worlds_50_best", "publisher": "The World's 50 Best", "title": "The World's 50 Best Restaurants and Bars", "topic": "restaurants", "covers": "world",
+      "url": "https://www.theworlds50best.com", "what": "Yearly lists of restaurants, bars and hotels" },
+    { "id": "timeout_coolest_neighbourhoods", "publisher": "Time Out", "title": "The coolest neighbourhoods in the world", "topic": "neighbourhoods", "covers": "world",
+      "url": "https://www.timeout.com/travel/coolest-neighbourhoods-in-the-world-2025", "edition": "2025", "what": "Neighbourhoods picked by Time Out's editors each year" },
+    { "id": "unesco_world_heritage", "publisher": "UNESCO", "title": "World Heritage List", "topic": "heritage", "covers": "world",
+      "url": "https://whc.unesco.org/en/list/", "what": "Every World Heritage site, by country" },
+    { "id": "lonely_planet_best_in_travel", "publisher": "Lonely Planet", "title": "Best in Travel", "topic": "destinations", "covers": "world",
+      "url": "https://www.lonelyplanet.com/best-in-travel", "what": "Countries, regions and cities to visit this year" },
+    { "id": "atlas_obscura", "publisher": "Atlas Obscura", "title": "Atlas Obscura", "topic": "wonders", "covers": "world",
+      "url": "https://www.atlasobscura.com", "what": "Hidden wonders and curious places" },
+    { "id": "infatuation", "publisher": "The Infatuation", "title": "The Infatuation city guides", "topic": "restaurants",
+      "covers": { "Q60": "https://www.theinfatuation.com/new-york", "Q84": "https://www.theinfatuation.com/london", "Q65": "https://www.theinfatuation.com/los-angeles",
+        "Q62": "https://www.theinfatuation.com/san-francisco", "Q1297": "https://www.theinfatuation.com/chicago" },
+      "url": "https://www.theinfatuation.com", "what": "Restaurant guides by neighbourhood" },
+    { "id": "eater", "publisher": "Eater", "title": "Eater city maps", "topic": "restaurants",
+      "covers": { "Q60": "https://ny.eater.com", "Q65": "https://la.eater.com", "Q62": "https://sf.eater.com", "Q84": "https://london.eater.com", "Q1297": "https://chicago.eater.com" },
+      "url": "https://www.eater.com", "what": "Essential restaurants and new openings" },
+    { "id": "nyt_food", "publisher": "The New York Times", "title": "New York Times Food", "topic": "restaurants", "covers": { "Q60": "https://www.nytimes.com/section/food" },
+      "url": "https://www.nytimes.com/section/food", "what": "Restaurant reviews and best-of lists" },
+    { "id": "zagat", "publisher": "Zagat", "title": "Zagat", "topic": "restaurants", "covers": "world",
+      "url": "https://www.zagat.com", "what": "Restaurant ratings and lists" }
+  ]
+}

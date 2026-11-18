@@ -10,6 +10,7 @@ import { isAdmin } from "../auth.js";
 import * as ref from "../features/reference.js";
 import * as sources from "../features/sources.js";
 import * as sup from "../features/superlatives.js";
+import * as discover from "../features/discover.js";
 import { cdn, PUBLIC_MEMBER } from "./helpers.js";
 import { user, userCountries } from "../db/schema.js";
 import type { Env } from "./types.js";
@@ -42,7 +43,9 @@ export function referenceRoutes() {
       ? await queryOne<any>(db(), sql`select count(*)::int explorers, coalesce(sum(${userCountries.checkins}), 0)::int checkins from ${userCountries}
           join ${user} on ${user.id} = ${userCountries.userId} where ${userCountries.cc} = ${pg.place.cc} and ${PUBLIC_MEMBER}`)
       : null;
-    return c.json({ ...pg, superlatives, community });
+    // Discover: the outline, what's there by group, what's inside, the community's favourites and every list covering it
+    const local = await discover.localView(pg.place, pg.chain, pg.children);
+    return c.json({ ...pg, superlatives, community, local });
   });
 
   app.get("/api/v1/public/impact", async (c) => { cdn(c, 300); return c.json(await (await import("../features/contributors.js")).impact()); });

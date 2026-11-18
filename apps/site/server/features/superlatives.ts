@@ -18,6 +18,13 @@ const PROPS: Record<string, string> = {
   national_parks: "{k} with the most national parks", botanical_gardens: "{k} with the most botanical gardens", coastline_km: "{k} with the longest coastline",
   life_expectancy: "{k} with the longest life expectancy", hdi: "{k} with the highest Human Development Index", forest_pct: "most forested {k} (share of land)",
   internet_users_pct: "most connected {k} (share online)", tourist_arrivals: "most visited {k} (international arrivals)", elevation_m: "highest {k}",
+  physicians_per_1000: "{k} with the most doctors per person", hospital_beds_per_1000: "{k} with the most hospital beds per person",
+  broadband_per_100: "{k} with the most home broadband per person", renewable_energy_pct: "{k} with the largest share of renewable energy",
+};
+/** Neighbourhoods compare with the others in their city, streets with the city's other famous streets (same guardrails). */
+const LOCAL_PROPS: Record<string, Record<string, string>> = {
+  neighbourhood: { population: "most populous {k}", area_km2: "largest {k} by area" },
+  street: { length_m: "longest {k}" },
 };
 const SOURCE_PREF: Record<string, string[]> = { population: ["worldbank", "wikidata"], life_expectancy: ["worldbank", "wikidata"] };
 const ordinal = (n: number) => { const s = ["th", "st", "nd", "rd"], v = n % 100; return `${n}${s[(v - 20) % 10] ?? s[v] ?? s[0]}`; };
@@ -47,6 +54,7 @@ export async function forPlace(p: { id: string; kind: string; name: string; cc: 
   const scopes: { label: string; kind: string; scope: Parameters<typeof values>[2] }[] =
     p.kind === "country" ? [{ label: "in the world", kind: "country", scope: {} }, ...conts.map((continent) => ({ label: `in ${continent}`, kind: "country", scope: { continent } }))]
     : p.kind === "region" ? [{ label: `in ${await nameOf(p.parent_id)}`, kind: "region", scope: { parent: p.parent_id ?? undefined } }]
+    : p.kind === "neighbourhood" || p.kind === "street" ? [{ label: `in ${await nameOf(p.parent_id)}`, kind: p.kind, scope: { parent: p.parent_id ?? undefined } }]
     : [{ label: `in ${await countryName(p.cc)}`, kind: "city", scope: { cc: p.cc ?? undefined } }];
   const out: Superlative[] = [];
   if (p.kind === "place") {
@@ -62,8 +70,7 @@ export async function forPlace(p: { id: string; kind: string; name: string; cc: 
     }
     return out;
   }
-  if (p.kind === "neighbourhood") return out;
-  for (const [prop, words] of Object.entries(PROPS)) for (const s of scopes) {
+  for (const [prop, words] of Object.entries(LOCAL_PROPS[p.kind] ?? PROPS)) for (const s of scopes) {
     const list = await values(prop, s.kind, s.scope);
     if (list.length < MIN_PEERS) continue;
     const i = list.findIndex((r) => r.place_id === p.id);
@@ -88,3 +95,14 @@ export async function forPlace(p: { id: string; kind: string; name: string; cc: 
 
 async function nameOf(id: string | null) { if (!id) return "its country"; const [r] = await queryRows<{ name: string }>(db(), sql`select name from places where id = ${id}`); return r?.name ?? "its country"; }
 async function countryName(cc: string | null) { if (!cc) return "its country"; const [r] = await queryRows<{ name: string }>(db(), sql`select name from places where kind = 'country' and cc = ${cc} limit 1`); return r?.name ?? "its country"; }
+
+/** The top places for one property among a kind of place, for the world and continent views: only with at least
+ * MIN_PEERS values, and only properties where bigger is unambiguous (the PROPS list). */
+export async function leaders(prop: string, kind: string, scope: { continent?: string; cc?: string } = {}, n = 3) {
+  const words = PROPS[prop];
+  if (!words) return null;
+  const list = await values(prop, kind, scope);
+  if (list.length < MIN_PEERS) return null;
+  return { property: prop, what: words.replace("{k}", kind), of: list.length,
+    top: list.slice(0, n).map((r, i) => ({ rank: i + 1, id: r.place_id, name: r.name, slug: r.slug, value: r.value, as_of: r.as_of, source: r.source_id })) };
+}

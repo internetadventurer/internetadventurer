@@ -188,8 +188,9 @@ describe("place reference", () => {
   it("neighbourhoods and notable places load inside cities, with like-for-like fun facts", async () => {
     await load();
     const mad = await h.client.json("/api/v1/public/place/madrid-q2807");
-    expect(mad.children.filter((c: any) => c.kind === "place").map((c: any) => c.name)).toEqual(["Museo del Prado", "Museo Reina Sofía", "Museo Thyssen", "Torre Espacio", "Torre Picasso", "Torre de Cristal"]);
-    expect(mad.children.find((c: any) => c.kind === "neighbourhood")).toMatchObject({ name: "Malasaña", type: "neighbourhood" });
+    expect(mad.children.filter((c: any) => c.kind === "place").map((c: any) => c.name)).toEqual(["Museo del Prado", "Museo Reina Sofía", "Museo Thyssen", "Torre Espacio", "Torre Picasso", "Torre de Cristal",
+      "Coque", "DiverXO", "Monumento a Daoíz y Velarde"]);
+    expect(mad.children.find((c: any) => c.name === "Malasaña")).toMatchObject({ kind: "neighbourhood", type: "neighbourhood" });
     const prado = await h.client.json("/api/v1/public/place/museo-del-prado-q90001");
     expect(prado.chain.map((c: any) => c.name)).toEqual(["Spain", "Community of Madrid", "Madrid"]);
     expect(prado.facts.type.value).toBe("museum");

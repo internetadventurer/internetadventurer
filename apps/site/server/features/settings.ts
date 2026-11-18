@@ -51,7 +51,9 @@ const CONTENT_PAGES: { path: string; changefreq: "daily" | "weekly" | "monthly";
   { path: "/games/guess", changefreq: "daily", priority: 0.5 },
   { path: "/games/higher-lower", changefreq: "monthly", priority: 0.5 },
   { path: "/built-with", changefreq: "monthly", priority: 0.6 },
-  ...["/open", "/open/philosophy", "/open/community", "/open/data", "/open/platform", "/open/source", "/open/federated", "/open/impact", "/places/world", "/legal", "/data"]
+  ...["/open", "/open/philosophy", "/open/community", "/open/data", "/open/platform", "/open/source", "/open/federated", "/open/impact", "/places/world", "/places/lists", "/places/streets",
+    "/places/world/africa", "/places/world/asia", "/places/world/europe", "/places/world/north-america", "/places/world/south-america", "/places/world/oceania", "/places/world/antarctica",
+    "/legal", "/data"]
     .map((path) => ({ path, changefreq: "monthly" as const, priority: 0.5 })),
   { path: "/community", changefreq: "daily", priority: 0.7, people: true },
   { path: "/privacy-policy", changefreq: "monthly", priority: 0.3 },
