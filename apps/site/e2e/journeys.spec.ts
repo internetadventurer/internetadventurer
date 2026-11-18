@@ -1027,6 +1027,18 @@ test("circles: share an invite link, the other member accepts, and each circle s
   await max.reload();
   await expect(max.getByTestId("person-stats")).toContainText("Cities");
   await expect(max.getByTestId("person-stats")).not.toContainText("Places");
+  // the owner checks in somewhere new, shared with Family; Max sees it in his feed
+  await page.context().grantPermissions(["geolocation"]);
+  await page.context().setGeolocation({ latitude: 40.4153, longitude: -3.6845 });
+  await page.getByTestId("checkin").getByRole("button", { name: "Places near me" }).click();
+  await page.getByLabel("New place name").fill("Retiro rowing lake");
+  await page.getByLabel("Note").fill("Boats at sunset");
+  await page.getByTestId("checkin").getByRole("group", { name: "Who sees it" }).getByRole("button", { name: "Family" }).click();
+  await page.getByTestId("checkin").getByRole("button", { name: "Check in", exact: true }).click();
+  await expect(page.getByTestId("checkin").getByRole("status")).toContainText("Checked in at Retiro rowing lake, shared with one circle");
+  await max.goto("/circles");
+  await expect(max.getByTestId("circle-feed")).toContainText("Retiro rowing lake");
+  await expect(max.getByTestId("circle-feed")).toContainText("Boats at sunset");
   // the link is used up
   await max.goto(link);
   await expect(max.getByTestId("invite")).toContainText("expired or has already been used");

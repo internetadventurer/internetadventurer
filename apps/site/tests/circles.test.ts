@@ -122,4 +122,37 @@ describe("circles", () => {
     expect((await h.client.json("/api/v1/circles")).people.map((p: any) => p.id)).toEqual([ids.max]);
     expect((await eve.json("/api/v1/circles")).circles.flatMap((c: any) => c.members).map((m: any) => m.id)).toEqual([ids.max]);
   });
+
+  it("check-ins made here join your own history and reach only the circles you pick", async () => {
+    const o = await h.client.json("/api/v1/circles");
+    const family = circleOf(o, "family");   // Max is in Family (from the invite link)
+    // a place you've been, found by name, and the city we'd file a new place under
+    const { db, withMember, queryRows } = await import("../server/db/client.js");
+    const { sql } = await import("drizzle-orm");
+    const [v] = await withMember(ids.owner, (tx) => queryRows(tx, sql`select id, name, lat, lng from venues where lat is not null and name is not null order by id limit 1`));
+    const found = await h.client.json(`/api/v1/checkin/nearby?q=${encodeURIComponent(v.name)}`);
+    expect(found.yours.map((x: any) => x.id)).toContain(v.id);
+    const near = await h.client.json(`/api/v1/checkin/nearby?lat=${v.lat}&lng=${v.lng}`);
+    expect(near.yours[0].id).toBe(v.id);
+
+    const shared = await h.client.json("/api/v1/checkin", { method: "POST", json: { venue_id: v.id, note: "Back again", circles: [family.id], tz: 60 } });
+    expect(shared).toMatchObject({ shared_with: 1, place: { name: v.name } });
+    const alone = await h.client.json("/api/v1/checkin", { method: "POST", json: { name: "Secret garden", lat: 40.4168, lng: -3.7038, circles: [] } });
+    expect(alone.shared_with).toBe(0);
+    // both are in the owner's own history
+    const own = await withMember(ids.owner, (tx) => queryRows(tx, sql`select k.id, v.name from checkins k join venues v on v.id = k.venue_id where k.id like 'ia\_%' order by k.id`));
+    expect(own.map((r: any) => r.name).sort()).toEqual([v.name, "Secret garden"].sort());
+    // Max (in Family) sees only the shared one; Eve (disconnected) sees nothing
+    const feed = await max.json("/api/v1/circles/feed");
+    expect(feed.checkins.map((c: any) => [c.id, c.note, c.by.id])).toEqual([[shared.id, "Back again", ids.owner]]);
+    expect((await eve.json("/api/v1/circles/feed")).checkins).toEqual([]);
+    expect((await h.client.json("/api/v1/checkin/mine")).checkins[0]).toMatchObject({ id: shared.id, circles: ["Family"] });
+    // only your own circles, only your own places, and removing takes it back
+    const eveCircle = (await eve.json("/api/v1/circles")).circles[0].id;
+    expect((await h.client.post("/api/v1/checkin", { venue_id: v.id, circles: [eveCircle] })).status).toBe(400);
+    expect((await max.post("/api/v1/checkin", { venue_id: v.id })).status).toBe(404);
+    expect((await h.client.req(`/api/v1/checkin/${shared.id}`, { method: "DELETE" })).status).toBe(200);
+    expect((await max.json("/api/v1/circles/feed")).checkins).toEqual([]);
+    expect((await db().execute(sql`select count(*)::int n from shared_checkins`)).rows[0]).toEqual({ n: 0 });
+  });
 });

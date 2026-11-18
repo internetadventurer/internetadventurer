@@ -57,6 +57,13 @@
       "when": 1794993242955,
       "tag": "0007_circles",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1794995293581,
+      "tag": "0008_shared_checkins",
+      "breakpoints": true
     }
   ]
 }

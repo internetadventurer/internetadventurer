@@ -1,6 +1,7 @@
 /** Circles and connections (members), plus the public preview of an invite link. */
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
+import * as checkin from "../features/checkin.js";
 import * as circles from "../features/circles.js";
 import type { Env } from "./types.js";
 
@@ -37,5 +38,14 @@ export function circleRoutes() {
     c.header("Cache-Control", "private, no-store");
     return c.json(await circles.view(uid(c), h));
   });
+  // our own check-ins: places nearby, checking in (shared with the circles you pick), your recent ones, and the feed
+  app.get("/api/v1/checkin/nearby", async (c) => {
+    const num = (k: string) => { const v = c.req.query(k); return v == null || v === "" ? undefined : Number(v); };
+    return c.json(await checkin.nearby(uid(c), { lat: num("lat"), lng: num("lng"), q: c.req.query("q") }));
+  });
+  app.post("/api/v1/checkin", async (c) => c.json(await checkin.checkIn(uid(c), await body(c)), 201));
+  app.delete("/api/v1/checkin/:id", async (c) => c.json(await checkin.remove(uid(c), c.req.param("id"))));
+  app.get("/api/v1/checkin/mine", async (c) => c.json({ checkins: await checkin.mine(uid(c)) }));
+  app.get("/api/v1/circles/feed", async (c) => { c.header("Cache-Control", "private, no-store"); return c.json(await checkin.feed(uid(c))); });
   return app;
 }

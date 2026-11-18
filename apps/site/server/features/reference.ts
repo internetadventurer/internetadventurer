@@ -368,7 +368,9 @@ async function runTick(end: number) {
       let w = 0; for (let i = 0; i < ids.length && Date.now() < end - 6_000; i += 40) w += await loadWithin(ids.slice(i, i + 40));
       return `${k} cities, ${w} within`;
     }).catch((e) => `error: ${String(e?.message ?? e).slice(0, 80)}`);
-    cities[c.id] = nowS(); st.cities = cities; await stateSet("reference_progress", st); ran.push(`cities ${c.id}: ${n}`);
+    // only a finished country waits a month; one cut off by the deadline is tried again next time
+    if (!n.startsWith("error")) { cities[c.id] = nowS(); st.cities = cities; await stateSet("reference_progress", st); }
+    ran.push(`cities ${c.id}: ${n}`);
   }
   if (Date.now() < end - 6_000) ran.push(`links: ${JSON.stringify(await checkLinks(end - 3_000))}`);
   if (Date.now() < end - 4_000) ran.push(`contributors: ${await (await import("./contributors.js")).refresh(10).catch(() => 0)}`);

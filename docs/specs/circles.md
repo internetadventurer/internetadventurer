@@ -23,8 +23,16 @@ Status: **Next** in the coming phases · **Later** with the apps.
 - **Code:** `server/features/circles.ts`, `server/routes/circles.ts`, `/circles`, `/people/<name>`, `/invite/<token>`.
 - **Still to come here:** live location from the phone for a set time, and tours.
 
-## Our own check-ins · Next
-- **How:** check in from the web now and the apps later; each check-in is an ActivityPub `Arrive` activity on a `Place`, addressed to the circles you choose. Public check-ins appear on Mastodon and other ActivityPub apps as posts.
+## Our own check-ins · Built (web)
+- **How:** check in from the web (Circles › Check in): a place of yours near you or by name, a notable place from the
+  place reference, or a new place named where you are (filed under the nearest city we know). It becomes an ordinary
+  check-in in your own history (`ia_…`), so the atlas, trips and stats count it.
+- **Who sees it:** nobody by default. Choosing circles copies it, and only it, to `shared_checkins` for exactly those
+  people, who see it in "From your circles" for two months. Removing it removes both.
+- **Code:** `server/features/checkin.ts`, `web/src/components/CheckIn.tsx`. Our own pages may ask for the browser's
+  location (`Permissions-Policy: geolocation=(self)`); nothing else can.
+- **Next (federation):** each check-in as an ActivityPub `Arrive` on a `Place`, addressed to the circles you choose;
+  public check-ins appear on Mastodon and other ActivityPub apps as posts.
 
 ## Federation · Next
 - **How:** every member is an actor (`@you@internetadventurer.com`); any copy of Internet Adventurer can federate with any other; non-public check-ins go only to servers whose members you've allowed; live location never leaves its circle's servers.

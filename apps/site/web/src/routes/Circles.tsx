@@ -15,6 +15,7 @@ import { Input } from "~/components/ui/input";
 import { Badge } from "~/components/ui/badge";
 import { Skeleton } from "~/components/ui/skeleton";
 import { PageHeader } from "~/components/Stat";
+import { CheckInCard, CircleFeed } from "~/components/CheckIn";
 
 const PRECISION: Record<string, string> = { none: "Nothing", country: "Countries", city: "Cities", place: "Exact places" };
 const HELP: Record<string, string> = {
@@ -73,6 +74,11 @@ export default function Circles() {
               <Button size="sm" variant="ghost" onClick={() => run(() => post(`/api/v1/connections/${r.id}/decline`), "Declined.")}>Decline</Button>
             </li>; }}</For></ul></CardContent></Card>
       </Show>
+
+      <div class="mb-6 grid gap-6 lg:grid-cols-2">
+        <CheckInCard circles={d().circles} />
+        <CircleFeed />
+      </div>
 
       <div class="grid gap-6 lg:grid-cols-2">
         <For each={d().circles}>{(c: any) => (

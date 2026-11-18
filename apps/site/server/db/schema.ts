@@ -536,3 +536,12 @@ export const inviteLinks = pgTable("invite_links", {
   label: text(), createdAt: epoch().notNull(), expiresAt: epoch().notNull(),
   maxUses: integer().notNull().default(1), uses: integer().notNull().default(0), revokedAt: epoch(),
 }, (t) => [index().on(t.ownerId)]).enableRLS();
+
+/** Check-ins a member made here and shared with some of their circles (or publicly). The check-in itself is an
+ * ordinary row in their own history (id "ia_…"); this is the copy they chose to share, which circles read. */
+export const sharedCheckins = pgTable("shared_checkins", {
+  id: text().primaryKey(), ownerId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
+  t: epoch().notNull(), tz: integer(), venueId: text(), name: text().notNull(), lat: doublePrecision(), lng: doublePrecision(),
+  city: text(), cc: text(), note: text(), circleIds: text().array().notNull().default(sql`'{}'::text[]`),
+  public: boolean().notNull().default(false), createdAt: epoch().notNull(),
+}, (t) => [index().on(t.ownerId, t.t)]).enableRLS();
