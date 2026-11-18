@@ -3,7 +3,7 @@
  * pages), the mobile tab bar shows the five hubs, hub pages show their shelf as cards, and search indexes it all.
  * One list, so navigation can't drift out of sync.
  */
-import { CalendarDays, Flag, CircleDot, LifeBuoy, Medal, Award, BarChart3, BookOpen, CalendarHeart, Compass, Dices, FlaskConical, Globe2, Grid3x3, HeartHandshake, History, LayoutGrid, List, Map as MapIcon, Mountain, Navigation, Plane, Repeat, Sparkles, Stamp, Users, Wine, CalendarClock, Route, Sun, Trophy } from "@lucide/solid";
+import { CalendarDays, Flag, CircleDot, LifeBuoy, Medal, Award, BarChart3, BookOpen, CalendarHeart, Compass, Dices, FlaskConical, Globe2, Grid3x3, HeartHandshake, History, LayoutGrid, List, Map as MapIcon, Mountain, Navigation, Plane, Repeat, Sparkles, Stamp, Users, Wine, CalendarClock, Route, Sun, Trophy, Landmark, Trees, Footprints } from "@lucide/solid";
 
 type Page = { to: string; label: string; icon: any; blurb: string; public?: boolean; feature?: "friends" | "discovery" };
 export type Hub = { id: "home" | "places" | "you" | "play" | "together"; to: string; label: string; short: string; icon: any; blurb: string; pages: Page[] };
@@ -30,6 +30,9 @@ export const HUBS: Hub[] = [
     { to: "/checkins", label: "Checkins", icon: Globe2, blurb: "Your whole history, searchable and exportable." },
     { to: "/location", label: "Location map", icon: MapIcon, blurb: "Your points, routes, heatmap, fog of war, areas and a day replayed, on a map or a globe. Only you see it." },
     { to: "/seasons", label: "Where people go", icon: Sun, blurb: "Where explorers from each region go each month, from the community's own trips.", public: true },
+    { to: "/places/heritage", label: "World Heritage", icon: Landmark, blurb: "UNESCO in full: World Heritage by category, sites in danger, the Tentative List, Biosphere Reserves and Geoparks.", public: true },
+    { to: "/places/parks", label: "Park systems", icon: Trees, blurb: "National parks and the systems like them, country by country.", public: true },
+    { to: "/places/trails", label: "Trails and routes", icon: Footprints, blurb: "Long-distance trails, pilgrimage routes and scenic byways, ticked off as you go.", public: true },
   ] },
   { id: "you", to: "/you", label: "Story & stats", short: "Story", icon: BookOpen, blurb: "Your travels told as a story", pages: [
     { to: "/progress", label: "Progress", icon: Medal, blurb: "Your explorer level, milestones and badges, and what's next." },

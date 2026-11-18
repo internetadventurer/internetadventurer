@@ -51,6 +51,7 @@ import { federation, fedOn, isFedPath as fedPaths } from "./features/federation.
 import { assetRoutes } from "./routes/assets.js";
 import { contentRoutes } from "./routes/content.js";
 import { locationRoutes } from "./routes/location.js";
+import { worldRoutes } from "./routes/world.js";
 import type { Env } from "./routes/types.js";
 import { describe, problem } from "./errors.js";
 import * as config from "./config.js";
@@ -291,6 +292,7 @@ export function createApp(extra?: (app: Hono<Env>) => void) {
   app.route("/", fedRoutes());
   app.route("/", contentRoutes());
   app.route("/", locationRoutes());
+  app.route("/", worldRoutes());
   extra?.(app);
   app.notFound((c) => problem(c, { title: "Not found", status: 404, code: "no_route", detail: `There is no ${c.req.method} ${c.req.path}.` }));
   return app;

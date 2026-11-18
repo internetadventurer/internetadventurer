@@ -30,8 +30,10 @@ export const CONTINENTS = [
 export const RADIUS: Record<string, number> = { city: 20, neighbourhood: 0.8, street: 0.2, place: 0.15, region: 60, country: 0 };
 /** Place types grouped the way a page shows them. */
 export const GROUPS: { key: string; label: string; types: string[] }[] = [
-  { key: "nature", label: "Parks and nature", types: ["park", "garden", "national park", "nature reserve", "protected area", "trail"] },
-  { key: "landmarks", label: "Landmarks", types: ["monument", "castle", "palace", "fortification", "bridge", "tower", "skyscraper", "lighthouse", "fountain", "archaeological site", "historic site", "attraction", "square"] },
+  { key: "nature", label: "Parks and nature", types: ["park", "garden", "national park", "nature reserve", "protected area", "trail",
+    "biosphere reserve", "geopark", "long-distance trail", "pilgrimage route", "scenic route"] },
+  { key: "landmarks", label: "Landmarks", types: ["monument", "castle", "palace", "fortification", "bridge", "tower", "skyscraper", "lighthouse", "fountain", "archaeological site", "historic site", "attraction", "square",
+    "World Heritage Site", "Tentative List site"] },
   { key: "culture", label: "Museums and culture", types: ["museum", "theatre", "library", "university", "place of worship", "stadium"] },
   { key: "food", label: "Michelin-starred", types: ["restaurant"] },
   { key: "transit", label: "Getting around", types: ["station", "airport"] },

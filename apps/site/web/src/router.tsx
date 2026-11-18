@@ -81,6 +81,12 @@ const GuessPage = page(() => import("./routes/Games"), "GuessPage");
 const RoomPage = page(() => import("./routes/Games"), "RoomPage");
 const ChallengePage = page(() => import("./routes/Games"), "ChallengePage");
 const HigherLowerPage = page(() => import("./routes/Games"), "HigherLowerPage");
+const Heritage = page(() => import("./routes/World"));
+const HeritageCategory = page(() => import("./routes/World"), "HeritageCategory");
+const Parks = page(() => import("./routes/World"), "Parks");
+const ParkSystem = page(() => import("./routes/World"), "ParkSystem");
+const ParkCountry = page(() => import("./routes/World"), "ParkCountry");
+const Trails = page(() => import("./routes/World"), "Trails");
 
 const strings = (s: Record<string, unknown>) =>
   Object.fromEntries(Object.entries(s).filter(([, v]) => v !== undefined && v !== null && v !== "").map(([k, v]) => [k, String(v)])) as Record<string, string>;
@@ -172,13 +178,20 @@ const routes = {
   location: r("/location", LocationMap),
   sharedPlan: r("/t/$token", SharedPlanPage),
   seasons: r("/seasons", Seasons, true),
+  heritage: r("/places/heritage", Heritage),
+  heritageCategory: r("/places/heritage/$category", HeritageCategory, true),
+  parks: r("/places/parks", Parks),
+  parkSystem: r("/places/parks/system/$system", ParkSystem),
+  parkCountry: r("/places/parks/country/$cc", ParkCountry),
+  trails: r("/places/trails", Trails, true),
 };
 
 const routeTree = root.addChildren([routes.timeline, routes.circles, routes.person, routes.invite, routes.safety, routes.safetyPerson, routes.seen, routes.overview, routes.you, routes.play, routes.features, routes.useCases, routes.explore, routes.checkins, routes.places, routes.atlas, routes.best, routes.top, routes.lists,
   routes.list, routes.account, routes.privacy, routes.terms, routes.builtWith, routes.open, routes.openPhilosophy, routes.openCommunity, routes.openData, routes.openPlatform, routes.openSource, routes.openFederated, routes.openImpact, routes.world, routes.place, routes.legal, routes.dataRef, routes.progress, routes.community, routes.explorer, routes.admin, routes.adminTab, routes.adminOld, routes.adminOldTab, routes.login, routes.signup, routes.reset, routes.trips, routes.journal, routes.friends, routes.habits, routes.story, routes.storyCompare, routes.wonders, routes.tastes, routes.journeys, routes.tours, routes.tour, routes.plans, routes.plan, routes.continent, routes.bestLists, routes.streets, routes.compare, routes.weekend,
   routes.games, routes.guess, routes.room, routes.challenge, routes.higherLower,
   routes.passport, routes.year, routes.timeMachine, routes.day, routes.bingo, routes.labs, routes.location,
-  routes.sharedPlan, routes.seasons]);
+  routes.sharedPlan, routes.seasons,
+  routes.heritage, routes.heritageCategory, routes.parks, routes.parkSystem, routes.parkCountry, routes.trails]);
 /** Any page that fails to load or render: a stale build after a deploy, no network, or a plain failure. */
 function ErrorView(props: { error: Error; reset: () => void }) {
   const e = props.error as Error & { requestId?: string | null };

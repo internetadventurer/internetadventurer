@@ -36,7 +36,7 @@ export const STREET_TYPES = new Set(["street", "avenue", "boulevard", "promenade
 const kindOf = (type: string) => NEIGHBOURHOOD_TYPES.has(type) ? "neighbourhood" as const : STREET_TYPES.has(type) ? "street" as const : "place" as const;
 const LICENSE: Record<string, string> = { wikidata: "CC0-1.0", worldbank: "CC-BY-4.0", factbook: "public-domain", nominatim: "ODbL-1.0", overture: "CDLA-Permissive-2.0", fsq_os: "Apache-2.0", mapbox: "Mapbox permanent geocoding terms" };
 
-function slugify(name: string, id: string) {
+export function slugify(name: string, id: string) {
   const base = name.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "place";
   return `${base}-${id.toLowerCase()}`;
 }
@@ -60,7 +60,7 @@ async function putIds(placeId: string, ids: Record<string, string | null | undef
   await putIdsMany([{ placeId, ids }], sourceId);
 }
 /** Identifiers for many places in one statement, so a batch of a few hundred places is one round trip. */
-async function putIdsMany(items: { placeId: string; ids: Record<string, string | null | undefined> }[], sourceId: string) {
+export async function putIdsMany(items: { placeId: string; ids: Record<string, string | null | undefined> }[], sourceId: string) {
   const rows = items.flatMap(({ placeId, ids }) => Object.entries(ids).filter(([, v]) => v != null && String(v).length)
     .map(([scheme, value]) => ({ place_id: placeId, scheme, value: String(value) })));
   if (!rows.length) return;
@@ -105,13 +105,13 @@ export const assert = (placeId: string, cs: Claim[]) => assertMany(cs.map((c) =>
 // --------------------------------------------------------------------------------------------------- fetching
 // the running tick's deadline: no request may outlive it, so a slow endpoint can never hold the scheduler past its limit
 let deadline = Infinity;
-async function fetchJson(url: string, timeout = 60_000, accept = "application/json") {
+export async function fetchJson(url: string, timeout = 60_000, accept = "application/json") {
   const wait = Math.max(1_000, Math.min(timeout, deadline - Date.now() - 2_000));
   const r = await fetch(url, { signal: AbortSignal.timeout(wait), headers: { "User-Agent": USER_AGENT, Accept: accept } });
   if (!r.ok) throw new Error(`${new URL(url).host} answered ${r.status}`);
   return r.json() as Promise<any>;
 }
-async function sparql(query: string) {
+export async function sparql(query: string) {
   const j = await fetchJson(`${WIKIDATA_SPARQL()}?format=json&query=${encodeURIComponent(query)}`, 60_000, "application/sparql-results+json");
   return (j?.results?.bindings ?? []).map((b: any) => Object.fromEntries(Object.entries(b).map(([k, v]: any) => [k, v.value]))) as Record<string, string>[];
 }
@@ -569,6 +569,8 @@ async function runTick(end: number) {
     st.local = localAt; st.local_failed = localFailed; await stateSet("reference_progress", st);
     ran.push(`local ${id}: ${r === null ? "cut off by the deadline" : JSON.stringify(r)}`);
   }
+  // the world's designated places: UNESCO in full, park systems, trails and scenic routes (world.ts), each step on its own
+  if (Date.now() < end - 8_000) ran.push(...(await (await import("./world.js")).tick(end - 5_000).catch((e) => ({ ran: [`error: ${String(e?.message ?? e).slice(0, 120)}`] }))).ran.map((l) => `world ${l}`));
   // boundaries: a dozen a tick, while there's time
   if (Date.now() < end - 8_000) await step("shapes", () => loadShapes(12));
   if (Date.now() < end - 6_000) ran.push(`links: ${JSON.stringify(await checkLinks(end - 3_000))}`);

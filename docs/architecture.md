@@ -472,12 +472,19 @@ comparing and a member's progress.
   no crime or "worst" rankings. Each shows its comparison and the runner-up. They read as sentences ("The country with
 the most World Heritage sites in Europe", "2nd most visited museum in Madrid"); places compare only with the same type in
 the same city, and only with at least 3 peers.
+- **The world's designated places** (`server/features/world.ts`): UNESCO in full, park systems, trails and scenic routes.
+  - Each designated place is a page (`places`, kind `place`, no parent unless another loader placed it) with claims, and a row per designation in
+    `designations` (shared, written only by the server): kind, category or system, countries, centre, match radius, extra points.
+  - Landing pages, fun-fact counts and members' progress read that table.
+  - Classes and designation items are found by English label through the mappings.
+  - OpenStreetMap route geometry is never stored: only relation ids and a distance tag.
 - **Refresh**, a slice per scheduler tick:
   - countries and regions weekly;
   - cities 25 countries at a time, monthly each;
   - neighbourhoods, streets, Michelin stars and awards for up to 10 countries whose cities are loaded, monthly each. A country
     the deadline cuts short is retried; a failing one waits 3 hours;
   - outlines, a dozen a tick;
+  - the world's designated places: classes weekly, UNESCO designations and trails monthly, park systems 15 countries at a time, trail lengths daily;
   - counts and World Bank monthly;
   - the Factbook once, and again when `FACTBOOK_FIELDS` grows;
   - rankings daily;
