@@ -11,6 +11,7 @@ import { get } from "~/lib/api";
 import { useSession } from "~/lib/session";
 import { compact, n } from "~/lib/utils";
 import { Flag } from "~/components/Flag";
+import { Awards, PlaceLocal } from "~/components/PlaceLocal";
 
 type Cite = { value: any; unit: string | null; as_of: string | null; source: string; source_name: string; record: string | null; revision: string | null;
   retrieved_at: number; license: string | null; url: string | null; qualifiers: any; superseded_at: number | null };
@@ -26,20 +27,33 @@ const LABELS: Record<string, string> = {
   world_heritage_sites: "World Heritage sites", national_parks: "National parks", botanical_gardens: "Botanical gardens",
   type: "Type", heritage: "Heritage status", visitors_per_year: "Visitors a year", height_m: "Height", website: "Official website", official_name: "Official name",
   local_tip: "Local tip", known_for: "Known for", best_time_to_visit: "Best time to visit", nickname: "Nickname", pronunciation: "Pronunciation", fun_fact: "Fun fact",
+  length_m: "Length", named_after: "Named after", michelin_stars: "Michelin stars", notability: "Wikipedia articles about it",
+  electricity_access_pct: "Access to electricity", safe_water_pct: "Safe drinking water", airports: "Airports", railways_km: "Railways", roadways_km: "Roads",
+  broadband_per_100: "Home broadband", mobile_per_100: "Mobile subscriptions", internet_code: "Internet domain",
+  physicians_per_1000: "Doctors", hospital_beds_per_1000: "Hospital beds", infant_mortality_per_1000: "Infant mortality",
+  renewable_energy_pct: "Renewable energy", pm25: "Air pollution (PM2.5)", environmental_issues: "Environmental issues", homicides_per_100k: "Homicide rate",
 };
-const KEY = ["type", "heritage", "inception", "height_m", "visitors_per_year", "website", "official_name", "population", "area_km2", "capital", "continent", "gdp_per_capita", "life_expectancy", "hdi", "density_per_km2", "urban_pct", "internet_users_pct", "tourist_arrivals", "elevation_m", "inception"];
+const KEY = ["type", "michelin_stars", "heritage", "length_m", "named_after", "notability", "inception", "height_m", "visitors_per_year", "website", "official_name", "population", "area_km2", "capital", "continent", "gdp_per_capita", "life_expectancy", "hdi", "density_per_km2", "urban_pct", "internet_users_pct", "tourist_arrivals", "elevation_m", "inception"];
 const LAND = ["area_comparative", "coastline_km", "highest_point", "lowest_point", "mean_elevation", "climate", "terrain", "natural_resources", "natural_hazards", "forest_pct"];
 const CULTURE = ["languages", "median_age", "national_symbols", "national_anthem", "independence"];
 const NATURE = ["world_heritage_sites", "national_parks", "botanical_gardens"];
 const COMMUNITY = ["known_for", "best_time_to_visit", "local_tip", "nickname", "pronunciation", "fun_fact"];
+/** Countries: life there, by theme (World Bank and the Factbook), each figure with its year and source. */
+const LIFE: [string, string[]][] = [["Infrastructure", ["electricity_access_pct", "safe_water_pct", "airports", "railways_km", "roadways_km"]],
+  ["Internet", ["broadband_per_100", "mobile_per_100", "internet_code"]], ["Health", ["physicians_per_1000", "hospital_beds_per_1000", "infant_mortality_per_1000"]],
+  ["Environment", ["renewable_energy_pct", "pm25", "environmental_issues"]], ["Safety", ["homicides_per_100k"]]];
+const CONTINENT_SLUG = (c: string) => c.toLowerCase().replace(/\s+/g, "-");
 const RANKS: Record<string, string> = { "rank.world_happiness": "World Happiness Report", "rank.happy_city": "Happy City Index", "rank.eiu_liveability": "EIU Global Liveability",
   "rank.monocle_qol": "Monocle Quality of Life", "rank.oxford_cities": "Oxford Economics Global Cities", "rank.usnews_states": "U.S. News Best States",
   "rank.wallethub_happiest": "WalletHub Happiest States", "rank.usnews_places": "U.S. News Best Places to Live" };
 
 function show(prop: string, v: any, unit: string | null) {
   if (v == null) return "—";
-  if (Array.isArray(v)) return v.join(", ");
+  if (Array.isArray(v)) return v.map((x) => (x && typeof x === "object" ? `${x.name ?? ""}${x.year ? ` (${x.year})` : ""}` : String(x))).join(", ");
   if (typeof v === "object" && "name" in v) return v.name;
+  if (prop === "michelin_stars" && typeof v === "object") return `${v.stars ? "★".repeat(Math.min(3, v.stars)) : "Starred"}${v.year ? ` (${v.year})` : ""}`;
+  if (prop === "length_m" && typeof v === "number") return v >= 1000 ? `${(v / 1000).toFixed(v >= 10_000 ? 0 : 1)} km` : `${n(Math.round(v))} m`;
+  if (prop === "notability" && typeof v === "number") return `${n(v)} Wikipedias`;
   if (prop === "height_m" && typeof v === "number") return `${n(Math.round(v))} m`;
   if (prop === "visitors_per_year" && typeof v === "number") return v >= 1e6 ? `${(v / 1e6).toFixed(1)} million` : n(v);
   if (typeof v === "number") {
@@ -98,7 +112,7 @@ export default function PlacePage() {
   const have = (keys: string[]) => keys.filter((k) => facts()[k]);
   const ranks = () => Object.keys(facts()).filter((k) => k.startsWith("rank."));
   const missing = () => ({ country: [...KEY.filter((k) => !["type", "heritage", "height_m", "visitors_per_year", "website", "official_name", "inception", "elevation_m"].includes(k)), ...LAND],
-    region: ["population", "area_km2", "capital"], city: ["population", "area_km2", "elevation_m", "inception"], neighbourhood: ["population"],
+    region: ["population", "area_km2", "capital"], city: ["population", "area_km2", "elevation_m", "inception"], neighbourhood: ["population"], street: ["length_m", "inception"],
     place: ["type", "inception", "website"] } as Record<string, string[]>)[q.data?.place.kind ?? "place"]?.filter((k) => !facts()[k]) ?? [];
   const img = () => typeof facts().image?.value === "string" ? facts().image.value : null;
   return (
@@ -108,6 +122,8 @@ export default function PlacePage() {
           <header class="space-y-4">
             <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
               <Link to="/places/world" class="hover:text-primary">World</Link>
+              <Show when={d().place.kind === "country" && Array.isArray(facts().continent?.value) && facts().continent.value[0]}>
+                <ChevronRight class="h-3.5 w-3.5" /><Link to="/places/world/$continent" params={{ continent: CONTINENT_SLUG(facts().continent.value[0]) }} class="hover:text-primary">{facts().continent.value[0]}</Link></Show>
               <For each={d().chain}>{(c: any) => <><ChevronRight class="h-3.5 w-3.5" /><Link to="/place/$slug" params={{ slug: c.slug }} class="hover:text-primary">{c.name}</Link></>}</For>
             </nav>
             <div class="flex flex-wrap items-end gap-4">
@@ -136,6 +152,7 @@ export default function PlacePage() {
           </Show>
 
           <Show when={have(KEY).length}><Section title="At a glance"><div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><For each={have(KEY)}>{(k) => <FactRow prop={k} f={facts()[k]} />}</For></div></Section></Show>
+          <PlaceLocal d={d()} slug={params().slug} />
           <Show when={ranks().length}>
             <Section title="Rankings" note="Rank and year as published; the full list is on each publisher's site">
               <ul class="grid gap-2 sm:grid-cols-2">
@@ -147,8 +164,18 @@ export default function PlacePage() {
               </ul>
             </Section>
           </Show>
+          <Awards awards={facts().awards} />
           <Show when={have(NATURE).length}><Section title="Nature and heritage" note="Counted from Wikidata"><div class="grid gap-3 sm:grid-cols-3"><For each={have(NATURE)}>{(k) => <FactRow prop={k} f={facts()[k]} />}</For></div></Section></Show>
           <Show when={have(LAND).length}><Section title="The land"><div class="grid gap-3 sm:grid-cols-2"><For each={have(LAND)}>{(k) => <FactRow prop={k} f={facts()[k]} wide={String(facts()[k].value).length > 80} />}</For></div></Section></Show>
+          <Show when={LIFE.some(([, ks]) => have(ks).length)}>
+            <Section title={`Life in ${d().place.name}`} note="World Bank indicators and the final World Factbook edition, each with its year and source" id="life">
+              <div class="space-y-4" data-testid="life">
+                <For each={LIFE.filter(([, ks]) => have(ks).length)}>{([title, ks]) => (
+                  <div class="space-y-2"><h3 class="text-sm font-semibold text-muted-foreground">{title}</h3>
+                    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"><For each={have(ks)}>{(k) => <FactRow prop={k} f={facts()[k]} wide={String(facts()[k].value).length > 80} />}</For></div></div>)}</For>
+              </div>
+            </Section>
+          </Show>
           <Show when={have(CULTURE).length}><Section title="People and culture"><div class="grid gap-3 sm:grid-cols-2"><For each={have(CULTURE)}>{(k) => <FactRow prop={k} f={facts()[k]} />}</For></div></Section></Show>
           <Show when={have(COMMUNITY).length}><Section title="From the community" note="Members' own knowledge, reviewed and shared as open data (CC0)"><div class="grid gap-3 sm:grid-cols-2"><For each={have(COMMUNITY)}>{(k) => <FactRow prop={k} f={facts()[k]} />}</For></div></Section></Show>
 
@@ -160,9 +187,9 @@ export default function PlacePage() {
           </Show>
 
           <Show when={d().children.length}>
-            <For each={[["region", "Regions"], ["city", "Cities"], ["neighbourhood", "Neighbourhoods"], ["place", "Places worth knowing"]] as const}>{([kind, title]) => (
+            <For each={[["region", "Regions"], ["city", "Cities"]] as const}>{([kind, title]) => (
               <Show when={d().children.some((c: any) => c.kind === kind)}>
-                <Section title={title} note={kind === "place" ? "Museums, parks, monuments and more, most written-about first" : undefined}>
+                <Section title={title}>
                   <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" data-testid={`children-${kind}`}>
                     <For each={d().children.filter((c: any) => c.kind === kind)}>{(c: any) => (
                       <li><Link to="/place/$slug" params={{ slug: c.slug }} class="flex items-center justify-between gap-2 rounded-xl border bg-card px-3.5 py-2.5 text-sm hover:border-primary/40">
@@ -200,7 +227,8 @@ export default function PlacePage() {
 
           <footer class="border-t pt-4 text-xs text-muted-foreground" data-testid="place-sources">
             <div class="flex items-center gap-1 font-medium text-foreground"><BookOpen class="h-3.5 w-3.5" />Sources</div>
-            <ul class="mt-1 space-y-0.5"><For each={d().sources}>{(s: any) => <li><a href={s.url} target="_blank" rel="noopener" class="hover:text-primary">{s.attribution}</a></li>}</For></ul>
+            <ul class="mt-1 space-y-0.5"><For each={d().sources}>{(s: any) => <li><a href={s.url} target="_blank" rel="noopener" class="hover:text-primary">{s.attribution}</a></li>}</For>
+              <Show when={d().local?.shape}><li><a href={d().local.shape.licence_url ?? "#"} target="_blank" rel="noopener" class="hover:text-primary">{d().local.shape.attribution} (the outline)</a></li></Show></ul>
             <p class="mt-2">Each fact shows its own source, date and licence. <Link to="/legal" class="text-primary hover:underline">How we source data</Link>.</p>
           </footer>
         </article>
@@ -239,6 +267,7 @@ function Suggest(p: { placeId: string; pending: number }) {
 /** @public loaded by name from the router */
 export function WorldIndex() {
   const q = useQuery(() => ({ queryKey: ["world"], queryFn: () => get("/api/v1/public/places/world") }));
+  const g = useQuery(() => ({ queryKey: ["world-global"], queryFn: () => get("/api/v1/public/places/global") }));
   const [filter, setFilter] = createSignal("");
   const groups = createMemo(() => {
     const m = new Map<string, any[]>();
@@ -252,8 +281,34 @@ export function WorldIndex() {
         <h1 class="text-4xl font-semibold tracking-tight md:text-5xl">Every country, region and city</h1>
         <p class="max-w-2xl text-muted-foreground">Facts from open data, each with its source, date and licence, plus where to find more, and what our community knows.</p>
         <Show when={q.data?.counts}>{(c) => <p class="text-sm text-muted-foreground">{n(c().countries)} countries · {n(c().regions)} regions · {n(c().cities)} cities · {compact(c().claims)} sourced facts</p>}</Show>
-        <input aria-label="Find a country" placeholder="Find a country" class="w-full max-w-sm rounded-xl border bg-background px-3.5 py-2.5 text-sm" value={filter()} onInput={(e) => setFilter(e.currentTarget.value)} />
+        <div class="flex flex-wrap gap-2 text-sm">
+          <Link to="/places/lists" class="rounded-full border px-3 py-1.5 hover:border-primary/40"><Trophy class="mr-1 inline h-3.5 w-3.5 text-warn" />Best-of lists</Link>
+          <Link to="/places/streets" class="rounded-full border px-3 py-1.5 hover:border-primary/40"><Sparkles class="mr-1 inline h-3.5 w-3.5 text-primary" />Famous streets</Link>
+          <Link to="/weekend" class="rounded-full border px-3 py-1.5 hover:border-primary/40"><Users class="mr-1 inline h-3.5 w-3.5 text-primary" />This weekend, for you</Link>
+        </div>
       </header>
+      <Show when={g.data}>{(w) => (
+        <section class="space-y-6" data-testid="global-view">
+          <Show when={w().counts}><p class="text-sm text-muted-foreground">{n(w().counts.neighbourhoods)} neighbourhoods · {n(w().counts.streets)} famous streets and squares · {n(w().counts.places)} places worth knowing</p></Show>
+          <div class="space-y-2"><h2 class="text-lg font-semibold">Continents</h2>
+            <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              <For each={w().continents.filter((c: any) => c.countries)}>{(c: any) => (
+                <li><Link to="/places/world/$continent" params={{ continent: c.slug }} class="block rounded-2xl border bg-card p-4 hover:border-primary/40">
+                  <div class="font-semibold">{c.name}</div>
+                  <div class="mt-1 text-xs text-muted-foreground">{n(c.countries)} countries{c.population ? ` · ${compact(c.population)} people` : ""}{c.explorers ? ` · ${n(c.explorers)} explorers` : ""}</div>
+                </Link></li>)}</For>
+            </ul></div>
+          <Show when={w().leaders.length}>
+            <div class="space-y-2"><h2 class="text-lg font-semibold">Leaders</h2><p class="text-xs text-muted-foreground">Compared only where at least five countries have data, from the facts on each page</p>
+              <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" data-testid="world-leaders">
+                <For each={w().leaders}>{(l: any) => (
+                  <li class="rounded-2xl border bg-card p-4"><div class="text-xs font-medium capitalize text-muted-foreground">The {l.what}</div>
+                    <ol class="mt-1 space-y-0.5 text-sm"><For each={l.top}>{(t: any) => <li><span class="mr-1 tabular-nums text-muted-foreground">{t.rank}.</span><Link to="/place/$slug" params={{ slug: t.slug }} class="hover:text-primary">{t.name}</Link></li>}</For></ol></li>)}</For>
+              </ul></div>
+          </Show>
+        </section>)}
+      </Show>
+      <input aria-label="Find a country" placeholder="Find a country" class="w-full max-w-sm rounded-xl border bg-background px-3.5 py-2.5 text-sm" value={filter()} onInput={(e) => setFilter(e.currentTarget.value)} />
       <Show when={q.data} fallback={<p class="text-muted-foreground">Loading…</p>}>
         <Show when={q.data.countries.length} fallback={<p class="text-muted-foreground">The reference is being built from open data. Check back shortly.</p>}>
           <For each={groups()}>{([cont, cs]) => (

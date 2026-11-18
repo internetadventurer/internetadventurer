@@ -31,6 +31,11 @@ const OpenIndex = page(() => import("./routes/Open"));
 const OpenImpact = page(() => import("./routes/Open"), "Impact");
 const PlacePage = page(() => import("./routes/Place"));
 const WorldIndex = page(() => import("./routes/Place"), "WorldIndex");
+const Weekend = page(() => import("./routes/Discover"));
+const Continent = page(() => import("./routes/Discover"), "Continent");
+const BestLists = page(() => import("./routes/Discover"), "BestLists");
+const Streets = page(() => import("./routes/Discover"), "Streets");
+const Compare = page(() => import("./routes/Discover"), "Compare");
 const OpenPhilosophy = page(() => import("./routes/Open"), "Philosophy");
 const OpenCommunity = page(() => import("./routes/Open"), "Community");
 const OpenData = page(() => import("./routes/Open"), "OpenData");
@@ -106,6 +111,11 @@ const routes = {
   openImpact: r("/open/impact", OpenImpact),
   world: r("/places/world", WorldIndex),
   place: r("/place/$slug", PlacePage),
+  continent: r("/places/world/$continent", Continent),
+  bestLists: r("/places/lists", BestLists),
+  streets: r("/places/streets", Streets),
+  compare: r("/places/compare", Compare, true),
+  weekend: r("/weekend", Weekend, true),
   legal: r("/legal", Legal),
   progress: r("/progress", Progress),
   dataRef: r("/data", DataReference),
@@ -149,7 +159,7 @@ const routes = {
 };
 
 const routeTree = root.addChildren([routes.circles, routes.person, routes.invite, routes.safety, routes.safetyPerson, routes.seen, routes.overview, routes.you, routes.play, routes.features, routes.useCases, routes.explore, routes.checkins, routes.places, routes.atlas, routes.best, routes.top, routes.lists,
-  routes.list, routes.account, routes.privacy, routes.terms, routes.builtWith, routes.open, routes.openPhilosophy, routes.openCommunity, routes.openData, routes.openPlatform, routes.openSource, routes.openFederated, routes.openImpact, routes.world, routes.place, routes.legal, routes.dataRef, routes.progress, routes.community, routes.explorer, routes.admin, routes.adminTab, routes.adminOld, routes.adminOldTab, routes.login, routes.signup, routes.reset, routes.trips, routes.journal, routes.friends, routes.habits, routes.story, routes.storyCompare, routes.wonders, routes.tastes, routes.journeys,
+  routes.list, routes.account, routes.privacy, routes.terms, routes.builtWith, routes.open, routes.openPhilosophy, routes.openCommunity, routes.openData, routes.openPlatform, routes.openSource, routes.openFederated, routes.openImpact, routes.world, routes.place, routes.continent, routes.bestLists, routes.streets, routes.compare, routes.weekend, routes.legal, routes.dataRef, routes.progress, routes.community, routes.explorer, routes.admin, routes.adminTab, routes.adminOld, routes.adminOldTab, routes.login, routes.signup, routes.reset, routes.trips, routes.journal, routes.friends, routes.habits, routes.story, routes.storyCompare, routes.wonders, routes.tastes, routes.journeys,
   routes.games, routes.guess, routes.room, routes.challenge, routes.higherLower,
   routes.passport, routes.year, routes.timeMachine, routes.day, routes.bingo, routes.labs]);
 /** Any page that fails to load or render: a stale build after a deploy, no network, or a plain failure. */

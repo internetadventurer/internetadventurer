@@ -42,7 +42,7 @@ const label = (key: string | null) => TASTES.find((t) => t.key === key)?.label ?
 const outdoor = (key: string | null) => Boolean(TASTES.find((t) => t.key === key)?.outdoor);
 
 /** The coming weekend: Saturday and Sunday from Monday to Saturday; on a Sunday, the next one. */
-export function comingWeekend(today = new Date()) {
+function comingWeekend(today = new Date()) {
   const d = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
   const day = d.getUTCDay();
   const toSat = day === 6 ? 0 : day === 0 ? 6 : 6 - day;

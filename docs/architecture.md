@@ -368,8 +368,10 @@ with its own state, reason and purge, and every change goes to the same change l
 
 ## 14a. The place reference
 
-Every country, region (first-level subdivision), city of 100,000 or more, neighbourhood and notable place has a public page at `/place/<name>-<wikidata id>`,
-indexed from `/places/world` (`server/features/reference.ts`, `web/src/routes/Place.tsx`).
+Every country, region (first-level subdivision), city of 100,000 or more, neighbourhood, famous street or square and notable place has a public page at
+`/place/<name>-<wikidata id>`, indexed from `/places/world` (`server/features/reference.ts`, `web/src/routes/Place.tsx`). Discover
+(`server/features/discover.ts`, `server/routes/discover.ts`) adds the world and continent views, the local view on every page, best-of lists,
+comparing and a member's progress.
 
 - **Claims, not columns.** Every fact is a row in `claims`: one source's statement of one property. It records the value,
   the date it describes (`as_of`), the source's record and revision, when we retrieved it and its licence. A changed
@@ -390,6 +392,17 @@ indexed from `/places/world` (`server/features/reference.ts`, `web/src/routes/Pl
 - **Neighbourhoods and places.** Each city also lists its neighbourhoods and notable places from Wikidata (at least 3
   sitelinks), typed through the `place_type` mapping (museum, park, skyscraper, neighbourhood…). Their pages get the
   same claims, cards and fun facts.
+- **Neighbourhoods and streets** (kind `street` for streets, avenues, boulevards and squares) load per country:
+  - `loadLocal` reads the city and one division down (`P131/P131?`); streets need at least 5 sitelinks. It records length, population, area,
+    what each is named after and its Who's On First id.
+  - `loadMichelin` reads restaurants with a Michelin star award record (stars and year only as recorded).
+  - `loadAwards` reads award records with their year for the cities and everything in them.
+- **Boundaries** (`place_shapes`, shared, written only by the server): Who's On First files, a dozen a tick, kept 180 days.
+  - A geometry is stored only if its own source maps to a licence in the `wof_geom_licence` mapping. A share-alike source
+    (OpenStreetMap) is recorded as not kept, with the reason.
+  - A failed fetch is retried after a week and never drops an outline we have.
+  - Overture's divisions are ODbL and are not used for outlines. Outlines are simplified (`server/geo/shape.ts`) and decide what is "in" a neighbourhood;
+    without one, a radius per kind does.
 - **Mappings** (`value_map`, `server/features/mapping.ts`). Every raw value a source gives us that we normalise goes
   through one table, so the same thing is spelled the same way everywhere:
   - domains: `continent` (Wikidata "Insular Oceania" → Oceania, "Eurasia" → Europe and Asia), `display_name`
@@ -399,7 +412,8 @@ indexed from `/places/world` (`server/features/reference.ts`, `web/src/routes/Pl
     is kept and never overwritten by the seed;
   - a value no mapping covers is recorded as "needs mapping" with how often it was seen, and the raw value is kept on
     the claim (`qualifiers.raw`), so nothing is guessed and nothing is lost.
-- **Fun facts** (`server/features/superlatives.ts`): stated only with at least 5 peers, a lead of at least 1% for "the
+- **Fun facts** (`server/features/superlatives.ts`): neighbourhoods compare with their city's others (population, area) and
+  streets by length, under the same rules. Stated only with at least 5 peers, a lead of at least 1% for "the
   most" (otherwise "tied"), and a rank of 1 to 3. They cover only properties where bigger is unambiguous, so there are
   no crime or "worst" rankings. Each shows its comparison and the runner-up. They read as sentences ("The country with
 the most World Heritage sites in Europe", "2nd most visited museum in Madrid"); places compare only with the same type in
@@ -407,8 +421,11 @@ the same city, and only with at least 3 peers.
 - **Refresh**, a slice per scheduler tick:
   - countries and regions weekly;
   - cities 25 countries at a time, monthly each;
+  - neighbourhoods, streets, Michelin stars and awards for up to 10 countries whose cities are loaded, monthly each. A country
+    the deadline cuts short is retried; a failing one waits 3 hours;
+  - outlines, a dozen a tick;
   - counts and World Bank monthly;
-  - the Factbook once;
+  - the Factbook once, and again when `FACTBOOK_FIELDS` grows;
   - rankings daily;
   - then link checks and contributor counts.
   Admin › Sources › Refresh runs a slice on demand.

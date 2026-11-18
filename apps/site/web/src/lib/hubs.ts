@@ -3,7 +3,7 @@
  * pages), the mobile tab bar shows the five hubs, hub pages show their shelf as cards, and search indexes it all.
  * One list, so navigation can't drift out of sync.
  */
-import { CircleDot, LifeBuoy, Medal, Award, BarChart3, BookOpen, CalendarHeart, Compass, Dices, FlaskConical, Globe2, Grid3x3, HeartHandshake, History, LayoutGrid, List, Map as MapIcon, Mountain, Navigation, Plane, Repeat, Sparkles, Stamp, Users, Wine, CalendarClock } from "@lucide/solid";
+import { CircleDot, LifeBuoy, Medal, Award, Route, Sun, Trophy, BarChart3, BookOpen, CalendarHeart, Compass, Dices, FlaskConical, Globe2, Grid3x3, HeartHandshake, History, LayoutGrid, List, Map as MapIcon, Mountain, Navigation, Plane, Repeat, Sparkles, Stamp, Users, Wine, CalendarClock } from "@lucide/solid";
 
 type Page = { to: string; label: string; icon: any; blurb: string; public?: boolean; feature?: "friends" | "discovery" };
 export type Hub = { id: "home" | "places" | "you" | "play" | "together"; to: string; label: string; short: string; icon: any; blurb: string; pages: Page[] };
@@ -14,7 +14,10 @@ export const pagesOf = (h: Hub, f?: { friends?: boolean; discovery?: boolean }) 
 export const HUBS: Hub[] = [
   { id: "home", to: "/", label: "Home", short: "Home", icon: BarChart3, blurb: "Your atlas at a glance", pages: [] },
   { id: "places", to: "/places", label: "Map & places", short: "Places", icon: Compass, blurb: "Everywhere you've been, and everywhere you want to go", pages: [
-    { to: "/places/world", label: "Place reference", icon: Globe2, blurb: "Every country, region and city: sourced facts, rankings, fun facts and where to find more." },
+    { to: "/places/world", label: "Place reference", icon: Globe2, blurb: "Every country, region, city, neighbourhood and famous street: sourced facts, rankings, fun facts and where to find more." },
+    { to: "/weekend", label: "This weekend", icon: Sun, blurb: "The best places to go this weekend, from your home, your tastes and the forecast, each saying why." },
+    { to: "/places/lists", label: "Best-of lists", icon: Trophy, blurb: "Rankings, guides, Michelin stars and awards, with links to every publisher.", public: true },
+    { to: "/places/streets", label: "Famous streets", icon: Route, blurb: "The world's famous streets, promenades and squares, ticked off as you walk them.", public: true },
     { to: "/explore", label: "Explore map", icon: Compass, blurb: "Every place on one map: visited in green, still to go in blue, heatmaps on top." },
     { to: "/best", label: "Best of", icon: Award, blurb: "Your highest-rated places, by country, region and city." },
     { to: "/atlas", label: "Atlas", icon: MapIcon, blurb: "Countries, states and cities you've been to, coloured in." },

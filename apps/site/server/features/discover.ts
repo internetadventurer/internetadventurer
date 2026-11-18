@@ -43,7 +43,7 @@ const LEADER_PROPS = ["population", "area_km2", "world_heritage_sites", "nationa
 type ListEntry = { id: string; publisher: string; title: string; topic: string; covers: "world" | Record<string, string>; url: string; what: string; edition?: string };
 let listsMemo: ListEntry[] | null = null;
 /** The editorial lists and guides we point to (server/data/lists.json): links only. */
-export const lists = () => (listsMemo ??= (JSON.parse(readFileSync(new URL("../data/lists.json", import.meta.url), "utf8")) as { lists: ListEntry[] }).lists);
+const lists = () => (listsMemo ??= (JSON.parse(readFileSync(new URL("../data/lists.json", import.meta.url), "utf8")) as { lists: ListEntry[] }).lists);
 /** What topics a worldwide list is worth showing on, by kind of place. */
 const TOPICS: Record<string, string[]> = { country: ["heritage", "destinations", "wonders"], region: ["destinations", "wonders"],
   city: ["restaurants", "neighbourhoods", "destinations", "wonders"], neighbourhood: ["neighbourhoods", "restaurants"], street: ["wonders"], place: ["wonders"] };
@@ -112,7 +112,7 @@ function communityOf(votes: Vote[]) {
 }
 
 // ------------------------------------------------------------------------------------------------ outlines
-export async function shapeOf(placeId: string) {
+async function shapeOf(placeId: string) {
   const r = await queryOne<any>(db(), sql`select geometry, license, source_id, source_ref, retrieved_at, note from place_shapes where place_id = ${placeId} and geometry is not null`);
   if (!r) return null;
   const s = byId.get(r.source_id);
@@ -152,7 +152,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 /** The best neighbourhoods of a city, named by ranking publishers, by the community and by how much is written about
  * them, each with why. */
-export async function bestNeighbourhoods(city: { id: string; lat: number | null; lng: number | null; cc: string | null }, limit = 12) {
+async function bestNeighbourhoods(city: { id: string; lat: number | null; lng: number | null; cc: string | null }, limit = 12) {
   const hoods = await localsOf(city.id, ["neighbourhood"]);
   if (!hoods.length) return [];
   const [shapes, ranks] = await Promise.all([shapesOf(hoods.map((h) => h.id)), ranksOf(hoods.map((h) => h.id))]);
@@ -182,7 +182,7 @@ function streetWhy(s: Local) {
   return why;
 }
 /** A city's famous streets, promenades and squares, most written-about first. */
-export async function famousStreets(cityId: string, limit = 12) {
+async function famousStreets(cityId: string, limit = 12) {
   const rows = await localsOf(cityId, ["street"]);
   return rows.map((s) => ({ id: s.id, name: s.name, slug: s.slug, type: s.type, lat: s.lat, lng: s.lng, length_m: s.length_m,
     score: (s.notability ?? 0) + (s.heritage ? 5 : 0), why: streetWhy(s) }))
