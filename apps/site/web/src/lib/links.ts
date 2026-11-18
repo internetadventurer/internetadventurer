@@ -20,6 +20,7 @@ export const PARTIES: Record<string, Party> = {
   openstreetmap: { name: "OpenStreetMap", site: "https://www.openstreetmap.org", console: "https://nominatim.org" },
   overture: { name: "Overture Maps", site: "https://overturemaps.org" },
   geoboundaries: { name: "geoBoundaries", site: "https://www.geoboundaries.org" },
+  strava: { name: "Strava", site: "https://www.strava.com", console: "https://www.strava.com/settings/api", keys: "https://www.strava.com/settings/api" },
 };
 /** The environment variable → where to get or rotate it (for Admin › Settings). */
 export const KEY_SOURCES: Record<string, string> = {
@@ -27,6 +28,7 @@ export const KEY_SOURCES: Record<string, string> = {
   RESEND_API_KEY: "resend", S3_ACCESS_KEY_ID: "cloudflare", S3_SECRET_ACCESS_KEY: "cloudflare", BACKUP_S3_ACCESS_KEY_ID: "cloudflare", BACKUP_S3_SECRET_ACCESS_KEY: "cloudflare",
   MAPBOX_PUBLIC_TOKEN: "mapbox", MAPBOX_SECRET_TOKEN: "mapbox", GOOGLE_CLIENT_ID: "google", GOOGLE_PLACES_API_KEY: "google", FIRECRAWL_API_KEY: "firecrawl",
   GITHUB_TOKEN: "github", VERCEL_API_TOKEN: "vercel", DATABASE_URL: "neon", DATABASE_URL_UNPOOLED: "neon",
+  STRAVA_CLIENT_ID: "strava", STRAVA_CLIENT_SECRET: "strava",
 };
 /** Where the cost providers (server/features/costs.ts ids) are billed. */
 export const billingOf = (provider: string) => PARTIES[provider]?.billing ?? PARTIES[provider]?.console ?? null;

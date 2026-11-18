@@ -18,6 +18,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { db, queryRows, withMember } from "../db/client.js";
 import { devices, points, privacyZones } from "../db/schema.js";
+import { recordPoints } from "./trust.js";
 
 export const KINDS = ["owntracks", "overland", "gpslogger", "traccar", "homeassistant", "points"] as const;
 export type Kind = (typeof KINDS)[number];
@@ -145,10 +146,14 @@ export async function ingest(uid: string, src: string, device: string | null, ps
     const rows = checked.map((p) => ({ userId: uid, t: p.t, lat: p.lat, lng: p.lng, acc: p.acc ?? null, alt: p.alt ?? null,
       speed: p.speed ?? null, src, device, flag: p.flag ?? null }));
     let added = 0;
+    const flagged: number[] = [];
     for (let i = 0; i < rows.length; i += 1000) {
-      const r = await tx.insert(points).values(rows.slice(i, i + 1000)).onConflictDoNothing().returning({ t: points.t });
+      const r = await tx.insert(points).values(rows.slice(i, i + 1000)).onConflictDoNothing().returning({ t: points.t, flag: points.flag });
       added += r.length;
+      for (const x of r) if (x.flag) flagged.push(Number(x.t));
     }
+    // held out of community counts, never deleted: the member sees why on their Account page
+    await recordPoints(tx, src, flagged);
     if (device) await tx.update(devices).set({ lastSeenAt: nowS(), points: sql`coalesce(${devices.points}, 0) + ${added}` })
       .where(and(eq(devices.userId, uid), eq(devices.id, device)));
     return { added, flagged: rows.filter((r) => r.flag).length };

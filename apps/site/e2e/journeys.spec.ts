@@ -1346,3 +1346,86 @@ test("admin content: edit llms.txt and the privacy page with checks and a previe
   await mail.fill("Subject: Your link\n\nHi {{first}}, no link here.\n");
   await expect(ed.getByTestId("content-check")).toContainText("Keep {{url}}");
 });
+
+test("location map: points, routes, heatmap, fog of war, a globe, a day replayed, areas, and the countries and cities you passed", async ({ page }) => {
+  await signIn(page, "owner");
+  const dev = await (await page.request.post("/api/v1/devices", { data: { kind: "points", name: "Map phone" } })).json();
+  const t = Math.floor(Date.now() / 1000), day = 86400;
+  const walk = (t0: number, lat: number, lng: number) => Array.from({ length: 12 }, (_, i) => ({ t: t0 + i * 300, lat: lat + i * 0.0005, lng: lng + i * 0.0003 }));
+  const yesterday = Math.floor((t - day) / day) * day + 9 * 3600;
+  const sent = await page.request.post("/api/v1/ingest/points", { headers: { authorization: `Bearer ${dev.token}` },
+    data: { points: [...walk(yesterday - 2 * day, 41.1496, -8.6110), ...walk(yesterday, 38.7223, -9.1393)] } });
+  expect(sent.ok()).toBe(true);
+  await page.goto("/location");
+  await expect(page.getByRole("heading", { name: /Your location map/ })).toBeVisible();
+  const stats = page.getByTestId("location-stats");
+  await expect(stats).toContainText(/\d+ points/);
+  const visited = page.getByTestId("visited");
+  await expect(visited).toContainText("Portugal");
+  await expect(page.getByTestId("visited-cities")).toContainText("Lisbon");
+  await expect(page.getByTestId("visited-cities")).toContainText("Porto");
+  const controls = page.getByTestId("location-controls");
+  for (const layer of ["Heatmap", "Fog of war"]) {
+    await controls.getByRole("button", { name: layer }).click();
+    await expect(controls.getByRole("button", { name: layer })).toHaveAttribute("aria-pressed", "true");
+  }
+  await controls.getByLabel("Routes by").selectOption("trip");
+  await controls.getByRole("button", { name: "Globe" }).click();
+  await expect(controls.getByRole("button", { name: "Globe" })).toHaveAttribute("aria-pressed", "true");
+  // replay yesterday
+  const replay = page.getByTestId("replay");
+  const ymd = new Date(yesterday * 1000).toISOString().slice(0, 10);
+  await replay.getByLabel("Day to replay").selectOption(ymd);
+  await expect(page.getByTestId("replay-clock")).toHaveText("09:00");
+  await replay.getByLabel("Replay speed").selectOption("14400");
+  await replay.getByRole("button", { name: "Play" }).click();
+  await expect(page.getByTestId("replay-clock")).not.toHaveText("09:00");
+  // a named area, then remove it in two steps
+  const areas = page.getByTestId("areas");
+  await areas.getByLabel("Area name").fill("Riverside");
+  await areas.getByRole("button", { name: "Add area" }).click();
+  await expect(areas.getByTestId("area")).toContainText("Riverside");
+  await expect(areas.getByTestId("area")).toContainText("visits");
+  await areas.getByRole("button", { name: "Remove Riverside" }).click();
+  await areas.getByRole("button", { name: "Remove Riverside?" }).click();
+  await expect(areas.getByTestId("area")).toHaveCount(0);
+});
+
+test("Google saved lists: preview Takeout files, import them into your lists, open one, then remove it", async ({ page }) => {
+  await signIn(page, "owner");
+  await page.goto("/account");
+  const card = page.getByTestId("saved-lists");
+  const starred = JSON.stringify({ type: "FeatureCollection", features: [
+    { type: "Feature", geometry: { type: "Point", coordinates: [-9.2032, 38.6975] }, properties: { date: "2023-04-01T10:00:00Z", google_maps_url: "http://maps.google.com/?cid=111",
+      location: { name: "Pastéis de Belém", address: "R. de Belém 84, Lisboa", country_code: "PT" } } }] });
+  const csv = 'Title,Note,URL,Tags,Comment\n"Time Out Market","lunch, maybe","https://www.google.com/maps/place/Time+Out/@38.7069,-9.1458,17z",,\nSomewhere unmapped,,https://www.google.com/maps/search/x,,\n';
+  await card.getByLabel("Google saved list files").setInputFiles([
+    { name: "Saved Places.json", mimeType: "application/json", buffer: Buffer.from(starred) },
+    { name: "Want to go.csv", mimeType: "text/csv", buffer: Buffer.from(csv) }]);
+  const preview = card.getByTestId("saved-preview");
+  await expect(preview).toContainText("Google saved places · 1 places");
+  await expect(preview).toContainText("Want to go · 2 places, 1 with a location");
+  await card.getByRole("button", { name: "Import 2 lists" }).click();
+  await expect(card.getByRole("status")).toContainText("Imported 3 places into 2 lists");
+  await card.getByRole("link", { name: "Want to go" }).click();
+  await expect(page.getByText("Time Out Market").first()).toBeVisible();
+  await page.goto("/account");
+  await card.getByRole("button", { name: "Remove" }).last().click();
+  await card.getByRole("button", { name: "Remove Want to go?" }).click();
+  await expect(card.getByRole("link", { name: "Want to go" })).toHaveCount(0);
+});
+
+test("Strava: link through Strava's sign-in, activities become points, what's held out is explained, then unlink", async ({ page }) => {
+  await signIn(page, "owner");
+  await page.goto("/account");
+  const card = page.getByTestId("strava");
+  await card.getByRole("button", { name: "Link Strava" }).click();
+  await page.waitForURL(/\/account\?connected=strava/);
+  await expect(card.getByRole("status")).toContainText("Read 3 activities (8 points)");
+  await expect(card.getByTestId("strava-account")).toContainText("Rita Runner");
+  await expect(page.getByTestId("held-out")).toContainText("Held out of community counts");
+  await card.getByRole("button", { name: "Unlink" }).click();
+  await card.getByRole("button", { name: "Unlink and remove its points?" }).click();
+  await expect(card.getByRole("status")).toContainText("Unlinked");
+  await expect(card.getByRole("button", { name: "Link Strava" })).toBeVisible();
+});

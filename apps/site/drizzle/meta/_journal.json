@@ -120,6 +120,13 @@
       "when": 1795012490345,
       "tag": "0016_content",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1795032877986,
+      "tag": "0017_location2",
+      "breakpoints": true
     }
   ]
 }

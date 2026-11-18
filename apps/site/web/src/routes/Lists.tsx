@@ -110,7 +110,7 @@ export function ListDetail() {
     type: "Feature", geometry: { type: "Point", coordinates: [r.lng, r.lat] },
     properties: { id: r.id, name: r.name, rating: r.rating ?? "", ratings: r.rating_signals ?? 0, category: r.category ?? "", city: r.city ?? "", visited: r.visited } })) });
   const cols: Col[] = [
-    { accessorKey: "name", header: "Place", cell: (c) => <div><GmapsLink id={c.row.original.id} name={c.row.original.name} lat={c.row.original.lat} lng={c.row.original.lng} class="mr-1 align-[-2px]" /><a href={venueUrl(c.row.original.id)} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a><div class="text-xs text-muted-foreground">{c.row.original.category}</div></div> },
+    { accessorKey: "name", header: "Place", cell: (c) => <div><GmapsLink id={c.row.original.id} name={c.row.original.name} lat={c.row.original.lat} lng={c.row.original.lng} class="mr-1 align-[-2px]" /><a href={String(c.row.original.id).startsWith("g:") ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.row.original.name)}${c.row.original.lat != null ? `%20${c.row.original.lat},${c.row.original.lng}` : ""}` : venueUrl(c.row.original.id)} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a><div class="text-xs text-muted-foreground">{c.row.original.category}</div></div> },
     { accessorKey: "city", header: "City" }, { accessorKey: "country", header: "Country" },
     { accessorKey: "rating", header: "★", meta: { class: "text-right tabular-nums" } },
     { accessorKey: "rating_signals", header: "Ratings", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },

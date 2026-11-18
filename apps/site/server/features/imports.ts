@@ -71,6 +71,7 @@ export async function remove(uid: string, id: string) {
   const r = await withMember(uid, async (tx) => {
     const u = await tx.update(imports).set({ state: "deleting" }).where(and(eq(imports.userId, uid), eq(imports.id, id))).returning({ id: imports.id });
     if (u.length) await tx.execute(sql`delete from points where user_id = ${uid} and src = ${srcOf(id)}`);
+    if (u.length) await tx.execute(sql`delete from held_out where kind = 'point' and ref like ${`${srcOf(id)}@%`}`);
     return u.length;
   });
   if (!r) throw bad("No such import.", 404);

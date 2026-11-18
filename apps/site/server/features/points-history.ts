@@ -139,12 +139,12 @@ async function purgeImports(until: number) {
   return n;
 }
 
-export type Agg = "points" | "days" | "heat";
+export type Agg = "points" | "days" | "heat" | "cells" | "celldays";
 /**
  * A member's points between two times, from the Parquet months and the recent table together, with privacy zones applied.
  * `every` thins the line to one point per that many seconds (replays and long ranges); `heat` returns ~100 m cells.
  */
-export async function history(uid: string, from: number, to: number, o: { every?: number; agg?: Agg; limit?: number; zones?: boolean } = {}) {
+export async function history(uid: string, from: number, to: number, o: { every?: number; agg?: Agg; limit?: number; zones?: boolean; precision?: number } = {}) {
   const months = (await withMember(uid, (tx) => queryRows<{ month: string; key: string }>(tx,
     sql`select month, key from point_months where user_id = ${uid} and max_t >= ${from} and min_t <= ${to} order by month`)))
     .filter((m) => monthsBetween(from, to).includes(m.month));
@@ -166,16 +166,25 @@ export async function history(uid: string, from: number, to: number, o: { every?
     // imports being removed are left out at once; their months are rewritten at the next compaction
     const hidden = await (await import("./imports.js")).hiddenSources(uid);
     const notHidden = hidden.length ? ` and src not in (${hidden.map(q).join(", ")})` : "";
-    const base = `(select * from (${parts.join(" union all ")}) where t between ${Math.floor(from)} and ${Math.floor(to)} and flag is null${notHidden})`;
-    const limit = Math.min(o.limit ?? 50_000, 200_000);
+    // privacy zones apply before anything is aggregated, so no cell, heat or count can show what's inside one
+    const zones = o.zones === false || o.agg === "days" ? [] : await listZones(uid);
+    const inZone = zones.map((z: any) => ` and 6371000 * sqrt(power(radians(lat - ${Number(z.lat)}), 2) + power(radians(lng - ${Number(z.lng)}) * cos(radians(${Number(z.lat)})), 2)) > ${Number(z.radius_m)}`).join("");
+    const base = `(select * from (${parts.join(" union all ")}) where t between ${Math.floor(from)} and ${Math.floor(to)} and flag is null${notHidden}${inZone})`;
+    const limit = Math.min(o.limit ?? 50_000, 300_000);
+    const p = Math.min(Math.max(Math.round(o.precision ?? 2), 1), 4);
     let query: string;
     if (o.agg === "heat") query = `select round(lat, 3) lat, round(lng, 3) lng, count(*)::int n from ${base} group by 1, 2 order by n desc limit ${limit}`;
+    // fog of war: every grid cell (0.01° ≈ 1 km at precision 2) with points in it
+    else if (o.agg === "cells") query = `select round(lat, ${p}) lat, round(lng, ${p}) lng, count(*)::int n, min(t)::bigint first, max(t)::bigint last from ${base} group by 1, 2 order by n desc limit ${limit}`;
+    // countries and cities: each cell on each (UTC) day it was visited
+    else if (o.agg === "celldays") query = `select round(lat, ${p}) lat, round(lng, ${p}) lng, strftime(to_timestamp(t), '%Y-%m-%d') "day", count(*)::int n, min(t)::bigint first
+      from ${base} group by 1, 2, 3 order by 3 limit ${limit}`;
     else if (o.agg === "days") query = `select strftime(to_timestamp(t), '%Y-%m-%d') "day", count(*)::int n, min(t)::bigint first, max(t)::bigint last from ${base} group by 1 order by 1`;
     else if (o.every && o.every > 1) query = `select min(t)::bigint t, arg_min(lat, t) lat, arg_min(lng, t) lng from ${base} group by t // ${Math.floor(o.every)} order by 1 limit ${limit}`;
     else query = `select t::bigint t, lat, lng, acc, alt, speed, src from ${base} qualify row_number() over (partition by src, t) = 1 order by t limit ${limit}`;
     const rows = (await c.runAndReadAll(query)).getRowObjects().map((r: any) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === "bigint" ? Number(v) : v])));
     if (o.agg === "days" || o.zones === false) return rows;
-    return hide(rows as any[], await listZones(uid));
+    return hide(rows as any[], zones);
   } finally {
     c.closeSync();
     await rm(dir, { recursive: true, force: true });

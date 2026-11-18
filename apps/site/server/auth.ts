@@ -27,7 +27,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { timingSafeEqual } from "node:crypto";
 import { db } from "./db/client.js";
 import { account, session, user, verification } from "./db/schema.js";
-import { env, fsq, LOGIN_PATH, secret, siteUrl } from "./env.js";
+import { env, fsq, key, LOGIN_PATH, secret, siteUrl } from "./env.js";
 import * as mailer from "./features/mailer.js";
 import { wake } from "./sync/queue.js";
 
@@ -49,6 +49,17 @@ function contributorProviders() {
       } });
   }
   return out;
+}
+/** Strava, linked from Account to import activities as points; registered only when its client id and secret are set.
+ * The code exchange and the athlete come from features/strava.ts (Strava wants credentials in the body, and the
+ * authorize address the member is sent to is the admin's setting: routes/location.ts rewrites it). */
+function stravaProviders() {
+  const id = key("STRAVA_CLIENT_ID"), sec = key("STRAVA_CLIENT_SECRET");
+  if (!id || !sec) return [];
+  return [{ providerId: "strava", name: "Strava", clientId: id, clientSecret: sec, authorizationUrl: "https://www.strava.com/oauth/authorize",
+    scopes: ["read,activity:read_all"], pkce: false, disableSignUp: true, disableImplicitSignUp: true, authorizationUrlParams: { approval_prompt: "auto" },
+    async getToken({ code }: { code: string }) { return (await import("./features/strava.js")).exchange(code); },
+    async getUserInfo(tokens: { accessToken?: string }) { return (await import("./features/strava.js")).userInfo(tokens.accessToken!); } }];
 }
 const CONTRIBUTOR_CONFIG = {
   openstreetmap: { name: "OpenStreetMap", clientId: () => env("OSM_CLIENT_ID"), clientSecret: () => env("OSM_CLIENT_SECRET"),
@@ -120,7 +131,7 @@ export const auth = betterAuth({
   session: { expiresIn: 30 * 86400, updateAge: 86400, freshAge: 86400 },
   onAPIError: { errorURL: `${siteUrl()}${LOGIN_PATH}` },   // sign-in failures land on the login page with ?error=<code>
   // linking is explicit (a signed-in member connects Foursquare); its placeholder address never matches anyone's email
-  account: { encryptOAuthTokens: true, accountLinking: { enabled: true, allowDifferentEmails: true, trustedProviders: [PROVIDER, "openstreetmap", "wikimedia"] } },
+  account: { encryptOAuthTokens: true, accountLinking: { enabled: true, allowDifferentEmails: true, trustedProviders: [PROVIDER, "openstreetmap", "wikimedia", "strava"] } },
   emailAndPassword: {
     enabled: true, requireEmailVerification: true, minPasswordLength: 10, maxPasswordLength: 128,
     revokeSessionsOnPasswordReset: true, resetPasswordTokenExpiresIn: 3600,
@@ -242,7 +253,7 @@ export const auth = betterAuth({
         overrideUserInfo: false,
       },
       // OpenStreetMap and Wikimedia: linked from Account › Connections to become a Contributor, never a way to sign up
-      ...contributorProviders()],
+      ...contributorProviders(), ...stravaProviders()],
     }),
   ],
   databaseHooks: {
@@ -289,6 +300,7 @@ export const auth = betterAuth({
             else await linked(a.userId, a.providerId, String(a.accountId), null);
             return;
           }
+          if (a.providerId === "strava") { await (await import("./features/strava.js")).linked(a.userId, String(a.accountId)); return; }
           if (a.providerId !== PROVIDER) return;
           await db().update(user).set({ fsqId: String(a.accountId) }).where(and(eq(user.id, a.userId), isNull(user.fsqId)));
           const [u] = await db().select({ role: user.role, banned: user.banned }).from(user).where(eq(user.id, a.userId)).limit(1);

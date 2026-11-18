@@ -61,6 +61,7 @@ const SharedJournal = page(() => import("./routes/SharedJournal"));
 const Friends = page(() => import("./routes/Friends"));
 const Circles = page(() => import("./routes/Circles"));
 const Timeline = page(() => import("./routes/Timeline"));
+const LocationMap = page(() => import("./routes/LocationMap"));
 const Person = page(() => import("./routes/Person"));
 const Invite = page(() => import("./routes/Invite"));
 const Safety = page(() => import("./routes/Safety"));
@@ -166,12 +167,13 @@ const routes = {
   day: r("/day", DayPage),
   bingo: r("/bingo", Bingo),
   labs: r("/labs", Labs),
+  location: r("/location", LocationMap),
 };
 
 const routeTree = root.addChildren([routes.timeline, routes.circles, routes.person, routes.invite, routes.safety, routes.safetyPerson, routes.seen, routes.overview, routes.you, routes.play, routes.features, routes.useCases, routes.explore, routes.checkins, routes.places, routes.atlas, routes.best, routes.top, routes.lists,
   routes.list, routes.account, routes.privacy, routes.terms, routes.builtWith, routes.open, routes.openPhilosophy, routes.openCommunity, routes.openData, routes.openPlatform, routes.openSource, routes.openFederated, routes.openImpact, routes.world, routes.place, routes.legal, routes.dataRef, routes.progress, routes.community, routes.explorer, routes.admin, routes.adminTab, routes.adminOld, routes.adminOldTab, routes.login, routes.signup, routes.reset, routes.trips, routes.journal, routes.friends, routes.habits, routes.story, routes.storyCompare, routes.wonders, routes.tastes, routes.journeys, routes.tours, routes.tour, routes.plans, routes.plan, routes.continent, routes.bestLists, routes.streets, routes.compare, routes.weekend,
   routes.games, routes.guess, routes.room, routes.challenge, routes.higherLower,
-  routes.passport, routes.year, routes.timeMachine, routes.day, routes.bingo, routes.labs]);
+  routes.passport, routes.year, routes.timeMachine, routes.day, routes.bingo, routes.labs, routes.location]);
 /** Any page that fails to load or render: a stale build after a deploy, no network, or a plain failure. */
 function ErrorView(props: { error: Error; reset: () => void }) {
   const e = props.error as Error & { requestId?: string | null };

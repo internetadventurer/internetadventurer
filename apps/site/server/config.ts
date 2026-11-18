@@ -73,6 +73,9 @@ const SETTINGS: Def[] = [
   { key: "cleanup.cache_days", group: "cleanup", label: "Offline copies, days", help: "Offline-mode copies of pages nobody has read for this long go (they come back on the next read).", type: "int", default: 30, min: 1, max: 365 },
   { key: "cleanup.ci_days", group: "cleanup", label: "CI runs, days", help: "Finished GitHub Actions runs older than this go (the newest five of each workflow stay).", type: "int", default: 30, min: 1, max: 400 },
   { key: "cleanup.branch_days", group: "cleanup", label: "Database branches, days", help: "Database branches other than the main one older than this go.", type: "int", default: 7, min: 0, max: 365 },
+  { key: "services.strava_oauth", group: "services", label: "Strava sign-in", help: "Strava's OAuth address (authorize and token live under it), for members linking Strava to import activities.", type: "url", default: "https://www.strava.com/oauth" },
+  { key: "services.strava_api", group: "services", label: "Strava API", help: "Strava's API, read for linked members' activities and their GPS streams.", type: "url", default: "https://www.strava.com/api/v3" },
+  { key: "limits.strava_activities", group: "limits", label: "Strava activities a sync", help: "Activities read per sync of one linked Strava account (two requests each, under Strava's 100 requests per 15 minutes); the rest follow at the next sync.", type: "int", default: 30, min: 1, max: 45 },
   { key: "ops.repository", group: "ops", label: "Operations repository", help: "owner/name of the GitHub repository whose ia-places and ia-protomaps workflows refresh places and map tiles.", type: "repo", default: "dustinwhittle/internetadventurer-operations" },
 ];
 const BY_KEY = new Map(SETTINGS.map((d) => [d.key, d]));
@@ -87,6 +90,8 @@ export const ENVIRONMENT: { name: string; kind: "secret" | "boot"; group: string
   { name: "OSM_CLIENT_SECRET", kind: "secret", group: "contributors", why: "OpenStreetMap OAuth app secret" },
   { name: "WIKIMEDIA_CLIENT_ID", kind: "secret", group: "contributors", why: "members link their Wikimedia account for Wikidata (OAuth 2.0 consumer at meta.wikimedia.org)" },
   { name: "WIKIMEDIA_CLIENT_SECRET", kind: "secret", group: "contributors", why: "Wikimedia OAuth consumer secret" },
+  { name: "STRAVA_CLIENT_ID", kind: "secret", group: "imports", why: "members link Strava to import their activities as points (API application at strava.com/settings/api)" },
+  { name: "STRAVA_CLIENT_SECRET", kind: "secret", group: "imports", why: "Strava API application secret" },
   { name: "BETTER_AUTH_SECRET", kind: "secret", group: "core", why: "signs sessions", required: true },
   { name: "CRON_SECRET", kind: "secret", group: "core", why: "the scheduler's password", required: true },
   { name: "FOURSQUARE_CLIENT_ID", kind: "secret", group: "foursquare", why: "Foursquare sign-in", required: true },

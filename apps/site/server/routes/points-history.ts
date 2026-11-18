@@ -1,6 +1,7 @@
 /**
  * Routes served by the points function (api/v1/points.ts) only: history across Parquet months and the recent table,
- * the heatmap, daily summary, GPX and GeoJSON exports, and the compaction cron. Privacy zones apply to everything here.
+ * the heatmap, daily summary, fog-of-war cells, countries and cities from points, GPX and GeoJSON exports, and the
+ * compaction cron. Privacy zones apply to everything here.
  */
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
@@ -28,6 +29,17 @@ export function pointHistoryRoutes() {
   app.get("/api/v1/points/heat", async (c) => {
     const { from, to } = range(c);
     return c.json({ cells: await hist.history(c.get("user").id, from, to, { agg: "heat", limit: 20_000 }) });
+  });
+  // fog of war: every ~1 km cell you've been in (precision 3: ~100 m), privacy zones left out
+  app.get("/api/v1/points/cells", async (c) => {
+    const { from, to } = range(c);
+    const p = Number(c.req.query("p") ?? 2);
+    return c.json({ precision: p === 3 ? 3 : 2, cells: await hist.history(c.get("user").id, from, to, { agg: "cells", precision: p === 3 ? 3 : 2, limit: 100_000 }) });
+  });
+  // countries, regions and cities visited, from points alone
+  app.get("/api/v1/points/places", async (c) => {
+    const { from, to } = range(c);
+    return c.json(await (await import("../features/where-visited.js")).visited(c.get("user").id, from, to));
   });
   // find visits (stays) in a range of your points; corrections and visits you added are kept
   app.post("/api/v1/points/visits", async (c) => {
