@@ -630,3 +630,74 @@ export const imports = pgTable("imports", {
   total: integer(), received: integer().notNull().default(0), added: integer().notNull().default(0), cursor: integer().notNull().default(-1),
   firstT: epoch(), lastT: epoch(), createdAt: epoch().notNull(), finishedAt: epoch(), error: text(),
 }, (t) => [primaryKey({ columns: [t.userId, t.id] }), memberRows]).enableRLS();
+
+// ---------------------------------------------------------------------------------------------------- plan ---
+/**
+ * Themed tours. Built-in tours are defined in code (server/features/tourdefs.ts) over the collections, Wikidata and a
+ * few curated routes; members make their own (or fork a built-in one) and may publish them. Server-owned: RLS on with
+ * no member policy, so only the server reads and writes these, checking the owner.
+ */
+export const tours = pgTable("tours", {
+  id: text().primaryKey(), ownerId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
+  title: text().notNull(), blurb: text(), ordered: boolean().notNull().default(false), isPublic: boolean().notNull().default(false),
+  forkedFrom: text(), createdAt: epoch().notNull(), updatedAt: epoch().notNull(),
+}, (t) => [index().on(t.ownerId), index().on(t.isPublic)]).enableRLS();
+
+/** The stops of open-data tours (tour_id = the built-in tour's key, rebuilt from Wikidata) and of members' own tours. */
+export const tourStops = pgTable("tour_stops", {
+  tourId: text().notNull(), id: text().notNull(), ord: integer().notNull().default(0), name: text().notNull(), cc: text(), state: text(),
+  lat: doublePrecision().notNull(), lng: doublePrecision().notNull(), r: doublePrecision().notNull().default(1), ref: text(), note: text(), meta: jsonb(),
+}, (t) => [primaryKey({ columns: [t.tourId, t.id] })]).enableRLS();
+
+/** Tours a member started (and finished), and the stops they ticked off by hand. Visits from check-ins and imports tick
+ * themselves and aren't stored here. */
+export const tourProgress = pgTable("tour_progress", {
+  ...owned(), tourId: text().notNull(), startedAt: epoch().notNull(), finishedAt: epoch(),
+}, (t) => [primaryKey({ columns: [t.userId, t.tourId] }), memberRows]).enableRLS();
+
+export const tourTicks = pgTable("tour_ticks", {
+  ...owned(), tourId: text().notNull(), stopId: text().notNull(), at: epoch().notNull(),
+}, (t) => [primaryKey({ columns: [t.userId, t.tourId, t.stopId] }), memberRows]).enableRLS();
+
+/**
+ * Planned trips: a destination and dates, an agenda of days and a checklist, alone or with people from the planner's
+ * circles. Shared between members, so server-owned (RLS on, no member policy): every read and write checks that the
+ * member is on the trip.
+ */
+export const plannedTrips = pgTable("planned_trips", {
+  id: text().primaryKey(), ownerId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
+  title: text().notNull(), destination: text(), placeId: text(), startDate: text(), endDate: text(), days: integer().notNull(),
+  origin: jsonb(),                                   // { plan: id } | { tour: id }: what it was made from
+  createdAt: epoch().notNull(), updatedAt: epoch().notNull(),
+}, (t) => [index().on(t.ownerId)]).enableRLS();
+
+export const tripMembers = pgTable("trip_members", {
+  tripId: text().notNull().references(() => plannedTrips.id, { onDelete: "cascade" }),
+  memberId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
+  role: text().notNull().default("editor"),          // owner | editor
+  addedBy: text(), addedAt: epoch().notNull(),
+}, (t) => [primaryKey({ columns: [t.tripId, t.memberId] }), index().on(t.memberId)]).enableRLS();
+
+/** One line of the agenda: a stop or a note on a day (day 0 holds ideas not yet placed). */
+export const tripItems = pgTable("trip_items", {
+  id: text().primaryKey(), tripId: text().notNull().references(() => plannedTrips.id, { onDelete: "cascade" }),
+  day: integer().notNull().default(0), position: integer().notNull().default(0), kind: text().notNull().default("stop"),   // stop | note | travel
+  name: text().notNull(), lat: doublePrecision(), lng: doublePrecision(), time: text(), note: text(), ref: text(),
+  votes: text().array().notNull().default(sql`'{}'::text[]`),
+  addedBy: text(), updatedBy: text(), updatedAt: epoch().notNull(),
+}, (t) => [index().on(t.tripId, t.day, t.position)]).enableRLS();
+
+/** The trip's checklist: packing, bookings and anything else, ticked by whoever does it. */
+export const tripChecks = pgTable("trip_checks", {
+  id: text().primaryKey(), tripId: text().notNull().references(() => plannedTrips.id, { onDelete: "cascade" }),
+  list: text().notNull().default("todo"),            // packing | bookings | todo
+  text: text().notNull(), done: boolean().notNull().default(false), doneBy: text(), doneAt: epoch(), position: integer().notNull().default(0),
+  addedBy: text(), updatedAt: epoch().notNull(),
+}, (t) => [index().on(t.tripId, t.list, t.position)]).enableRLS();
+
+/** Checkins per calendar month (local time) and city, per approved member: the community's seasons, served only as
+ * aggregates above a minimum number of explorers. */
+export const userCityMonths = pgTable("user_city_months", {
+  userId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
+  cc: text().notNull(), city: text().notNull(), months: integer().array().notNull(),
+}, (t) => [primaryKey({ columns: [t.userId, t.cc, t.city] }), index().on(t.cc, t.city)]);

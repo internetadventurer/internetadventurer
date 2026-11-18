@@ -44,6 +44,7 @@ export class FakeFoursquare {
   checkins: any[] = [];
   firecrawlCalls: string[] = [];
   castleLookups = 0;
+  climateCalls = 0; holidayCalls = 0;
   gplacesCalls: { q: string; mask?: string; key?: string }[] = [];
   lists: Record<string, string[]>;
   meta: Record<string, [string, string]> = { L1: ["followed", "Great bars"], L2: ["followed", "Best beaches"] };
@@ -190,6 +191,24 @@ export class FakeFoursquare {
         b({ item: "http://www.wikidata.org/entity/Q3", itemLabel: "Far Temple, part 2", whs: "998", coord: "Point(35.50 30.40)", iso: "JO" }),
       ] : [b({ item: "http://www.wikidata.org/entity/Q10", itemLabel: "Parque Nacional Uno", coord: "Point(-2.8 40.04)", iso: "ES", area: "50000000" })] } });
     });
+    // Open-Meteo archive: synthetic daily weather with seasons (warm, dry, sunny summers), by hemisphere
+    app.get("/openmeteo/archive", (c) => {
+      this.climateCalls++;
+      const lat = Number(c.req.query("latitude")), sign = lat < 0 ? -1 : 1;
+      const time: string[] = [], hi: number[] = [], lo: number[] = [], rain: number[] = [], sun: number[] = [];
+      let i = 0;
+      for (let t = Date.parse(`${c.req.query("start_date")}T00:00:00Z`); t <= Date.parse(`${c.req.query("end_date")}T00:00:00Z`); t += 86400_000, i++) {
+        const d = new Date(t), doy = (t - Date.UTC(d.getUTCFullYear(), 0, 1)) / 86400_000;
+        const season = sign * Math.cos((2 * Math.PI * (doy - 200)) / 365);
+        time.push(d.toISOString().slice(0, 10)); hi.push(21 + 12 * season); lo.push(10 + 10 * season);
+        rain.push(((i * 37) % 100) / 100 < 0.35 - 0.25 * season ? 6 : 0); sun.push((8 + 4 * season) * 3600);
+      }
+      return c.json({ latitude: lat, daily: { time, temperature_2m_max: hi, temperature_2m_min: lo, precipitation_sum: rain, sunshine_duration: sun } });
+    });
+    // Nager.Date: two public holidays a year anywhere
+    app.get("/nager/PublicHolidays/:year/:cc", (c) => { this.holidayCalls++; const y = c.req.param("year");
+      return c.json([{ date: `${y}-01-01`, localName: "Año Nuevo", name: "New Year's Day", global: true }, { date: `${y}-10-12`, name: "National Day", global: true },
+        { date: `${y}-07-25`, name: "A regional day", global: false }]); });
     // Overpass: one state park in California, none elsewhere
     app.get("/overpass", (c) => { this.refCalls++; return c.json({ elements: /US-CA/.test(String(c.req.query("data")))
       ? [{ type: "way", id: 1, center: { lat: 37.8, lon: -122.4 }, tags: { name: "Example State Park" } }] : [] }); });
@@ -423,6 +442,7 @@ export const fakeServices = (url: string): Record<string, string> => ({
   "services.osm_api": `${url}/osmapi`, "services.wikidata_api": `${url}/wikidataapi`,
   "services.geoboundaries": `${url}/gb/{iso3}/ALL/`, "services.nominatim": `${url}/osm/search`, "services.wikidata": `${url}/wikidata/sparql`,
   "services.overpass": `${url}/overpass`, "services.firecrawl": `${url}/firecrawl`,
+  "services.openmeteo": `${url}/openmeteo/archive`, "services.nager": `${url}/nager`,
 });
 
 const range = (a: number, b: number) => Array.from({ length: b - a }, (_, i) => `v${a + i}`);
@@ -467,6 +487,10 @@ function reference(q: string): Record<string, string>[] {
     coord: "Point(-3.7 40.4)", rev: "55", enwiki: c.name, ...(c.sub ? { sub: c.sub } : {}), ...(c.ao ? { ao: c.ao } : {}) })) : [];
   if (kind === "count:world_heritage_sites") return COUNTRIES.map((c) => ({ p: E(c.q), n: String(c.wh) }));
   if (kind === "count:national_parks") return COUNTRIES.map((c) => ({ p: E(c.q), n: String(c.np) }));
+  // themed tours: two ballparks (one at Venue 1), and one stop in every other open-data tour
+  if (kind === "tour:mlb-ballparks") return [{ item: E("Q7001"), itemLabel: "Venue One Ballpark", coord: "Point(-2.9 40.02)", iso: "ES", links: "30" },
+    { item: E("Q7002"), itemLabel: "Far Ballpark", coord: "Point(-118.24 34.07)", iso: "US", links: "50" }];
+  if (kind.startsWith("tour:")) return [{ item: E(`Q8${kind.length}`), itemLabel: `${kind.slice(5)} stop`, coord: "Point(-100 40)", iso: "US", links: "5" }];
   return [];
 }
 

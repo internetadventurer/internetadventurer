@@ -3,7 +3,7 @@
  * pages), the mobile tab bar shows the five hubs, hub pages show their shelf as cards, and search indexes it all.
  * One list, so navigation can't drift out of sync.
  */
-import { CircleDot, LifeBuoy, Medal, Award, BarChart3, BookOpen, CalendarHeart, Compass, Dices, FlaskConical, Globe2, Grid3x3, HeartHandshake, History, LayoutGrid, List, Map as MapIcon, Mountain, Navigation, Plane, Repeat, Sparkles, Stamp, Users, Wine, CalendarClock } from "@lucide/solid";
+import { CalendarDays, Flag, CircleDot, LifeBuoy, Medal, Award, BarChart3, BookOpen, CalendarHeart, Compass, Dices, FlaskConical, Globe2, Grid3x3, HeartHandshake, History, LayoutGrid, List, Map as MapIcon, Mountain, Navigation, Plane, Repeat, Sparkles, Stamp, Users, Wine, CalendarClock } from "@lucide/solid";
 
 type Page = { to: string; label: string; icon: any; blurb: string; public?: boolean; feature?: "friends" | "discovery" };
 export type Hub = { id: "home" | "places" | "you" | "play" | "together"; to: string; label: string; short: string; icon: any; blurb: string; pages: Page[] };
@@ -21,6 +21,8 @@ export const HUBS: Hub[] = [
     { to: "/wonders", label: "Wonders", icon: Mountain, blurb: "Landmark collections (UNESCO, wonders, national parks) to tick off." },
     { to: "/tastes", label: "Tastes", icon: Wine, blurb: "What you eat and drink around the world." },
     { to: "/journeys", label: "Next journeys", icon: Navigation, blurb: "Saved places clustered into trips worth taking." },
+    { to: "/tours", label: "Tours", icon: Flag, blurb: "Themed tours to finish: national parks, battlefields and forts, ballparks, Route 66 and more.", public: true },
+    { to: "/plans", label: "Planner", icon: CalendarDays, blurb: "Day-by-day agendas and checklists, alone or with friends, at the best time to go." },
     { to: "/lists", label: "Lists", icon: List, blurb: "Your Foursquare lists, plus the best-of lists we keep for you." },
     { to: "/checkins", label: "Checkins", icon: Globe2, blurb: "Your whole history, searchable and exportable." },
   ] },

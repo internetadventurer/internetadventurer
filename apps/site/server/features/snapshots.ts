@@ -11,6 +11,7 @@ import { communityVotes, user, userCities, userCountries, userSites, userStats, 
 import * as stickersF from "./stickers.js";
 import * as collections from "./collections.js";
 import * as story from "./story.js";
+import * as seasons from "./seasons.js";
 import { isApproved } from "../auth.js";
 import { status as engineStatus, type PassResult } from "../sync/engine.js";
 import { invalidateCommunity } from "./cache.js";
@@ -86,7 +87,7 @@ export async function publishStats(uid: string, tx?: Tx): Promise<void> {
         (select count(*) from (select venue_id from checkins group by venue_id having min(created_at) >= ${nowInt() - 30 * 86400}) f)::int new_places_month,
         (select count(distinct v.category_id) from venues v where v.is_private = 0 and v.id in (select venue_id from checkins))::int category_count`);
     return { snap, extra, globe: (await kvGet<any>(t, "snap_globe"))?.data ?? [], trips: trips.publicCounts(await trips.cached(t)),
-      cities: await story.cityRows(t), sites: await collections.visits(t), stickers: await stickersF.usage(t) };
+      cities: await story.cityRows(t), sites: await collections.visits(t), stickers: await stickersF.usage(t), months: await seasons.cityMonthRows(t) };
   };
   const got = tx ? await read(tx) : await withMember(uid, read);
   await publishFavorites(uid, tx).catch((e) => console.warn("publishFavorites failed:", e?.message ?? e));
@@ -117,6 +118,7 @@ export async function publishStats(uid: string, tx?: Tx): Promise<void> {
     const cities = got.cities.map((r: any) => ({ userId: uid, cc: r.cc, city: r.city, checkins: r.checkins, places: r.places,
       firstAt: r.first_at, lastAt: r.last_at }));
     for (let i = 0; i < cities.length; i += 1000) await t.insert(userCities).values(cities.slice(i, i + 1000));
+    await seasons.publish(t, uid, got.months);
   });
   await invalidateCommunity();
 }

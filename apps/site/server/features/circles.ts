@@ -31,7 +31,7 @@ const MAX_CIRCLES = 30;
 const now = () => Math.floor(Date.now() / 1000);
 const newId = () => randomBytes(9).toString("base64url");
 const hash = (t: string) => createHash("sha256").update(t).digest("hex");
-const rank = (p: string) => Math.max(0, PRECISIONS.indexOf(p as Precision));
+export const rank = (p: string) => Math.max(0, PRECISIONS.indexOf(p as Precision));
 const bad = (message: string, status: 400 | 403 | 404 | 409 = 400) => new HTTPException(status, { message });
 const person = (u: any) => u && ({ id: u.id, handle: u.handle ?? null, name: u.name, photo: u.image ?? u.photo ?? null });
 
@@ -53,7 +53,7 @@ async function ownCircle(uid: string, id: string | null | undefined) {
   if (!c) throw bad("That circle isn't one of yours.", 404);
   return c;
 }
-async function connected(a: string, b: string) {
+export async function connected(a: string, b: string) {
   const r = await queryOne<{ n: number }>(db(), sql`select count(*)::int n from connections where state = 'accepted'
     and ((from_id = ${a} and to_id = ${b}) or (from_id = ${b} and to_id = ${a}))`);
   return r.n > 0;
@@ -258,7 +258,7 @@ async function suggestions(uid: string) {
 
 // ---------------------------------------------------------------------------------------------- what they see
 /** What `viewer` may see of `owner`: the widest grant across the owner's circles that hold the viewer. */
-async function grantFor(owner: string, viewer: string) {
+export async function grantFor(owner: string, viewer: string) {
   const rows = await queryRows<{ precision: string; sees_lists: boolean; sees_trips: boolean; location: string; name: string }>(db(), sql`
     select c.precision, c.sees_lists, c.sees_trips, c.location, c.name from circle_members m join circles c on c.id = m.circle_id
     where m.owner_id = ${owner} and m.member_id = ${viewer}`);

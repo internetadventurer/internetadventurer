@@ -13,6 +13,7 @@ import { OVERPASS, WIKIDATA_SPARQL } from "../env.js";
 import type { FsqClient } from "../fsq/client.js";
 import { US_CODES } from "../geo/admin1.js";
 import { countryName, km } from "../geo/taxonomy.js";
+import { TOUR_SOURCES } from "./tourdefs.js";
 import { labelsQ, lookupQ, setQuery, WD_SET, WD_SETS } from "./wdsets.js";
 
 type Curated = { version: number; collections: { key: string; title: string; group: string; source: string; drill?: string;
@@ -75,7 +76,7 @@ const saveSource = (tx: Tx, source: string, status: string, count: number | null
 export async function staleSources(tx: Tx): Promise<string[]> {
   const st = new Map((await queryRows(tx, sql`select source, status, at from site_sources`)).map((r) => [r.source, r]));
   const t = nowInt();
-  return COLLECTIONS.flatMap((c) => c.remote ?? []).filter((s) => {
+  return [...COLLECTIONS.flatMap((c) => c.remote ?? []), ...TOUR_SOURCES].filter((s) => {
     const r: any = st.get(s);
     return !r || (r.status === "ok" ? r.at < t - REFRESH_OK : r.at < t - RETRY_FAILED);
   });
@@ -119,6 +120,11 @@ out center tags;`;
 export async function build(client: FsqClient, tx: Tx, source: string): Promise<void> {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"collections:" + source}))`);
   if (!(await staleSources(tx)).includes(source)) return;   // someone else just built it
+  if (source.startsWith("tour:")) {   // a themed tour from Wikidata: its own table, the same queue and refresh
+    try { await saveSource(tx, source, "ok", await (await import("./tours.js")).build(client, tx, source.slice(5)), null); }
+    catch (e: any) { await saveSource(tx, source, "error", null, String(e?.message ?? e).slice(0, 300)); }
+    return;
+  }
   type Row = { collection: string; id: string; name: string; cc: string | null; state: string | null; lat: number; lng: number;
     r: number; points: number[][] | null; meta: any };
   let rows: Row[] = [];
@@ -230,16 +236,22 @@ async function offPath(tx: Tx) {
 const rad = (d: number) => (d * Math.PI) / 180;
 type Visit = { checkins: number; first: number; last: number; venue: string; venue_id: string };
 
-/** Which sites the member has been to: every visited venue (with checkins) against every site point within radius,
- * via a 1° grid. Plus parks from Foursquare's own categories that no reference list has (US / world parks). */
-export async function visits(tx: Tx) {
-  const vs = await queryRows(tx, sql`with x as (select venue_id, count(*)::int n, min(created_at) first, max(created_at) last
+/** Every venue the member checked in at, with how often and when (the input to matching). */
+export async function visitedVenues(tx: Tx): Promise<VisitedVenue[]> {
+  return queryRows<VisitedVenue>(tx, sql`with x as (select venue_id, count(*)::int n, min(created_at) first, max(created_at) last
       from checkins group by venue_id)
     select v.id, v.name, v.lat, v.lng, v.cc, v.category, coalesce(va.region, v.state) state, x.n, x.first, x.last
     from x join venues v on v.id = x.venue_id left join venue_areas va on va.venue_id = v.id where v.lat is not null`);
-  const grid = new Map<string, any[]>();
+}
+export type VisitedVenue = { id: string; name: string; lat: number; lng: number; cc?: string | null; category?: string | null; state?: string | null;
+  n: number; first: number; last: number };
+type SiteRow = { collection: string; id: string; lat: number; lng: number; r: number; points?: number[][] | null };
+
+/** Match places (anything with a centre, a radius and optional extra points) against visited venues, via a 1° grid.
+ * Returns collection -> site id -> the visit (the venue with the most checkins names it), and which venues matched. */
+export function matchSites(vs: VisitedVenue[], sitesRows: SiteRow[]) {
+  const grid = new Map<string, VisitedVenue[]>();
   for (const v of vs) { const k = `${Math.floor(v.lat)},${Math.floor(v.lng)}`; (grid.get(k) ?? grid.set(k, []).get(k)!).push(v); }
-  const sitesRows = await queryRows(tx, sql`select collection, id, name, cc, state, lat, lng, r, points, meta from sites`);
   const out = new Map<string, Map<string, Visit>>();   // collection -> site id -> visit
   const matched = new Set<string>();
   for (const s of sitesRows) {
@@ -259,6 +271,15 @@ export async function visits(tx: Tx) {
     }
     if (best) (out.get(s.collection) ?? out.set(s.collection, new Map()).get(s.collection)!).set(s.id, best);
   }
+  return { visits: out, matched };
+}
+
+/** Which sites the member has been to: every visited venue (with checkins) against every site point within radius.
+ * Plus parks from Foursquare's own categories that no reference list has (US / world parks). */
+export async function visits(tx: Tx) {
+  const vs = await visitedVenues(tx);
+  const sitesRows = await queryRows(tx, sql`select collection, id, name, cc, state, lat, lng, r, points, meta from sites`);
+  const { visits: out, matched } = matchSites(vs, sitesRows as SiteRow[]);
   // parks only Foursquare knows about (category match, not near any reference site of that collection)
   const extra: Record<string, any[]> = {};
   for (const c of COLLECTIONS.filter((x) => x.park)) {

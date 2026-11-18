@@ -3,9 +3,9 @@ import { GmapsLink } from "~/components/GmapsLink";
 /** Plan a trip of 1 week to 6 months through your Next journeys: a route with every leg and stop explained, saved plans,
  * and hand-offs to Google Maps and Foursquare. */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
-import { Link } from "@tanstack/solid-router";
+import { Link, useNavigate } from "@tanstack/solid-router";
 import { createSignal, For, Show } from "solid-js";
-import { BedDouble, Bookmark, Car, ExternalLink, Plane, Route, Sparkles, Train, Trash2, Utensils } from "@lucide/solid";
+import { BedDouble, Bookmark, CalendarDays, Car, ExternalLink, Plane, Route, Sparkles, Train, Trash2, Utensils } from "@lucide/solid";
 import { get, post, errText } from "~/lib/api";
 import { venueUrl, exploreUrl } from "~/lib/fsq";
 import { n } from "~/lib/utils";
@@ -87,6 +87,14 @@ function Arrive(props: { a: any }) {
 
 function TripView(props: { plan: any; id?: string; list?: any; onSave: () => void; saving: boolean; onPublish: (id: string) => void; publishing: boolean }) {
   const p = () => props.plan;
+  const navigate = useNavigate();
+  const [agendaErr, setAgendaErr] = createSignal("");
+  // a saved route becomes a planned trip: days, bookings and a packing list, to share and tick off
+  const agenda = async () => {
+    setAgendaErr("");
+    try { const r = await post("/api/v1/plans", { from_plan: props.id }); navigate({ to: "/plans/$id", params: { id: r.id } }); }
+    catch (e) { setAgendaErr(errText(e)); }
+  };
   const geo = () => ({ type: "FeatureCollection", features: p().legs.flatMap((l: any) => l.stops).map((s: any, i: number) => ({ type: "Feature",
     geometry: { type: "Point", coordinates: [s.lng, s.lat] }, properties: { id: `${i + 1}`, name: `${i + 1}. ${s.name}`, category: s.why[0] ?? "",
       city: s.state ?? s.country ?? "", visited: false, rank: i + 1, rating: "", ratings: 0 } })) });
@@ -107,7 +115,9 @@ function TripView(props: { plan: any; id?: string; list?: any; onSave: () => voi
           <Show when={props.list?.url}><a href={props.list.url} target="_blank" rel="noopener" class="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs ring-1 ring-border hover:bg-muted">
             <ExternalLink class="h-3.5 w-3.5" />On Foursquare · {n(props.list.published)}</a></Show>
           <Show when={!props.list}><Button size="sm" disabled={props.publishing} onClick={() => props.onPublish(props.id!)}>Save as Foursquare list</Button></Show>
+          <Button size="sm" variant="outline" onClick={agenda} data-testid="make-agenda"><CalendarDays class="h-4 w-4" />Day-by-day agenda</Button>
         </Show>
+        <Show when={agendaErr()}><p role="alert" class="w-full text-xs text-bad">{agendaErr()}</p></Show>
       </div>
       <ul class="space-y-1 rounded-xl bg-primary/5 p-3 text-sm">
         <For each={p().summary}>{(t: string) => <li class="flex gap-2"><Sparkles class="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />{t}</li>}</For>

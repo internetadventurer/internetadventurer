@@ -372,6 +372,7 @@ async function runTick(end: number) {
     if (!n.startsWith("error")) { cities[c.id] = nowS(); st.cities = cities; await stateSet("reference_progress", st); }
     ran.push(`cities ${c.id}: ${n}`);
   }
+  if (Date.now() < end - 8_000) ran.push(`climate: ${JSON.stringify(await (await import("./seasons.js")).tick(end - 5_000).catch((e) => ({ error: String(e?.message ?? e).slice(0, 80) })))}`);
   if (Date.now() < end - 6_000) ran.push(`links: ${JSON.stringify(await checkLinks(end - 3_000))}`);
   if (Date.now() < end - 4_000) ran.push(`contributors: ${await (await import("./contributors.js")).refresh(10).catch(() => 0)}`);
   return { ran };

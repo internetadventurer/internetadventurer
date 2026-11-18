@@ -11,6 +11,7 @@ import { get } from "~/lib/api";
 import { useSession } from "~/lib/session";
 import { compact, n } from "~/lib/utils";
 import { Flag } from "~/components/Flag";
+import { BestTime } from "~/components/BestTime";
 
 type Cite = { value: any; unit: string | null; as_of: string | null; source: string; source_name: string; record: string | null; revision: string | null;
   retrieved_at: number; license: string | null; url: string | null; qualifiers: any; superseded_at: number | null };
@@ -94,6 +95,7 @@ export default function PlacePage() {
   const params = useParams({ strict: false }) as () => { slug: string };
   const ses = useSession();
   const q = useQuery(() => ({ queryKey: ["place", params().slug], queryFn: () => get(`/api/v1/public/place/${params().slug}`) }));
+  const season = useQuery(() => ({ queryKey: ["place-season", params().slug], queryFn: () => get(`/api/v1/public/place/${params().slug}/season`) }));
   const facts = createMemo(() => (q.data?.facts ?? {}) as Record<string, Fact>);
   const have = (keys: string[]) => keys.filter((k) => facts()[k]);
   const ranks = () => Object.keys(facts()).filter((k) => k.startsWith("rank."));
@@ -136,6 +138,9 @@ export default function PlacePage() {
           </Show>
 
           <Show when={have(KEY).length}><Section title="At a glance"><div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><For each={have(KEY)}>{(k) => <FactRow prop={k} f={facts()[k]} />}</For></div></Section></Show>
+          <Show when={season.isSuccess && season.data && d().place.kind !== "place" && d().place.kind !== "neighbourhood"}>
+            <Section title="When to go" note="From climate normals and when explorers visit" id="best-time"><BestTime season={season.data} /></Section>
+          </Show>
           <Show when={ranks().length}>
             <Section title="Rankings" note="Rank and year as published; the full list is on each publisher's site">
               <ul class="grid gap-2 sm:grid-cols-2">

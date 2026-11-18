@@ -221,6 +221,19 @@ server serves both pages itself and fills in the token. Motion lasts a few secon
   groups whose min/max statistics can hold the answer, like opening one drawer of a card catalogue instead of the
   whole cabinet. Members can look up any place with every column (`/api/v1/places/open/:id`, following merges), list
   open places near a point (`/near`) and read the category tree (`/categories`).
+- **Tours** (`server/features/tourdefs.ts`, `tours.ts`) are finishable sets of places: a collection, a Wikidata query
+  (built into the shared `tour_stops` by the same queue that builds the collections, one `tour:<key>` source each) or
+  a curated route (`server/data/tours.json`). Progress reuses the collections' matching (`matchSites`) against the
+  member's checkins and ~1 km cells of their recent location history, plus stops they tick by hand (`tour_ticks`).
+- **Seasons** (`server/features/seasons.ts`): the reference tick fetches five years of daily weather from Open-Meteo
+  for a few places a day (wanted places first, capped by `limits.climate_daily`) and stores twelve monthly normals as a
+  `climate_normals` claim; members' checkins per city and month are published with their community stats
+  (`user_city_months`) and shown only as aggregates of three or more explorers; public holidays come from Nager.Date
+  when a dated trip needs them.
+- **Planner** (`server/features/planner.ts`): planned trips, their agenda items, checklist and travellers live in
+  server-owned tables (`planned_trips`, `trip_items`, `trip_checks`, `trip_members`); every read and write checks the
+  member is on the trip, and what one traveller sees of another comes from the other's own circles
+  (`circles.grantFor`).
 - **Search** is Postgres only: `pg_trgm` for typo-tolerant names, full-text over `place_facts.search_text` for
   neighbourhoods, aliases and kinds. Members search their own places under row security.
 - **Games** draw daily rounds from curated landmarks, the same for everyone each day; live races poll Postgres.

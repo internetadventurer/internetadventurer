@@ -1097,3 +1097,73 @@ test("import a GPX file: preview what it holds, import it in batches, then remov
   await card.getByRole("button", { name: "Remove its 3 points?" }).click();
   await expect(card).toContainText("removing");
 });
+
+test("plan: tours tick themselves off, a trip gets an agenda and a checklist, works offline, and a friend edits it with you", async ({ page, browser }) => {
+  // a visitor browses the tours and opens Route 66
+  const v = await (await browser.newContext({ serviceWorkers: "block" })).newPage();
+  await v.goto("/tours");
+  await v.getByTestId("tour-route-66").click();
+  await expect(v.getByRole("heading", { level: 1, name: "Route 66" })).toBeVisible();
+  await expect(v.getByTestId("tour-stops")).toContainText("Chicago");
+  await expect(v.getByTestId("tour-page")).toContainText("Sign in");
+  // the owner's checkins already tick a ballpark off; starting the tour and ticking the other finishes it
+  // (made ready here so this journey stands alone: a synced history, the place reference, a connection with Max)
+  await signIn(page, "owner");
+  const origin = { origin: new URL(page.url()).origin };
+  const mlb = (await (await page.request.get("/api/v1/public/tours")).json()).tours.find((t: any) => t.id === "mlb-ballparks");
+  if (!mlb.total) { await page.request.post("/api/v1/sync/restart", { data: {} }); await settled(page); }
+  await page.request.post("/api/v1/admin/reference/refresh", { headers: origin });
+  const ctx = await browser.newContext({ serviceWorkers: "block" });
+  const max = await ctx.newPage();
+  await signIn(max, "max");
+  await page.request.post(`/api/v1/admin/users/${(await session(max)).id}/status`, { data: { status: "approved", notify: false } });
+  await page.request.post("/api/v1/connections", { data: { member_id: (await session(max)).id, kind: "invite" } });
+  const pending = (await (await max.request.get("/api/v1/circles")).json()).incoming[0];
+  if (pending) await max.request.post(`/api/v1/connections/${pending.id}/accept`, { data: {} });
+  await page.goto("/tours/mlb-ballparks");
+  await expect(page.getByTestId("tour-done")).toHaveText("1/2");
+  await page.getByRole("button", { name: "Start this tour" }).click();
+  await expect(page.getByTestId("tour-progress").getByRole("status")).toContainText("Started");
+  await page.getByRole("button", { name: "Tick off Far Ballpark" }).click();
+  await expect(page.getByTestId("tour-done")).toHaveText("2/2");
+  await expect(page.getByTestId("tour-progress")).toContainText("Finished");
+  // a trip to Madrid with dates
+  await page.goto("/plans");
+  await page.getByTestId("new-trip").getByLabel("Destination").fill("Madr");
+  await page.getByRole("option", { name: /Madrid/ }).first().click();
+  await page.getByTestId("new-trip").getByLabel("Start date").fill("2027-10-10");
+  await page.getByTestId("new-trip").getByLabel("End date").fill("2027-10-12");
+  await page.getByRole("button", { name: "Start planning" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Trip to Madrid" })).toBeVisible();
+  await expect(page.getByTestId("day-3")).toBeVisible();
+  // add a stop from your own places to day 1, and tick a packing item
+  await page.getByTestId("day-1").getByLabel("Add to day 1").fill("Venue 1");
+  await page.getByTestId("day-1").getByRole("option", { name: /Venue 1 your place/ }).click();
+  await expect(page.getByTestId("day-1")).toContainText("Venue 1");
+  await expect(page.getByTestId("day-1")).toContainText("you've been");
+  await page.getByTestId("checklist").getByRole("checkbox", { name: "Passport or ID" }).check();
+  await page.reload();
+  await expect(page.getByTestId("checklist").getByRole("checkbox", { name: "Passport or ID" })).toBeChecked();
+  // offline: a tick waits on this device and is sent when the connection is back
+  await page.context().setOffline(true);
+  await page.getByTestId("checklist").getByRole("checkbox", { name: "Medications" }).check();
+  await expect(page.getByRole("status").filter({ hasText: /changes? saved on this device/ })).toBeVisible();
+  await page.context().setOffline(false);
+  await page.evaluate(() => dispatchEvent(new Event("online")));
+  await expect(page.getByRole("status").filter({ hasText: /changes? saved on this device/ })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByTestId("checklist").getByRole("checkbox", { name: "Medications" })).toBeChecked();
+  // share with Max (connected, so he's in one of the owner's circles); he adds to the checklist
+  await page.getByTestId("trip-people").getByRole("button", { name: "Share" }).click();
+  await page.getByTestId("share-options").getByRole("button", { name: /Max/ }).first().click();
+  await expect(page.getByTestId("trip-people").getByRole("status")).toContainText("1 added");
+  await max.goto("/plans");
+  await max.getByTestId("trip-list").getByRole("link", { name: /Trip to Madrid/ }).click();
+  await expect(max.getByTestId("trip-people")).toContainText("planner");
+  await max.getByTestId("checklist").getByLabel("Add to to do").fill("Bring snacks");
+  await max.getByTestId("checklist").getByLabel("Add to to do").press("Enter");
+  await expect(max.getByTestId("checklist")).toContainText("Bring snacks");
+  await page.reload();
+  await expect(page.getByTestId("checklist")).toContainText("Bring snacks");
+  await ctx.close();
+});
