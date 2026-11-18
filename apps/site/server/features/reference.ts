@@ -17,11 +17,12 @@ import { USER_AGENT, WIKIDATA_SPARQL } from "../env.js";
 import { stateGet, stateSet } from "./settings.js";
 import { byId, levels, SOURCES, type Place as CardPlace } from "./sources.js";
 import * as mapping from "./mapping.js";
+import { simplify } from "../geo/shape.js";
 
 const nowS = () => Math.floor(Date.now() / 1000);
 export type Claim = { property: string; value: unknown; unit?: string | null; asOf?: string | null; sourceId: string;
   sourceRef?: string | null; revision?: string | null; license?: string | null; rank?: string; qualifiers?: Record<string, unknown> | null };
-type PlaceRow = { id: string; kind: "country" | "region" | "city" | "neighbourhood" | "place"; name: string; slug: string; parentId: string | null; cc: string | null;
+type PlaceRow = { id: string; kind: "country" | "region" | "city" | "neighbourhood" | "street" | "place"; name: string; slug: string; parentId: string | null; cc: string | null;
   code: string | null; lat: number | null; lng: number | null; population: number | null };
 
 /** Which source wins for a property when several state it (earlier wins); unlisted sources come after. */
@@ -29,6 +30,10 @@ const ORDER: Record<string, string[]> = {
   population: ["worldbank", "wikidata"], gdp_per_capita: ["worldbank", "wikidata"], life_expectancy: ["worldbank", "wikidata"],
   area_km2: ["wikidata", "factbook"], highest_point: ["factbook", "wikidata"], coastline_km: ["factbook"],
 };
+/** Place types (from the place_type mapping) that make a neighbourhood or a street-level page rather than a place. */
+export const NEIGHBOURHOOD_TYPES = new Set(["neighbourhood", "district"]);
+export const STREET_TYPES = new Set(["street", "avenue", "boulevard", "promenade", "square"]);
+const kindOf = (type: string) => NEIGHBOURHOOD_TYPES.has(type) ? "neighbourhood" as const : STREET_TYPES.has(type) ? "street" as const : "place" as const;
 const LICENSE: Record<string, string> = { wikidata: "CC0-1.0", worldbank: "CC-BY-4.0", factbook: "public-domain", nominatim: "ODbL-1.0", overture: "CDLA-Permissive-2.0", fsq_os: "Apache-2.0", mapbox: "Mapbox permanent geocoding terms" };
 
 function slugify(name: string, id: string) {
@@ -211,8 +216,8 @@ SELECT ?p ?name ?r ?pop ?popAt ?area ?coord ?cap ?capLabel ?elev ?inception ?img
  * in at least three Wikipedias count as notable, which keeps stray items out. */
 async function loadWithin(cityIds: string[]) {
   if (!cityIds.length) return 0;
-  const types = (await mapping.list()).filter((m: any) => m.domain === "place_type" && m.canonical != null) as { raw: string; canonical: string }[];
-  const kindOf = new Map(types.map((t) => [t.raw, t.canonical]));
+  const types = (await mapping.list()).filter((m: any) => m.domain === "place_type" && m.canonical != null && !STREET_TYPES.has(m.canonical)) as { raw: string; canonical: string }[];
+  const typeOf = new Map(types.map((t) => [t.raw, t.canonical]));
   const rows = await sparql(`#ia:within
 SELECT ?x ?name ?city ?t ?coord ?img ?rev ?sl ?inception ?heritageLabel ?visitors ?height ?web ?ao ?enwiki ?voy ?osm WHERE {
   VALUES ?city { ${cityIds.map((c) => `wd:${c}`).join(" ")} } VALUES ?t { ${types.map((t) => `wd:${t.raw}`).join(" ")} }
@@ -227,9 +232,8 @@ SELECT ?x ?name ?city ?t ?coord ?img ?rev ?sl ?inception ?heritageLabel ?visitor
   for (const r of rows) if (!items.has(r.x)) items.set(r.x, r);
   const places: PlaceRow[] = [], claims: (Claim & { placeId: string })[] = [];
   for (const b of items.values()) {
-    const id = qid(b.x), type = kindOf.get(qid(b.t)) ?? "place", c = point(b.coord);
-    const kind = type === "neighbourhood" || type === "district" ? "neighbourhood" : "place";
-    places.push({ id, kind, name: b.name, slug: slugify(b.name, id), parentId: qid(b.city), cc: cities.get(qid(b.city)) ?? null, code: null, lat: c?.lat ?? null, lng: c?.lng ?? null, population: null });
+    const id = qid(b.x), type = typeOf.get(qid(b.t)) ?? "place", c = point(b.coord);
+    places.push({ id, kind: kindOf(type), name: b.name, slug: slugify(b.name, id), parentId: qid(b.city), cc: cities.get(qid(b.city)) ?? null, code: null, lat: c?.lat ?? null, lng: c?.lng ?? null, population: null });
     const base = { placeId: id, sourceId: "wikidata", sourceRef: id, revision: b.rev ?? null };
     claims.push({ ...base, property: "type", value: type, qualifiers: { raw: qid(b.t) } }, { ...base, property: "notability", value: num(b.sl), qualifiers: { method: "Wikipedia articles about it" } },
       { ...base, property: "inception", value: b.inception ? b.inception.slice(0, 10) : null }, { ...base, property: "heritage", value: b.heritageLabel ?? null },
@@ -240,6 +244,160 @@ SELECT ?x ?name ?city ?t ?coord ?img ?rev ?sl ?inception ?heritageLabel ?visitor
   await putIdsMany([...items.values()].map((b) => ({ placeId: qid(b.x), ids: { wikidata: qid(b.x), enwiki: b.enwiki, enwikivoyage: b.voy, osm_relation: b.osm, atlas_obscura: b.ao } })), "wikidata");
   await assertMany(claims);
   return places.length;
+}
+
+const inList = (ids: string[]) => sql.join(ids.map((i) => sql`${i}`), sql`, `);
+/** A street needs this many Wikipedia articles about it to count as famous; a neighbourhood needs NEIGHBOURHOOD_MIN. */
+const STREET_MIN = 5, NEIGHBOURHOOD_MIN = 3;
+
+/** Neighbourhoods and famous streets, promenades and squares of a batch of cities: inside the city or one division down
+ * (a street in a borough of the city), typed through the place_type mapping, with length, population, area, what it's
+ * named after and its Who's On First id (for its boundary). */
+async function loadLocal(cityIds: string[]) {
+  if (!cityIds.length) return 0;
+  const types = ((await mapping.list()).filter((m: any) => m.domain === "place_type" && typeof m.canonical === "string"
+    && (STREET_TYPES.has(m.canonical) || NEIGHBOURHOOD_TYPES.has(m.canonical))) as { raw: string; canonical: string }[]);
+  if (!types.length) return 0;
+  const typeOf = new Map(types.map((t) => [t.raw, t.canonical]));
+  const rows = await sparql(`#ia:local
+SELECT ?x ?name ?city ?t ?sl ?coord ?img ?rev ?inception ?heritageLabel ?len ?pop ?area ?named ?namedLabel ?wof ?web ?ao ?osm ?enwiki ?voy WHERE {
+  VALUES ?city { ${cityIds.map((c) => `wd:${c}`).join(" ")} } VALUES ?t { ${types.map((t) => `wd:${t.raw}`).join(" ")} }
+  ?x wdt:P31 ?t; wdt:P131/wdt:P131? ?city; wikibase:sitelinks ?sl . FILTER(?sl >= ${NEIGHBOURHOOD_MIN}) ?x rdfs:label ?name FILTER(LANG(?name) = "en")
+  OPTIONAL { ?x wdt:P625 ?coord } OPTIONAL { ?x wdt:P18 ?img } OPTIONAL { ?x schema:version ?rev } OPTIONAL { ?x wdt:P571 ?inception }
+  OPTIONAL { ?x wdt:P1435 ?heritage . ?heritage rdfs:label ?heritageLabel FILTER(LANG(?heritageLabel) = "en") }
+  OPTIONAL { ?x p:P2043/psn:P2043/wikibase:quantityAmount ?len } OPTIONAL { ?x wdt:P1082 ?pop } OPTIONAL { ?x p:P2046/psn:P2046/wikibase:quantityAmount ?area }
+  OPTIONAL { ?x wdt:P138 ?named . ?named rdfs:label ?namedLabel FILTER(LANG(?namedLabel) = "en") }
+  OPTIONAL { ?x wdt:P6766 ?wof } OPTIONAL { ?x wdt:P856 ?web } OPTIONAL { ?x wdt:P7772 ?ao } OPTIONAL { ?x wdt:P402 ?osm }
+  OPTIONAL { ?wp schema:about ?x; schema:isPartOf <https://en.wikipedia.org/> ; schema:name ?enwiki }
+  OPTIONAL { ?wv schema:about ?x; schema:isPartOf <https://en.wikivoyage.org/> ; schema:name ?voy } }`);
+  const cities = new Map((await queryRows<{ id: string; cc: string }>(db(), sql`select id, cc from places where id in (${inList(cityIds)})`)).map((r) => [r.id, r.cc]));
+  const items = new Map<string, Record<string, string>>();
+  for (const r of rows) if (!items.has(r.x) && cities.has(qid(r.city)) && typeOf.has(qid(r.t))) items.set(r.x, r);
+  const places: PlaceRow[] = [], claims: (Claim & { placeId: string })[] = [], ids: { placeId: string; ids: Record<string, string | undefined> }[] = [];
+  for (const b of items.values()) {
+    const id = qid(b.x), type = typeOf.get(qid(b.t))!, kind = kindOf(type), c = point(b.coord), sl = num(b.sl) ?? 0;
+    if (kind === "street" && sl < STREET_MIN) continue;
+    places.push({ id, kind, name: b.name, slug: slugify(b.name, id), parentId: qid(b.city), cc: cities.get(qid(b.city)) ?? null, code: null,
+      lat: c?.lat ?? null, lng: c?.lng ?? null, population: kind === "neighbourhood" ? num(b.pop) : null });
+    const base = { placeId: id, sourceId: "wikidata", sourceRef: id, revision: b.rev ?? null };
+    const area = num(b.area), len = num(b.len);
+    claims.push({ ...base, property: "type", value: type, qualifiers: { raw: qid(b.t) } }, { ...base, property: "notability", value: sl, qualifiers: { method: "Wikipedia articles about it" } },
+      { ...base, property: "inception", value: b.inception ? b.inception.slice(0, 10) : null }, { ...base, property: "heritage", value: b.heritageLabel ?? null },
+      { ...base, property: "length_m", value: len != null ? Math.round(len) : null, unit: "m" }, { ...base, property: "population", value: num(b.pop) },
+      { ...base, property: "area_km2", value: area != null ? Math.round(area / 1e4) / 100 : null, unit: "km²" },
+      { ...base, property: "named_after", value: b.namedLabel ? { name: b.namedLabel, wikidata: qid(b.named) } : null },
+      { ...base, property: "website", value: b.web ?? null }, { ...base, property: "image", value: b.img ? b.img.replace(/^http:/, "https:") : null, license: "per file (Wikimedia Commons)" });
+    ids.push({ placeId: id, ids: { wikidata: id, enwiki: b.enwiki, enwikivoyage: b.voy, osm_relation: b.osm, atlas_obscura: b.ao, whosonfirst: b.wof } });
+  }
+  await upsertPlaces(places);
+  await putIdsMany(ids, "wikidata");
+  await assertMany(claims);
+  return places.length;
+}
+
+/** The Michelin star (Q20824563) as an open award record on Wikidata: restaurants in a batch of cities, each with the
+ * number of stars and the year where the record gives them (never guessed), linking to the guide. */
+const MICHELIN = "Q20824563";
+async function loadMichelin(cityIds: string[]) {
+  if (!cityIds.length) return 0;
+  const rows = await sparql(`#ia:michelin
+SELECT ?x ?name ?city ?stars ?when ?coord ?rev ?web ?sl ?enwiki WHERE {
+  VALUES ?city { ${cityIds.map((c) => `wd:${c}`).join(" ")} } ?x p:P166 ?aw . ?aw ps:P166 wd:${MICHELIN} .
+  OPTIONAL { ?aw pq:P1114 ?stars } OPTIONAL { ?aw pq:P585 ?when } ?x wdt:P131/wdt:P131? ?city . ?x rdfs:label ?name FILTER(LANG(?name) = "en")
+  OPTIONAL { ?x wdt:P625 ?coord } OPTIONAL { ?x schema:version ?rev } OPTIONAL { ?x wdt:P856 ?web } OPTIONAL { ?x wikibase:sitelinks ?sl }
+  OPTIONAL { ?wp schema:about ?x; schema:isPartOf <https://en.wikipedia.org/> ; schema:name ?enwiki } }`);
+  const cities = new Map((await queryRows<{ id: string; cc: string }>(db(), sql`select id, cc from places where id in (${inList(cityIds)})`)).map((r) => [r.id, r.cc]));
+  // one restaurant, several records (one a year): keep the latest
+  const latest = new Map<string, Record<string, string>>();
+  for (const r of rows) { if (!cities.has(qid(r.city))) continue; const cur = latest.get(r.x); if (!cur || String(r.when ?? "") > String(cur.when ?? "")) latest.set(r.x, r); }
+  const places: PlaceRow[] = [], claims: (Claim & { placeId: string })[] = [];
+  for (const b of latest.values()) {
+    const id = qid(b.x), c = point(b.coord);
+    places.push({ id, kind: "place", name: b.name, slug: slugify(b.name, id), parentId: qid(b.city), cc: cities.get(qid(b.city)) ?? null, code: null, lat: c?.lat ?? null, lng: c?.lng ?? null, population: null });
+    const base = { placeId: id, sourceId: "wikidata", sourceRef: id, revision: b.rev ?? null };
+    claims.push({ ...base, property: "type", value: "restaurant", qualifiers: { raw: `award ${MICHELIN}` } },
+      { ...base, property: "michelin_stars", value: { stars: num(b.stars), year: year(b.when) }, asOf: year(b.when), qualifiers: { method: "Wikidata award record (P166 Michelin star)" } },
+      { ...base, property: "notability", value: num(b.sl), qualifiers: { method: "Wikipedia articles about it" } }, { ...base, property: "website", value: b.web ?? null });
+  }
+  await upsertPlaces(places);
+  await putIdsMany([...latest.values()].map((b) => ({ placeId: qid(b.x), ids: { wikidata: qid(b.x), enwiki: b.enwiki } })), "wikidata");
+  await assertMany(claims);
+  return places.length;
+}
+
+/** Awards from open award records (Wikidata P166, with the year): European Capital of Culture, Green Capital, prizes for
+ * buildings and parks. The Michelin star has its own property. */
+async function loadAwards(placeIds: string[]) {
+  if (!placeIds.length) return 0;
+  const rows = await sparql(`#ia:awards
+SELECT ?x ?award ?awardLabel ?when WHERE { VALUES ?x { ${placeIds.map((c) => `wd:${c}`).join(" ")} } ?x p:P166 ?st . ?st ps:P166 ?award .
+  ?award rdfs:label ?awardLabel FILTER(LANG(?awardLabel) = "en") OPTIONAL { ?st pq:P585 ?when } }`);
+  const by = new Map<string, { name: string; wikidata: string; year: string | null }[]>();
+  for (const r of rows) {
+    if (qid(r.award) === MICHELIN) continue;
+    const list = by.get(qid(r.x)) ?? by.set(qid(r.x), []).get(qid(r.x))!;
+    if (!list.some((a) => a.wikidata === qid(r.award) && a.year === year(r.when))) list.push({ name: r.awardLabel, wikidata: qid(r.award), year: year(r.when) });
+  }
+  const claims = [...by].map(([id, list]) => ({ placeId: id, property: "awards", sourceId: "wikidata", sourceRef: id,
+    value: list.sort((a, b) => String(b.year ?? "").localeCompare(String(a.year ?? "")) || a.name.localeCompare(b.name)).slice(0, 20),
+    qualifiers: { method: "Wikidata award records (P166), with the year (P585)" } }));
+  await assertMany(claims);
+  return claims.length;
+}
+
+/** Everything local for one country's cities: neighbourhoods and streets, Michelin stars, then awards for the cities and
+ * what's in them. Returns null when the deadline cut it short (so the country is tried again next time). */
+async function loadLocalFor(countryId: string, end: number) {
+  const cities = (await queryRows<{ id: string }>(db(), sql`select id from places where kind = 'city' and cc = (select cc from places where id = ${countryId}) order by population desc nulls last`)).map((r) => r.id);
+  let local = 0, michelin = 0, awards = 0;
+  for (let i = 0; i < cities.length; i += 10) { if (Date.now() > end - 6_000) return null; local += await loadLocal(cities.slice(i, i + 10)); }
+  for (let i = 0; i < cities.length; i += 10) { if (Date.now() > end - 6_000) return null; michelin += await loadMichelin(cities.slice(i, i + 10)); }
+  const all = cities.length ? [...cities, ...(await queryRows<{ id: string }>(db(), sql`select id from places where parent_id in (${inList(cities)}) and id ~ '^Q[0-9]+$' order by id`)).map((r) => r.id)] : [];
+  for (let i = 0; i < all.length; i += 150) { if (Date.now() > end - 6_000) return null; awards += await loadAwards(all.slice(i, i + 150)); }
+  return { cities: cities.length, local, michelin, awards };
+}
+
+/** Boundaries of the next neighbourhoods (then cities) with a Who's On First id, each kept 180 days. A geometry is
+ * stored only when its own source's licence allows it (the wof_geom_licence mapping); otherwise we note why. One file
+ * a request, each with its own timeout, all written in one statement. */
+async function loadShapes(limit = 12) {
+  const due = await queryRows<{ place_id: string; value: string }>(db(), sql`select i.place_id, i.value from place_ids i join places p on p.id = i.place_id
+    left join place_shapes s on s.place_id = i.place_id
+    where i.scheme = 'whosonfirst' and p.kind in ('neighbourhood', 'city') and (s.place_id is null or s.retrieved_at < ${nowS() - 180 * 86400})
+    order by (s.place_id is null) desc, (p.kind = 'neighbourhood') desc, i.place_id limit ${limit}`);
+  const base = setting<string>("services.whosonfirst"), out: any[] = [];
+  let kept = 0, refused = 0, failed = 0;
+  for (const d of due) {
+    if (Date.now() > deadline - 4_000) break;
+    const id = d.value.replace(/\D/g, "");
+    if (!id) continue;
+    try {
+      const f = await fetchJson(`${base}/${id.match(/.{1,3}/g)!.join("/")}/${id}.geojson`, 15_000, "application/geo+json, application/json");
+      const src = String(f?.properties?.["src:geom"] ?? "").toLowerCase();
+      const licence = await mapping.lookup<string | false>("wof_geom_licence", "whosonfirst", src || "unknown");
+      const shape = licence ? simplify(f?.geometry) : null;
+      if (shape) kept++; else refused++;
+      out.push({ place_id: d.place_id, source_ref: id, geometry: shape?.geometry ?? null, license: shape ? licence : null,
+        note: shape ? `geometry from ${src}` : licence ? "not a polygon" : `geometry from ${src || "an unnamed source"}: its licence doesn't let us keep it`,
+        w: shape?.box.w ?? null, s: shape?.box.s ?? null, e: shape?.box.e ?? null, n: shape?.box.n ?? null, points: shape?.points ?? null, at: nowS() });
+    } catch (e: any) {   // noted, and tried again in a week rather than every tick
+      failed++;
+      out.push({ place_id: d.place_id, source_ref: id, geometry: null, license: null, note: `fetch failed: ${String(e?.message ?? e).slice(0, 100)}`, at: nowS() - 173 * 86400 });
+    }
+  }
+  const failedSql = sql`excluded.note like 'fetch failed%'`;
+  if (out.length) await db().execute(sql`insert into place_shapes(place_id, source_id, source_ref, geometry, license, note, w, s, e, n, points, retrieved_at)
+    select place_id, 'whosonfirst', source_ref, geometry, license, note, w, s, e, n, points, at from json_to_recordset(${JSON.stringify(out)}::json)
+      as x(place_id text, source_ref text, geometry jsonb, license text, note text, w float8, s float8, e float8, n float8, points int, at bigint)
+    on conflict (place_id) do update set retrieved_at = excluded.retrieved_at, source_ref = excluded.source_ref,
+      -- a failed refresh keeps the outline we have and only moves the date on
+      geometry = case when ${failedSql} then place_shapes.geometry else excluded.geometry end, license = case when ${failedSql} then place_shapes.license else excluded.license end,
+      note = case when ${failedSql} and place_shapes.geometry is not null then place_shapes.note else excluded.note end,
+      w = case when ${failedSql} then place_shapes.w else excluded.w end, s = case when ${failedSql} then place_shapes.s else excluded.s end,
+      e = case when ${failedSql} then place_shapes.e else excluded.e end, n = case when ${failedSql} then place_shapes.n else excluded.n end,
+      points = case when ${failedSql} then place_shapes.points else excluded.points end`);
+  await mapping.flushUnseen();
+  return { kept, refused, failed };
 }
 
 /** Counts that make superlatives, per country. Each kind is its own query and its own refresh step, so one slow count
@@ -258,7 +416,12 @@ SELECT ?p (COUNT(DISTINCT ?s) AS ?n) WHERE { ${pattern} ; wdt:P17 ?p . } GROUP B
 
 const WB = [["SP.POP.TOTL", "population", null], ["NY.GDP.PCAP.CD", "gdp_per_capita", "US$"], ["SP.DYN.LE00.IN", "life_expectancy", "years"],
   ["IT.NET.USER.ZS", "internet_users_pct", "%"], ["ST.INT.ARVL", "tourist_arrivals", null], ["SP.URB.TOTL.IN.ZS", "urban_pct", "%"],
-  ["AG.LND.FRST.ZS", "forest_pct", "%"], ["EN.POP.DNST", "density_per_km2", "people/km²"]] as const;
+  ["AG.LND.FRST.ZS", "forest_pct", "%"], ["EN.POP.DNST", "density_per_km2", "people/km²"],
+  // quality of life, infrastructure, internet, health, environment and safety (countries, world.md)
+  ["EG.ELC.ACCS.ZS", "electricity_access_pct", "%"], ["SH.H2O.SMDW.ZS", "safe_water_pct", "%"], ["IT.NET.BBND.P2", "broadband_per_100", "per 100 people"],
+  ["IT.CEL.SETS.P2", "mobile_per_100", "per 100 people"], ["SH.MED.PHYS.ZS", "physicians_per_1000", "per 1,000 people"], ["SH.MED.BEDS.ZS", "hospital_beds_per_1000", "per 1,000 people"],
+  ["SP.DYN.IMRT.IN", "infant_mortality_per_1000", "per 1,000 live births"], ["EG.FEC.RNEW.ZS", "renewable_energy_pct", "%"],
+  ["EN.ATM.PM25.MC.M3", "pm25", "µg/m³"], ["VC.IHR.PSRC.P5", "homicides_per_100k", "per 100,000 people"]] as const;
 /** The latest value of one indicator for every country, pinned to the World Bank's own last-updated date. One indicator
  * a refresh step, so each saves on its own and a slow answer never loses the others. */
 async function loadWorldBank(code: string, prop: string, unit: string | null) {
@@ -270,6 +433,8 @@ async function loadWorldBank(code: string, prop: string, unit: string | null) {
   return all.length;
 }
 
+/** Bump when loadFactbook reads more fields, so the frozen edition is read once more. */
+const FACTBOOK_FIELDS = 2;
 const strip = (s?: string) => s?.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() || null;
 const firstNumber = (s?: string | null) => { const m = s?.replace(/,/g, "").match(/-?\d+(\.\d+)?/); return m ? Number(m[0]) : null; };
 /** Geography and the slow-changing details from the final Factbook edition, pinned to the archive's commit. Frozen. */
@@ -284,7 +449,7 @@ async function loadFactbook() {
   for (const f of files) {
     const id = byFips.get(f.split("/")[1].slice(0, 2)); if (!id) continue;
     const d = await fetchJson(`${raw}/${sha}/${f}`).catch(() => null); if (!d) continue;
-    const g = d.Geography ?? {}, ppl = d["People and Society"] ?? {}, gov = d.Government ?? {};
+    const g = d.Geography ?? {}, ppl = d["People and Society"] ?? {}, gov = d.Government ?? {}, env = d.Environment ?? {}, tr = d.Transportation ?? {}, com = d.Communications ?? {};
     const t = (o: any) => strip(o?.text);
     const base = { sourceId: "factbook", sourceRef: f, revision: sha, asOf: "2025 edition" };
     await assert(id, [
@@ -298,6 +463,12 @@ async function loadFactbook() {
       { ...base, property: "languages", value: t(ppl.Languages) }, { ...base, property: "median_age", value: t(ppl["Median age"]?.total) },
       { ...base, property: "national_symbols", value: t(gov["National symbol(s)"]) }, { ...base, property: "national_anthem", value: t(gov["National anthem(s)"]?.name) },   // the title only, never lyrics
       { ...base, property: "independence", value: t(gov.Independence) },
+      // infrastructure and environment (field names as the archive spells them; absent fields are simply skipped)
+      { ...base, property: "airports", value: firstNumber(t(tr.Airports) ?? t(tr.Airports?.total)), qualifiers: { text: t(tr.Airports) ?? t(tr.Airports?.total) } },
+      { ...base, property: "railways_km", value: firstNumber(t(tr.Railways?.total) ?? t(tr.Railways)), unit: "km", qualifiers: { text: t(tr.Railways?.total) ?? t(tr.Railways) } },
+      { ...base, property: "roadways_km", value: firstNumber(t(tr.Roadways?.total) ?? t(tr.Roadways)), unit: "km", qualifiers: { text: t(tr.Roadways?.total) ?? t(tr.Roadways) } },
+      { ...base, property: "internet_code", value: t(com["Internet country code"]) },
+      { ...base, property: "environmental_issues", value: t(env["Environmental issues"] ?? env["Environment - current issues"]) },
     ]);
     n++;
   }
@@ -306,12 +477,18 @@ async function loadFactbook() {
 
 /** Ranking facts (rank, year, source and citation only), curated in server/data/rankings.json. */
 async function loadRankings() {
-  const file = JSON.parse(readFileSync(new URL("../data/rankings.json", import.meta.url), "utf8")) as { rankings: { source: string; edition: string; citation: string; level: string; entries: { place: string; name: string; rank: number; score?: number }[] }[] };
+  const file = JSON.parse(readFileSync(new URL("../data/rankings.json", import.meta.url), "utf8")) as { rankings: { source: string; edition: string; citation: string; level: string;
+    entries: { place?: string; city?: string; name: string; rank: number; score?: number }[] }[] };
   const known = new Map((await queryRows<{ id: string; name: string }>(db(), sql`select id, name from places`)).map((r) => [r.id, r.name]));
   const fold = (s: string) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  // entries named by city (neighbourhoods): the place of that name inside the city, if we have loaded it
+  const inCity = async (city: string, name: string) => (await queryRows<{ id: string; name: string }>(db(), sql`select id, name from places where parent_id = ${city}`))
+    .find((p) => fold(p.name) === fold(name))?.id;
   let n = 0;
   for (const r of file.rankings) for (const e of r.entries) {
-    const id = (await mapping.lookup<string>("place_id", "rankings", e.place)) ?? e.place;   // the id we keep for that place
+    const raw = e.place ?? (e.city ? await inCity(e.city, e.name) : undefined);
+    if (!raw) continue;
+    const id = (await mapping.lookup<string>("place_id", "rankings", raw)) ?? raw;   // the id we keep for that place
     const name = known.get(id);   // attach only to the place we expect: the id must exist and its name match (or be a known alias)
     const alias = await mapping.lookup<string>("name_alias", "rankings", e.name);
     if (!name || !(fold(name).includes(fold(e.name)) || fold(e.name).includes(fold(name)) || alias === id)) continue;
@@ -344,7 +521,11 @@ async function runTick(end: number) {
   if (due("countries", 7)) await step("countries", loadCountries);
   for (const k of Object.keys(COUNTS) as (keyof typeof COUNTS)[]) if (due(`count_${k}`, 30)) await step(`count_${k}`, () => loadCount(k));
   for (const [code, prop, unit] of WB) if (due(`wb_${code}`, 30)) await step(`wb_${code}`, () => loadWorldBank(code, prop, unit));
-  if (!st.factbook) await step("factbook", loadFactbook);
+  // the Factbook is frozen: loaded once, and again only when we read more of its fields
+  if (!st.factbook || st.factbook_fields !== FACTBOOK_FIELDS) {
+    await step("factbook", loadFactbook);
+    if (!failed.factbook && st.factbook) { st.factbook_fields = FACTBOOK_FIELDS; await stateSet("reference_progress", st); }
+  }
   if (due("rankings", 1)) await step("rankings", loadRankings);
   await mapping.flushUnseen().catch(() => 0);
   // regions: the next 20 countries whose regions are oldest, weekly each
@@ -373,6 +554,23 @@ async function runTick(end: number) {
     ran.push(`cities ${c.id}: ${n}`);
   }
   if (Date.now() < end - 8_000) ran.push(`climate: ${JSON.stringify(await (await import("./seasons.js")).tick(end - 5_000).catch((e) => ({ error: String(e?.message ?? e).slice(0, 80) })))}`);
+  // neighbourhoods, famous streets, Michelin stars and awards: the countries whose cities are loaded, least recent first,
+  // monthly each; a country the deadline cuts short is tried again next time
+  const localAt = (st.local && typeof st.local === "object" ? st.local : {}) as Record<string, number>;
+  const withCities = (await queryRows<{ id: string }>(db(), sql`select c.id from places c where c.kind = 'country'
+    and exists (select 1 from places x where x.kind = 'city' and x.cc = c.cc) order by c.id`)).map((r) => r.id);
+  const localFailed = (st.local_failed && typeof st.local_failed === "object" ? st.local_failed : {}) as Record<string, number>;
+  for (const id of withCities.filter((id) => (!localAt[id] || nowS() - localAt[id] > 30 * 86400) && !(localFailed[id] && nowS() - localFailed[id] < 3 * 3600))
+    .sort((a, b) => (localAt[a] ?? 0) - (localAt[b] ?? 0)).slice(0, 10)) {
+    if (Date.now() > end - 8_000) break;
+    const r = await loadLocalFor(id, end).catch((e) => `error: ${String(e?.message ?? e).slice(0, 80)}`);
+    if (r && typeof r === "object") { localAt[id] = nowS(); delete localFailed[id]; }
+    else if (typeof r === "string") localFailed[id] = nowS();   // a failing source waits 3 hours, like every other step
+    st.local = localAt; st.local_failed = localFailed; await stateSet("reference_progress", st);
+    ran.push(`local ${id}: ${r === null ? "cut off by the deadline" : JSON.stringify(r)}`);
+  }
+  // boundaries: a dozen a tick, while there's time
+  if (Date.now() < end - 8_000) await step("shapes", () => loadShapes(12));
   if (Date.now() < end - 6_000) ran.push(`links: ${JSON.stringify(await checkLinks(end - 3_000))}`);
   if (Date.now() < end - 4_000) ran.push(`contributors: ${await (await import("./contributors.js")).refresh(10).catch(() => 0)}`);
   return { ran };
@@ -407,11 +605,11 @@ export async function page(slugOrId: string) {
     const history = rows.filter((r) => r.property === prop && r.superseded_at).slice(0, 10);
     facts[prop] = { value: ranked[0].value, unit: ranked[0].unit, as_of: ranked[0].as_of, claims: ranked.map(cite), history: history.map(cite) };
   }
-  const children = await queryRows<any>(db(), sql`select p.id, p.kind, p.name, p.slug, p.population, p.code,
+  const children = await queryRows<any>(db(), sql`select p.id, p.kind, p.name, p.slug, p.population, p.code, p.lat, p.lng,
       (select value #>> '{}' from claims k where k.place_id = p.id and k.property = 'type' and k.superseded_at is null limit 1) type,
       (select (value #>> '{}')::int from claims k where k.place_id = p.id and k.property = 'notability' and k.superseded_at is null limit 1) notability
     from places p where p.parent_id = ${p.id}
-    order by array_position(array['region', 'city', 'neighbourhood', 'place'], p.kind), p.population desc nulls last, notability desc nulls last, p.name limit 300`);
+    order by array_position(array['region', 'city', 'neighbourhood', 'street', 'place'], p.kind), p.population desc nulls last, notability desc nulls last, p.name limit 400`);
   const region = chain.find((c) => c.kind === "region");
   const cardPlace: CardPlace = { id: p.id, kind: p.kind, name: p.name, cc: p.cc, code: p.code, lat: p.lat, lng: p.lng, region: region ? (await queryRows<any>(db(), sql`select code from places where id = ${region.id}`))[0]?.code : null, ids: { ...ids, wikidata: ids.wikidata ?? p.id } };
   const links = SOURCES.filter((s) => s.link && s.kind !== "aggregate").map((s) => ({ source: s.id, name: s.name, what: s.card, url: s.link!(cardPlace), verified: s.verified ?? false }))

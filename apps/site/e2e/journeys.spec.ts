@@ -964,7 +964,7 @@ test("place reference: the world index, a country with sourced facts and fun fac
   await v.goto("/places/world");
   await expect(v.getByTestId("world-index")).toContainText("Europe");
   await v.getByLabel("Find a country").fill("ita");
-  await v.getByRole("link", { name: /Italy/ }).click();
+  await v.getByTestId("world-countries").getByRole("link", { name: /Italy/ }).click();
   await expect(v.getByRole("heading", { level: 1, name: "Italy" })).toBeVisible();
   await expect(v.getByTestId("superlatives")).toContainText("The country with the most World Heritage sites");
   await v.getByTestId("fact-population").getByText("How we know").click();
@@ -992,6 +992,57 @@ test("place reference: the world index, a country with sourced facts and fun fac
   await expect(fresh.getByTestId("fact-local_tip")).toContainText("Dinner starts after nine.");
   await v.goto("/open/impact");
   await expect(v.getByTestId("impact-totals")).toContainText("community facts shared");
+});
+
+test("discover: the world and a continent, a city's neighbourhoods and streets, an outline, lists, compare, your progress and this weekend", async ({ page, browser }) => {
+  await signIn(page, "owner");
+  const v = await (await browser.newContext({ serviceWorkers: "block" })).newPage();   // a visitor
+  await v.goto("/places/world");
+  await expect(v.getByTestId("global-view")).toContainText("Europe");
+  await expect(v.getByTestId("world-leaders")).toContainText("Italy");
+  await v.getByTestId("global-view").getByRole("link", { name: /^Europe/ }).click();
+  await expect(v.getByRole("heading", { level: 1, name: "Europe" })).toBeVisible();
+  await expect(v.getByTestId("continent-leaders")).toContainText("Germany");
+  // a city: its best neighbourhoods and famous streets (each with why), Michelin stars, awards and the lists covering it
+  await v.goto("/place/madrid-q2807");
+  await expect(v.getByTestId("best-neighbourhoods")).toContainText("Salamanca");
+  await expect(v.getByTestId("best-neighbourhoods")).toContainText("Written about in 20 Wikipedias");
+  await expect(v.getByTestId("famous-streets")).toContainText("Gran Vía");
+  await expect(v.getByTestId("group-food")).toContainText("DiverXO");
+  await expect(v.getByTestId("awards")).toContainText("European Capital of Culture");
+  await expect(v.getByTestId("place-lists")).toContainText("The MICHELIN Guide");
+  await v.getByTestId("famous-streets").getByRole("link", { name: /Gran Vía/ }).click();
+  await expect(v.getByRole("heading", { level: 1, name: "Gran Vía" })).toBeVisible();
+  await expect(v.getByTestId("superlatives")).toContainText("3rd longest street in Madrid");
+  // a neighbourhood: its outline from open boundaries, what's inside, and a comparison
+  await v.goto("/place/malasana-q90007");
+  await expect(v.getByTestId("outline-credit")).toContainText("Who's On First");
+  await expect(v.getByTestId("place-map")).toBeVisible();
+  await expect(v.getByTestId("inside")).toContainText("Monumento a Daoíz y Velarde");
+  await v.getByTestId("compare-picks").getByRole("link", { name: "Malasaña vs Chueca" }).click();
+  await expect(v.getByTestId("compare-table")).toContainText("Chueca");
+  await expect(v.getByTestId("compare-table")).toContainText("From open boundaries");
+  // best-of lists and the famous streets collection
+  await v.goto("/places/lists");
+  await expect(v.getByTestId("ranking-world_happiness")).toContainText("Finland");
+  await expect(v.getByTestId("michelin")).toContainText("DiverXO");
+  await expect(v.getByTestId("guides")).toContainText("Time Out");
+  await v.goto("/places/streets");
+  await expect(v.getByTestId("streets")).toContainText("Plaza Mayor");
+  // the owner: progress on the city page and in the collection
+  await page.goto("/place/madrid-q2807");
+  await expect(page.getByTestId("your-progress")).toContainText("1 of 6 famous streets and squares");
+  await page.goto("/places/streets");
+  await expect(page.getByTestId("streets-progress")).toContainText("You've walked 1 of 6");
+  // this weekend: from home, then from a city picked for this weekend only
+  await page.goto("/weekend");
+  await expect(page.getByTestId("weekend-list")).toBeVisible();
+  await expect(page.getByTestId("weekend-weather")).toContainText("Open-Meteo");
+  await page.getByTestId("weekend-city").getByLabel("Start from another city").fill("Madr");
+  await page.getByRole("option", { name: /Madrid/ }).click();
+  await expect(page.getByTestId("weekend")).toContainText("From Madrid");
+  await expect(page.getByTestId("weekend-list")).toContainText("Gran Vía");
+  await expect(page.getByTestId("weekend-list")).toContainText("A famous street you haven't walked yet");
 });
 
 test("circles: share an invite link, the other member accepts, and each circle sees only its precision", async ({ page, browser }) => {

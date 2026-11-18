@@ -1,5 +1,5 @@
 {
-  "about": "Ranking facts only: rank, edition and the public source that reported them. No scores or tables are copied beyond what the publisher made public. Each entry is attached only when a place with this Wikidata id and name exists. Add an edition by appending a ranking with its own citation.",
+  "about": "Ranking facts only: rank, edition and the public source that reported them. No scores or tables are copied beyond what the publisher made public. Each entry is attached only when a place with this Wikidata id and name exists (or, for an entry given by city, a place of that name inside that city). Add an edition by appending a ranking with its own citation.",
   "rankings": [
     { "source": "world_happiness", "edition": "2026", "level": "countries",
       "citation": "https://www.happierlivesinstitute.org/?p=36225",
@@ -31,6 +31,9 @@
     { "source": "usnews_states", "edition": "2026", "level": "US states", "citation": "https://www.fox13now.com/the-place/utah-is-still-no-1",
       "entries": [ { "place": "Q829", "name": "Utah", "rank": 1 } ] },
     { "source": "wallethub_happiest", "edition": "2026", "level": "US states", "citation": "https://www.mentalfloss.com/geography/states/happiest-states-2026-ranked",
-      "entries": [ { "place": "Q782", "name": "Hawaii", "rank": 1 } ] }
+      "entries": [ { "place": "Q782", "name": "Hawaii", "rank": 1 } ] },
+    { "source": "timeout_coolest", "edition": "2025", "level": "neighbourhoods", "citation": "https://www.timeout.com/travel/coolest-neighbourhoods-in-the-world-2025",
+      "note": "Neighbourhoods are named by city: an entry attaches to the neighbourhood of that name inside the city (its Wikidata id), and only once we have loaded it.",
+      "entries": [ { "city": "Q1490", "name": "Jimbōchō", "rank": 1 }, { "city": "Q12892", "name": "Borgerhout", "rank": 2 }, { "city": "Q174", "name": "Barra Funda", "rank": 3 } ] }
   ]
 }

@@ -43,6 +43,14 @@ export const SOURCES: Source[] = [
     attribution: "© OpenStreetMap contributors (ODbL), via Nominatim", levels: ["store"], level: "store", cadenceDays: 180 },
   { id: "overture", name: "Overture Maps", url: "https://overturemaps.org", kind: "open", license: "CDLA-Permissive-2.0",
     attribution: "Overture Maps Foundation (CDLA Permissive 2.0)", levels: ["store"], level: "store", cadenceDays: 30 },
+  // Boundaries for neighbourhoods and cities. Who's On First is attribution-licensed per source (CC0, CC BY or public
+  // domain; https://whosonfirst.org/docs/licenses/): each stored shape keeps the licence of its geometry's source, through
+  // the wof_geom_licence mapping, and a share-alike geometry (OpenStreetMap) is not stored. Overture's divisions theme is
+  // ODbL (it includes OpenStreetMap), so its boundaries are not stored either; Overture places (CDLA) are, above.
+  { id: "whosonfirst", name: "Who's On First", url: "https://whosonfirst.org/docs/licenses/", kind: "open",
+    license: "Attribution (CC0, CC BY or public domain, per source; link back required)", attribution: "Data from Who's On First (licence: whosonfirst.org/docs/licenses)",
+    levels: ["store"], level: "store", cadenceDays: 180, card: "Neighbourhood and city boundaries",
+    link: (p) => p.ids.whosonfirst ? `https://spelunker.whosonfirst.org/id/${p.ids.whosonfirst}/` : null, verified: true },
   { id: "fsq_os", name: "Foursquare Open Source Places", url: "https://opensource.foursquare.com/os-places/", kind: "open", license: "Apache-2.0",
     attribution: "Foursquare Open Source Places (Apache 2.0)", levels: ["store"], level: "store", cadenceDays: 30 },
   { id: "mapbox", name: "Mapbox permanent geocoding", url: "https://www.mapbox.com", kind: "restricted", license: "Mapbox permanent geocoding terms",
@@ -63,6 +71,7 @@ export const SOURCES: Source[] = [
     ["usnews_states", "U.S. News Best States", "https://www.usnews.com/news/best-states"],
     ["usnews_places", "U.S. News Best Places to Live", "https://realestate.usnews.com/places/rankings/best-places-to-live"],
     ["wallethub_happiest", "WalletHub Happiest States", "https://wallethub.com/edu/happiest-states/6959"],
+    ["timeout_coolest", "Time Out: the coolest neighbourhoods in the world", "https://www.timeout.com/travel/coolest-neighbourhoods-in-the-world-2025"],
   ] as const).map(([id, name, url]): Source => ({ id, name, url, kind: "aggregate", license: "facts (rank, year) with citation",
     attribution: name, levels: ["link", "store"], level: "store", card: "Ranking", link: () => url, verified: true })),
   // ------------------------------------------------------------------- restricted: reference cards (link) by default

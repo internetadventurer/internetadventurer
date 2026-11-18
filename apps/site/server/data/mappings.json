@@ -36,7 +36,17 @@
         "Q23413": "castle", "Q16560": "palace", "Q57821": "fortification", "Q12280": "bridge", "Q174782": "square", "Q11303": "skyscraper", "Q12518": "tower",
         "Q39715": "lighthouse", "Q483453": "fountain", "Q839954": "archaeological site", "Q1081138": "historic site", "Q570116": "attraction",
         "Q483110": "stadium", "Q24354": "theatre", "Q7075": "library", "Q3918": "university", "Q55488": "station", "Q1248784": "airport",
-        "Q123705": "neighbourhood", "Q2983893": "neighbourhood", "Q188509": "neighbourhood", "Q4286337": "district", "Q1289426": "district"
+        "Q123705": "neighbourhood", "Q2983893": "neighbourhood", "Q188509": "neighbourhood", "Q4286337": "district", "Q1289426": "district",
+        "Q79007": "street", "Q207934": "avenue", "Q54114": "boulevard"
+      }
+    },
+    "wof_geom_licence": {
+      "what": "Who's On First boundaries: the source of a geometry (its src:geom property) to the licence we store it under. A geometry whose source is unmapped, or mapped to false (share-alike sources such as OpenStreetMap), is not stored; the page links to it instead.",
+      "source": "whosonfirst",
+      "map": {
+        "whosonfirst": "CC0-1.0 (Who's On First)", "mapzen": "CC0-1.0 (Mapzen)", "quattroshapes": "CC-BY (Quattroshapes)", "zetashapes": "CC-BY (Zetashapes)",
+        "mesoshapes": "CC0-1.0 or CC-BY (Mesoshapes)", "naturalearth": "public-domain (Natural Earth)", "geonames": "CC-BY-4.0 (GeoNames)", "geoplanet": "CC-BY (GeoPlanet)",
+        "osm": false, "openstreetmap": false, "overture": false
       }
     }
   }

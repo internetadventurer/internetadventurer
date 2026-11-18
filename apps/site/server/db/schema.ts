@@ -722,3 +722,14 @@ export const userCityMonths = pgTable("user_city_months", {
   userId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
   cc: text().notNull(), city: text().notNull(), months: integer().array().notNull(),
 }, (t) => [primaryKey({ columns: [t.userId, t.cc, t.city] }), index().on(t.cc, t.city)]);
+// ------------------------------------------------------------------------------------------ place boundaries ---
+/**
+ * The outline of a neighbourhood or city, from an open source whose licence lets us keep it (Who's On First, per the
+ * geometry's own source). Simplified for the page map; `license` is the geometry's own licence, and a row with no
+ * geometry records that we looked and could not keep it (a share-alike or unknown source), so it isn't fetched again
+ * until it's due. Shared and public, written only by the server.
+ */
+export const placeShapes = pgTable("place_shapes", {
+  placeId: text().primaryKey(), sourceId: text().notNull(), sourceRef: text(), geometry: jsonb(), license: text(), note: text(),
+  w: doublePrecision(), s: doublePrecision(), e: doublePrecision(), n: doublePrecision(), points: integer(), retrievedAt: epoch().notNull(),
+}).enableRLS();

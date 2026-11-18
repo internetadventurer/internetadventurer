@@ -34,10 +34,27 @@ Status: **Live** today · **Built** in the code, live with the next deploy · **
 - **Next:** NPS designations and OSM route relations as sources; Michelin stars; tours from imported visits older
   than the recent location history (the Parquet months).
 
-## This weekend, for you · Next
+## This weekend, for you · Built
 - **What:** "the best places I can go this weekend", from your home and your profile.
 - **How:** ranks places within a drive or a short flight by: your taste (compare-rankings, the kinds of places you go back to), your gaps (unfinished tours and lists, parks and wonders you haven't seen), the season and weather, holidays and crowds, and what members like you rate highly. Every suggestion says why.
 - **Edge cases:** no home detected (ask once); a thin history (fall back to community favourites and open data).
+- **Built** (`/weekend`; `server/features/weekend.ts`, `server/routes/discover.ts`, `web/src/routes/Discover.tsx`):
+  - **Starting point:** your home from your history, a city saved once (asked when there's no home), or a city picked for this weekend only.
+  - **Reach:** close by (80 km), a drive (300 km, the default) or a short flight (1,500 km).
+  - **The weekend:** the coming Saturday and Sunday. On a Sunday it's the next weekend.
+  - **Candidates:**
+    - your saved places you haven't been to;
+    - places at least 2 other explorers chose as favourites;
+    - notable places, famous streets and neighbourhoods from the place reference you haven't been to (Michelin stars and heritage count);
+    - wonders and parks still to tick off.
+  - **Ranking:**
+    - your taste: the share of your check-ins by kind of place, and "you often go to…" once a kind is 15% or more;
+    - distance;
+    - the weekend's forecast from Open-Meteo, fetched live and never stored: indoor picks rise when rain is likely, outdoor ones when it's dry and warm;
+    - without a forecast, the season.
+  - **Why:** every suggestion lists its reasons.
+  - **Thin history:** under 20 check-ins, taste is left out.
+  - **Not yet:** holidays and crowds (they arrive with the seasons work below), and "members like you".
 
 ## Group trips with shared profiles · Built (sharing and editing)
 - **What:** "plan a trip with three of my friends": pick friends from your circles, and the planner proposes when and where.

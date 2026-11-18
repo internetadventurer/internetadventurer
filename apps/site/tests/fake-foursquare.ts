@@ -58,6 +58,8 @@ export class FakeFoursquare {
   /** place details: the member token is out of premium quota (402) → the app falls back to the Places API key */
   venue402 = false; venueCalls = 0; placesCalls = 0; searchCalls = 0; refCalls = 0; placesKey = "PLACES-KEY";
   osmChangesets = 120; wikidataEdits = 30;   // linked contributor accounts (the counts rise as tests "edit")
+  /** the weekend forecast: rain on Saturday when true; wofCalls counts boundary files fetched */
+  rainyWeekend = false; wofCalls = 0; meteoCalls = 0;
   /** the owner's Foursquare profile */
   owner: any = { id: "1", firstName: "D", lastName: "Owner", homeCity: "Madrid, Spain", contact: { email: "owner@example.com" } };
   /** who the next authorization code signs in as */
@@ -209,6 +211,20 @@ export class FakeFoursquare {
     app.get("/nager/PublicHolidays/:year/:cc", (c) => { this.holidayCalls++; const y = c.req.param("year");
       return c.json([{ date: `${y}-01-01`, localName: "Año Nuevo", name: "New Year's Day", global: true }, { date: `${y}-10-12`, name: "National Day", global: true },
         { date: `${y}-07-25`, name: "A regional day", global: false }]); });
+    // Who's On First: Malasaña's outline (an attribution-licensed source), Chueca's (OpenStreetMap: share-alike), nothing else
+    app.get("/wof/:a/:b/:c/:file", (c) => {
+      this.wofCalls++;
+      const id = c.req.param("file").replace(".geojson", "");
+      if (id === "85922583") return c.json({ type: "Feature", properties: { "wof:id": 85922583, "src:geom": "quattroshapes" }, geometry: rect(-3.71, 40.42, -3.70, 40.43) });
+      if (id === "85922584") return c.json({ type: "Feature", properties: { "wof:id": 85922584, "src:geom": "osm" }, geometry: rect(-3.70, 40.42, -3.69, 40.43) });
+      return c.json({}, 404);
+    });
+    // Open-Meteo: the coming weekend's forecast (dry by default)
+    app.get("/open-meteo", (c) => {
+      this.meteoCalls++;
+      const days = [c.req.query("start_date"), c.req.query("end_date")];
+      return c.json({ daily: { time: days, precipitation_probability_max: this.rainyWeekend ? [85, 70] : [5, 10], temperature_2m_max: this.rainyWeekend ? [12, 13] : [24, 26] } });
+    });
     // Overpass: one state park in California, none elsewhere
     app.get("/overpass", (c) => { this.refCalls++; return c.json({ elements: /US-CA/.test(String(c.req.query("data")))
       ? [{ type: "way", id: 1, center: { lat: 37.8, lon: -122.4 }, tags: { name: "Example State Park" } }] : [] }); });
@@ -442,7 +458,7 @@ export const fakeServices = (url: string): Record<string, string> => ({
   "services.osm_api": `${url}/osmapi`, "services.wikidata_api": `${url}/wikidataapi`,
   "services.geoboundaries": `${url}/gb/{iso3}/ALL/`, "services.nominatim": `${url}/osm/search`, "services.wikidata": `${url}/wikidata/sparql`,
   "services.overpass": `${url}/overpass`, "services.firecrawl": `${url}/firecrawl`,
-  "services.openmeteo": `${url}/openmeteo/archive`, "services.nager": `${url}/nager`,
+  "services.openmeteo": `${url}/openmeteo/archive`, "services.nager": `${url}/nager`, "services.whosonfirst": `${url}/wof`, "services.open_meteo": `${url}/open-meteo`,
 });
 
 const range = (a: number, b: number) => Array.from({ length: b - a }, (_, i) => `v${a + i}`);
@@ -465,10 +481,32 @@ const CITIES = [
   { q: "Q8818", name: "Valencia", r: "", pop: "800000" }, { q: "Q8717", name: "Seville", r: "", pop: "680000" }, { q: "Q10305", name: "Zaragoza", r: "", pop: "675000" },
 ];
 const WITHIN = [
-  { q: "Q90001", name: "Museo del Prado", t: "Q33506", sl: 90, visitors: 3200000, web: "https://www.museodelprado.es", h: "Bien de Interés Cultural" },
+  { q: "Q90001", name: "Museo del Prado", t: "Q33506", sl: 90, visitors: 3200000, web: "https://www.museodelprado.es", h: "Bien de Interés Cultural", coord: "Point(-3.6921 40.4138)" },
   { q: "Q90002", name: "Museo Reina Sofía", t: "Q33506", sl: 60, visitors: 4400000 }, { q: "Q90003", name: "Museo Thyssen", t: "Q33506", sl: 40, visitors: 1000000 },
   { q: "Q90004", name: "Torre de Cristal", t: "Q11303", sl: 20, height: 249 }, { q: "Q90005", name: "Torre Espacio", t: "Q11303", sl: 25, height: 236 },
   { q: "Q90006", name: "Torre Picasso", t: "Q11303", sl: 22, height: 157 }, { q: "Q90007", name: "Malasaña", t: "Q123705", sl: 12 },
+  { q: "Q90008", name: "Monumento a Daoíz y Velarde", t: "Q4989906", sl: 5, coord: "Point(-3.7045 40.4268)" },
+];
+/** Neighbourhoods and streets of Madrid (#ia:local): six neighbourhoods and districts, five famous streets, a famous square,
+ * and a street with too few articles to count. Calle Mayor sits on Venue 1, which the owner has checked in at. */
+const LOCAL = [
+  { q: "Q90007", name: "Malasaña", t: "Q123705", sl: 12, pop: 45000, area: 1200000, wof: "85922583", coord: "Point(-3.705 40.425)" },
+  { q: "Q90010", name: "Chueca", t: "Q123705", sl: 8, pop: 25000, area: 600000, wof: "85922584", coord: "Point(-3.695 40.423)" },
+  { q: "Q90011", name: "Lavapiés", t: "Q123705", sl: 9, pop: 50000, area: 1000000, wof: "85922585", coord: "Point(-3.701 40.408)" },
+  { q: "Q90012", name: "Salamanca", t: "Q4286337", sl: 20, pop: 145000, area: 5400000, coord: "Point(-3.677 40.43)" },
+  { q: "Q90013", name: "Retiro", t: "Q4286337", sl: 15, pop: 118000, area: 6100000, coord: "Point(-3.676 40.411)" },
+  { q: "Q90014", name: "Chamberí", t: "Q4286337", sl: 14, pop: 137000, area: 4700000, coord: "Point(-3.704 40.436)" },
+  { q: "Q90020", name: "Gran Vía", t: "Q79007", sl: 30, len: 1316, inception: "1910-04-04T00:00:00Z", coord: "Point(-3.7038 40.4203)" },
+  { q: "Q90021", name: "Calle de Alcalá", t: "Q79007", sl: 12, len: 10500, named: "Q90090", namedLabel: "Alcalá de Henares", coord: "Point(-3.69 40.42)" },
+  { q: "Q90022", name: "Paseo de la Castellana", t: "Q54114", sl: 18, len: 6700, coord: "Point(-3.69 40.44)" },
+  { q: "Q90023", name: "Paseo del Prado", t: "Q54114", sl: 15, len: 1100, h: "Bien de Interés Cultural", coord: "Point(-3.692 40.413)" },
+  { q: "Q90024", name: "Calle Mayor", t: "Q79007", sl: 7, len: 800, coord: "Point(-2.9 40.02)" },
+  { q: "Q90025", name: "Plaza Mayor", t: "Q174782", sl: 40, coord: "Point(-3.7074 40.4155)" },
+  { q: "Q90026", name: "Calle Menor", t: "Q79007", sl: 4, len: 300, coord: "Point(-3.70 40.41)" },
+];
+const MICHELIN = [
+  { q: "Q90030", name: "DiverXO", stars: "3", when: "2024-01-01T00:00:00Z", coord: "Point(-3.69 40.45)" }, { q: "Q90030", name: "DiverXO", stars: "2", when: "2012-01-01T00:00:00Z", coord: "Point(-3.69 40.45)" },
+  { q: "Q90031", name: "Coque", stars: "2", when: "2024-01-01T00:00:00Z", coord: "Point(-3.68 40.43)" },
 ];
 const WB: Record<string, Record<string, number>> = {
   "SP.POP.TOTL": { ESP: 48600000, FRA: 68300000, ITA: 58900000, PRT: 10500000, DEU: 83500000, FIN: 5600000, JPN: 124000000 },
@@ -481,7 +519,16 @@ function reference(q: string): Record<string, string>[] {
     pop: c.pop, popAt: "2024-01-01T00:00:00Z", area: c.area, coord: "Point(-3.7 40.4)", rev: `9${c.q.slice(1)}`, enwiki: c.name, voy: c.name, osm: "1311341", gn: "2510769" }));
   if (kind === "continents") return [...COUNTRIES.map((c) => ({ p: E(c.q), contLabel: c.cont })), { p: E("Q17"), contLabel: "East Asia" }];
   if (kind === "within") return /wd:Q2807\b/.test(q) ? WITHIN.map((w) => ({ x: E(w.q), name: w.name, city: E("Q2807"), t: E(w.t), sl: String(w.sl), rev: "11",
-    ...(w.visitors ? { visitors: String(w.visitors) } : {}), ...(w.height ? { height: String(w.height) } : {}), ...(w.web ? { web: w.web } : {}), ...(w.h ? { heritageLabel: w.h } : {}) })) : [];
+    ...(w.visitors ? { visitors: String(w.visitors) } : {}), ...(w.height ? { height: String(w.height) } : {}), ...(w.web ? { web: w.web } : {}), ...(w.h ? { heritageLabel: w.h } : {}),
+    ...(w.coord ? { coord: w.coord } : {}) })) : [];
+  if (kind === "local") return /wd:Q2807\b/.test(q) ? LOCAL.map((l) => ({ x: E(l.q), name: l.name, city: E("Q2807"), t: E(l.t), sl: String(l.sl), rev: "12", coord: l.coord,
+    ...(l.pop ? { pop: String(l.pop) } : {}), ...(l.area ? { area: String(l.area) } : {}), ...(l.len ? { len: String(l.len) } : {}), ...(l.wof ? { wof: l.wof } : {}),
+    ...(l.inception ? { inception: l.inception } : {}), ...(l.named ? { named: E(l.named), namedLabel: l.namedLabel! } : {}), ...(l.h ? { heritageLabel: l.h } : {}), enwiki: l.name })) : [];
+  if (kind === "michelin") return /wd:Q2807\b/.test(q) ? MICHELIN.map((m) => ({ x: E(m.q), name: m.name, city: E("Q2807"), stars: m.stars, when: m.when, coord: m.coord, rev: "13", sl: "6" })) : [];
+  if (kind === "awards") return [
+    ...(/wd:Q2807\b/.test(q) ? [{ x: E("Q2807"), award: E("Q90100"), awardLabel: "European Capital of Culture", when: "1992-01-01T00:00:00Z" }] : []),
+    ...(/wd:Q90001\b/.test(q) ? [{ x: E("Q90001"), award: E("Q90101"), awardLabel: "Princess of Asturias Award for Communication and Humanities", when: "2019-01-01T00:00:00Z" }] : []),
+    ...(/wd:Q90030\b/.test(q) ? [{ x: E("Q90030"), award: E("Q20824563"), awardLabel: "Michelin star", when: "2024-01-01T00:00:00Z" }] : [])];
   if (kind === "regions") return REGIONS.map((r) => ({ p: E(r.q), name: r.name, code: r.code, country: E("Q29"), pop: r.pop, rev: "77" }));
   if (kind === "cities") return /wd:Q29\b/.test(q) ? CITIES.map((c) => ({ p: E(c.q), name: c.name, ...(c.r ? { r: E(c.r) } : {}), pop: c.pop, popAt: "2023-01-01T00:00:00Z",
     coord: "Point(-3.7 40.4)", rev: "55", enwiki: c.name, ...(c.sub ? { sub: c.sub } : {}), ...(c.ao ? { ao: c.ao } : {}) })) : [];
