@@ -52,10 +52,16 @@ async function upsertPlaces(rows: PlaceRow[]) {
 }
 
 async function putIds(placeId: string, ids: Record<string, string | null | undefined>, sourceId: string) {
-  const rows = Object.entries(ids).filter(([, v]) => v != null && String(v).length).map(([scheme, value]) => ({ scheme, value: String(value) }));
+  await putIdsMany([{ placeId, ids }], sourceId);
+}
+/** Identifiers for many places in one statement, so a batch of a few hundred places is one round trip. */
+async function putIdsMany(items: { placeId: string; ids: Record<string, string | null | undefined> }[], sourceId: string) {
+  const rows = items.flatMap(({ placeId, ids }) => Object.entries(ids).filter(([, v]) => v != null && String(v).length)
+    .map(([scheme, value]) => ({ place_id: placeId, scheme, value: String(value) })));
   if (!rows.length) return;
   await db().execute(sql`insert into place_ids(place_id, scheme, value, source_id, first_seen, last_seen)
-    select ${placeId}, scheme, value, ${sourceId}, ${nowS()}, ${nowS()} from json_to_recordset(${JSON.stringify(rows)}::json) as x(scheme text, value text)
+    select distinct place_id, scheme, value, ${sourceId}, ${nowS()}::bigint, ${nowS()}::bigint
+    from json_to_recordset(${JSON.stringify(rows)}::json) as x(place_id text, scheme text, value text)
     on conflict (place_id, scheme, value) do update set last_seen = excluded.last_seen`);
 }
 
@@ -167,15 +173,19 @@ SELECT ?p ?contLabel WHERE { ?p wdt:P31 wd:Q6256; wdt:P30 ?cont . ?cont rdfs:lab
 }
 
 /** First-level subdivisions (an ISO 3166-2 code, directly inside a country). */
-async function loadRegions() {
+/** First-level regions of a batch of countries: one query and one bulk write per batch, so it fits in a refresh. */
+async function loadRegions(countryIds: string[]) {
+  if (!countryIds.length) return 0;
   const rows = firstPer(await sparql(`#ia:regions
 SELECT ?p ?name ?code ?country ?pop ?popAt ?area ?coord ?cap ?capLabel ?elev ?inception ?img ?rev ?gn ?osm ?sub ?ta ?enwiki ?voy WHERE {
-  ?p wdt:P300 ?code; wdt:P131 ?country . ?country wdt:P31 wd:Q6256 . ${LABEL} ${FACTS} ${IDS} }`));
+  VALUES ?country { ${countryIds.map((id) => `wd:${id}`).join(" ")} } ?p wdt:P300 ?code; wdt:P131 ?country . ${LABEL} ${FACTS} ${IDS} }`));
   const countries = new Map((await queryRows<{ id: string; cc: string }>(db(), sql`select id, cc from places where kind = 'country'`)).map((r) => [r.id, r.cc]));
-  const places: PlaceRow[] = rows.filter((b) => countries.has(qid(b.country))).map((b) => { const c = point(b.coord); return { id: qid(b.p), kind: "region", name: b.name,
+  const batch = new Set(countryIds), mine = rows.filter((b) => batch.has(qid(b.country)) && countries.has(qid(b.country)));
+  const places: PlaceRow[] = mine.map((b) => { const c = point(b.coord); return { id: qid(b.p), kind: "region", name: b.name,
     slug: slugify(b.name, qid(b.p)), parentId: qid(b.country), cc: countries.get(qid(b.country)) ?? null, code: b.code, lat: c?.lat ?? null, lng: c?.lng ?? null, population: num(b.pop) }; });
   await upsertPlaces(places);
-  for (const b of rows.filter((r) => countries.has(qid(r.country)))) { await putIds(qid(b.p), { ...idsOf(b), iso3166_2: b.code }, "wikidata"); await assert(qid(b.p), wdClaims(b)); }
+  await putIdsMany(mine.map((b) => ({ placeId: qid(b.p), ids: { ...idsOf(b), iso3166_2: b.code } })), "wikidata");
+  await assertMany(mine.flatMap((b) => wdClaims(b).map((c) => ({ ...c, placeId: qid(b.p) }))));
   return places.length;
 }
 
@@ -191,7 +201,8 @@ SELECT ?p ?name ?r ?pop ?popAt ?area ?coord ?cap ?capLabel ?elev ?inception ?img
   const places: PlaceRow[] = rows.map((b) => { const c = point(b.coord), r = qid(b.r); return { id: qid(b.p), kind: "city", name: b.name, slug: slugify(b.name, qid(b.p)),
     parentId: regions.has(r) ? r : countryId, cc: country?.cc ?? null, code: null, lat: c?.lat ?? null, lng: c?.lng ?? null, population: num(b.pop) }; });
   await upsertPlaces(places);
-  for (const b of rows) { await putIds(qid(b.p), { ...idsOf(b), atlas_obscura: b.ao }, "wikidata"); await assert(qid(b.p), wdClaims(b)); }
+  await putIdsMany(rows.map((b) => ({ placeId: qid(b.p), ids: { ...idsOf(b), atlas_obscura: b.ao } })), "wikidata");
+  await assertMany(rows.flatMap((b) => wdClaims(b).map((c) => ({ ...c, placeId: qid(b.p) }))));
   return places.length;
 }
 
@@ -226,7 +237,7 @@ SELECT ?x ?name ?city ?t ?coord ?img ?rev ?sl ?inception ?heritageLabel ?visitor
       { ...base, property: "website", value: b.web ?? null }, { ...base, property: "image", value: b.img ? b.img.replace(/^http:/, "https:") : null, license: "per file (Wikimedia Commons)" });
   }
   await upsertPlaces(places);
-  for (const b of items.values()) await putIds(qid(b.x), { wikidata: qid(b.x), enwiki: b.enwiki, enwikivoyage: b.voy, osm_relation: b.osm, atlas_obscura: b.ao }, "wikidata");
+  await putIdsMany([...items.values()].map((b) => ({ placeId: qid(b.x), ids: { wikidata: qid(b.x), enwiki: b.enwiki, enwikivoyage: b.voy, osm_relation: b.osm, atlas_obscura: b.ao } })), "wikidata");
   await assertMany(claims);
   return places.length;
 }
@@ -234,14 +245,16 @@ SELECT ?x ?name ?city ?t ?coord ?img ?rev ?sl ?inception ?heritageLabel ?visitor
 /** Counts that make superlatives: World Heritage sites, national parks and botanical gardens, per country. */
 async function loadCounts() {
   const kinds = [["world_heritage_sites", "?s wdt:P1435 wd:Q9259"], ["national_parks", "?s wdt:P31 wd:Q46169"], ["botanical_gardens", "?s wdt:P31 wd:Q167346"]] as const;
-  let n = 0;
+  const known = new Set((await queryRows<{ id: string }>(db(), sql`select id from places where kind = 'country'`)).map((r) => r.id));
+  const all: (Claim & { placeId: string })[] = [];
   for (const [prop, pattern] of kinds) {
     const rows = await sparql(`#ia:count:${prop}
 SELECT ?p (COUNT(DISTINCT ?s) AS ?n) WHERE { ${pattern} ; wdt:P17 ?p . ?p wdt:P31 wd:Q6256 } GROUP BY ?p`);
-    for (const b of rows) { await assert(qid(b.p), [{ property: prop, value: num(b.n), sourceId: "wikidata", sourceRef: `count:${prop}`,
-      asOf: new Date().toISOString().slice(0, 10), qualifiers: { method: `Wikidata items: ${pattern.replace("?s ", "")}, by country (P17)` } }]); n++; }
+    for (const b of rows) if (known.has(qid(b.p))) all.push({ placeId: qid(b.p), property: prop, value: num(b.n), sourceId: "wikidata", sourceRef: `count:${prop}`,
+      asOf: new Date().toISOString().slice(0, 10), qualifiers: { method: `Wikidata items: ${pattern.replace("?s ", "")}, by country (P17)` } });
   }
-  return n;
+  await assertMany(all);
+  return all.length;
 }
 
 const WB = [["SP.POP.TOTL", "population", null], ["NY.GDP.PCAP.CD", "gdp_per_capita", "US$"], ["SP.DYN.LE00.IN", "life_expectancy", "years"],
@@ -250,15 +263,16 @@ const WB = [["SP.POP.TOTL", "population", null], ["NY.GDP.PCAP.CD", "gdp_per_cap
 /** The latest value of each indicator for every country, pinned to the World Bank's own last-updated date. */
 async function loadWorldBank() {
   const iso3 = new Map((await queryRows<{ place_id: string; value: string }>(db(), sql`select place_id, value from place_ids where scheme = 'iso3'`)).map((r) => [r.value, r.place_id]));
-  let n = 0;
+  const all: (Claim & { placeId: string })[] = [];
   for (const [code, prop, unit] of WB) {
     const [meta, rows] = await fetchJson(`${setting<string>("services.worldbank")}/country/all/indicator/${code}?format=json&mrv=1&per_page=400`);
     for (const r of rows ?? []) {
       const id = iso3.get(r.countryiso3code); if (!id || r.value == null) continue;
-      await assert(id, [{ property: prop, value: Number(r.value), unit, asOf: String(r.date), sourceId: "worldbank", sourceRef: code, revision: meta?.lastupdated ?? null }]); n++;
+      all.push({ placeId: id, property: prop, value: Number(r.value), unit, asOf: String(r.date), sourceId: "worldbank", sourceRef: code, revision: meta?.lastupdated ?? null });
     }
   }
-  return n;
+  await assertMany(all);
+  return all.length;
 }
 
 const strip = (s?: string) => s?.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() || null;
@@ -325,12 +339,21 @@ async function runTick(end: number) {
   const due = (k: string, days: number) => !st[k] || nowS() - st[k] > days * 86400;
   const step = async (k: string, fn: () => Promise<unknown>) => { if (Date.now() > end - 5_000) return; ran.push(`${k}: ${JSON.stringify(await fn())}`); st[k] = nowS(); await stateSet("reference_progress", st); };
   if (due("countries", 7)) await step("countries", loadCountries);
-  if (due("regions", 7)) await step("regions", loadRegions);
   if (due("counts", 30)) await step("counts", loadCounts);
   if (due("worldbank", 30)) await step("worldbank", loadWorldBank);
   if (!st.factbook) await step("factbook", loadFactbook);
   if (due("rankings", 1)) await step("rankings", loadRankings);
   await mapping.flushUnseen().catch(() => 0);
+  // regions: the next 20 countries whose regions are oldest, weekly each
+  const countryIds = (await queryRows<{ id: string }>(db(), sql`select id from places where kind = 'country' order by id`)).map((r) => r.id);
+  const regionsAt = (st.regions && typeof st.regions === "object" ? st.regions : {}) as Record<string, number>;
+  const regionDue = countryIds.filter((id) => !regionsAt[id] || nowS() - regionsAt[id] > 7 * 86400);
+  for (let i = 0; i < regionDue.length && i < 60 && Date.now() < end - 8_000; i += 20) {
+    const slice = regionDue.slice(i, i + 20);
+    const n = await loadRegions(slice).catch((e) => `error: ${String(e?.message ?? e).slice(0, 80)}`);
+    if (typeof n === "number") { for (const id of slice) regionsAt[id] = nowS(); st.regions = regionsAt; await stateSet("reference_progress", st); }
+    ran.push(`regions ${slice[0]}…: ${n}`);
+  }
   // cities: the next few countries whose cities are oldest
   const todo = await queryRows<{ id: string }>(db(), sql`select id from places where kind = 'country' order by id`);
   const cities = (st.cities ?? {}) as Record<string, number>;
