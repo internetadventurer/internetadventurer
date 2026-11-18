@@ -953,7 +953,7 @@ test("links run both ways: site pages jump to their admin section, admin views l
   await expect(page.getByTestId("admin-jump").getByRole("link", { name: "Community" })).toBeVisible();
   await expect(page.getByTestId("admin-jump").getByRole("link", { name: /Vercel/ })).toHaveAttribute("target", "_blank");
   await page.goto("/administration/settings");
-  await expect(page.getByTestId("env-RESEND_API_KEY").getByRole("link", { name: /Resend/ })).toHaveAttribute("href", "https://resend.com/api-keys");
+  await expect(page.getByTestId("env-RESEND_API_KEY").getByRole("link", { name: /Resend/ })).toHaveAttribute("href", "https://vercel.com/marketplace/resend");
 });
 
 test("place reference: the world index, a country with sourced facts and fun facts, a city, admin sources and the impact page", async ({ page, browser }) => {

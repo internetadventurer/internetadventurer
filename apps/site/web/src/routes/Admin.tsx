@@ -15,7 +15,7 @@ import { date } from "~/lib/utils";
 import { Toggle } from "./Account";
 import { ADMIN_GROUPS, ADMIN_SECTIONS, adminPath } from "~/lib/admin-nav";
 import { External } from "~/components/Links";
-import { billingOf, KEY_SOURCES, PARTIES } from "~/lib/links";
+import { billingOf, PARTIES } from "~/lib/links";
 import { SwitchesPanel } from "~/components/Switches";
 import { SourcesPanel } from "~/components/SourcesPanel";
 // Admin › Content and its code editor are their own chunk, loaded when the section opens
@@ -495,11 +495,11 @@ function SettingsPanel() {
     <Card class="mb-6" data-testid="admin-environment"><CardHeader title="Environment" subtitle="Keys, client ids and the few boot settings. Set them in Vercel (or your Kubernetes Secret); values are never shown here." />
       <CardContent class="space-y-4 text-sm">
         <div class="overflow-x-auto rounded-2xl border"><table class="w-full text-xs">
-          <thead class="text-muted-foreground"><tr class="text-left"><th class="px-3 py-2 font-medium">Name</th><th class="px-3 py-2 font-medium">For</th><th class="px-3 py-2 font-medium">Kind</th><th class="px-3 py-2 font-medium">Status</th><th class="px-3 py-2 font-medium">Get or rotate</th></tr></thead>
+          <thead class="text-muted-foreground"><tr class="text-left"><th class="px-3 py-2 font-medium">Name</th><th class="px-3 py-2 font-medium">For</th><th class="px-3 py-2 font-medium">Kind</th><th class="px-3 py-2 font-medium">Status</th><th class="px-3 py-2 font-medium">Comes from</th></tr></thead>
           <tbody class="divide-y"><For each={d().environment}>{(e: any) => (
             <tr data-testid={`env-${e.name}`}><td class="px-3 py-1.5"><code>{e.name}</code></td><td class="px-3 py-1.5 text-muted-foreground">{e.why}</td><td class="px-3 py-1.5">{e.kind}</td>
-              <td class={`px-3 py-1.5 ${e.set ? "text-ok" : e.required ? "text-bad" : "text-muted-foreground"}`}>{e.set ? "set" : e.required ? "missing" : "not set"}</td>
-              <td class="px-3 py-1.5"><Show when={PARTIES[KEY_SOURCES[e.name]]}>{(pt) => <External href={pt().keys ?? pt().console ?? pt().site}>{pt().name}</External>}</Show></td></tr>)}</For></tbody>
+              <td class={`px-3 py-1.5 ${e.set ? "text-ok" : e.required ? "text-bad" : "text-muted-foreground"}`}>{e.set ? "set" : e.required ? "missing" : e.planned ? "not used yet" : "not set"}</td>
+              <td class="px-3 py-1.5">{e.how ? <External href={e.how}>{e.from}</External> : e.from}</td></tr>)}</For></tbody>
         </table></div>
         <p class="text-xs text-muted-foreground">Set and change these in the <External href={`${PARTIES.vercel.console}/settings/environment-variables`}>Vercel project's environment variables</External>; a change takes effect on the next deploy.</p>
       </CardContent></Card>

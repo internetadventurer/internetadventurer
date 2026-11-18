@@ -12,54 +12,106 @@ Starting from nothing? [From zero to production](deploy-from-zero.md) creates ev
 `SECRET_ACCESS_KEY`, `WEBHOOK_SECRET`, `PUBLIC_TOKEN`, `SECRET_TOKEN` or `TOKEN`. Names that platforms and libraries
 expect keep their usual form: `DATABASE_URL`, `BETTER_AUTH_*`, `CRON_SECRET`, `GITHUB_TOKEN`, `VERCEL_API_TOKEN`.
 
-## Production (Vercel project internetadventurer-com, Production and Preview)
+## Every key
 
-| Name | Kind | For | Get it from | Status (17 Nov 2026) | Do |
-|---|---|---|---|---|---|
-| `DATABASE_URL` | boot | the database (pooled) | Neon integration | set (integration) | — |
-| `DATABASE_URL_UNPOOLED` | boot | migrations (direct) | Neon integration | set (integration) | — |
-| `BETTER_AUTH_URL` | boot | the site's own address | — (`https://internetadventurer.com`) | set | — |
-| `OWNER_EMAIL` | boot | the first administrator | — | set | — |
-| `BETTER_AUTH_SECRET` | secret | signs sessions; also seals members' federation keys (if it changes, members get new federation keys automatically) | `openssl rand -base64 32` | set | — |
-| `CRON_SECRET` | secret | the scheduler's password | `openssl rand -base64 32` | set (Production) | — |
-| `FOURSQUARE_CLIENT_ID` | secret | Foursquare sign-in | [Foursquare developer console](https://foursquare.com/developers/home) | set | — |
-| `FOURSQUARE_CLIENT_SECRET` | secret | Foursquare sign-in | Foursquare developer console | set | — |
-| `FOURSQUARE_WEBHOOK_SECRET` | secret | real-time check-in pushes | Foursquare developer console | set | — |
-| `FOURSQUARE_PLACES_API_KEY` | secret | the paid Places API (optional; paid calls stay off until Admin › Data › Paid APIs allows them) | Foursquare developer console | set | — |
-| `RESEND_API_KEY` | secret | sending mail | [Resend API keys](https://resend.com/api-keys) | set (integration) | — |
-| `S3_ACCESS_KEY_ID` | secret | the primary bucket, `internetadventurer` | [R2 API tokens](https://dash.cloudflare.com/?to=/:account/r2/api-tokens), scoped to `internetadventurer` | set | — |
-| `S3_SECRET_ACCESS_KEY` | secret | the primary bucket | same token | set | — |
-| `BACKUP_S3_ACCESS_KEY_ID` | secret | the backup bucket, `internetadventurer-backup` (long-term backups only) | a second R2 token, scoped to `internetadventurer-backup` | set | — (checked: takes the monthly and yearly backups) |
-| `BACKUP_S3_SECRET_ACCESS_KEY` | secret | the backup bucket | same token | set | — |
-| `MAPBOX_PUBLIC_TOKEN` | secret | Mapbox map styles (public `pk.` token, URL-restricted) | [Mapbox tokens](https://console.mapbox.com/account/access-tokens/) | missing (optional) | create only to offer Mapbox |
-| `MAPBOX_SECRET_TOKEN` | secret | Mapbox search from the server | Mapbox tokens | missing (optional) | optional |
-| `GOOGLE_CLIENT_ID` | secret | saving exports to Google Drive | [Google Cloud credentials](https://console.cloud.google.com/apis/credentials) | set | — |
-| `GOOGLE_PLACES_API_KEY` | secret | matching places to Google place IDs (free ID lookups; paid calls stay off until Admin › Data › Paid APIs allows them) | Google Cloud credentials | set | — |
-| `FIRECRAWL_API_KEY` | secret | weekly web research | [Firecrawl keys](https://www.firecrawl.dev/app/api-keys) | set | — |
-| `NPS_API_KEY` | secret | US National Park Service data (parks, alerts, visitor centres) | [NPS: get an API key](https://www.nps.gov/subjects/developer/get-started.htm) (free, email only) | missing | add (Production and Preview) |
-| `OPENTRIPMAP_API_KEY` | secret | ranked attractions from OpenTripMap (OpenStreetMap, Wikidata and Wikipedia) | [OpenTripMap developer site](https://dev.opentripmap.com) (free account, then the key on your profile) | missing | add (Production and Preview) |
-| `OSM_CLIENT_ID`, `OSM_CLIENT_SECRET` | secret | Members link their OpenStreetMap account to become Contributors (changeset counts on `/open/impact`) | [OpenStreetMap OAuth 2 applications](https://www.openstreetmap.org/oauth2/applications): register a confidential app, scope `read_prefs`, redirect `https://internetadventurer.com/api/authentication/callback/openstreetmap` | missing | add (Production) |
-| `WIKIMEDIA_CLIENT_ID`, `WIKIMEDIA_CLIENT_SECRET` | secret | Members link their Wikimedia account for Wikidata edit counts | [Wikimedia OAuth consumer registration](https://meta.wikimedia.org/wiki/Special:OAuthConsumerRegistration/propose/oauth2): OAuth 2.0, confidential, "User identity verification only", callback `https://internetadventurer.com/api/authentication/callback/wikimedia` | missing | add (Production) |
-| `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` | secret | Members link Strava and their activities with GPS become points (Account › Strava; hidden while these are missing). Addresses and the activities read per sync are settings (Admin › Settings: `services.strava_oauth`, `services.strava_api`, `limits.strava_activities`) | [Strava API application](https://www.strava.com/settings/api): authorization callback domain `internetadventurer.com`, callback `https://internetadventurer.com/api/authentication/callback/strava`; scopes `read,activity:read_all` are asked at linking | missing | add (Production) |
-| `ANTHROPIC_API_KEY` | secret | AI trip research with Claude, under the monthly cap in Admin › Settings › AI ($20 to start). Today: the planner's "Draft the days with AI" button, shown only while this is set, the cost mode allows paid extras and the month's metered spend (`service_quota` "ai_cents", priced by the AI settings) is under the cap | [Claude Console API keys](https://console.anthropic.com/settings/keys) (set a matching spend limit there too) | missing | add (Production only) |
-| `VERCEL_CLEANUP_TOKEN` | secret | the clean-up removing old Vercel deployments | [Vercel tokens](https://vercel.com/account/settings/tokens), scoped to the team, full access | missing | add to finish deleting old deployments |
-| `GITHUB_TOKEN` | secret | source in backups; starting the data jobs from Admin › Data | [GitHub fine-grained token](https://github.com/settings/personal-access-tokens) (Contents: read, Actions: write) | missing (optional) | optional |
-| `VERCEL_API_TOKEN` | secret | builds, domains and billed spend in Admin | [Vercel tokens](https://vercel.com/account/settings/tokens) (read-only) | set | — |
+This table is the canonical list. It's generated from `ENVIRONMENT` in `server/config.ts`, which is also what
+Admin › Settings shows and what the code reads, and a test fails if the two ever disagree. **Where** opens the page that
+creates the key; **steps** opens its step in [From zero to production](deploy-from-zero.md). "Not used yet" marks a key
+declared for an integration that isn't built: setting it changes nothing.
+
+<!-- env:keys:start (generated by scripts/env-doc.ts from server/config.ts; edit there) -->
+| Name | Group | Needed | For | Comes from | Create it | Set in |
+|---|---|---|---|---|---|---|
+| `DATABASE_URL` | Core | **required** | the database (pooled) | the Neon integration (Vercel Marketplace) | [where](https://vercel.com/marketplace/neon) · [steps](deploy-from-zero.md#6-the-database-neon-through-vercel) | production and preview |
+| `DATABASE_URL_UNPOOLED` | Core | optional | database migrations (direct connection) | the Neon integration (Vercel Marketplace) | [where](https://vercel.com/marketplace/neon) · [steps](deploy-from-zero.md#6-the-database-neon-through-vercel) | production and preview |
+| `BETTER_AUTH_URL` | Core | **required** | the site's own address (sign-in callbacks, links in mail) | you: the site's address, e.g. https://internetadventurer.com | [steps](deploy-from-zero.md#7-boot-settings-and-the-first-secrets) | production |
+| `OWNER_EMAIL` | Core | **required** | who becomes the administrator on first sign-in | you: the administrator's address | [steps](deploy-from-zero.md#7-boot-settings-and-the-first-secrets) | production |
+| `BETTER_AUTH_SECRET` | Core | **required** | signs sessions; also seals members' federation keys | you: openssl rand -base64 32 | [steps](deploy-from-zero.md#7-boot-settings-and-the-first-secrets) | production and preview |
+| `CRON_SECRET` | Core | **required** | the scheduler's password (Vercel Cron sends it; so do the operations jobs) | you: openssl rand -base64 32 | [steps](deploy-from-zero.md#7-boot-settings-and-the-first-secrets) | production and preview |
+| `QUEUE_MODE` | Core | optional | background work: unset on Vercel (Vercel Queues); "local" elsewhere (the database queue) | the container image (self-hosted only) | [steps](self-hosting.md) | production |
+| `FOURSQUARE_CLIENT_ID` | Foursquare | **required** | Foursquare sign-in | Foursquare developer console | [where](https://foursquare.com/developers/home) · [steps](deploy-from-zero.md#10-sign-in-foursquare) | production and preview |
+| `FOURSQUARE_CLIENT_SECRET` | Foursquare | **required** | Foursquare sign-in | Foursquare developer console | [where](https://foursquare.com/developers/home) · [steps](deploy-from-zero.md#10-sign-in-foursquare) | production and preview |
+| `FOURSQUARE_WEBHOOK_SECRET` | Foursquare | optional | real-time check-in pushes | Foursquare developer console (push settings) | [where](https://foursquare.com/developers/home) · [steps](deploy-from-zero.md#10-sign-in-foursquare) | production and preview |
+| `FOURSQUARE_PLACES_API_KEY` | Foursquare | optional | the paid Places API (optional; paid calls stay off until Admin › Data › Paid APIs) | Foursquare developer console (service API key) | [where](https://foursquare.com/developers/home) · [steps](deploy-from-zero.md#10-sign-in-foursquare) | production and preview |
+| `RESEND_API_KEY` | Email | **required** | sending mail | the Resend integration (Vercel Marketplace) | [where](https://vercel.com/marketplace/resend) · [steps](deploy-from-zero.md#9-email-resend-through-vercel) | production and preview |
+| `S3_ACCESS_KEY_ID` | Storage | **required** | the primary bucket | Cloudflare R2: an Object Read & Write token for the primary bucket only | [where](https://dash.cloudflare.com/?to=/:account/r2/api-tokens) · [steps](deploy-from-zero.md#8-storage-and-backups-cloudflare-r2) | production and preview |
+| `S3_SECRET_ACCESS_KEY` | Storage | **required** | the primary bucket | Cloudflare R2: the same token | [where](https://dash.cloudflare.com/?to=/:account/r2/api-tokens) · [steps](deploy-from-zero.md#8-storage-and-backups-cloudflare-r2) | production and preview |
+| `BACKUP_S3_ACCESS_KEY_ID` | Storage | optional | the backup bucket (its own token) | Cloudflare R2: a second token, for the backup bucket only | [where](https://dash.cloudflare.com/?to=/:account/r2/api-tokens) · [steps](deploy-from-zero.md#8-storage-and-backups-cloudflare-r2) | production |
+| `BACKUP_S3_SECRET_ACCESS_KEY` | Storage | optional | the backup bucket (its own token) | Cloudflare R2: the same second token | [where](https://dash.cloudflare.com/?to=/:account/r2/api-tokens) · [steps](deploy-from-zero.md#8-storage-and-backups-cloudflare-r2) | production |
+| `GOOGLE_CLIENT_ID` | Places and extras | optional | saving exports to Google Drive | Google Cloud: OAuth client ID (web application) | [where](https://console.cloud.google.com/apis/credentials) · [steps](deploy-from-zero.md#12-every-integration-in-order) | production and preview |
+| `GOOGLE_PLACES_API_KEY` | Places and extras | optional | matching places to Google place IDs (paid calls stay off until Admin › Data › Paid APIs) | Google Cloud: API key restricted to Places API (New) | [where](https://console.cloud.google.com/apis/credentials) · [steps](deploy-from-zero.md#12-every-integration-in-order) | production and preview |
+| `FIRECRAWL_API_KEY` | Places and extras | optional | web research for places | Firecrawl API keys | [where](https://www.firecrawl.dev/app/api-keys) · [steps](deploy-from-zero.md#12-every-integration-in-order) | production and preview |
+| `NPS_API_KEY` | Places and extras | not used yet | US National Park Service data | nps.gov developer (free, email only) | [where](https://www.nps.gov/subjects/developer/get-started.htm) · [steps](deploy-from-zero.md#12-every-integration-in-order) | production and preview |
+| `OPENTRIPMAP_API_KEY` | Places and extras | not used yet | ranked attractions from OpenTripMap | OpenTripMap (free account, key on your profile) | [where](https://dev.opentripmap.com) · [steps](deploy-from-zero.md#12-every-integration-in-order) | production and preview |
+| `ANTHROPIC_API_KEY` | Places and extras | optional | AI trip drafts with Claude, under the monthly cap in Admin › Settings › AI | Claude Console API key (set a matching spend limit there too) | [where](https://console.anthropic.com/settings/keys) · [steps](deploy-from-zero.md#12-every-integration-in-order) | production |
+| `MAPBOX_PUBLIC_TOKEN` | Maps | optional | Mapbox map styles (a public pk. token restricted to the site's URL) | Mapbox access tokens | [where](https://console.mapbox.com/account/access-tokens/) · [steps](deploy-from-zero.md#12-every-integration-in-order) | production |
+| `MAPBOX_SECRET_TOKEN` | Maps | optional | Mapbox search from the server (never sent to browsers) | Mapbox access tokens | [where](https://console.mapbox.com/account/access-tokens/) · [steps](deploy-from-zero.md#12-every-integration-in-order) | production |
+| `OSM_CLIENT_ID` | Contributors | optional | members link their OpenStreetMap account | OpenStreetMap OAuth 2 application (confidential, scope read_prefs) | [where](https://www.openstreetmap.org/oauth2/applications) · [steps](deploy-from-zero.md#12-every-integration-in-order) | production |
+| `OSM_CLIENT_SECRET` | Contributors | optional | OpenStreetMap OAuth app secret | the same OpenStreetMap application | [where](https://www.openstreetmap.org/oauth2/applications) · [steps](deploy-from-zero.md#12-every-integration-in-order) | production |
+| `WIKIMEDIA_CLIENT_ID` | Contributors | optional | members link their Wikimedia account for Wikidata | Wikimedia OAuth 2.0 consumer (confidential, identity only) | [where](https://meta.wikimedia.org/wiki/Special:OAuthConsumerRegistration/propose/oauth2) · [steps](deploy-from-zero.md#12-every-integration-in-order) | production |
+| `WIKIMEDIA_CLIENT_SECRET` | Contributors | optional | Wikimedia OAuth consumer secret | the same Wikimedia consumer | [where](https://meta.wikimedia.org/wiki/Special:OAuthConsumerRegistration/propose/oauth2) · [steps](deploy-from-zero.md#12-every-integration-in-order) | production |
+| `STRAVA_CLIENT_ID` | Imports | optional | members link Strava to import their activities as points | Strava API application | [where](https://www.strava.com/settings/api) · [steps](deploy-from-zero.md#12-every-integration-in-order) | production |
+| `STRAVA_CLIENT_SECRET` | Imports | optional | Strava API application secret | the same Strava application | [where](https://www.strava.com/settings/api) · [steps](deploy-from-zero.md#12-every-integration-in-order) | production |
+| `GITHUB_TOKEN` | Operations | optional | source in backups; starting the data workflows | GitHub fine-grained token (Contents read, Actions write), from the machine account | [where](https://github.com/settings/personal-access-tokens) · [steps](deploy-from-zero.md#12-every-integration-in-order) | production |
+| `VERCEL_API_TOKEN` | Operations | optional | builds, domains and billed spend in Admin (Vercel only) | Vercel token, read-only, scoped to the team | [where](https://vercel.com/account/settings/tokens) · [steps](deploy-from-zero.md#12-every-integration-in-order) | production and preview |
+| `VERCEL_CLEANUP_TOKEN` | Operations | optional | the clean-up removing old Vercel deployments (full access, this team only; Vercel only) | Vercel token, full access, scoped to the team | [where](https://vercel.com/account/settings/tokens) · [steps](deploy-from-zero.md#12-every-integration-in-order) | production |
+| `NEON_API_KEY` | Operations | optional | the clean-up removing old Neon branches (Neon only) | Neon API key (open the Neon console from Vercel › Storage) | [where](https://neon.com/docs/manage/api-keys) · [steps](deploy-from-zero.md#12-every-integration-in-order) | production and preview |
+<!-- env:keys:end -->
+
+**Is it set?** That changes, so it isn't written here. Admin › Settings › Environment shows each name as set, missing
+(required) or not set, live from the running site; `vercel env ls production` lists the names on Vercel. Neither shows a
+value. The Neon integration also adds `PG*`, `POSTGRES_*` and `NEON_PROJECT_ID`; the site reads only `NEON_PROJECT_ID`
+(below), and the rest are harmless.
+
+**Development** (`vercel env pull`): `FOURSQUARE_CLIENT_ID`, `FOURSQUARE_CLIENT_SECRET` and
+`BETTER_AUTH_URL=http://localhost:8000`. `./scripts/setup.sh` writes everything else into `.env` with fresh local values.
+
+## Everything else the code reads
+
+Set by the platform, an integration, local development, the tests or the `ia` command. Don't set these in production
+unless the line says so.
+
+<!-- env:runtime:start (generated by scripts/env-doc.ts from server/config.ts; edit there) -->
+| Name | Set by | What it does |
+|---|---|---|
+| `VERCEL` | Vercel | system variable Vercel sets on every deployment |
+| `VERCEL_ENV` | Vercel | system variable Vercel sets on every deployment |
+| `VERCEL_URL` | Vercel | system variable Vercel sets on every deployment |
+| `VERCEL_DEPLOYMENT_ID` | Vercel | system variable Vercel sets on every deployment |
+| `VERCEL_GIT_COMMIT_SHA` | Vercel | system variable Vercel sets on every deployment |
+| `VERCEL_GIT_REPO_OWNER` | Vercel | system variable Vercel sets on every deployment |
+| `VERCEL_GIT_REPO_SLUG` | Vercel | system variable Vercel sets on every deployment |
+| `VERCEL_PROJECT_ID` | Vercel | system variable Vercel sets on every deployment |
+| `VERCEL_TEAM_ID` | Vercel | system variable Vercel sets on every deployment |
+| `KUBERNETES_SERVICE_HOST` | Kubernetes | tells the self-hosted container it runs in a cluster |
+| `KUBERNETES_SERVICE_PORT` | Kubernetes | the same |
+| `PORT` | local development | the port server/node.ts listens on (default 3000; the container sets it) |
+| `NEON_PROJECT_ID` | an integration | the Neon integration sets it; the Neon clean-up reads it with NEON_API_KEY |
+| `RESEND_EMAIL_DOMAIN` | an integration | the Resend integration sets it; copied into Settings › Email once, then ignored |
+| `API_PORT` | local development | the API's port behind Vite in mise run dev (default 8001) |
+| `DB_POOL_MAX` | local development | connections per server process (default 5); raise it when self-hosting with few processes |
+| `QUEUE_AUTORUN` | local development | run queue messages in-process (dev and tests) |
+| `S3_ENDPOINT` | local development | seeds the local S3 store's address (compose and tests); production sets storage in Admin › Backups › Storage |
+| `S3_BUCKET` | local development | the same, for the bucket name |
+| `S3_REGION` | local development | the same, for the region |
+| `MAIL_CAPTURE` | the tests | keep mail in memory instead of sending it |
+| `FED_ORIGIN` | the tests | a second federation server's address in the federation tests |
+| `FED_ALLOW_PRIVATE` | the tests | let federation reach private addresses (test servers on localhost) |
+| `PHOTOS_ALLOW_PRIVATE` | the tests | let photo libraries be on private addresses (test servers on localhost) |
+| `FOURSQUARE_API_BASE` | the tests | point the Foursquare client at the fake server |
+| `FOURSQUARE_AUTH_URL` | the tests | the same, for sign-in |
+| `FOURSQUARE_TOKEN_URL` | the tests | the same, for tokens |
+| `FOURSQUARE_PLACES_API_BASE` | the tests | the same, for the Places API |
+| `GOOGLE_PLACES_URL` | the tests | point the Google Places client at the fake server |
+| `NPM_REGISTRY_URL` | the tests | point the dependency freshness check at the fake server |
+| `PYPI_URL` | the tests | the same, for PyPI |
+| `IA_URL` | the ia CLI | the site the ia command talks to (default https://internetadventurer.com) |
+| `IA_TOKEN` | the ia CLI | an admin CLI token instead of the keychain |
+| `IA_REMOTE` | the ia CLI | the git remote ia ship pushes to (default origin) |
+<!-- env:runtime:end -->
 
 **Bucket names live in the admin:** `R2_ACCOUNT_ID` and `R2_BUCKET` are no longer read; both buckets (`internetadventurer`,
 `internetadventurer-backup`), the account and the storage classes are set in Admin › Backups › Storage.
-
-`RESEND_EMAIL_DOMAIN` is managed by the Resend integration. It's copied into Settings › Email once and then ignored, so
-leave it alone. The Neon integration's `PG*`, `POSTGRES_*` and `NEON_PROJECT_ID` are unused but harmless; the integration manages them.
-
-**Development** (`vercel env pull`): `FOURSQUARE_CLIENT_ID`, `FOURSQUARE_CLIENT_SECRET`, `BETTER_AUTH_URL=http://localhost:8000`.
-
-## Self-hosted only
-
-| Name | For |
-|---|---|
-| `QUEUE_MODE=local` | background work from the database queue (set by the container image) |
-| `PORT` | the port `server/node.ts` listens on (default 3000) |
 
 ## GitHub Actions (internetadventurer-operations)
 

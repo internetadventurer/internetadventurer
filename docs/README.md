@@ -20,6 +20,7 @@ Pick the shelf for what you're doing. Each guide stands on its own, and links to
 
 | Guide | What's in it |
 |---|---|
+| [Your laptop from zero](bootstrap.md) | a new Mac or Ubuntu laptop: disk encryption, Bitwarden for passwords, passkeys, one-time codes and SSH keys, signed commits, the toolchain with Node LTS |
 | [Development](development.md) | from a fresh clone to a running site; containers; conventions; where to change things; tests |
 | [Architecture](architecture.md) | the platforms, the code by layer, data flows, storage, security, cost control and fault tolerance, with diagrams |
 | [How it works](how-it-works.md) | the sync engine, trips, favourites and best-of lists, regions, the API layout |

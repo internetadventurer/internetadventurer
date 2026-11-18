@@ -25,8 +25,8 @@ description = "Start Postgres and the S3 store in containers (compose.yaml)"
 run = "docker compose up -d --wait db storage && docker compose run --rm buckets"
 
 [tasks.docs]
-description = "Redraw the docs' banners and check every doc"
-run = ["npx tsx scripts/docs.ts", "npx tsx scripts/docs.ts --check"]
+description = "Redraw the docs' banners, regenerate the environment list from server/config.ts, and check every doc"
+run = ["npx tsx scripts/docs.ts", "npx tsx scripts/env-doc.ts", "npx tsx scripts/docs.ts --check"]
 
 [tasks.ia]
 description = "The ops command line: mise run ia -- status"

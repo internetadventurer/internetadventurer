@@ -125,10 +125,12 @@ environment; tests point them at fakes with `override()` (see `tests/setup.ts`).
 <details>
 <summary><b>A key (secret, token, client id)</b></summary>
 
-Add it to `ENVIRONMENT` in `server/config.ts` (name, kind, what for) so Admin › Settings shows it, to
-[environment.md](environment.md), and to `KEY_SOURCES` in `web/src/lib/links.ts` so the admin links to where it's
-made. Name it `<SERVICE>_<THING>`. Renaming one: set the new name in Vercel, deploy, then delete the old name (only
-current names are read).
+Add it to `ENVIRONMENT` in `server/config.ts`, the one canonical list: name, kind, what for, where it comes from, the
+page that creates it, and its step in [From zero to production](deploy-from-zero.md). Then run `mise run docs`:
+[environment.md](environment.md#every-key) and Admin › Settings both come from that list, and `tests/env.test.ts` fails if
+the code reads a name that isn't declared, or the doc is stale. A name that isn't a key (set by the platform, an
+integration, the tests or the CLI) goes in `RUNTIME_ENV` beside it. Name keys `<SERVICE>_<THING>`. Renaming one: set the
+new name in Vercel, deploy, then delete the old name (only current names are read).
 </details>
 
 <details>

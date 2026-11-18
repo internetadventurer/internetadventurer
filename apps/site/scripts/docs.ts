@@ -22,6 +22,7 @@ export const PAGES: { file: string; slug: string; title: string; line: string; e
   { file: "docs/architecture.md", slug: "architecture", eyebrow: "Developers", title: "Architecture", line: "How it's built and why, from the browser down to the bucket." },
   { file: "docs/how-it-works.md", slug: "how-it-works", eyebrow: "Developers", title: "How it works", line: "Sync, trips, scores, regions and the API, in detail." },
   { file: "docs/environment.md", slug: "environment", eyebrow: "Operators", title: "Environment", line: "Keys in the environment, everything else in the admin." },
+  { file: "docs/bootstrap.md", slug: "bootstrap", eyebrow: "Developers", title: "Your laptop from zero", line: "A new Mac or Ubuntu laptop, locked down and ready to build, in an hour." },
   { file: "docs/deploy-from-zero.md", slug: "deploy-from-zero", eyebrow: "Operators", title: "From zero to production", line: "Accounts, domain, platforms and keys, in the order that works." },
   { file: "docs/self-hosting.md", slug: "self-hosting", eyebrow: "Operators", title: "Self-hosting", line: "The same site on your own Kubernetes cluster, Vercel optional." },
   { file: "docs/troubleshooting.md", slug: "troubleshooting", eyebrow: "Everyone", title: "Troubleshooting", line: "Symptoms, causes and fixes." },

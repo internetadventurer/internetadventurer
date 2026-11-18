@@ -86,42 +86,89 @@ const SETTINGS: Def[] = [
 ];
 const BY_KEY = new Map(SETTINGS.map((d) => [d.key, d]));
 
-/** The environment: secrets and boot settings, by what they're for (names only ever leave the server). */
-export const ENVIRONMENT: { name: string; kind: "secret" | "boot"; group: string; why: string; required?: boolean }[] = [
-  { name: "DATABASE_URL", kind: "boot", group: "core", why: "the database (pooled)", required: true },
-  { name: "DATABASE_URL_UNPOOLED", kind: "boot", group: "core", why: "database migrations (direct connection)" },
-  { name: "BETTER_AUTH_URL", kind: "boot", group: "core", why: "the site's own address (sign-in callbacks, links in mail)", required: true },
-  { name: "OWNER_EMAIL", kind: "boot", group: "core", why: "who becomes the administrator on first sign-in", required: true },
-  { name: "OSM_CLIENT_ID", kind: "secret", group: "contributors", why: "members link their OpenStreetMap account (OAuth 2.0 app at openstreetmap.org/oauth2/applications)" },
-  { name: "OSM_CLIENT_SECRET", kind: "secret", group: "contributors", why: "OpenStreetMap OAuth app secret" },
-  { name: "WIKIMEDIA_CLIENT_ID", kind: "secret", group: "contributors", why: "members link their Wikimedia account for Wikidata (OAuth 2.0 consumer at meta.wikimedia.org)" },
-  { name: "WIKIMEDIA_CLIENT_SECRET", kind: "secret", group: "contributors", why: "Wikimedia OAuth consumer secret" },
-  { name: "STRAVA_CLIENT_ID", kind: "secret", group: "imports", why: "members link Strava to import their activities as points (API application at strava.com/settings/api)" },
-  { name: "STRAVA_CLIENT_SECRET", kind: "secret", group: "imports", why: "Strava API application secret" },
-  { name: "BETTER_AUTH_SECRET", kind: "secret", group: "core", why: "signs sessions", required: true },
-  { name: "CRON_SECRET", kind: "secret", group: "core", why: "the scheduler's password", required: true },
-  { name: "FOURSQUARE_CLIENT_ID", kind: "secret", group: "foursquare", why: "Foursquare sign-in", required: true },
-  { name: "FOURSQUARE_CLIENT_SECRET", kind: "secret", group: "foursquare", why: "Foursquare sign-in", required: true },
-  { name: "FOURSQUARE_WEBHOOK_SECRET", kind: "secret", group: "foursquare", why: "real-time check-in pushes" },
-  { name: "FOURSQUARE_PLACES_API_KEY", kind: "secret", group: "foursquare", why: "the paid Places API (optional)" },
-  { name: "RESEND_API_KEY", kind: "secret", group: "email", why: "sending mail", required: true },
-  { name: "S3_ACCESS_KEY_ID", kind: "secret", group: "storage", why: "the primary bucket", required: true },
-  { name: "S3_SECRET_ACCESS_KEY", kind: "secret", group: "storage", why: "the primary bucket", required: true },
-  { name: "BACKUP_S3_ACCESS_KEY_ID", kind: "secret", group: "storage", why: "the backup bucket (its own token)" },
-  { name: "BACKUP_S3_SECRET_ACCESS_KEY", kind: "secret", group: "storage", why: "the backup bucket (its own token)" },
-  { name: "MAPBOX_PUBLIC_TOKEN", kind: "secret", group: "map", why: "Mapbox map styles (a public pk. token restricted to the site's URL)" },
-  { name: "MAPBOX_SECRET_TOKEN", kind: "secret", group: "map", why: "Mapbox search from the server (never sent to browsers)" },
-  { name: "GOOGLE_CLIENT_ID", kind: "secret", group: "extras", why: "saving exports to Google Drive" },
-  { name: "GOOGLE_PLACES_API_KEY", kind: "secret", group: "extras", why: "matching places to Google place IDs" },
-  { name: "FIRECRAWL_API_KEY", kind: "secret", group: "extras", why: "web research for places" },
-  { name: "GITHUB_TOKEN", kind: "secret", group: "ops", why: "source in backups; starting the data workflows" },
-  { name: "VERCEL_API_TOKEN", kind: "secret", group: "ops", why: "builds, domains and billed spend in Admin (Vercel only)" },
-  { name: "VERCEL_CLEANUP_TOKEN", kind: "secret", group: "ops", why: "the clean-up removing old Vercel deployments (full access, this team only; Vercel only)" },
-  { name: "NEON_API_KEY", kind: "secret", group: "ops", why: "the clean-up removing old Neon branches (Neon only)" },
-  { name: "NPS_API_KEY", kind: "secret", group: "extras", why: "US National Park Service data (free key from nps.gov)" },
-  { name: "OPENTRIPMAP_API_KEY", kind: "secret", group: "extras", why: "ranked attractions from OpenTripMap (free key)" },
-  { name: "ANTHROPIC_API_KEY", kind: "secret", group: "extras", why: "AI trip research with Claude, under the monthly cap in Settings" },
-  { name: "QUEUE_MODE", kind: "boot", group: "core", why: "background work: unset on Vercel (Vercel Queues); \"local\" elsewhere (the database queue)" },
+/** One environment variable: what it's for, who provides it, where to create it and the deploy guide's step for it.
+ * This list is canonical: docs/environment.md is generated from it (scripts/env-doc.ts) and tests/env.test.ts fails when
+ * the code reads a name that isn't here or in RUNTIME_ENV. Names only ever leave the server, never values. */
+export type EnvVar = {
+  name: string; kind: "secret" | "boot"; group: string; why: string; required?: boolean;
+  from: string;                     // who provides the value
+  how?: string;                     // where to create or rotate it (a vendor page); none for values you make yourself
+  guide: string;                    // the doc and step that create it, relative to docs/
+  targets: "production" | "production and preview";
+  planned?: boolean;                // declared for an integration that nothing reads yet
+};
+const D = "deploy-from-zero.md#";
+const G = { db: `${D}6-the-database-neon-through-vercel`, boot: `${D}7-boot-settings-and-the-first-secrets`, storage: `${D}8-storage-and-backups-cloudflare-r2`,
+  email: `${D}9-email-resend-through-vercel`, fsq: `${D}10-sign-in-foursquare`, more: `${D}12-every-integration-in-order`, self: "self-hosting.md" } as const;
+
+/** The environment: secrets and boot settings, by what they're for. */
+export const ENVIRONMENT: EnvVar[] = [
+  { name: "DATABASE_URL", kind: "boot", group: "core", why: "the database (pooled)", required: true, from: "the Neon integration (Vercel Marketplace)", how: "https://vercel.com/marketplace/neon", guide: G.db, targets: "production and preview" },
+  { name: "DATABASE_URL_UNPOOLED", kind: "boot", group: "core", why: "database migrations (direct connection)", from: "the Neon integration (Vercel Marketplace)", how: "https://vercel.com/marketplace/neon", guide: G.db, targets: "production and preview" },
+  { name: "BETTER_AUTH_URL", kind: "boot", group: "core", why: "the site's own address (sign-in callbacks, links in mail)", required: true, from: "you: the site's address, e.g. https://internetadventurer.com", guide: G.boot, targets: "production" },
+  { name: "OWNER_EMAIL", kind: "boot", group: "core", why: "who becomes the administrator on first sign-in", required: true, from: "you: the administrator's address", guide: G.boot, targets: "production" },
+  { name: "BETTER_AUTH_SECRET", kind: "secret", group: "core", why: "signs sessions; also seals members' federation keys", required: true, from: "you: openssl rand -base64 32", guide: G.boot, targets: "production and preview" },
+  { name: "CRON_SECRET", kind: "secret", group: "core", why: "the scheduler's password (Vercel Cron sends it; so do the operations jobs)", required: true, from: "you: openssl rand -base64 32", guide: G.boot, targets: "production and preview" },
+  { name: "QUEUE_MODE", kind: "boot", group: "core", why: "background work: unset on Vercel (Vercel Queues); \"local\" elsewhere (the database queue)", from: "the container image (self-hosted only)", guide: G.self, targets: "production" },
+  { name: "FOURSQUARE_CLIENT_ID", kind: "secret", group: "foursquare", why: "Foursquare sign-in", required: true, from: "Foursquare developer console", how: "https://foursquare.com/developers/home", guide: G.fsq, targets: "production and preview" },
+  { name: "FOURSQUARE_CLIENT_SECRET", kind: "secret", group: "foursquare", why: "Foursquare sign-in", required: true, from: "Foursquare developer console", how: "https://foursquare.com/developers/home", guide: G.fsq, targets: "production and preview" },
+  { name: "FOURSQUARE_WEBHOOK_SECRET", kind: "secret", group: "foursquare", why: "real-time check-in pushes", from: "Foursquare developer console (push settings)", how: "https://foursquare.com/developers/home", guide: G.fsq, targets: "production and preview" },
+  { name: "FOURSQUARE_PLACES_API_KEY", kind: "secret", group: "foursquare", why: "the paid Places API (optional; paid calls stay off until Admin › Data › Paid APIs)", from: "Foursquare developer console (service API key)", how: "https://foursquare.com/developers/home", guide: G.fsq, targets: "production and preview" },
+  { name: "RESEND_API_KEY", kind: "secret", group: "email", why: "sending mail", required: true, from: "the Resend integration (Vercel Marketplace)", how: "https://vercel.com/marketplace/resend", guide: G.email, targets: "production and preview" },
+  { name: "S3_ACCESS_KEY_ID", kind: "secret", group: "storage", why: "the primary bucket", required: true, from: "Cloudflare R2: an Object Read & Write token for the primary bucket only", how: "https://dash.cloudflare.com/?to=/:account/r2/api-tokens", guide: G.storage, targets: "production and preview" },
+  { name: "S3_SECRET_ACCESS_KEY", kind: "secret", group: "storage", why: "the primary bucket", required: true, from: "Cloudflare R2: the same token", how: "https://dash.cloudflare.com/?to=/:account/r2/api-tokens", guide: G.storage, targets: "production and preview" },
+  { name: "BACKUP_S3_ACCESS_KEY_ID", kind: "secret", group: "storage", why: "the backup bucket (its own token)", from: "Cloudflare R2: a second token, for the backup bucket only", how: "https://dash.cloudflare.com/?to=/:account/r2/api-tokens", guide: G.storage, targets: "production" },
+  { name: "BACKUP_S3_SECRET_ACCESS_KEY", kind: "secret", group: "storage", why: "the backup bucket (its own token)", from: "Cloudflare R2: the same second token", how: "https://dash.cloudflare.com/?to=/:account/r2/api-tokens", guide: G.storage, targets: "production" },
+  { name: "GOOGLE_CLIENT_ID", kind: "secret", group: "extras", why: "saving exports to Google Drive", from: "Google Cloud: OAuth client ID (web application)", how: "https://console.cloud.google.com/apis/credentials", guide: G.more, targets: "production and preview" },
+  { name: "GOOGLE_PLACES_API_KEY", kind: "secret", group: "extras", why: "matching places to Google place IDs (paid calls stay off until Admin › Data › Paid APIs)", from: "Google Cloud: API key restricted to Places API (New)", how: "https://console.cloud.google.com/apis/credentials", guide: G.more, targets: "production and preview" },
+  { name: "MAPBOX_PUBLIC_TOKEN", kind: "secret", group: "map", why: "Mapbox map styles (a public pk. token restricted to the site's URL)", from: "Mapbox access tokens", how: "https://console.mapbox.com/account/access-tokens/", guide: G.more, targets: "production" },
+  { name: "MAPBOX_SECRET_TOKEN", kind: "secret", group: "map", why: "Mapbox search from the server (never sent to browsers)", from: "Mapbox access tokens", how: "https://console.mapbox.com/account/access-tokens/", guide: G.more, targets: "production" },
+  { name: "FIRECRAWL_API_KEY", kind: "secret", group: "extras", why: "web research for places", from: "Firecrawl API keys", how: "https://www.firecrawl.dev/app/api-keys", guide: G.more, targets: "production and preview" },
+  { name: "NPS_API_KEY", kind: "secret", group: "extras", why: "US National Park Service data", from: "nps.gov developer (free, email only)", how: "https://www.nps.gov/subjects/developer/get-started.htm", guide: G.more, targets: "production and preview", planned: true },
+  { name: "OPENTRIPMAP_API_KEY", kind: "secret", group: "extras", why: "ranked attractions from OpenTripMap", from: "OpenTripMap (free account, key on your profile)", how: "https://dev.opentripmap.com", guide: G.more, targets: "production and preview", planned: true },
+  { name: "OSM_CLIENT_ID", kind: "secret", group: "contributors", why: "members link their OpenStreetMap account", from: "OpenStreetMap OAuth 2 application (confidential, scope read_prefs)", how: "https://www.openstreetmap.org/oauth2/applications", guide: G.more, targets: "production" },
+  { name: "OSM_CLIENT_SECRET", kind: "secret", group: "contributors", why: "OpenStreetMap OAuth app secret", from: "the same OpenStreetMap application", how: "https://www.openstreetmap.org/oauth2/applications", guide: G.more, targets: "production" },
+  { name: "WIKIMEDIA_CLIENT_ID", kind: "secret", group: "contributors", why: "members link their Wikimedia account for Wikidata", from: "Wikimedia OAuth 2.0 consumer (confidential, identity only)", how: "https://meta.wikimedia.org/wiki/Special:OAuthConsumerRegistration/propose/oauth2", guide: G.more, targets: "production" },
+  { name: "WIKIMEDIA_CLIENT_SECRET", kind: "secret", group: "contributors", why: "Wikimedia OAuth consumer secret", from: "the same Wikimedia consumer", how: "https://meta.wikimedia.org/wiki/Special:OAuthConsumerRegistration/propose/oauth2", guide: G.more, targets: "production" },
+  { name: "STRAVA_CLIENT_ID", kind: "secret", group: "imports", why: "members link Strava to import their activities as points", from: "Strava API application", how: "https://www.strava.com/settings/api", guide: G.more, targets: "production" },
+  { name: "STRAVA_CLIENT_SECRET", kind: "secret", group: "imports", why: "Strava API application secret", from: "the same Strava application", how: "https://www.strava.com/settings/api", guide: G.more, targets: "production" },
+  { name: "ANTHROPIC_API_KEY", kind: "secret", group: "extras", why: "AI trip drafts with Claude, under the monthly cap in Admin › Settings › AI", from: "Claude Console API key (set a matching spend limit there too)", how: "https://console.anthropic.com/settings/keys", guide: G.more, targets: "production" },
+  { name: "GITHUB_TOKEN", kind: "secret", group: "ops", why: "source in backups; starting the data workflows", from: "GitHub fine-grained token (Contents read, Actions write), from the machine account", how: "https://github.com/settings/personal-access-tokens", guide: G.more, targets: "production" },
+  { name: "VERCEL_API_TOKEN", kind: "secret", group: "ops", why: "builds, domains and billed spend in Admin (Vercel only)", from: "Vercel token, read-only, scoped to the team", how: "https://vercel.com/account/settings/tokens", guide: G.more, targets: "production and preview" },
+  { name: "VERCEL_CLEANUP_TOKEN", kind: "secret", group: "ops", why: "the clean-up removing old Vercel deployments (full access, this team only; Vercel only)", from: "Vercel token, full access, scoped to the team", how: "https://vercel.com/account/settings/tokens", guide: G.more, targets: "production" },
+  { name: "NEON_API_KEY", kind: "secret", group: "ops", why: "the clean-up removing old Neon branches (Neon only)", from: "Neon API key (open the Neon console from Vercel › Storage)", how: "https://neon.com/docs/manage/api-keys", guide: G.more, targets: "production and preview" },
+];
+
+/** Names the code reads that aren't keys: set by the platform or an integration, or only used locally, in tests or by the CLI.
+ * Never set these in production unless the line says so. */
+export const RUNTIME_ENV: { name: string; set_by: "Vercel" | "Kubernetes" | "an integration" | "local development" | "the tests" | "the ia CLI"; why: string }[] = [
+  ...["VERCEL", "VERCEL_ENV", "VERCEL_URL", "VERCEL_DEPLOYMENT_ID", "VERCEL_GIT_COMMIT_SHA", "VERCEL_GIT_REPO_OWNER", "VERCEL_GIT_REPO_SLUG", "VERCEL_PROJECT_ID", "VERCEL_TEAM_ID"]
+    .map((name) => ({ name, set_by: "Vercel" as const, why: "system variable Vercel sets on every deployment" })),
+  { name: "KUBERNETES_SERVICE_HOST", set_by: "Kubernetes", why: "tells the self-hosted container it runs in a cluster" },
+  { name: "KUBERNETES_SERVICE_PORT", set_by: "Kubernetes", why: "the same" },
+  { name: "PORT", set_by: "local development", why: "the port server/node.ts listens on (default 3000; the container sets it)" },
+  { name: "NEON_PROJECT_ID", set_by: "an integration", why: "the Neon integration sets it; the Neon clean-up reads it with NEON_API_KEY" },
+  { name: "RESEND_EMAIL_DOMAIN", set_by: "an integration", why: "the Resend integration sets it; copied into Settings › Email once, then ignored" },
+  { name: "API_PORT", set_by: "local development", why: "the API's port behind Vite in mise run dev (default 8001)" },
+  { name: "DB_POOL_MAX", set_by: "local development", why: "connections per server process (default 5); raise it when self-hosting with few processes" },
+  { name: "QUEUE_AUTORUN", set_by: "local development", why: "run queue messages in-process (dev and tests)" },
+  { name: "S3_ENDPOINT", set_by: "local development", why: "seeds the local S3 store's address (compose and tests); production sets storage in Admin › Backups › Storage" },
+  { name: "S3_BUCKET", set_by: "local development", why: "the same, for the bucket name" },
+  { name: "S3_REGION", set_by: "local development", why: "the same, for the region" },
+  { name: "MAIL_CAPTURE", set_by: "the tests", why: "keep mail in memory instead of sending it" },
+  { name: "FED_ORIGIN", set_by: "the tests", why: "a second federation server's address in the federation tests" },
+  { name: "FED_ALLOW_PRIVATE", set_by: "the tests", why: "let federation reach private addresses (test servers on localhost)" },
+  { name: "PHOTOS_ALLOW_PRIVATE", set_by: "the tests", why: "let photo libraries be on private addresses (test servers on localhost)" },
+  { name: "FOURSQUARE_API_BASE", set_by: "the tests", why: "point the Foursquare client at the fake server" },
+  { name: "FOURSQUARE_AUTH_URL", set_by: "the tests", why: "the same, for sign-in" },
+  { name: "FOURSQUARE_TOKEN_URL", set_by: "the tests", why: "the same, for tokens" },
+  { name: "FOURSQUARE_PLACES_API_BASE", set_by: "the tests", why: "the same, for the Places API" },
+  { name: "GOOGLE_PLACES_URL", set_by: "the tests", why: "point the Google Places client at the fake server" },
+  { name: "NPM_REGISTRY_URL", set_by: "the tests", why: "point the dependency freshness check at the fake server" },
+  { name: "PYPI_URL", set_by: "the tests", why: "the same, for PyPI" },
+  { name: "IA_URL", set_by: "the ia CLI", why: "the site the ia command talks to (default https://internetadventurer.com)" },
+  { name: "IA_TOKEN", set_by: "the ia CLI", why: "an admin CLI token instead of the keychain" },
+  { name: "IA_REMOTE", set_by: "the ia CLI", why: "the git remote ia ship pushes to (default origin)" },
 ];
 type Stored = Record<string, string | number | boolean>;
 let memo: { at: number; values: Stored } | null = null;
@@ -201,6 +248,7 @@ export async function overview() {
   const values = memo?.values ?? {};
   const settings = SETTINGS.map((d) => ({ key: d.key, group: d.group, label: d.label, help: d.help, type: d.type, default: d.default, min: d.min, max: d.max,
     value: d.key in values ? values[d.key] : d.default, source: d.key in values ? "admin" : "default" }));
-  const environment = ENVIRONMENT.map((e) => ({ name: e.name, kind: e.kind, group: e.group, why: e.why, required: Boolean(e.required), set: Boolean(env(e.name)) }));
+  const environment = ENVIRONMENT.map((e) => ({ name: e.name, kind: e.kind, group: e.group, why: e.why, required: Boolean(e.required), set: Boolean(env(e.name)),
+    from: e.from, how: e.how ?? null, planned: Boolean(e.planned) }));
   return { groups: GROUPS, settings, environment };
 }

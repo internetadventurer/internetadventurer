@@ -34,12 +34,16 @@ So the floor is about **$21 a month plus the domain**. Admin › Costs tracks th
 
 ## 1. Before you start
 
-On the computer you'll use:
+Set up the laptop first with [Your laptop from zero](bootstrap.md) (macOS or Ubuntu). It ends with what this guide
+assumes:
 
-- Node.js 22, git, the GitHub CLI (`gh`), the Vercel CLI (`npm i -g vercel`) and `openssl`.
-- A password manager that can share a vault: **1Password** or **Bitwarden** (both store passkeys and one-time-code seeds,
-  and both can share a vault between people).
-- An authenticator for yourself (passkeys first, then a hardware key or app codes; never SMS).
+- the disk encrypted and the OS up to date;
+- **Bitwarden** holding your passwords, passkeys, one-time codes and SSH key, with your own second factor on a hardware
+  key;
+- git signing your commits, the GitHub CLI signed in, and mise with Node at the latest LTS (26, the version Vercel runs);
+- the repository's checks passing locally (`mise run check`).
+
+Every key this guide creates is listed, with where it comes from, in [Environment](environment.md#every-key).
 
 ## 2. Accounts and shared credentials
 
@@ -57,9 +61,11 @@ once, before the first signup, and everything after fits into them.
    - a few signup forms reject `+`; use a plain alias for those (`platforms-strava@…`, added as its own address in step 3);
    - some vendors, Cloudflare among them, treat `name+tag@` and `name@` as the same person, so you can't open a second
      account at the same vendor on another tag. That's fine here: you need one account per vendor.
-3. **The vault holds what a person can't regenerate.** One shared vault, `IA platforms`, shared with at least two admins.
-   For each role account it holds the login, the passkey or one-time-code seed, and the recovery codes. Two people can then
-   always get in, and nobody has to forward a code by text.
+3. **The vault holds what a person can't regenerate.** A Bitwarden organization, `Internet Adventurer`, with one
+   collection, `Platforms`, shared with at least two admins (a Free organization covers two people when each has
+   Premium; Teams covers more). For each role account it holds the login, the passkey or one-time-code seed (in the
+   item's Authenticator key), and the recovery codes. Two people can then always get in, and nobody forwards a code by
+   text.
 4. **Keys go straight from the vendor into Vercel.** A key you can regenerate in the vendor's console (most of them) is
    never written down anywhere: you copy it from the vendor and paste it into Vercel as a Secret, which Vercel can't show
    again. The vault only keeps a key that must be in two places at once (`CRON_SECRET`, which the operations repository's
@@ -73,7 +79,7 @@ once, before the first signup, and everything after fits into them.
 
 ### The account plan
 
-Fill this in as you go (in the vault, not in git). The "signs up as" column is the role address for that vendor.
+Fill this in as you go (in the `Platforms` collection, not in git). The "signs up as" column is the role address for that vendor.
 
 | Vendor | Signs up as | Holds | People join as | Second factor on the role account |
 |---|---|---|---|---|
@@ -112,7 +118,7 @@ end of this step.
 5. Send a test to `platforms+test@internetadventurer.com` and check that both people get it.
 6. **Manage account › Members**: invite each person with their own email. Then change the account's own login email to
    `platforms+cloudflare@internetadventurer.com` (**My Profile › Email**), and put its login, passkey and recovery codes
-   in the vault.
+   in the `Platforms` collection.
 
 ## 4. The code (GitHub)
 
@@ -252,8 +258,8 @@ put the account's login in the vault, and paste the keys straight into Vercel (P
 | 12.1 | Google Drive export | Google Cloud console: create project `internetadventurer`, **OAuth consent screen** (external, app name and the privacy policy URL), then **Credentials › OAuth client ID › Web application** | Authorized JavaScript origin `https://internetadventurer.com` (no redirect URI: the site uses Google's token client) | `GOOGLE_CLIENT_ID` |
 | 12.2 | Google place matching | same project: enable **Places API (New)**, **Credentials › API key** | restrict the key to Places API (New) only | `GOOGLE_PLACES_API_KEY` (paid calls stay off until Admin › Data › Paid APIs) |
 | 12.3 | Mapbox styles and search (optional; maps default to OpenFreeMap with no key) | console.mapbox.com › Access tokens | public `pk.` token with URL restriction `https://internetadventurer.com`; a secret token for server search | `MAPBOX_PUBLIC_TOKEN`, `MAPBOX_SECRET_TOKEN` |
-| 12.4 | National Park Service data | nps.gov developer: get an API key (email only) | none | `NPS_API_KEY` (Production and Preview) |
-| 12.5 | OpenTripMap attractions | dev.opentripmap.com: account, key on your profile | none | `OPENTRIPMAP_API_KEY` (Production and Preview) |
+| 12.4 | National Park Service data (not used yet: nothing reads this key until the integration is built) | nps.gov developer: get an API key (email only) | none | `NPS_API_KEY` |
+| 12.5 | OpenTripMap attractions (not used yet, as above) | dev.opentripmap.com: account, key on your profile | none | `OPENTRIPMAP_API_KEY` |
 | 12.6 | Weekly web research | firecrawl.dev › API keys | none | `FIRECRAWL_API_KEY` |
 | 12.7 | OpenStreetMap contributors | openstreetmap.org › My Settings › OAuth 2 applications, as the role OSM account | confidential app, scope `read_prefs`, redirect `https://internetadventurer.com/api/authentication/callback/openstreetmap` | `OSM_CLIENT_ID`, `OSM_CLIENT_SECRET` |
 | 12.8 | Wikimedia contributors | meta.wikimedia.org › Special:OAuthConsumerRegistration › propose OAuth 2.0, as the role Wikimedia account | confidential client, "User identity verification only", callback `https://internetadventurer.com/api/authentication/callback/wikimedia` (a steward approves it, which can take days) | `WIKIMEDIA_CLIENT_ID`, `WIKIMEDIA_CLIENT_SECRET` |
@@ -262,6 +268,7 @@ put the account's login in the vault, and paste the keys straight into Vercel (P
 | 12.11 | Builds, domains and spend in Admin | Vercel › Account › Tokens, as the role account | scoped to the team, read-only | `VERCEL_API_TOKEN` |
 | 12.12 | Removing old deployments | Vercel › Tokens | scoped to the team, full access (it deletes), 1-year expiry | `VERCEL_CLEANUP_TOKEN` |
 | 12.13 | Source in backups, starting data jobs | GitHub, signed in as the machine account › fine-grained token | this repository (and the operations one) only: Contents read, Actions write; 1-year expiry | `GITHUB_TOKEN` |
+| 12.14 | Removing old database branches | Neon console (open it from Vercel › Storage) › API keys | a project-scoped key where offered; the integration already set `NEON_PROJECT_ID` | `NEON_API_KEY` (Production and Preview) |
 
 After the keys are in, redeploy (`vercel --prod` or push to `main`): new environment values reach only new deployments.
 
