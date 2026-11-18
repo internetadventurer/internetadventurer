@@ -348,6 +348,21 @@ of third-party pages are defined for later, so they land behind their switch the
 - Members start private; the public page and the explorer level are separate opt-ins.
 - Every outside flow, with what we keep and its terms, is one registry (`web/src/lib/dataflows.ts`) shown on `/legal`
   and `/data`.
+- **Source levels (internal; never described in public copy).** Every restricted source (Walk Score, Numbeo, Atlas
+  Obscura, UNESCO and WDPA records, paid city rankings, Hoodmaps…) has a level in Admin › Data › Sources, `link` by
+  default:
+  - `link`: a reference card only. It says the source has information for this place, deep-links to it, and shows
+    when the link was last checked. This is the defensible baseline.
+  - `live`: the value is fetched when the page is viewed and shown with the source's attribution and link-back,
+    never stored. For sources whose terms allow display but not caching.
+  - `store`: the value is cached, shown and refreshed on the source's own cadence, within its limits. For sources
+    that grant us an exemption, or whose terms change.
+  - **Purge** is a separate, confirmed action. Lowering a level only hides stored values, so it can be undone;
+    purging deletes them.
+  - Each level change records who made it, when, and the reason (for example "written exemption from <source>,
+    2026-11-20, see <link>"). Public pages show whatever is on and are always written as fully defensible.
+  - Stored values from `live` or `store` sources never go into the open-data dumps unless the source's licence allows
+    it.
 
 ## 15. The end-state architecture
 
