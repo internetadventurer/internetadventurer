@@ -924,7 +924,7 @@ function MapPanel() {
   };
   const INFO: Record<string, [string, string, string]> = {
     openfreemap: ["OpenFreeMap", "Free hosted vector tiles. No key, no bill, but a third party we depend on.", "always available"],
-    protomaps: ["Protomaps on R2", "Our own planet file (~120 GB) in R2, served from internetadventurer.com/tiles/ (byte ranges streamed from R2, nothing public). About $1.80 a month to store; steps down to the free hosted map in minimal mode.", "needs PMTILES_URL=/tiles/planet.pmtiles"],
+    protomaps: ["Protomaps on R2", "Our own planet file (~120 GB) in R2, served from internetadventurer.com/tiles/ (byte ranges streamed from R2, nothing public). About $1.80 a month to store; steps down to the free hosted map in minimal mode.", "needs Settings › Map › Protomaps tiles: /tiles/planet.pmtiles"],
     mapbox: ["Mapbox", "Mapbox's vector styles, sharp at every zoom. 200,000 tile requests a month free, then about $0.25 per 1,000.", "needs MAPBOX_PUBLIC_TOKEN"],
   };
   return (

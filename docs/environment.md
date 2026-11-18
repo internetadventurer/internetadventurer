@@ -110,8 +110,8 @@ unless the line says so.
 | `IA_REMOTE` | the ia CLI | the git remote ia ship pushes to (default origin) |
 <!-- env:runtime:end -->
 
-**Bucket names live in the admin:** `R2_ACCOUNT_ID` and `R2_BUCKET` are no longer read; both buckets (`internetadventurer`,
-`internetadventurer-backup`), the account and the storage classes are set in Admin › Backups › Storage.
+Only the names on this page are read; `tests/env.test.ts` fails if the code reads any other. Bucket names, the R2 account and
+the storage classes aren't environment variables at all: they're set in Admin › Backups › Storage.
 
 ## GitHub Actions (internetadventurer-operations)
 
@@ -125,16 +125,3 @@ unless the line says so.
 | `IA_BOT_TOKEN` | secret | pull requests that run CI (optional) |
 | `TILES_BUCKET`, `UPSTREAM_REPOSITORY` | variable | set by OpenTofu (`ia/infra/github`) |
 | `FSQ_DELTAS` | variable | Foursquare's own delta files for the world import, if you download them (optional; without it the job diffs releases) |
-
-## Old names
-
-Only current names are read, and as of 17 November 2026 only current names are set. None of these are read:
-`FOURSQUARE_API_KEY_SECRET`, `R2_SECRET_ACCESS_KEY`, `R2_ACCESS_KEY_ID`, `MAPBOX_TOKEN`,
-`MAPBOX_SERVER_TOKEN`, `GOOGLE_MAPS_API_KEY`, `POSTGRES_URL` (the Neon integration's copy is harmless), the `*_ARCHIVE_*` and
-`AWS_*` names, `TILES_BUCKET` (in the app), `PMTILES_GLYPHS`.
-
-These are settings now, set only in Admin › Settings or Admin › Backups › Storage, and never read from the environment; delete
-any that are still set: `PMTILES_URL`, `MAIL_FROM`, `MAIL_REPLY_TO`, `GOOGLE_PLACES_DAILY_CAP`, `FIRECRAWL_WEEKLY_CREDITS`,
-`IA_BURST_PER_MINUTE`, `RATE_LIMIT_SCALE`, `FOURSQUARE_VENUE_DETAILS`, `OSM_SEARCH_URL`, `OVERPASS_URL`, `WIKIDATA_SPARQL_URL`,
-`BOUNDARIES_META_URL`, `FIRECRAWL_URL`, `IA_OPS_REPOSITORY`, `R2_ACCOUNT_ID`, `R2_BUCKET` (`RESEND_EMAIL_DOMAIN` belongs to the Resend
-integration: leave it). `S3_ENDPOINT`, `S3_BUCKET` and `S3_REGION` only seed local development (compose) and the tests.

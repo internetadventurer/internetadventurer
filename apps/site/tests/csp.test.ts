@@ -62,8 +62,8 @@ describe("content security policy", () => {
     for (const page of ["/", "/atlas", "/u/someone", "/features"]) expect(m.test(page), page).toBe(true);
     for (const other of ["/api/v1/session", "/tiles/planet.pmtiles", "/assets/index-abc.js", "/sw.js", "/manifest.webmanifest", "/snapshot/x.json"]) expect(m.test(other), other).toBe(false);
   });
-  it("reads keys only under their canonical names (MAPBOX_TOKEN is no longer read)", () => {
-    expect(directive(policy({ MAPBOX_TOKEN: "pk.old" }), "connect-src")).not.toContain("https://api.mapbox.com");
+  it("allows Mapbox only while MAPBOX_PUBLIC_TOKEN is set", () => {
+    expect(directive(policy({}), "connect-src")).not.toContain("https://api.mapbox.com");
     expect(directive(policy({ MAPBOX_PUBLIC_TOKEN: "pk.new" }), "connect-src")).toContain("https://api.mapbox.com");
   });
 });

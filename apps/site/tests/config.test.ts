@@ -4,21 +4,20 @@ import { harness } from "./harness.js";
 
 let h: Awaited<ReturnType<typeof harness>>;
 beforeAll(async () => {
-  Object.assign(process.env, { MAIL_REPLY_TO: "replies@example.com", GOOGLE_PLACES_DAILY_CAP: "500" });
   h = await harness();
   await h.signIn("owner");
 });
-afterAll(async () => { for (const k of ["MAIL_REPLY_TO", "GOOGLE_PLACES_DAILY_CAP"]) delete process.env[k]; await h.close(); });
+afterAll(async () => { await h.close(); });
 const values = async () => Object.fromEntries((await h.client.json("/api/v1/admin/settings")).settings.map((s: any) => [s.key, s]));
 
 describe("settings", () => {
-  it("ignores the environment for settings: a value set there has no effect", async () => {
+  it("starts every setting from its default, with no stale or renamed keys", async () => {
     const o = await h.client.json("/api/v1/admin/settings");
     const s = Object.fromEntries(o.settings.map((x: any) => [x.key, x]));
-    expect(s["email.reply_to"]).toMatchObject({ value: "", source: "default" });              // MAIL_REPLY_TO is not read
-    expect(s["limits.google_places_daily"]).toMatchObject({ value: 20000, source: "default" }); // nor GOOGLE_PLACES_DAILY_CAP
+    expect(s["email.reply_to"]).toMatchObject({ value: "", source: "default" });
+    expect(s["limits.google_places_daily"]).toMatchObject({ value: 20000, source: "default" });
     expect(o.stale).toBeUndefined();
-    expect(o.renames).toBeUndefined();                                                          // older key names are not read at all
+    expect(o.renames).toBeUndefined();
   });
   it("validates every value and says exactly what's wrong; one bad value saves nothing", async () => {
     const r = await h.client.req("/api/v1/admin/settings", { method: "POST", json: { values: { "email.from": "Us <hello@example.com>", "limits.google_places_daily": -4 } } });

@@ -17,7 +17,7 @@ describe("vercel operations", () => {
       if (u.pathname === "/v6/deployments") return ok({ deployments: [{ uid: "d1", state: "READY", target: "production", created: 1, buildingAt: 1000, ready: 31000, meta: { githubCommitMessage: "Ship it", githubCommitSha: "abcdef123" } }] });
       if (u.pathname.endsWith("/domains")) return ok({ domains: [{ name: "internetadventurer.com", verified: true }] });
       if (u.pathname.includes("/domains/")) return ok({ misconfigured: false });
-      if (u.pathname.endsWith("/env")) return ok({ envs: [{ key: "DATABASE_URL", target: ["production"] }, { key: "R2_BUCKET", target: ["production", "preview"] }] });
+      if (u.pathname.endsWith("/env")) return ok({ envs: [{ key: "DATABASE_URL", target: ["production"] }, { key: "RESEND_API_KEY", target: ["production", "preview"] }] });
       return new Response("{}", { status: 404 });
     });
     const v = await import("../server/features/vercel.js");
@@ -26,7 +26,7 @@ describe("vercel operations", () => {
     expect(o.configured).toBe(true);
     expect(o.deployments[0]).toMatchObject({ state: "READY", commit: "Ship it", sha: "abcdef1", build_s: 30 });
     expect(o.domains[0]).toMatchObject({ name: "internetadventurer.com", verified: true, configured: true });
-    expect(o.env.names.production).toEqual(["DATABASE_URL", "R2_BUCKET"]);
+    expect(o.env.names.production).toEqual(["DATABASE_URL", "RESEND_API_KEY"]);
     expect(o.env.missing.map((m: any) => m.name)).toContain("CRON_SECRET");
     expect(seen.some((u) => /decrypt/i.test(u))).toBe(false);                     // values are never requested
   });
