@@ -1497,7 +1497,8 @@ test("plan together: your holidays, the dates that work, a proposal, moving stop
 
 test("the world's lists: UNESCO by category, park systems by country, trails and routes, designations on a place page, and your progress", async ({ page, browser }) => {
   await signIn(page, "owner");
-  await settled(page);
+  // the history is what matters here: after the rate-limit journey the sync can sit paused until its window ends
+  await settled(page, "/api/v1/sync/progress", (p) => (p.state === "finished" && p.complete) || p.state === "paused");
   const r = await page.request.post("/api/v1/admin/reference/refresh", { headers: { origin: new URL(page.url()).origin } });
   expect(r.status()).toBe(200);
   const v = await (await browser.newContext()).newPage();   // a visitor
