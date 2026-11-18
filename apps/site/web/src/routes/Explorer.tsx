@@ -101,7 +101,7 @@ export default function Explorer() {
                 <Show when={!ses.data?.user}>
                   <div class="flex flex-wrap items-center justify-between gap-3 rounded-[24px] border bg-card p-5">
                     <div><div class="font-semibold">Map your own travels</div>
-                      <div class="text-sm text-muted-foreground">Connect Foursquare to build your atlas and join the boards.</div></div>
+                      <div class="text-sm text-muted-foreground">Create a free account, import your history and join the boards when you choose.</div></div>
                     <a href={LOGIN} class="aurora rounded-full px-5 py-2.5 text-sm font-semibold">Join the beta</a>
                   </div>
                 </Show>

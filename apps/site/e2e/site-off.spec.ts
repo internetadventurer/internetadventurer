@@ -30,7 +30,7 @@ test("disable the public site: visitors see only the logo, members keep everythi
     expect((await visitor.request.get("/games", { maxRedirects: 0 })).status()).toBe(307);
     expect(await (await visitor.request.get("/robots.txt")).text()).toContain("Disallow: /\n");
     await visitor.goto("/authentication/login");                                 // signing in still works
-    await expect(visitor.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    await expect(visitor.getByRole("heading", { name: "Welcome back" })).toBeVisible();
     await visitor.getByRole("link", { name: "Community" }).first().click();       // links inside the app lead back to the logo
     await expect(visitor.getByTestId("site-off")).toBeVisible();
     await expect(visitor).toHaveURL(/\/$/);

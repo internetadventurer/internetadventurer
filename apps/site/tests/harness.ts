@@ -62,7 +62,8 @@ const FEATURE_FIRST = { "features.stored_ratings": true, "features.places_discov
   "features.fsq_friend_graph": true };
 export async function harness(opts: { defaults?: boolean } = {}) {
   await freshDatabase();
-  if (!opts.defaults) await (await import("../server/config.js")).save(FEATURE_FIRST);
+  // the suites sign members in through the fake Foursquare, so they allow Foursquare sign-up (off on the real site)
+  await (await import("../server/config.js")).save({ "auth.foursquare_signup": true, ...(opts.defaults ? {} : FEATURE_FIRST) });
   const fake = new FakeFoursquare();
   await new Promise<void>((resolve) => {   // fixed port: the app reads the fake's URLs from the environment
     import("@hono/node-server").then(({ serve }) => {

@@ -7,12 +7,12 @@ import { Link } from "@tanstack/solid-router";
 import { Archive, ArrowRight, Download, Gamepad2, Globe2, Heart, Lock, MapPinned, Plane, Search, Share2, Shield, Sparkles, WifiOff } from "@lucide/solid";
 import { HUBS } from "~/lib/hubs";
 
-const LOGIN = "/authentication/login";
+const SIGNUP = "/authentication/signup";
 const Free = () => (
   <div class="night topo mt-10 rounded-[28px] p-8 text-center text-white ring-1 ring-white/10" data-testid="free-cta">
     <div class="font-display text-3xl font-semibold">Free and open data, all of it.</div>
-    <p class="mx-auto mt-2 max-w-xl text-sm text-white/75">No subscription, no ads, nothing sold, and the code goes open source with our first public release. Sign in with your Foursquare account and your history fills in on its own; more imports are on the way.</p>
-    <a href={LOGIN} class="aurora mt-5 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold">Start free with Foursquare <ArrowRight class="h-4 w-4" /></a>
+    <p class="mx-auto mt-2 max-w-xl text-sm text-white/75">No subscription, no ads, nothing sold, and the code goes open source with our first public release. Create your account, connect your history, and your map fills in on its own.</p>
+    <a href={SIGNUP} class="aurora mt-5 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold">Create your free account <ArrowRight class="h-4 w-4" /></a>
   </div>
 );
 const Hero = (p: { eyebrow: string; title: string; text: string }) => (
@@ -21,14 +21,14 @@ const Hero = (p: { eyebrow: string; title: string; text: string }) => (
     <h1 class="mt-2 max-w-3xl font-display text-4xl font-semibold leading-tight md:text-5xl">{p.title}</h1>
     <p class="mt-4 max-w-2xl text-base text-muted-foreground">{p.text}</p>
     <div class="mt-6 flex flex-wrap gap-3">
-      <a href={LOGIN} class="aurora inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold">Sign in free</a>
+      <a href={SIGNUP} class="aurora inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold">Create your free account</a>
       <Link to="/games" class="inline-flex items-center gap-2 rounded-full border bg-card px-5 py-2.5 text-sm font-semibold">Play without an account</Link>
     </div>
   </header>
 );
 
 const CASES = [
-  { icon: Archive, title: "Bring your history, keep it forever", text: "Every checkin, photo, list and tip you ever made on Foursquare and Swarm, imported into an archive that's yours: CSV, JSON, KML, a ZIP with your photos and a PDF of your life on the map. Google Timeline, GPX, KML, GeoJSON and photo imports are next, merged into one timeline.",
+  { icon: Archive, title: "Bring your history, keep it forever", text: "Your checkins, photos, lists and tips, imported into an archive that's yours (Foursquare and Swarm today): CSV, JSON, KML, a ZIP with your photos and a PDF of your life on the map. Google Timeline, GPX, KML, GeoJSON and photo imports are next, merged into one timeline.",
     points: ["Full export in one click", "Photos in your download", "Backed up daily to separate storage"] },
   { icon: Globe2, title: "See your whole world at once", text: "One map of everywhere you've been and everywhere you've saved. An atlas that colours in countries, states and cities. A passport with a stamp for every country, and the numbers behind it all.",
     points: ["Visited vs still-to-go map", "Countries, regions and cities", "Shareable passport"] },
@@ -85,10 +85,10 @@ export function UseCases() {
 }
 
 const PLATFORM = [
-  { icon: Sparkles, title: "Imports itself", text: "Your Foursquare history comes in on its own in the background and is refreshed for you, with every place matched to open data." },
+  { icon: Sparkles, title: "Imports itself", text: "Connect a source and your history comes in on its own in the background, refreshed on demand, with every place matched to open data." },
   { icon: Search, title: "Search everything", text: "Press ⌘K for places, neighborhoods, landmarks, explorers and lists, typos and all." },
-  { icon: Download, title: "Every export", text: "CSV, JSON, KML for maps, a ZIP of photos, a full archive and a PDF overview of your life on Foursquare." },
-  { icon: WifiOff, title: "Works offline, stays up", text: "Save a copy on your device and browse with no connection. If the database or Foursquare has a bad day, the site keeps showing your travels from a saved copy and says plainly what's wrong." },
+  { icon: Download, title: "Every export", text: "CSV, JSON, KML for maps, a ZIP of photos, a full archive and a PDF of your life on the map." },
+  { icon: WifiOff, title: "Works offline, stays up", text: "Save a copy on your device and browse with no connection. If the database or a source has a bad day, the site keeps showing your travels from a saved copy and says plainly what's wrong." },
   { icon: Shield, title: "Yours, and locked down", text: "Row-level security keeps your data yours. Only totals ever go public, and you can switch even those off." },
   { icon: Heart, title: "Free, and going open source", text: "No plans, no paywall, no ads. Open map and places data keeps it that way, and the code opens up with our first public release." },
 ];

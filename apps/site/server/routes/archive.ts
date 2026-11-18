@@ -20,11 +20,11 @@ const A = "/api/v1/admin/archive";
 const body = async (c: any) => c.req.json().catch(() => ({}));
 
 async function status() {
-  const [s, job, last, backups, media, health, emailSignin, daily, lastRestore] = await Promise.all([
+  const [s, job, last, backups, media, health, daily, lastRestore] = await Promise.all([
     archive.settings(), archive.current(), stateGet("backup_last", null), archive.index(), archive.mediaStats().catch(() => []),
-    stateGet("fsq_health", { fails: 0 }), stateGet("email_signin", false), stateGet("archive_daily", {}), stateGet("backup_last_restore", null)]);
+    stateGet("fsq_health", { fails: 0 }), stateGet("archive_daily", {}), stateGet("backup_last_restore", null)]);
   return { configured: storage.configured(), mail: mailer.configured(), settings: s, next_run: archive.nextRun(s), job: archive.summary(job), last: archive.summary(last as any), backups,
-    media, foursquare: { ...(health as any), down: (health as any).fails >= 3 }, email_signin: emailSignin, daily, last_restore: lastRestore };
+    media, foursquare: { ...(health as any), down: (health as any).fails >= 3 }, daily, last_restore: lastRestore };
 }
 
 export function archiveRoutes() {
@@ -100,7 +100,6 @@ export function archiveRoutes() {
       "Content-Disposition": `attachment; filename="internetadventurer-master-${new Date().toISOString().slice(0, 10)}.json.gz"` } });
   });
   // email sign-in: the switch, and "email everyone their archive" (a one-day sign-in link each)
-  app.post(`${A}/email-signin`, async (c) => { await stateSet("email_signin", Boolean((await body(c)).on)); return c.json(await status()); });
   app.post(`${A}/email-all`, async (c) => {
     if ((await body(c)).confirm !== "EMAIL EVERYONE") throw new HTTPException(400, { message: "Type EMAIL EVERYONE to confirm." });
     const people = await db().select().from(user);
@@ -117,11 +116,10 @@ export function archiveRoutes() {
   });
 
   // ------------------------------------------------------------------ everyone
-  // how to sign in right now: Foursquare, plus email when the administrator turns it on or Foursquare is down hard
+  // how to sign in: our own accounts (email and password, or a one-time email link) always; Foursquare is an import, not a way in
   app.get("/api/v1/public/auth-options", async (c) => {
     c.header("Cache-Control", "public, max-age=0, s-maxage=60");
-    const [on, down] = await Promise.all([stateGet("email_signin", false), archive.foursquareDown()]);
-    return c.json({ email: Boolean(on) || down, foursquare_down: down, mail: mailer.configured() });
+    return c.json({ password: true, email: true, foursquare_down: await archive.foursquareDown(), mail: mailer.configured() });
   });
   app.get("/api/v1/public/archive/community.json", async (c) => {
     c.header("Cache-Control", "public, max-age=0, s-maxage=3600");

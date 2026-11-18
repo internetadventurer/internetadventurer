@@ -1,15 +1,17 @@
 # Internet Adventurer
 
-> A free, non-commercial web app that turns a person's Foursquare & Swarm checkin history into travel insights: a globe and atlas of everywhere they've been, the places they lived and loved, the world's wonders they've seen, trips found in their history, and planned next journeys. Members sign in with Foursquare; their data is private to them. Public pages show only aggregate, opt-in community stats.
+> A free, open-data home for location history and a community of explorers. Members create their own account, import their history (Foursquare and Swarm today; Google Timeline, GPX, KML, GeoJSON and photos next), and see it as one map of real places: countries, cities, parks, UNESCO sites and wonders, with progress, badges and levels. Members start private; public pages show only what members chose to share. Going open source and federated (ActivityPub) with the first public release.
 
 ## Public pages
-- [Home](https://internetadventurer.com/): what the app does, with the creator's travels as an example
-- [Community](https://internetadventurer.com/community): leaderboards (countries, cities, parks, wonders, stickers), the community's best places
+- [Home](https://internetadventurer.com/): what Internet Adventurer is and how it works
+- [Open](https://internetadventurer.com/open): philosophy, open data, platform, open source and federation
+- [Legal](https://internetadventurer.com/legal) and [Data](https://internetadventurer.com/data): every data flow and the canonical data reference
+- [Community](https://internetadventurer.com/community): leaderboards (countries, cities, parks, wonders) and explorer levels, the community's best places
 - [Built with](https://internetadventurer.com/built-with): features, architecture, stack, data sources and credits
 - [Privacy Policy](https://internetadventurer.com/privacy-policy) and [Terms of Use](https://internetadventurer.com/terms-of-use)
 
 ## Notes for agents
 - Everything else requires a signed-in, approved member and shows only that member's own data.
 - There is no public API for members' data. Please don't crawl behind sign-in.
-- Foursquare owns the place and checkin data shown; the app is not a places directory.
+- Imported checkin data stays its member's; place data comes from open sources, each credited on /legal.
 - Contact: privacy@internetadventurer.com

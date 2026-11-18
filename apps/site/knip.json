@@ -24,7 +24,6 @@
         "src/**/*.{ts,tsx}!"
       ],
       "ignoreDependencies": [
-        "@fontsource-variable/fraunces",
         "@fontsource-variable/inter",
         "tailwindcss",
         "flag-icons",

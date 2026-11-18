@@ -11,7 +11,7 @@ export const key = (name: string, e: Record<string, string | undefined> = proces
  * form and the prefix for our own identifiers (IA_* settings, ia_* cookies, X-IA-* headers, ia/ storage keys).
  */
 export const BRAND = {
-  name: "Internet Adventurer", tagline: "Travel Insights", slug: "internetadventurer", short: "ia",
+  name: "Internet Adventurer", tagline: "Open atlas", slug: "internetadventurer", short: "ia",
   domain: "internetadventurer.com", devHost: "internetadventurer-com.vercel.app",
   repo: "dustinwhittle/internetadventurer.com", opsRepo: "dustinwhittle/internetadventurer-operations", vercelProject: "internetadventurer-com", contact: "privacy@internetadventurer.com",
 } as const;

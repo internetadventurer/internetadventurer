@@ -1,51 +1,50 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
-@import "@fontsource-variable/fraunces/opsz.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* Internet Adventurer — white, soft light blue, dark blue and celadon. Celadon = been there / call to action. */
 :root {
   --background: #FFFFFF;
-  --foreground: #0B1F4D;
+  --foreground: #0A0F1C;     /* ink */
   --card: #FFFFFF;
-  --muted: #F0F6FF;          /* soft light blue surfaces */
-  --muted-foreground: #4E5F86;
-  --border: #D9E6F7;
-  --primary: #1748B5;        /* dark blue */
+  --muted: #F4F6F9;          /* quiet surfaces */
+  --muted-foreground: #586274;
+  --border: #E4E7EC;
+  --primary: #2453E0;        /* one confident blue */
   --primary-foreground: #FFFFFF;
-  --accent: #0B1F4D;
-  --ok: #4FAE7C;
-  --ok-fg: #23704A;
-  --ok-soft: #E3F4E6;
-  --navy: #0B1F4D;
-  --night: #0A1A45;
-  --sky: #A9CCFF;            /* soft light blue */
-  --cyan: #5FB3E8;
-  --ice: #E6F0FF;
-  --glow: #2F8A5C;           /* celadon, deep enough for text on white */
-  --mint: #ACE1AF;           /* celadon */
-  --emerald: #6FBF8A;        /* deep celadon */
-  --warn: #E59A1A;
-  --bad: #D9434A;
-  --ring: rgb(23 72 181 / 0.3);
-  --radius: 0.875rem;
+  --accent: #0A0F1C;
+  --ok: #1F9D61;
+  --ok-fg: #137347;
+  --ok-soft: #E7F6EE;
+  --navy: #0A0F1C;
+  --night: #0B1020;
+  --sky: #A8C1FF;
+  --cyan: #38A3E0;
+  --ice: #EEF3FF;
+  --glow: #1F7A50;
+  --mint: #8FE0B5;
+  --emerald: #34B37A;
+  --warn: #D98A0B;
+  --bad: #D33A41;
+  --ring: rgb(36 83 224 / 0.22);
+  --radius: 0.75rem;
 }
 .dark {
-  --background: #0A1838;
-  --foreground: #EEF4FF;
-  --card: #0F2149;
-  --muted: #16295A;
-  --muted-foreground: #9DB0D6;
-  --border: #22396E;
-  --primary: #7FB0FF;
-  --primary-foreground: #0A1A45;   /* text on primary: navy on light blue (about 8:1); white was about 2:1 */
-  --accent: #EEF4FF;
-  --ok: #8FD3A0;
-  --ok-fg: #ACE1AF;
-  --ok-soft: rgb(172 225 175 / 0.14);
-  --ice: rgb(169 204 255 / 0.14);
-  --glow: #ACE1AF;
+  --background: #0A0C11;
+  --foreground: #F2F4F8;
+  --card: #11141B;
+  --muted: #181C25;
+  --muted-foreground: #9AA3B5;
+  --border: #242936;
+  --primary: #7EA2FF;
+  --primary-foreground: #0A0C11;
+  --accent: #F2F4F8;
+  --ok: #5BD196;
+  --ok-fg: #8FE0B5;
+  --ok-soft: rgb(91 209 150 / 0.14);
+  --ice: rgb(126 162 255 / 0.14);
+  --glow: #8FE0B5;
 }
 
 @theme inline {
@@ -74,7 +73,7 @@
   --color-mint: var(--mint);
   --color-emerald: var(--emerald);
   --radius-xl: calc(var(--radius) + 4px);
-  --font-display: "Fraunces Variable", "Fraunces", ui-serif, Georgia, serif;
+  --font-display: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
@@ -87,42 +86,36 @@
 .vibrant { background-color: var(--primary); background-image: linear-gradient(135deg, rgb(124 196 255 / 0.35), rgb(255 255 255 / 0) 60%); }
 .done { background-color: var(--ok); background-image: linear-gradient(135deg, rgb(166 244 197 / 0.45), rgb(255 255 255 / 0) 60%); }
 .vibrant-text { color: var(--primary); }
-.glow { box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px -14px rgb(0 0 0 / 0.18); }
+.glow { box-shadow: 0 1px 2px rgb(10 15 28 / 0.04), 0 6px 18px -12px rgb(10 15 28 / 0.16); }
 .dark .glow { box-shadow: none; }
-h1, h2, .tracking-tight { letter-spacing: -0.025em; }
+h1, h2, .tracking-tight { letter-spacing: -0.03em; }
 .scrollbar-thin { scrollbar-width: thin; }
 .maplibregl-map .maplibregl-popup-content { @apply rounded-xl bg-card text-foreground shadow-lg text-sm; padding: 10px 12px; }
 .maplibregl-map .maplibregl-popup-tip { display: none !important; }
 
 .bento { transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease; }
-.bento:hover { transform: translateY(-2px); box-shadow: 0 18px 40px -22px rgb(23 72 181 / 0.35); border-color: rgb(111 191 138 / 0.7); }
+.bento:hover { transform: translateY(-1px); box-shadow: 0 12px 28px -20px rgb(10 15 28 / 0.35); border-color: color-mix(in oklab, var(--primary) 45%, var(--border)); }
 .maplibregl-map .globe-pop .maplibregl-popup-content { background: rgb(5 11 31 / 0.92); color: #fff; border: 1px solid rgb(255 255 255 / 0.12);
   backdrop-filter: blur(6px); }
 @media (prefers-reduced-motion: reduce) { .bento, .bento:hover { transition: none; transform: none; } }
 
-/* ── Expedition ─────────────────────────────────────────────── */
-.font-display { font-family: var(--font-display); font-optical-sizing: auto; font-variation-settings: "SOFT" 30; letter-spacing: -0.02em; }
-h1.font-display, h2.font-display { letter-spacing: -0.03em; }
-.night { background: radial-gradient(70% 90% at 88% 10%, rgb(169 204 255 / 0.38) 0%, rgb(169 204 255 / 0) 60%),
-  radial-gradient(70% 70% at 0% 105%, rgb(172 225 175 / 0.42) 0%, rgb(172 225 175 / 0.12) 38%, rgb(172 225 175 / 0) 64%),
-  linear-gradient(160deg, #123272 0%, #0B1F4D 55%, #0A1A45 100%); }
-.hero { background: radial-gradient(120% 140% at 85% -10%, rgb(169 204 255 / 0.5) 0%, rgb(169 204 255 / 0) 55%),
-  radial-gradient(90% 120% at 0% 120%, rgb(172 225 175 / 0.45) 0%, rgb(172 225 175 / 0) 55%), linear-gradient(135deg, #123272 0%, #0A1A45 100%); }
-.hero-globe { background: radial-gradient(90% 120% at 80% 50%, rgb(169 204 255 / 0.32) 0%, rgb(169 204 255 / 0) 60%),
-  radial-gradient(60% 80% at 0% 100%, rgb(172 225 175 / 0.3) 0%, rgb(172 225 175 / 0) 60%), #0A1A45; }
+/* ── Crisp surfaces ─────────────────────────────────────────
+   Clean, modern, open: flat ink panels with a fine dot grid, Inter for everything, one blue and a mint accent.
+   (Class names kept so pages need no changes: .night, .hero, .topo, .aurora, .star-field, .font-display.) */
+.font-display { font-family: var(--font-display); font-weight: 650; letter-spacing: -0.035em; }
+h1.font-display, h2.font-display { letter-spacing: -0.04em; }
+.font-display em, h1 em { font-style: normal; }
+.night, .hero, .hero-globe { background-color: var(--night);
+  background-image: radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px), linear-gradient(180deg, rgb(36 83 224 / 0.16), transparent 70%);
+  background-size: 22px 22px, 100% 100%; }
 .topo { position: relative; isolation: isolate; }
-.topo::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: url(/topo.svg) center / 600px repeat;
-  opacity: .07; mask-image: radial-gradient(80% 80% at 30% 40%, #000 30%, transparent 85%); }
-.topo-ink::before { filter: invert(1); opacity: .06; }
-.text-gradient, .text-aurora { background: linear-gradient(92deg, #ACE1AF 0%, #8FD6C3 40%, #A9CCFF 100%); -webkit-background-clip: text;
-  background-clip: text; color: transparent; }
-.text-ocean { background: linear-gradient(92deg, #7CC4FF 0%, #3D8BFF 55%, #12B76A 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.aurora { background: linear-gradient(135deg, #C4ECC6 0%, #ACE1AF 45%, #86CFA0 100%); color: #0B1F4D; box-shadow: 0 8px 24px -10px rgb(111 191 138 / 0.7); }
-.aurora:hover { filter: brightness(1.08); }
-.star-field::after { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background-image: radial-gradient(1px 1px at 12% 18%, #fff8 50%, transparent 51%), radial-gradient(1px 1px at 72% 12%, #fff6 50%, transparent 51%),
-  radial-gradient(1.5px 1.5px at 38% 62%, #fff5 50%, transparent 51%), radial-gradient(1px 1px at 88% 48%, #fff7 50%, transparent 51%),
-  radial-gradient(1px 1px at 22% 82%, #fff4 50%, transparent 51%), radial-gradient(1.5px 1.5px at 58% 30%, #fff6 50%, transparent 51%); }
-.eyebrow { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .2em; }
+.topo::before, .topo-ink::before { content: none; }
+.text-gradient, .text-aurora { color: var(--mint); }
+.text-ocean { color: var(--primary); }
+.aurora { background: #2453E0; color: #fff; box-shadow: 0 1px 2px rgb(10 15 28 / 0.12); transition: background-color .15s; }
+.aurora:hover { background: #1D45C2; }
+.star-field::after { content: none; }
+.eyebrow { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .14em; }
 
 /* ── Travel poster ──────────────────────────────────────────────
    Each part of the app has its own pair of colours: You (sunset), Places (lagoon), Together (dusk).
@@ -132,26 +125,20 @@ h1.font-display, h2.font-display { letter-spacing: -0.03em; }
 [data-section="play"] { --sec-a: #E8458B; --sec-b: #FFD36E; --sec-ink: #3B0A22; }
 [data-section="together"] { --sec-a: #7A6CFF; --sec-b: #A9CCFF; --sec-ink: #160F4A; }
 [data-section="info"] { --sec-a: #5FB3E8; --sec-b: #ACE1AF; --sec-ink: #0B1F4D; }
-.poster { position: relative; isolation: isolate; overflow: hidden; color: #fff;
-  background: radial-gradient(90% 140% at 100% 0%, color-mix(in oklab, var(--sec-a) 70%, transparent) 0%, transparent 60%),
-    radial-gradient(80% 120% at 0% 120%, color-mix(in oklab, var(--sec-b) 55%, transparent) 0%, transparent 60%),
-    linear-gradient(150deg, #10295F 0%, #0A1A45 70%); }
-.poster::before { content: ""; position: absolute; inset: 0; z-index: -1; background: url(/topo.svg) center / 520px repeat; opacity: .09; filter: invert(1);
-  mask-image: linear-gradient(90deg, transparent, #000 45%); }
-.poster::after { content: ""; position: absolute; right: -40px; top: -40px; width: 180px; height: 180px; z-index: -1; border-radius: 9999px;
-  border: 2px dashed color-mix(in oklab, var(--sec-b) 55%, transparent); opacity: .5; }
+.poster { position: relative; isolation: isolate; overflow: hidden; color: #fff; background-color: var(--night);
+  background-image: linear-gradient(90deg, var(--sec-a), var(--sec-b)), radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px);
+  background-size: 100% 3px, 22px 22px; background-repeat: no-repeat, repeat; }
 .poster .stamp { display: inline-flex; align-items: center; gap: .4rem; border: 1.5px solid color-mix(in oklab, var(--sec-b) 80%, transparent);
   color: var(--sec-b); border-radius: 9999px; padding: .2rem .7rem; font-size: 10px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; }
 .poster-actions a, .poster-actions button { background: rgb(255 255 255 / .1) !important; color: #fff !important; --tw-ring-color: rgb(255 255 255 / .25) !important; }
 .poster-actions a:hover, .poster-actions button:hover { background: rgb(255 255 255 / .2) !important; }
-.poster-actions .primary-cta { background: linear-gradient(135deg, var(--sec-b), var(--sec-a)) !important; color: var(--sec-ink) !important; font-weight: 600; }
-.poster-band { position: relative; isolation: isolate; overflow: hidden;
-  background: radial-gradient(80% 140% at 100% 0%, color-mix(in oklab, var(--sec-a) 45%, transparent) 0%, transparent 60%), linear-gradient(150deg, #10295F, #0A1A45); }
-.poster-band::before { content: ""; position: absolute; inset: 0; z-index: -1; background: url(/topo.svg) center / 520px repeat; opacity: .07; filter: invert(1); }
+.poster-actions .primary-cta { background: #fff !important; color: var(--night) !important; font-weight: 600; }
+.poster-band { position: relative; isolation: isolate; overflow: hidden; background-color: var(--night);
+  background-image: linear-gradient(90deg, var(--sec-a), var(--sec-b)); background-size: 100% 3px; background-repeat: no-repeat; }
 .sec-text { color: var(--sec-a); }
 .sec-bar { background: linear-gradient(90deg, var(--sec-a), var(--sec-b)); }
 /* cards read a little bolder: a clearer edge and lift */
-.rounded-xl.border.bg-card, .rounded-\[24px\].border.bg-card { box-shadow: 0 1px 0 rgb(11 31 77 / .04), 0 10px 30px -22px rgb(11 31 77 / .35); }
+.rounded-xl.border.bg-card, .rounded-\[24px\].border.bg-card { box-shadow: 0 1px 2px rgb(10 15 28 / .04); }
 .dark .rounded-xl.border.bg-card, .dark .rounded-\[24px\].border.bg-card { box-shadow: none; }
 .poster .vibrant-text { color: var(--sec-b); }
 .poster .text-muted-foreground { color: rgb(255 255 255 / .62); }
@@ -184,10 +171,10 @@ details::details-content { block-size: 0; overflow: clip; transition: block-size
 details[open]::details-content { block-size: auto; }
 
 /* deploy-time prerendered pages: readable before the app starts, replaced as soon as it does */
-.prerender { max-width: 52rem; margin: 3rem auto; padding: 0 1.5rem; font-family: Inter, system-ui, sans-serif; color: #0B1F4D; line-height: 1.6; }
-.prerender h1 { font-family: Fraunces, Georgia, serif; font-size: 2.6rem; line-height: 1.1; margin: 1.5rem 0 .75rem; }
-.prerender h2 { font-family: Fraunces, Georgia, serif; font-size: 1.4rem; margin: 1.5rem 0 .5rem; }
-.prerender a { color: #1748B5; }
+.prerender { max-width: 52rem; margin: 3rem auto; padding: 0 1.5rem; font-family: Inter, system-ui, sans-serif; color: #0A0F1C; line-height: 1.6; }
+.prerender h1 { font-weight: 650; letter-spacing: -0.035em; font-size: 2.6rem; line-height: 1.1; margin: 1.5rem 0 .75rem; }
+.prerender h2 { font-weight: 650; letter-spacing: -0.03em; font-size: 1.4rem; margin: 1.5rem 0 .5rem; }
+.prerender a { color: #2453E0; }
 .prerender-nav { font-size: .85rem; color: #5B6B8C; }
 
 /* ---- mission-control search (SearchOverlay.tsx); entry via @starting-style, exit via allow-discrete or data-closing ---- */

@@ -1,9 +1,10 @@
 /** Your account (export, even while pending) and your sync (restart, progress, health). */
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
-import { contactEmail, isApproved, setProfileChangeHandler, type Member } from "../auth.js";
-import { withMember } from "../db/client.js";
+import { contactEmail, isApproved, PROVIDER, setProfileChangeHandler, type Member } from "../auth.js";
+import { account } from "../db/schema.js";
+import { db, withMember } from "../db/client.js";
 import { kvGet, nowInt } from "../db/kv.js";
 import { MEMBER_TABLES } from "../db/schema.js";
 import * as ops from "../features/ops.js";
@@ -55,6 +56,16 @@ export async function startSync(uid: string, full: boolean) {
 
 export function accountRoutes() {
   const app = new Hono<Env>();
+
+  // connections: where your history is imported from (Foursquare today; more sources with the location platform)
+  app.get("/api/v1/account/connections", async (c) => {
+    const uid = c.get("user").id;
+    const rows = (await db().select({ provider: account.providerId, since: account.createdAt }).from(account).where(eq(account.userId, uid)));
+    const fsq = rows.find((r) => r.provider === PROVIDER);
+    return c.json({ password: rows.some((r) => r.provider === "credential"),
+      sources: [{ id: PROVIDER, name: "Foursquare & Swarm", connected: Boolean(fsq), since: fsq ? Math.floor(new Date(fsq.since).getTime() / 1000) : null,
+        what: "Your checkins, lists, likes, tips and photos, imported with your permission and refreshed on demand." }] });
+  });
   // Profile edits, email change, sessions and account deletion are Better Auth endpoints (/api/authentication/*);
   // a profile change re-publishes community stats and parks or resumes queued writes.
   setProfileChangeHandler(async (uid, changed) => {

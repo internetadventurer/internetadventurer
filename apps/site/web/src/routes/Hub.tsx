@@ -20,7 +20,7 @@ export function HubPage(props: { id: H["id"] }) {
       <PageHeader title={hub().label} subtitle={hub().blurb} />
       <Show when={!approved(ses.data)}>
         <p class="mb-4 rounded-2xl border bg-card px-4 py-3 text-sm text-muted-foreground">
-          These pages are built from your own Foursquare history. <a href="/authentication/login" class="font-semibold text-primary underline">Sign in with Foursquare</a> to fill them in. It's free.
+          These pages are built from your own history. <a href="/authentication/signup" class="font-semibold text-primary underline">Create a free account</a> to fill them in, or <a href="/authentication/login" class="font-semibold text-primary underline">sign in</a>.
         </p>
       </Show>
       <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

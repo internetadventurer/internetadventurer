@@ -1,4 +1,4 @@
-<img src="docs/assets/banner-readme.svg" alt="Internet Adventurer: Your Foursquare and Swarm history as a map, a story, an archive and a game." width="100%" />
+<img src="docs/assets/banner-readme.svg" alt="Internet Adventurer: Everywhere you've been. Everything worth seeing. Free and open." width="100%" />
 
 <p align="center">
   <a href="https://internetadventurer.com"><b>internetadventurer.com</b></a> ·

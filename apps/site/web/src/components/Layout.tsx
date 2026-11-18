@@ -3,7 +3,7 @@ import { authApi } from "~/lib/auth";
 import { cancelJob, dismissJob, job } from "~/lib/jobs";
 import { useQuery, useQueryClient } from "@tanstack/solid-query";
 import { createEffect, createSignal, For, Show } from "solid-js";
-import {  } from "@lucide/solid";
+import { PoweredByFoursquare } from "~/components/Legal";
 import { LogIn, LogOut, Moon, Settings, ShieldCheck, Sun } from "@lucide/solid";
 import { approved, LOGIN, useSession } from "~/lib/session";
 import { DEFAULT_DESCRIPTION, fullTitle, jsonLd, ldScript, PAGES, SITE_NAME, SITE_ORIGIN } from "~/lib/seo";
@@ -14,7 +14,6 @@ import { SearchButton, SearchOverlay } from "./SearchOverlay";
 import { HUBS, hubOf, pagesOf } from "~/lib/hubs";
 import { useConfig } from "~/lib/config";
 import { AUTHOR, Logo, Wordmark } from "~/components/Logo";
-import { PoweredByFoursquare } from "~/components/Legal";
 import { cn } from "~/lib/utils";
 import { activePause, resumes } from "~/lib/sync-pause";
 import { ADMIN_GROUPS, adminPath, adminSectionOf } from "~/lib/admin-nav";
@@ -40,7 +39,7 @@ function useStatus() {
     refetchInterval: (q: any) => (q.state.data?.engine?.state === "running" ? 10_000 : 60_000) }));
 }
 
-const PUBLIC_PATHS = new Set(["/", "/places", "/you", "/play", "/features", "/use-cases", "/community", "/games", "/games/guess", "/games/higher-lower", "/privacy-policy", "/terms-of-use", "/built-with", "/authentication/login",
+const PUBLIC_PATHS = new Set(["/", "/places", "/you", "/play", "/features", "/use-cases", "/community", "/games", "/games/guess", "/games/higher-lower", "/privacy-policy", "/terms-of-use", "/built-with", "/authentication/login", "/authentication/signup", "/authentication/reset",
   "/open", "/open/philosophy", "/open/community", "/open/data", "/open/platform", "/open/source", "/open/federated", "/legal", "/data"]);  // plus /u/<handle>; the rest needs an approved account
 const isPublic = (path: string) => PUBLIC_PATHS.has(path) || path.startsWith("/u/") || path.startsWith("/j/") || path.startsWith("/games/");
 
@@ -50,9 +49,10 @@ function SignInCard(props: { pending: boolean }) {
       <h1 class="font-display text-3xl font-semibold">{props.pending ? "Almost there" : "Sign in to explore"}</h1>
       <p class="mt-3 text-sm text-white/70">{props.pending
         ? "Your beta access is waiting for approval. You'll see your own travels here as soon as it's approved."
-        : "This page shows your own travel history. Connect Foursquare to join the beta."}</p>
+        : "This page shows your own travel history. Create a free account, then connect your history to fill it in."}</p>
       <Show when={!props.pending}>
-        <a href={LOGIN} class="aurora mt-6 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold"><LogIn class="h-4 w-4" />Sign in with Foursquare</a>
+        <a href="/authentication/signup" class="aurora mt-6 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold">Create a free account</a>
+        <a href={LOGIN} class="ml-3 mt-6 inline-flex items-center gap-2 text-sm font-semibold underline"><LogIn class="h-4 w-4" />Sign in</a>
       </Show>
       <div class="mt-4"><Link to="/" class="text-sm text-mint hover:underline">Back to home</Link></div>
     </div>
@@ -241,7 +241,7 @@ export function Layout() {
           <Show when={ses.data}>
             <Show when={ses.data?.user} fallback={
               <a href={LOGIN} class="aurora flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold">
-                <LogIn class="h-4 w-4" />Sign in with Foursquare</a>}>
+                <LogIn class="h-4 w-4" />Sign in</a>}>
               {(u) => (
                 <div class="flex items-center gap-2.5 rounded-xl border bg-card p-2.5">
                   <Show when={u().photo} fallback={<div class="h-8 w-8 rounded-full bg-muted" />}>
@@ -306,9 +306,9 @@ export function Layout() {
         <footer class="mx-auto mt-auto mb-16 md:mb-0 flex w-full max-w-7xl flex-wrap items-center gap-x-4 gap-y-1 border-t px-5 py-6 text-xs text-muted-foreground md:px-8">
           <Logo class="h-5 w-5 rounded-md" /><span class="font-display font-semibold text-foreground">Internet Adventurer</span>
           <span class="inline-flex items-center gap-1.5">
-            <PoweredByFoursquare class="font-medium text-foreground hover:text-primary" />
             <span>· Made by <a href="https://dustinwhittle.com" target="_blank" rel="noopener" class="font-medium text-foreground hover:text-primary">{AUTHOR}</a></span>
           </span>
+          <Show when={ses.data?.user?.fsq_id}><span>· Imports <PoweredByFoursquare class="font-medium text-foreground hover:text-primary" /></span></Show>
           <Link to="/privacy-policy" class="hover:text-foreground">Privacy Policy</Link>
           <Link to="/terms-of-use" class="hover:text-foreground">Terms of Use</Link>
           <Link to="/built-with" class="hover:text-foreground">Built with</Link>

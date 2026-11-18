@@ -613,9 +613,8 @@ function ArchivePanel() {
               <Button size="sm" variant="outline" disabled={!d().configured} onClick={() => act("media")}>Archive more now</Button>
             </div>
             <div class="space-y-2 text-sm">
-              <div class="font-semibold">Email sign-in</div>
-              <p class="text-xs text-muted-foreground">Foursquare is {d().foursquare.down ? <b class="text-bad">down (since {when(d().foursquare.since)})</b> : "answering"}. Email links always work at <code>/authentication/login?method=email</code>; the switch (or Foursquare being down) shows them to everyone.</p>
-              <Toggle label="Show email sign-in on the login page" on={Boolean(d().email_signin)} onChange={(on: boolean) => act("email-signin", { on })} />
+              <div class="font-semibold">Email everyone</div>
+              <p class="text-xs text-muted-foreground">Foursquare imports are {d().foursquare.down ? <b class="text-bad">failing (since {when(d().foursquare.since)})</b> : "answering"}. Members always sign in with their own email and password or a one-time email link.</p>
               <form class="flex flex-wrap items-center gap-2 text-xs" onSubmit={async (e) => { e.preventDefault(); setErr(""); try { setMailed(await post("/api/v1/admin/archive/email-all", { confirm: mailConfirm() })); } catch (x: any) { setErr(x.message); } }}>
                 <span>Email every explorer a sign-in link to their archive. Type <code>EMAIL EVERYONE</code>:</span>
                 <input aria-label="Email everyone confirmation" class="rounded-full border bg-card px-3 py-1" value={mailConfirm()} onInput={(e) => setMailConfirm(e.currentTarget.value)} />

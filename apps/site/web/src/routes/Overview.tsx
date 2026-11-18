@@ -21,8 +21,8 @@ import { RegionLegend, Treemap } from "~/components/Treemap";
 import { DataTable, type Col } from "~/components/DataTable";
 import { MapView } from "~/components/MapView";
 import { Community, Headline } from "~/components/Headline";
-import { approved, LOGIN, useSession } from "~/lib/session";
-import { ArrowRight, Compass as CompassIcon } from "@lucide/solid";
+import { approved, LOGIN, SIGNUP, useSession } from "~/lib/session";
+import { ArrowRight } from "@lucide/solid";
 
 const venueLink = (id: string, name: string) => <span><Link to="/checkins" search={{ venue: id }} class="font-medium hover:text-primary">{name}</Link>
   <a href={venueUrl(id)} target="_blank" rel="noopener" class="ml-1 text-xs text-muted-foreground hover:text-primary" title="Open on Foursquare">↗</a>
@@ -37,21 +37,19 @@ export default function Overview() {
   );
 }
 
-/** Visitors (and people waiting for beta approval): the featured explorer's public aggregates + the community. */
+/** Visitors (and members waiting for approval): the new home. What Internet Adventurer is, how it works, the community,
+ * and the open foundations, then a taste of Play. */
 function PublicHome() {
   const ses = useSession();
-  const q = useQuery(() => ({ queryKey: ["public-home"], queryFn: () => get("/api/v1/public/home"), staleTime: 300_000 }));
   return (
     <>
       <Show when={ses.data?.user?.status === "pending"}>
-        <div class="mb-5 rounded-2xl border border-mint/40 bg-mint/10 p-4 text-sm">
-          <b>Thanks for joining, {ses.data!.user.name}!</b> Your beta access is waiting for approval — you'll see your own
-          travels here as soon as it's approved and your history has synced.
+        <div class="mb-5 rounded-2xl border bg-card p-4 text-sm">
+          <b>Thanks for joining, {ses.data!.user.name}!</b> Your account is waiting for approval. Meanwhile, connect your history
+          from your <Link to="/account" class="font-semibold text-primary underline">Account</Link> page, so it's ready the moment you're in.
         </div>
       </Show>
-      <Show when={q.data?.featured && q.data?.headline?.reach} fallback={<Welcome />}>
-        <Headline h={q.data.headline} name={q.data.featured.name} globe={q.data.globe} public />
-      </Show>
+      <Welcome />
       <PlayStrip />
     </>
   );
@@ -68,21 +66,73 @@ function PlayStrip() {
   );
 }
 
+const PILLARS = [
+  { t: "Bring your history", d: "Import years of checkins from Foursquare and Swarm today; Google Timeline, GPX, KML, GeoJSON and your photos next. One timeline, yours to keep." },
+  { t: "See it as one map", d: "Every visit becomes a real place: countries, cities, parks, UNESCO sites and wonders, with your progress on each." },
+  { t: "Compare with the world", d: "Measure your map against the world's best places and lists, and against explorers who chose to share." },
+  { t: "Plan what's next", d: "Themed tours, the best places this weekend, trips with friends, and the best time to go." },
+];
+const STEPS = [
+  { t: "Create your account", d: "Email and password. You start private." },
+  { t: "Connect your history", d: "Foursquare and Swarm in a click; files from anywhere soon." },
+  { t: "Explore, level up, join in", d: "Milestones, badges and levels from Local explorer to Legend, and the community when you choose." },
+];
+
 function Welcome() {
+  const nums = useQuery(() => ({ queryKey: ["numbers"], queryFn: () => get("/api/v1/public/numbers"), staleTime: 600_000 }));
   return (
-    <div class="grid gap-5 lg:grid-cols-[1.35fr_1fr]">
-      <section class="night topo star-field relative overflow-hidden rounded-[28px] p-8 text-white ring-1 ring-white/10 md:p-12">
-        <div class="eyebrow inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-white/80 ring-1 ring-white/15">
-          <CompassIcon class="h-3.5 w-3.5 text-mint" />Travel Insights · Beta</div>
-        <h1 class="font-display mt-6 text-5xl font-semibold leading-[0.98] md:text-[64px]">Map everywhere<br />you've <em class="text-aurora">ever been.</em></h1>
-        <p class="mt-5 max-w-xl text-[15px] leading-relaxed text-white/75">
-          Internet Adventurer turns years of Foursquare &amp; Swarm checkins into a living atlas — every country, region and city you've
-          been to, the best places you've seen and the ones still waiting. The first explorers are syncing their history now.
-        </p>
-        <a href={LOGIN} class="aurora mt-7 inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-semibold shadow-lg shadow-emerald/30">
-          Join the beta with Foursquare<ArrowRight class="h-4 w-4" /></a>
+    <div class="space-y-14 pb-6" data-testid="home">
+      <section class="grid items-center gap-10 pt-6 lg:grid-cols-[1.15fr_1fr]">
+        <div>
+          <div class="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
+            <span class="h-1.5 w-1.5 rounded-full bg-ok" />Free · open data · private by default</div>
+          <h1 class="mt-5 text-5xl font-semibold leading-[1.02] tracking-tight md:text-6xl">Everywhere you've been.<br />
+            <span class="text-primary">Everything worth seeing.</span></h1>
+          <p class="mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground">Internet Adventurer is a home for your location history and a
+            community of explorers. Bring your past from anywhere, see it as one map of real places, and find where to go next.</p>
+          <div class="mt-7 flex flex-wrap gap-3">
+            <a href={SIGNUP} class="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground hover:opacity-90">
+              Create your free account<ArrowRight class="h-4 w-4" /></a>
+            <Link to="/community" class="inline-flex items-center gap-2 rounded-xl border bg-card px-5 py-3 text-sm font-semibold hover:bg-muted">Explore the community</Link>
+          </div>
+          <p class="mt-4 text-sm text-muted-foreground">Already a member? <a href={LOGIN} class="font-semibold text-primary hover:underline">Sign in</a></p>
+          <Show when={nums.data}>{(d) => (
+            <dl class="mt-10 grid max-w-lg grid-cols-3 gap-6 border-t pt-6" data-testid="home-numbers">
+              <For each={[[d().countries, "countries"], [d().places, "places"], [d().sites, "wonders and sites"]] as [number, string][]}>{([v, l]) => (
+                <div><dt class="text-xs text-muted-foreground">{l}</dt><dd class="mt-1 text-2xl font-semibold tabular-nums">{v >= 10_000 ? compact(v) : n(v)}</dd></div>)}</For>
+            </dl>)}</Show>
+        </div>
+        <Community public />
       </section>
-      <Community public />
+
+      <section>
+        <h2 class="text-2xl font-semibold tracking-tight">One place for a life of exploring</h2>
+        <div class="mt-5 grid gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-2 lg:grid-cols-4">
+          <For each={PILLARS}>{(p, i) => (
+            <div class="bg-card p-6"><div class="text-xs font-semibold text-primary">0{i() + 1}</div>
+              <div class="mt-2 font-semibold">{p.t}</div><p class="mt-1.5 text-sm text-muted-foreground">{p.d}</p></div>)}</For>
+        </div>
+      </section>
+
+      <section class="grid gap-8 lg:grid-cols-[1fr_1.2fr]">
+        <div>
+          <h2 class="text-2xl font-semibold tracking-tight">How it works</h2>
+          <ol class="mt-5 space-y-4">
+            <For each={STEPS}>{(s, i) => (
+              <li class="flex gap-4"><span class="grid h-8 w-8 shrink-0 place-items-center rounded-full border text-sm font-semibold">{i() + 1}</span>
+                <div><div class="font-semibold">{s.t}</div><p class="text-sm text-muted-foreground">{s.d}</p></div></li>)}</For>
+          </ol>
+        </div>
+        <div class="rounded-2xl border bg-card p-6">
+          <h2 class="text-2xl font-semibold tracking-tight">Open by design</h2>
+          <p class="mt-2 text-sm text-muted-foreground">Built on open data with every source credited, defensible by default, private until you
+            opt in, federated over ActivityPub, and open source from our first public release.</p>
+          <div class="mt-4 flex flex-wrap gap-2 text-sm">
+            <For each={[["/open/philosophy", "Why we're building this"], ["/open/data", "Open data"], ["/legal", "Data flows and terms"], ["/use-cases", "Where it's headed"]] as const}>{([to, l]) => (
+              <Link to={to} class="rounded-full border px-3 py-1.5 hover:bg-muted">{l} →</Link>)}</For>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { LOGIN } from "~/lib/session";
+import { SIGNUP } from "~/lib/session";
 import { For, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { Link, useNavigate } from "@tanstack/solid-router";
@@ -108,8 +108,8 @@ export function Community(props: { public?: boolean }) {
             </Show>
           </ol>
           <Show when={props.public}>
-            <a href={LOGIN} class="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-mint hover:underline">
-              Connect Foursquare to join the beta<ArrowRight class="h-4 w-4" /></a>
+            <a href={SIGNUP} class="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-mint hover:underline">
+              Create your free account<ArrowRight class="h-4 w-4" /></a>
           </Show>
         </>)}
       </Show>
@@ -132,22 +132,22 @@ export function Headline(props: { h: any; name?: string; globe?: any[]; public?:
       <section class="night topo star-field relative mb-5 grid overflow-hidden rounded-[28px] text-white shadow-2xl shadow-emerald/10 ring-1 ring-white/10 lg:grid-cols-[1.1fr_1fr]">
         <div class="relative z-10 flex flex-col justify-center p-8 md:p-12">
           <div class="eyebrow inline-flex w-fit items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-white/80 ring-1 ring-white/15 backdrop-blur">
-            <Compass class="h-3.5 w-3.5 text-mint" />Travel Insights · Beta
+            <Compass class="h-3.5 w-3.5 text-mint" />Free · open data · private by default
           </div>
           <h1 class="font-display mt-6 text-5xl font-semibold leading-[0.98] md:text-[64px]">
             Map everywhere<br />you've <em class="text-aurora not-italic md:italic">ever been.</em>
           </h1>
           <p class="mt-5 max-w-xl text-[15px] leading-relaxed text-white/75">
-            Connect Foursquare and years of Swarm checkins become your travel story: every country and city on a living globe, the
+            Bring your history from anywhere and it becomes your travel story: every country and city on a living globe, the
             places you've lived and loved, the world's wonders you've ticked off, and your next great trip planned day by day.
-            Free, your checkins never public, and nothing is ever sold.
+            Free, private until you choose, and nothing is ever sold.
           </p>
           <div class="mt-7 flex flex-wrap items-center gap-3 text-sm">
             <Show when={props.public} fallback={
               <Link to="/atlas" class="aurora inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 font-semibold shadow-lg shadow-emerald/30 transition hover:brightness-110">
                 Open your atlas<ArrowRight class="h-4 w-4" /></Link>}>
-              <a href={LOGIN} class="aurora inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 font-semibold shadow-lg shadow-emerald/30 transition hover:brightness-110">
-                Join the beta with Foursquare<ArrowRight class="h-4 w-4" /></a>
+              <a href={SIGNUP} class="aurora inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 font-semibold transition">
+                Create your free account<ArrowRight class="h-4 w-4" /></a>
             </Show>
             <a href="#dustin" class="inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 font-medium text-white/85 ring-1 ring-white/25 transition hover:bg-white/10">
               {props.public ? `Explore ${first()}'s travels` : "Your highlights"}</a>

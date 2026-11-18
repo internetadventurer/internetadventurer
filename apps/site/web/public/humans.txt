@@ -29,10 +29,10 @@ W --+-------*-------+-- E   |  * New sticker unlocked: Source Peeker  |
 /* SITE */
 
 	Site name:     Internet Adventurer
-	Tagline:       Travel Insights
+	Tagline:       Everywhere you've been. Everything worth seeing.
 	Site URL:      https://internetadventurer.com/
-	What it is:    your Foursquare & Swarm history as a map, a story,
-	               an archive and a game
+	What it is:    a free, open home for your location history and
+	               a community of explorers
 	Contact:       privacy@internetadventurer.com
 	Launched:      2026
 	Location:      USA (served from Washington, D.C., iad1)

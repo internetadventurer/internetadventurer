@@ -325,14 +325,14 @@ function Postcard() {
     c.fillStyle = g; c.fillRect(0, 0, W, H);
     c.fillStyle = "rgba(255,255,255,.08)"; for (let i = 0; i < 40; i++) { c.beginPath(); c.arc((i * 997) % W, (i * 613) % H, 30 + (i % 5) * 18, 0, 7); c.fill(); }
     c.fillStyle = "#fff"; c.font = "600 28px Inter, sans-serif"; c.fillText("Greetings from", 60, 110);
-    c.font = "700 84px Fraunces, Georgia, serif";
+    c.font = "700 84px Inter, system-ui, sans-serif";
     const name = String(tr.name); const words = name.split(" "); let line = "", y = 210;
     for (const w of words) { if (c.measureText(`${line} ${w}`).width > W - 340 && line) { c.fillText(line, 60, y); line = w; y += 92; } else line = line ? `${line} ${w}` : w; }
     c.fillText(line, 60, y);
     c.font = "500 26px Inter, sans-serif"; c.fillStyle = "rgba(255,255,255,.85)";
     c.fillText(`${tr.start}${tr.end !== tr.start ? ` – ${tr.end}` : ""} · ${tr.days} day${tr.days === 1 ? "" : "s"} · ${(tr.countries ?? []).join(", ")}`, 60, y + 60);
     c.fillText((tr.cities ?? []).slice(0, 6).join(" · "), 60, y + 100);
-    c.font = "italic 40px Fraunces, Georgia, serif"; c.fillStyle = "#fff"; c.fillText(caption().slice(0, 60), 60, H - 80);
+    c.font = "500 40px Inter, system-ui, sans-serif"; c.fillStyle = "#fff"; c.fillText(caption().slice(0, 60), 60, H - 80);
     // the stamp
     c.save(); c.translate(W - 170, 150); c.rotate(-0.18); c.strokeStyle = "#fff"; c.lineWidth = 5; c.setLineDash([10, 6]);
     c.beginPath(); c.arc(0, 0, 105, 0, 7); c.stroke(); c.setLineDash([]); c.textAlign = "center"; c.fillStyle = "#fff";

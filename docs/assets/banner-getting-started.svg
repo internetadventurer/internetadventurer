@@ -12,7 +12,7 @@
 <path d="M13 29.5V12" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><path d="M17.6 29.5L23.4 11L29.2 29.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
 <path d="M23.4 5.2L25.4 11L23.4 9.6L21.4 11Z" fill="url(#celadon)"/><path d="M19.8 23.6H27" stroke="url(#celadon)" stroke-width="2.4" stroke-linecap="round"/></g>
 <text x="132" y="62" fill="#ACE1AF" font-family="Inter, -apple-system, 'Segoe UI', system-ui, sans-serif" font-size="15" font-weight="600" letter-spacing="3">EXPLORERS</text>
-<text x="132" y="108" fill="#fff" font-family="Fraunces, 'Iowan Old Style', Georgia, 'Times New Roman', serif" font-size="44" font-weight="600" letter-spacing="-1">Getting started</text>
+<text x="132" y="108" fill="#fff" font-family="Inter, -apple-system, 'Segoe UI', system-ui, sans-serif" font-size="44" font-weight="600" letter-spacing="-1">Getting started</text>
 <rect x="132" y="124" width="64" height="4" rx="2" fill="url(#celadon)"/>
 <text x="132" y="158" fill="#fff" fill-opacity=".78" font-family="Inter, -apple-system, 'Segoe UI', system-ui, sans-serif" font-size="18">Sign in, let your history arrive, and find your way around.</text>
 

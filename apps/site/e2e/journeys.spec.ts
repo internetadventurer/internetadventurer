@@ -25,7 +25,7 @@ const outbox = async (page: Page) => (await (await page.request.get("/_fake/outb
 
 test("a visitor sees the public pages", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /Map everywhere/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Everywhere you.ve been/ })).toBeVisible();
   for (const name of ["Community", "Privacy Policy", "Terms of Use"]) await expect(page.getByRole("link", { name }).first()).toBeVisible();
   await page.getByRole("link", { name: "Community" }).first().click();
   await expect(page.getByRole("heading", { name: /Explorers/ })).toBeVisible();
@@ -71,19 +71,44 @@ test("members edit their profile, see their devices and start an email change on
     headers: { origin: new URL(page.url()).origin } });
 });
 
-test("the login page explains a failed sign-in", async ({ page }) => {
+test("sign up with email: confirm, sign out, wrong then right password, and a failed callback explains itself", async ({ browser }) => {
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
   await page.goto("/checkins");
-  await page.getByRole("link", { name: "Sign in with Foursquare" }).first().click();
-  await expect(page).toHaveURL(/\/authentication\/login$/);
-  await expect(page.getByRole("link", { name: "Continue with Foursquare" })).toBeVisible();
-  await page.goto("/api/v1/integrations/swarm/callback?code=x&state=forged");
-  await expect(page).toHaveURL(/\/authentication\/login\?error=/);
-  await expect(page.getByRole("alert")).toContainText(/expired|try again/);  // Foursquare refusing the token (the app isn't open to this account yet) says so, rather than "try again"
-  await page.request.post("/_fake/next-user", { data: { who: "max", refused: true } });
-  await page.goto("/api/authentication/foursquare");
-  await expect(page).toHaveURL(/\/authentication\/login\?error=foursquare_access_denied/);
-  await expect(page.getByRole("alert")).toContainText("didn't let this account connect yet");
-  await page.request.post("/_fake/next-user", { data: { who: "owner" } });
+  await page.getByRole("link", { name: "Create a free account" }).first().click();
+  await expect(page).toHaveURL(/\/authentication\/signup$/);
+  await expect(page.getByText("Continue with Foursquare")).toHaveCount(0);
+  await page.getByLabel("Your name").fill("Nia Walker");
+  await page.getByLabel("Email").fill("nia@example.com");
+  await page.getByLabel("Password").fill("a-long-pass-123");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("status")).toContainText("Check your inbox");
+  const msg = (await outbox(page)).at(-1);
+  expect(msg.to).toEqual(["nia@example.com"]);
+  expect(msg.subject).toBe("Confirm your email for Internet Adventurer");
+  await page.goto(new URL(msg.text.match(/https?:\/\/\S+/)[0]).pathname + new URL(msg.text.match(/https?:\/\/\S+/)[0]).search);
+  await page.waitForLoadState("networkidle");
+  const me = await session(page);
+  expect(me).toMatchObject({ name: "Nia Walker", public: false, fsq_id: null });   // our own account, private from the start
+  await page.goto("/account");
+  await expect(page.getByTestId("connections")).toContainText("Connect to import");
+  await ctx.clearCookies();   // signed out
+
+  await page.goto("/authentication/login");
+  await page.getByLabel("Email").fill("nia@example.com");
+  await page.getByLabel("Password").fill("not-the-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("alert")).toContainText("don't match");
+  await page.getByLabel("Password").fill("a-long-pass-123");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect.poll(async () => (await session(page))?.email).toBe("nia@example.com");
+
+  const v = await browser.newContext();
+  const anon = await v.newPage();
+  await anon.goto("/api/v1/integrations/swarm/callback?code=x&state=forged");
+  await expect(anon).toHaveURL(/\/authentication\/login\?error=/);
+  await expect(anon.getByRole("alert")).toContainText(/expired|try again/);
+  await v.close(); await ctx.close();
 });
 
 test("member pages load without content-security-policy violations", async ({ page }) => {
@@ -277,7 +302,7 @@ test("a member can delete their account", async ({ page }) => {
   await page.getByRole("button", { name: "Yes, delete everything" }).click();
   await page.waitForURL(/\/$/);
   expect(await session(page)).toBeNull();
-  await expect(page.getByRole("heading", { name: /Map everywhere/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Everywhere you.ve been/ })).toBeVisible();
 });
 
 test("trips: journal, rename, share by link, KML and a photo ZIP", async ({ page, browser }) => {
@@ -534,17 +559,19 @@ test("passport, year in review, time machine, bingo, labs and your travel person
 });
 
 test("resilience and security: email sign-in, admin backups and security, your archive and offline copy", async ({ page, browser }) => {
-  // a visitor: Foursquare first; the email link is always at ?method=email
+  // a visitor: email and password first; a one-time email link is a click away (and at ?method=email)
   const ctx = await browser.newContext();
   const v = await ctx.newPage();
   await v.goto("/authentication/login");
   await expect(v.getByTestId("email-signin")).toHaveCount(0);
+  await v.getByRole("button", { name: "Email me a link" }).click();
+  await expect(v.getByTestId("email-signin")).toBeVisible();
   await v.goto("/authentication/login?method=email");
   await v.getByLabel("Email address").fill("nobody@example.com");
   await v.getByRole("button", { name: "Email me a link" }).click();
-  await expect(v.getByRole("status")).toContainText("Check your inbox");
+  await expect(v.getByRole("status")).toContainText("a sign-in link is on its way");
   await v.goto("/authentication/login?error=rate_limited");
-  await expect(v.getByRole("alert")).toContainText("Too many sign-in attempts");
+  await expect(v.getByRole("alert")).toContainText("Too many attempts");
   await ctx.close();
 
   await signIn(page, "owner");
@@ -553,14 +580,6 @@ test("resilience and security: email sign-in, admin backups and security, your a
   await page.goto("/administration/backups");
   await expect(page.getByTestId("admin-archive")).toContainText("Object storage isn't set up");
   await expect(page.getByTestId("admin-layout")).toContainText("Object storage isn't configured");
-  await page.getByRole("switch", { name: "Show email sign-in on the login page" }).click();
-  await expect(page.getByRole("switch", { name: "Show email sign-in on the login page" })).toHaveAttribute("aria-checked", "true");
-  const anon = await browser.newContext();
-  const a = await anon.newPage();
-  await a.goto("/authentication/login");
-  await expect(a.getByTestId("email-signin")).toBeVisible();
-  await anon.close();
-  await page.getByRole("switch", { name: "Show email sign-in on the login page" }).click();
 
   await page.goto("/account?archive=1");
   await expect(page.getByTestId("my-archive")).toContainText("permanent record");
@@ -682,7 +701,7 @@ test("rewire: hubs, mission-control search, mobile tab bar, features and use cas
   const ctx = await browser.newContext();
   const v = await ctx.newPage();
   await v.goto("/places");
-  await expect(v.getByTestId("hub-places")).toContainText("Sign in with Foursquare");
+  await expect(v.getByTestId("hub-places")).toContainText("Create a free account");
   await expect(v.getByTestId("subnav-places").getByRole("link", { name: "Explore map" })).toBeVisible();
   await v.goto("/features");
   await expect(v.getByRole("heading", { name: /it's all free/ })).toBeVisible();
@@ -751,7 +770,7 @@ test("use cases: a visitor goes from use cases to features to sign-in; a phone v
   await v.getByRole("link", { name: "See every feature →" }).click();
   await expect(v).toHaveURL(/\/features$/);
   await expect(v.getByRole("heading", { name: "Story & stats" })).toBeVisible();
-  await expect(v.getByTestId("free-cta").getByRole("link")).toHaveAttribute("href", "/authentication/login");
+  await expect(v.getByTestId("free-cta").getByRole("link")).toHaveAttribute("href", "/authentication/signup");
   // phones: search from the top bar, pages are found without an account
   await v.getByTestId("search-open").filter({ visible: true }).click();
   await v.getByTestId("search").getByRole("combobox").fill("games");

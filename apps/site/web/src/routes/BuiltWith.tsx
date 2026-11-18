@@ -71,10 +71,10 @@ const STACK: { group: string; items: Item[] }[] = [
     { name: "DuckDB", url: "https://duckdb.org", what: "DuckDB 2.0 LTS: monthly open-data matching straight from Parquet on S3 and Hugging Face" },
     { name: "Postgres pg_trgm + full-text", url: "https://www.postgresql.org/docs/current/pgtrgm.html", what: "Typo-tolerant search with no search service to run" },
     { name: "Hono", url: "https://hono.dev", what: "The API, split into feature modules, on Vercel Functions" },
-    { name: "Better Auth", url: "https://www.better-auth.com", what: "Sign in with Foursquare, sessions and admin approvals" },
+    { name: "Better Auth", url: "https://www.better-auth.com", what: "Our own accounts (email and password, email links), connecting Foursquare to import, sessions and admin approvals" },
     { name: "Drizzle ORM", url: "https://orm.drizzle.team", what: "Schema, migrations and queries" },
     { name: "Turf", url: "https://turfjs.org", what: "Geometry: boundaries, areas, point-in-polygon" },
-    { name: "PDFKit", url: "https://pdfkit.org", what: "The life-on-Foursquare PDF, built on the server from the archive alone" },
+    { name: "PDFKit", url: "https://pdfkit.org", what: "Your life-on-the-map PDF, built on the server from the archive alone" },
     { name: "aws4fetch", url: "https://github.com/mhart/aws4fetch", what: "Signed S3 requests to both buckets, to R2 or any S3-compatible store" },
     { name: "TypeScript", url: "https://www.typescriptlang.org", what: "TypeScript 7, the native Go compiler: end to end, server and app, type-checked in seconds" },
   ] },
@@ -92,7 +92,7 @@ const STACK: { group: string; items: Item[] }[] = [
 
 const DATA: Item[] = [
   { name: "Foursquare & Swarm", url: "https://foursquare.com", what: "Your checkins, lists, likes, tips, photos, stickers and place details, through the official APIs with your own sign-in (free). The paid Places API is optional, off by default, and fetches each answer once",
-    license: "Foursquare's terms; Foursquare owns the data" },
+    license: "Imported with your permission; you can disconnect and delete it anytime" },
   { name: "Overture Maps", url: "https://overturemaps.org", what: "Place names, aliases and categories that label your photos and power search", license: "CDLA-Permissive 2.0 / ODbL" },
   { name: "Foursquare Open Source Places", url: "https://opensource.foursquare.com/os-places/", what: "Every place in the world with its category tree, read from our own copy; locality, categories and closures for your venues", license: "Apache 2.0" },
   { name: "OpenStreetMap Nominatim", url: "https://nominatim.org", what: "Neighborhoods for every place, one polite request a second", license: "ODbL" },
@@ -139,7 +139,7 @@ function Architecture() {
     <svg viewBox="0 0 900 330" class="w-full" role="img" aria-label="Architecture: Foursquare to sync to Postgres to API to app, with open data, weekly research, backups to R2 and a firewall">
       <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
         <path d="M0 0L10 5L0 10z" class="fill-[var(--muted-foreground)]" /></marker></defs>
-      <B x={10} y={30} w={150} t="Foursquare & Swarm" s="your history, via OAuth" />
+      <B x={10} y={30} w={150} t="Your imports" s="Foursquare & Swarm today" />
       <B x={200} y={30} w={160} t="Sync (Vercel Queues)" s="rate-limited, resumable" />
       <B x={400} y={30} w={170} t="Postgres (Neon)" s="row-level security" hi />
       <B x={610} y={30} w={130} t="API (Hono)" s="Vercel Functions" />

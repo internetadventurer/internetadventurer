@@ -111,10 +111,10 @@ describe("archive", () => {
     await archive.control("stop", "test");
   });
 
-  it("email sign-in: off by default, on by switch or when Foursquare is down; links work once", async () => {
+  it("email sign-in: always on; links work once; Foursquare import health is reported", async () => {
     await h.signIn("owner");
     const anon = h.newClient();
-    expect((await anon.json("/api/v1/public/auth-options")).email).toBe(false);
+    expect((await anon.json("/api/v1/public/auth-options")).email).toBe(true);
     const { outbox } = await import("../server/features/mailer.js");
     // the direct way always works for an existing account; unknown addresses get nothing (and no hint)
     const n0 = outbox.length;
@@ -137,9 +137,7 @@ describe("archive", () => {
     await again.get(`${link.pathname}${link.search}`);
     expect((await again.json("/api/v1/session")).user).toBeNull();   // used once
 
-    await h.client.post("/api/v1/admin/archive/email-signin", { on: true });
-    expect((await anon.json("/api/v1/public/auth-options")).email).toBe(true);
-    await h.client.post("/api/v1/admin/archive/email-signin", { on: false });
+    expect((await anon.json("/api/v1/public/auth-options"))).toMatchObject({ email: true, password: true });
     const { stateSet } = await import("../server/features/settings.js");
     await stateSet("fsq_health", { fails: 3, since: 1, last: 2 });
     expect((await anon.json("/api/v1/public/auth-options"))).toMatchObject({ email: true, foursquare_down: true });

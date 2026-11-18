@@ -19,4 +19,4 @@ export const approved = (s?: Session) => s?.user?.status === "approved";
 /** Visitors ask for the shared, CDN-cached copy of a page's data (?as=guest); members get their own. */
 export const guest = (s?: Session) => (s?.user ? {} : { as: "guest" });
 export const LOGIN = "/authentication/login";          // the sign-in page every "Sign in" link points to
-export const FOURSQUARE = "/api/authentication/foursquare";  // starts Foursquare OAuth
+export const SIGNUP = "/authentication/signup";        // create an account

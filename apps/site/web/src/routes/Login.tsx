@@ -1,95 +1,142 @@
+/**
+ * /authentication/login, /authentication/signup and /authentication/reset: our own accounts. Sign in with email and
+ * password, create an account (a confirmation email follows), get a one-time email link, or reset a forgotten
+ * password. Foursquare is no longer a way in: once signed in, connect it from Account › Connections to import.
+ */
 import { Link, useSearch } from "@tanstack/solid-router";
-import { createSignal, Show } from "solid-js";
-import { useQuery } from "@tanstack/solid-query";
-import { LogIn, Mail, ShieldCheck } from "@lucide/solid";
-import { FOURSQUARE, useSession } from "~/lib/session";
+import { createSignal, Match, Show, Switch } from "solid-js";
+import { Mail, ShieldCheck } from "@lucide/solid";
+import { useSession } from "~/lib/session";
 import { Logo } from "~/components/Logo";
 
+type Mode = "signin" | "signup" | "link" | "forgot" | "reset";
 const REASONS: Record<string, string> = {
-  denied: "Foursquare sign-in was cancelled.",
-  access_denied: "Foursquare sign-in was cancelled.",
-  state_mismatch: "That sign-in link expired. Please try again.",
-  state_not_found: "That sign-in link expired. Please try again.",
-  please_restart_the_process: "That sign-in link expired. Please try again.",
-  invalid_code: "Foursquare didn't accept the sign-in. Please try again.",
-  // Foursquare refused to issue a token (access_denied): the app isn't open to this account yet (server/routes/swarm.ts)
-  foursquare_access_denied: "Foursquare didn't let this account connect yet: new sign-ups are waiting on Foursquare to open access for Internet Adventurer. Please try again in a few days.",
-  unable_to_get_user_info: "We couldn't finish signing you in. Please try again.",
-  token_error: "Foursquare didn't accept the sign-in. Please try again.",
-  signin_error: "We couldn't finish signing you in. Please try again.",
+  state_mismatch: "That link expired. Please try again.", state_not_found: "That link expired. Please try again.",
+  please_restart_the_process: "That link expired. Please try again.",
   banned_user: "Your beta request wasn't approved. Check your email for the reason.",
-  INVALID_TOKEN: "That sign-in link has expired or was already used. Ask for a new one below.",
-  new_user_signup_disabled: "There's no account with that email yet. New explorers join with Foursquare.",
-  rate_limited: "Too many sign-in attempts from your connection. Wait a few minutes and try again.",
-  not_configured: "Sign-in isn't set up on this server yet (Foursquare app id and secret).",
+  INVALID_TOKEN: "That link has expired or was already used. Ask for a new one below.",
+  invalid_token: "That link has expired or was already used. Ask for a new one below.",
+  new_user_signup_disabled: "There's no account with that email yet. Create one below.",
+  rate_limited: "Too many attempts from your connection. Wait a few minutes and try again.",
+  unable_to_link_account: "We couldn't connect Foursquare to your account. Try again from your Account page.",
+  foursquare_access_denied: "Foursquare didn't let this account connect yet. Please try again in a few days.",
 };
 
-/** /authentication/login: the one place every "Sign in" link points to. */
-export default function Login() {
+async function post(path: string, body: unknown) {
+  const r = await fetch(`/api/authentication${path}`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body) }).catch(() => null);
+  if (!r) throw new Error(navigator.onLine === false ? "You're offline. Connect, then try again." : "Couldn't reach the server. Check your connection and try again.");
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 429) throw new Error("Too many attempts from your connection. Wait a few minutes and try again.");
+  if (!r.ok) throw Object.assign(new Error(j?.message ?? j?.detail ?? `Something went wrong (HTTP ${r.status}).`), { code: j?.code, status: r.status });
+  return j;
+}
+
+const field = "mt-1 block w-full rounded-xl border bg-background px-3.5 py-2.5 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-ring";
+const primary = "inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-60";
+
+export default function Login(props: { mode?: Mode }) {
   const search = useSearch({ strict: false }) as () => Record<string, string>;
   const ses = useSession();
-  const error = () => {
-    const e = search().error;
-    if (!e) return null;
-    const [code, ...more] = e.split(":"), extra = (search().error_description ?? more.join(":")).replace(/_/g, " ").trim();
-    return REASONS[code] ?? `Sign-in failed: ${code.replace(/_/g, " ")}${extra ? ` (${extra})` : ""}. Try again; if it keeps happening, quote this message.`;
+  const [mode, setMode] = createSignal<Mode>(props.mode ?? (search().token ? "reset" : (search().mode as Mode) || (search().method === "email" ? "link" : "signin")));
+  const [name, setName] = createSignal(""), [email, setEmail] = createSignal(""), [password, setPassword] = createSignal("");
+  const [busy, setBusy] = createSignal(false), [err, setErr] = createSignal(""), [done, setDone] = createSignal("");
+  const linkError = () => { const e = search().error; return e ? REASONS[e.split(":")[0]] ?? `Sign-in failed: ${e.replace(/_/g, " ")}. Try again.` : ""; };
+  const go = (m: Mode) => { setMode(m); setErr(""); setDone(""); };
+  const run = async (e: Event, fn: () => Promise<void>) => {
+    e.preventDefault(); setBusy(true); setErr(""); setDone("");
+    try { await fn(); } catch (x: any) { setErr(x.message); } finally { setBusy(false); }
   };
+  const signIn = (e: Event) => run(e, async () => {
+    try { await post("/sign-in/email", { email: email().trim(), password: password(), callbackURL: "/" }); }
+    catch (x: any) {
+      if (x.status === 403) throw new Error("Confirm your email first: open the link we sent you (or create your account again to get a new one).");
+      throw new Error(x.status === 401 ? "That email and password don't match. Try again, or reset your password." : x.message);
+    }
+    location.href = "/";
+  });
+  const signUp = (e: Event) => run(e, async () => {
+    await post("/sign-up/email", { name: name().trim(), email: email().trim(), password: password(), callbackURL: "/?welcome=1" });
+    setDone(`Check your inbox: we sent a confirmation link to ${email().trim()}. Open it to finish creating your account.`);
+  });
+  const magic = (e: Event) => run(e, async () => {
+    await post("/sign-in/magic-link", { email: email().trim(), callbackURL: "/", errorCallbackURL: "/authentication/login?method=email" });
+    setDone(`If there's an account for ${email().trim()}, a sign-in link is on its way. It works once and expires in 15 minutes.`);
+  });
+  const forgot = (e: Event) => run(e, async () => {
+    await post("/request-password-reset", { email: email().trim(), redirectTo: "/authentication/reset" });
+    setDone(`If there's an account for ${email().trim()}, a reset link is on its way. It expires in an hour.`);
+  });
+  const reset = (e: Event) => run(e, async () => {
+    await post("/reset-password", { token: search().token, newPassword: password() });
+    setDone("Your password is changed. Sign in with it now."); setMode("signin");
+  });
+  const title = () => ({ signin: "Welcome back", signup: "Create your free account", link: "Sign in with an email link", forgot: "Reset your password", reset: "Choose a new password" })[mode()];
   return (
-    <div class="night topo mx-auto mt-10 max-w-xl rounded-[24px] p-8 text-center text-white ring-1 ring-white/10">
-      <Logo class="mx-auto h-14 w-14" />
-      <h1 class="font-display mt-4 text-3xl font-semibold">Sign in</h1>
-      <Show when={ses.data?.user} fallback={<>
-        <p class="mt-3 text-sm text-white/70">Internet Adventurer reads your own Foursquare / Swarm history to map everywhere you've been.
-          New accounts join the beta and are approved by the administrator.</p>
-        <Show when={error()}><p role="alert" class="mt-4 rounded-xl bg-white/10 px-4 py-2 text-sm text-glow">{error()}</p></Show>
-        <a href={FOURSQUARE} class="aurora mt-6 inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold">
-          <LogIn class="h-4 w-4" />Continue with Foursquare</a>
-        <p class="mt-5 flex items-center justify-center gap-1.5 text-xs text-white/60"><ShieldCheck class="h-3.5 w-3.5" />
-          Read access only. We never see your Foursquare password.</p>
-        <EmailSignIn forced={search().method === "email"} />
-      </>}>
-        <p class="mt-3 text-sm text-white/70">You're signed in as <b>{ses.data!.user.name}</b>.</p>
-        <Link to="/" class="aurora mt-6 inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold">Go to your atlas</Link>
-      </Show>
-      <p class="mt-6 text-xs text-white/60">By continuing you agree to the <Link to="/terms-of-use" class="text-mint hover:underline">Terms of Use</Link> and{" "}
-        <Link to="/privacy-policy" class="text-mint hover:underline">Privacy Policy</Link>.</p>
+    <div class="mx-auto mt-8 max-w-md" data-testid="auth">
+      <div class="rounded-2xl border bg-card p-7 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_12px_32px_-18px_rgb(15_23_42/0.25)]">
+        <Logo class="h-10 w-10" />
+        <h1 class="mt-4 text-2xl font-semibold tracking-tight">{title()}</h1>
+        <Show when={ses.data?.user} fallback={<>
+          <p class="mt-1 text-sm text-muted-foreground">
+            <Switch>
+              <Match when={mode() === "signup"}>Bring your history from anywhere, see it as one map, and join the community when you choose. Free.</Match>
+              <Match when={mode() === "signin"}>Sign in to your atlas.</Match>
+              <Match when={true}>We'll email you a link.</Match>
+            </Switch></p>
+          <Show when={linkError()}><p role="alert" class="mt-4 rounded-xl bg-bad/10 px-3 py-2 text-sm text-bad">{linkError()}</p></Show>
+          <Show when={done()}><p role="status" class="mt-4 rounded-xl bg-ok-soft px-3 py-2 text-sm text-ok-fg">{done()}</p></Show>
+          <Show when={err()}><p role="alert" class="mt-4 rounded-xl bg-bad/10 px-3 py-2 text-sm text-bad">{err()}</p></Show>
+          <Switch>
+            <Match when={mode() === "signin"}>
+              <form onSubmit={signIn} class="mt-5 space-y-3">
+                <label class="block text-sm font-medium">Email<input type="email" required autocomplete="email" value={email()} onInput={(e) => setEmail(e.currentTarget.value)} class={field} /></label>
+                <label class="block text-sm font-medium">Password<input type="password" required autocomplete="current-password" value={password()} onInput={(e) => setPassword(e.currentTarget.value)} class={field} /></label>
+                <button type="submit" disabled={busy()} class={primary}>{busy() ? "Signing in…" : "Sign in"}</button>
+              </form>
+              <div class="mt-4 flex flex-wrap justify-between gap-2 text-sm">
+                <button type="button" class="text-primary hover:underline" onClick={() => go("forgot")}>Forgot password?</button>
+                <button type="button" class="inline-flex items-center gap-1 text-primary hover:underline" onClick={() => go("link")}><Mail class="h-3.5 w-3.5" />Email me a link</button>
+              </div>
+              <p class="mt-6 border-t pt-4 text-sm text-muted-foreground">New here? <button type="button" class="font-semibold text-primary hover:underline" onClick={() => go("signup")}>Create a free account</button></p>
+            </Match>
+            <Match when={mode() === "signup"}>
+              <form onSubmit={signUp} class="mt-5 space-y-3">
+                <label class="block text-sm font-medium">Your name<input required autocomplete="name" maxlength={60} value={name()} onInput={(e) => setName(e.currentTarget.value)} class={field} /></label>
+                <label class="block text-sm font-medium">Email<input type="email" required autocomplete="email" value={email()} onInput={(e) => setEmail(e.currentTarget.value)} class={field} /></label>
+                <label class="block text-sm font-medium">Password<input type="password" required minlength={10} autocomplete="new-password" value={password()} onInput={(e) => setPassword(e.currentTarget.value)} class={field} />
+                  <span class="mt-1 block text-xs font-normal text-muted-foreground">At least 10 characters.</span></label>
+                <button type="submit" disabled={busy()} class={primary}>{busy() ? "Creating…" : "Create account"}</button>
+              </form>
+              <p class="mt-4 text-xs text-muted-foreground">You start private. Import from Foursquare and other sources once you're in; nothing is public until you choose.</p>
+              <p class="mt-6 border-t pt-4 text-sm text-muted-foreground">Already have an account? <button type="button" class="font-semibold text-primary hover:underline" onClick={() => go("signin")}>Sign in</button></p>
+            </Match>
+            <Match when={mode() === "link" || mode() === "forgot"}>
+              <form onSubmit={mode() === "link" ? magic : forgot} class="mt-5 space-y-3" data-testid={mode() === "link" ? "email-signin" : "forgot"}>
+                <label class="block text-sm font-medium">Email<input type="email" required autocomplete="email" aria-label="Email address" value={email()} onInput={(e) => setEmail(e.currentTarget.value)} class={field} /></label>
+                <button type="submit" disabled={busy()} class={primary}>{busy() ? "Sending…" : mode() === "link" ? "Email me a link" : "Send a reset link"}</button>
+              </form>
+              <p class="mt-6 border-t pt-4 text-sm"><button type="button" class="text-primary hover:underline" onClick={() => go("signin")}>Back to sign in</button></p>
+            </Match>
+            <Match when={mode() === "reset"}>
+              <form onSubmit={reset} class="mt-5 space-y-3">
+                <label class="block text-sm font-medium">New password<input type="password" required minlength={10} autocomplete="new-password" value={password()} onInput={(e) => setPassword(e.currentTarget.value)} class={field} /></label>
+                <button type="submit" disabled={busy()} class={primary}>{busy() ? "Saving…" : "Set password"}</button>
+              </form>
+            </Match>
+          </Switch>
+        </>}>
+          <p class="mt-2 text-sm text-muted-foreground">You're signed in as <b>{ses.data!.user.name}</b>.</p>
+          <Link to="/" class={`${primary} mt-5`}>Go to your atlas</Link>
+        </Show>
+      </div>
+      <p class="mt-4 flex items-center justify-center gap-1.5 text-xs text-muted-foreground"><ShieldCheck class="h-3.5 w-3.5" />
+        By continuing you agree to the <Link to="/terms-of-use" class="text-primary hover:underline">Terms</Link> and <Link to="/privacy-policy" class="text-primary hover:underline">Privacy Policy</Link>.</p>
     </div>
   );
 }
 
-/** Sign in with a one-time email link: always at /authentication/login?method=email; shown to everyone when the
- * administrator turns it on or Foursquare is down. Only existing accounts get a link. */
-function EmailSignIn(props: { forced: boolean }) {
-  const opts = useQuery(() => ({ queryKey: ["auth-options"], queryFn: () => fetch("/api/v1/public/auth-options").then((r) => r.json()), staleTime: 60_000 }));
-  const [email, setEmail] = createSignal("");
-  const [state, setState] = createSignal<"idle" | "sending" | "sent" | "error">("idle");
-  const [msg, setMsg] = createSignal("");
-  const send = async (e: Event) => {
-    e.preventDefault(); setState("sending");
-    const r = await fetch("/api/authentication/sign-in/magic-link", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: email().trim(), callbackURL: "/", errorCallbackURL: "/authentication/login?method=email" }) }).catch(() => null);
-    if (r?.ok) { setState("sent"); return; }
-    setState("error");
-    if (!r) { setMsg(navigator.onLine === false ? "You're offline: connect to the internet, then send the link again." : "Couldn't reach the server to send the link. Check your connection and try again."); return; }
-    const j = await r.json().catch(() => null), why = j?.detail ?? j?.message ?? j?.error?.message ?? "";
-    setMsg(r.status === 429 ? "Too many requests from your connection. Wait a few minutes and try again."
-      : `Couldn't send the link${why ? `: ${why}` : ""} (HTTP ${r.status}${r.headers.get("x-request-id") ? ` · ref ${r.headers.get("x-request-id")!.slice(0, 12)}` : ""}).`);
-  };
-  return (
-    <Show when={props.forced || opts.data?.email}>
-      <div class="mt-6 border-t border-white/10 pt-5 text-left" data-testid="email-signin">
-        <Show when={opts.data?.foursquare_down}><p class="mb-3 rounded-xl bg-white/10 px-3 py-2 text-xs">Foursquare isn't answering right now. You can still sign in with your email.</p></Show>
-        <Show when={state() !== "sent"} fallback={<p role="status" class="text-sm">Check your inbox: we sent a sign-in link to <b>{email()}</b> (if there's an account with that address). It works once and expires in 15 minutes.</p>}>
-          <form onSubmit={send} class="flex flex-wrap items-end gap-2">
-            <label class="min-w-0 flex-1 text-xs text-white/70">Or sign in with your email
-              <input type="email" required autocomplete="email" aria-label="Email address" value={email()} onInput={(e) => setEmail(e.currentTarget.value)}
-                class="mt-1 block w-full rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm text-white placeholder:text-white/40" placeholder="you@example.com" /></label>
-            <button type="submit" disabled={state() === "sending"} class="inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-sm font-semibold hover:bg-white/25 disabled:opacity-60">
-              <Mail class="h-4 w-4" />{state() === "sending" ? "Sending…" : "Email me a link"}</button>
-          </form>
-          <Show when={state() === "error"}><p role="alert" class="mt-2 text-xs text-glow">{msg()}</p></Show>
-        </Show>
-      </div>
-    </Show>
-  );
-}
+/** @public loaded by name from the router */
+export const SignUp = () => <Login mode="signup" />;
+/** @public loaded by name from the router */
+export const ResetPassword = () => <Login mode="reset" />;

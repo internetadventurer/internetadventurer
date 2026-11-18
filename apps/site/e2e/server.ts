@@ -22,7 +22,7 @@ Object.assign(process.env, {
 
 // settings live in the database, never the environment: the open-data services point at the fakes for this process only
 const { override } = await import("../server/config.js");
-for (const [k, v] of Object.entries({ ...fakeServices(`${base}/_fake`), "limits.rate_limit_scale": 50 })) override(k, v);
+for (const [k, v] of Object.entries({ ...fakeServices(`${base}/_fake`), "limits.rate_limit_scale": 50, "auth.foursquare_signup": true })) override(k, v);   // fake members arrive through the fake Foursquare
 
 // a fresh database for every run
 const u = new URL(dbUrl), name = u.pathname.slice(1);

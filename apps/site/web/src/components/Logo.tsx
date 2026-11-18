@@ -1,7 +1,7 @@
 import { Show } from "solid-js";
 
 const BRAND = "Internet Adventurer";
-const PRODUCT = "Travel Insights";
+const PRODUCT = "Open atlas";
 export const AUTHOR = "Dustin Whittle";
 
 /** IA compass mark: the "A" doubles as a compass needle with a aurora tip; a bearing ring with cardinal ticks sits behind. */

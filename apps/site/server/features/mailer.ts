@@ -55,7 +55,23 @@ export function verifyEmail(name: string | null, to: string, url: string) {
     + `nothing changes.\n\nInternet Adventurer\n${siteUrl()}`);
 }
 
-/** A one-time sign-in link (Foursquare-free), or the "your archive is ready" note that carries one. */
+/** Confirm a new account's address (sent on sign-up). */
+export function confirmSignUp(name: string | null, to: string, url: string) {
+  const first = (name || "there").split(" ")[0];
+  return send(to, "Confirm your email for Internet Adventurer", `Hi ${first},\n\nWelcome to Internet Adventurer. Confirm your email by `
+    + `opening the link below (it expires in an hour), and you're in:\n\n${url}\n\nIf you didn't sign up, ignore this email; `
+    + `no account is created without it.\n\nInternet Adventurer\n${siteUrl()}`);
+}
+
+/** A password reset link. */
+export function resetPassword(name: string | null, to: string, url: string) {
+  const first = (name || "there").split(" ")[0];
+  return send(to, "Reset your Internet Adventurer password", `Hi ${first},\n\nOpen the link below to choose a new password `
+    + `(it expires in an hour and works once):\n\n${url}\n\nIf you didn't ask for this, ignore this email; your password `
+    + `stays the same.\n\nInternet Adventurer\n${siteUrl()}`);
+}
+
+/** A one-time sign-in link, or the "your archive is ready" note that carries one. */
 export function magicLink(name: string | null, to: string, url: string, purpose?: string) {
   const first = (name || "there").split(" ")[0];
   if (purpose === "archive")

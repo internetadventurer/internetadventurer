@@ -8,7 +8,7 @@ import { Activity, Camera, Download, Globe2, ListPlus, Lock, Mail, Monitor, Shie
 import { AuthError, authApi } from "~/lib/auth";
 import { job, startJob } from "~/lib/jobs";
 import { get } from "~/lib/api";
-import { FOURSQUARE, LOGIN, useSession } from "~/lib/session";
+import { LOGIN, useSession } from "~/lib/session";
 import { ListPublisher, SELF, SyncProgress } from "~/components/SyncPanel";
 import { Card, CardContent, CardHeader } from "~/components/ui/card";
 import { Button } from "~/components/ui/button";
@@ -42,12 +42,12 @@ export default function Account() {
   const busy = () => job()?.status === "running";
   const exp = useMutation(() => ({ mutationFn: (photos: boolean) => startJob(photos ? "Full backup with photos" : "Data backup", { kind: "backup", photos }) }));
   return (
-    <Show when={u()} fallback={<Card class="p-6">Sign in to manage your account. <a href={LOGIN} class="font-medium text-primary">Sign in with Foursquare →</a></Card>}>
+    <Show when={u()} fallback={<Card class="p-6">Sign in to manage your account. <a href={LOGIN} class="font-medium text-primary">Sign in →</a></Card>}>
       <PageHeader title="Account" subtitle={<>Signed in as <b>{u().name}</b> · @{u().handle}</>}
         actions={<Show when={u().fsq_id}><a href={userUrl(u().fsq_id)} target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium ring-1 ring-border hover:bg-muted">Your Foursquare profile ↗</a>
           <a href={historyUrl(u().fsq_id)} target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium ring-1 ring-border hover:bg-muted">Your checkin history ↗</a></Show>} />
       <div class="grid gap-6 lg:grid-cols-2">
-        <Card><CardHeader title="Foursquare connection" subtitle="Read access to your own checkins, lists and saves" />
+        <Card><CardHeader title="You" subtitle="Your account and its status" />
           <CardContent class="space-y-3 text-sm">
             <div class="flex items-center gap-3">
               <Show when={u().photo}><img src={u().photo} alt="" class="h-12 w-12 rounded-full" referrerpolicy="no-referrer" /></Show>
@@ -57,8 +57,8 @@ export default function Account() {
             <Show when={u().status !== "approved"}><p class="text-muted-foreground">{u().status === "rejected"
               ? `Beta access wasn't approved${u().status_reason ? `: ${u().status_reason}` : "."}`
               : "Your beta access is waiting for approval. You can still export or delete your account below."}</p></Show>
-            <a href={FOURSQUARE} class="inline-flex items-center rounded-full px-4 py-2 text-sm font-medium ring-1 ring-border hover:bg-muted">Reconnect Foursquare</a>
           </CardContent></Card>
+        <ConnectionsCard />
 
         <ProfileCard user={u()} />
         <EmailCard user={u()} />
@@ -124,13 +124,13 @@ export default function Account() {
 
         <Show when={!u().is_owner}><Card class="border-bad/30"><CardHeader title="Delete account" subtitle="Removes your account, synced data and public stats" />
           <CardContent class="space-y-3 text-sm">
-            <p class="text-muted-foreground">This can't be undone. You can also revoke access in your Foursquare settings.</p>
+            <p class="text-muted-foreground">This can't be undone. If you connected Foursquare, you can also revoke its access in your Foursquare settings.</p>
             <Show when={confirmDelete()} fallback={<Button variant="outline" onClick={() => setConfirmDelete(true)}><Trash2 class="h-4 w-4" />Delete my account</Button>}>
               <div class="flex gap-2"><Button class="bg-bad text-white" disabled={del.isPending} onClick={() => del.mutate()}>Yes, delete everything</Button>
                 <Button variant="outline" onClick={() => setConfirmDelete(false)}>Cancel</Button></div>
             </Show>
             <Show when={delError()}><p role="alert" class="text-bad">{delError()} <Show when={del.error instanceof AuthError && del.error.code === "SESSION_EXPIRED"}>
-              <a href={FOURSQUARE} class="font-medium text-primary">Sign in again →</a></Show></p></Show>
+              <a href={LOGIN} class="font-medium text-primary">Sign in again →</a></Show></p></Show>
           </CardContent></Card></Show>
       </div>
     </Show>
@@ -287,6 +287,34 @@ function OfflineSave() {
             <button class="text-xs underline" onClick={async () => { await clearOffline(); try { localStorage.removeItem("ia-offline-at"); } catch { /* */ } setState(null); }}>Remove the offline copy</button>
           </div>
         </Show>
+      </CardContent></Card>
+  );
+}
+
+/** Account › Connections: where your history is imported from. Foursquare is connected with your permission and imports
+ * your checkins, lists and photos; more sources arrive with the location platform. */
+function ConnectionsCard() {
+  const q = useQuery(() => ({ queryKey: ["connections"], queryFn: () => get("/api/v1/account/connections") }));
+  const [busy, setBusy] = createSignal(false), [err, setErr] = createSignal("");
+  const connect = async () => {
+    setBusy(true); setErr("");
+    const r = await fetch("/api/authentication/link-social", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ provider: "foursquare", callbackURL: "/account?connected=foursquare", errorCallbackURL: "/account?connected=failed" }) }).catch(() => null);
+    const j = await r?.json().catch(() => null);
+    if (r?.ok && j?.url) { location.href = j.url; return; }
+    setBusy(false); setErr(j?.message ?? "Couldn't start the connection. Try again in a moment.");
+  };
+  return (
+    <Card data-testid="connections"><CardHeader title="Connections" subtitle="Import your history from the places you've kept it" />
+      <CardContent class="space-y-3 text-sm">
+        <Show when={q.data}>{(d) => <For each={d().sources}>{(s: any) => (
+          <div class="flex flex-wrap items-center gap-3 rounded-xl border p-3">
+            <div class="min-w-0 flex-1"><div class="font-semibold">{s.name}</div><div class="text-xs text-muted-foreground">{s.what}</div></div>
+            <Show when={s.connected} fallback={<Button disabled={busy()} onClick={connect}>{busy() ? "Opening…" : "Connect to import"}</Button>}>
+              <Badge variant="ok">Connected</Badge></Show>
+          </div>)}</For>}</Show>
+        <p class="text-xs text-muted-foreground">Coming next: Google Timeline, GPX, KML, GeoJSON and your photo library.</p>
+        <Show when={err()}><p role="alert" class="text-bad">{err()}</p></Show>
       </CardContent></Card>
   );
 }

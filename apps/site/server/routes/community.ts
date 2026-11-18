@@ -82,10 +82,9 @@ export function communityRoutes() {
         db().select({ explorers: count(), checkins: sql<number>`coalesce(sum(${userStats.checkins}), 0)::int`,
           places: sql<number>`coalesce(sum(${userStats.places}), 0)::int` }).from(user).innerJoin(userStats, eq(userStats.userId, user.id)).where(PUBLIC_MEMBER),
         db().select({ n: sql<number>`count(distinct ${userCountries.cc})::int` }).from(userCountries).innerJoin(user, eq(user.id, userCountries.userId)).where(PUBLIC_MEMBER),
-        db().execute(sql`select (select count(*)::int from sites) sites, (select count(distinct collection)::int from sites) collections,
-          (select count(*)::int from stickers) stickers`).then((r) => r.rows as any[]),
+        db().execute(sql`select (select count(*)::int from sites) sites, (select count(distinct collection)::int from sites) collections`).then((r) => r.rows as any[]),
       ]);
-      return { explorers: t.explorers, checkins: t.checkins, places: t.places, countries: cc.n, sites: s.sites, collections: s.collections, stickers: s.stickers };
+      return { explorers: t.explorers, checkins: t.checkins, places: t.places, countries: cc.n, sites: s.sites, collections: s.collections };
     }, 600));
   });
 

@@ -42,6 +42,8 @@ const Explorer = page(() => import("./routes/Explorer"));
 const Account = page(() => import("./routes/Account"));
 const Admin = page(() => import("./routes/Admin"));
 const Login = page(() => import("./routes/Login"));
+const SignUp = page(() => import("./routes/Login"), "SignUp");
+const ResetPassword = page(() => import("./routes/Login"), "ResetPassword");
 const Trips = page(() => import("./routes/Trips"));
 const SharedJournal = page(() => import("./routes/SharedJournal"));
 const Friends = page(() => import("./routes/Friends"));
@@ -104,6 +106,8 @@ const routes = {
   adminOldTab: createRoute({ getParentRoute: () => root, path: "/admin/$tab",
     beforeLoad: ({ params }: any) => { throw redirect({ to: "/administration/$tab", params: { tab: params.tab } } as any); } }),
   login: r("/authentication/login", Login, true),
+  signup: r("/authentication/signup", SignUp, true),
+  reset: r("/authentication/reset", ResetPassword, true),
   trips: r("/trips", Trips, true),
   journal: r("/j/$token", SharedJournal),
   friends: r("/friends", Friends),
@@ -127,7 +131,7 @@ const routes = {
 };
 
 const routeTree = root.addChildren([routes.overview, routes.you, routes.play, routes.features, routes.useCases, routes.explore, routes.checkins, routes.places, routes.atlas, routes.best, routes.top, routes.lists,
-  routes.list, routes.account, routes.privacy, routes.terms, routes.builtWith, routes.open, routes.openPhilosophy, routes.openCommunity, routes.openData, routes.openPlatform, routes.openSource, routes.openFederated, routes.legal, routes.dataRef, routes.progress, routes.community, routes.explorer, routes.admin, routes.adminTab, routes.adminOld, routes.adminOldTab, routes.login, routes.trips, routes.journal, routes.friends, routes.habits, routes.story, routes.storyCompare, routes.wonders, routes.tastes, routes.journeys,
+  routes.list, routes.account, routes.privacy, routes.terms, routes.builtWith, routes.open, routes.openPhilosophy, routes.openCommunity, routes.openData, routes.openPlatform, routes.openSource, routes.openFederated, routes.legal, routes.dataRef, routes.progress, routes.community, routes.explorer, routes.admin, routes.adminTab, routes.adminOld, routes.adminOldTab, routes.login, routes.signup, routes.reset, routes.trips, routes.journal, routes.friends, routes.habits, routes.story, routes.storyCompare, routes.wonders, routes.tastes, routes.journeys,
   routes.games, routes.guess, routes.room, routes.challenge, routes.higherLower,
   routes.passport, routes.year, routes.timeMachine, routes.day, routes.bingo, routes.labs]);
 /** Any page that fails to load or render: a stale build after a deploy, no network, or a plain failure. */

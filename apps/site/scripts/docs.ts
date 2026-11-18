@@ -15,7 +15,7 @@ export const PALETTE = { night: "#0A1A45", navy: "#0B1F4D", blue: "#1748B5", sky
 
 /** Every doc and its banner: file, title, and the line under it. */
 export const PAGES: { file: string; slug: string; title: string; line: string; eyebrow: string }[] = [
-  { file: "README.md", slug: "readme", eyebrow: "Travel Insights", title: "Internet Adventurer", line: "Your Foursquare and Swarm history as a map, a story, an archive and a game." },
+  { file: "README.md", slug: "readme", eyebrow: "Open location community", title: "Internet Adventurer", line: "Everywhere you've been. Everything worth seeing. Free and open." },
   { file: "docs/README.md", slug: "docs", eyebrow: "Docs", title: "Documentation", line: "Every guide in one place: using it, building it, running it." },
   { file: "docs/getting-started.md", slug: "getting-started", eyebrow: "Explorers", title: "Getting started", line: "Sign in, let your history arrive, and find your way around." },
   { file: "docs/development.md", slug: "development", eyebrow: "Developers", title: "Development", line: "From a fresh clone to a running site, and how to change it well." },
@@ -54,7 +54,7 @@ const mark = (x: number, y: number, s: number) => `<g transform="translate(${x} 
 
 export function banner(p: (typeof PAGES)[number]) {
   const big = p.slug === "readme", w = 1200, h = big ? 300 : 200;
-  const serif = "Fraunces, 'Iowan Old Style', Georgia, 'Times New Roman', serif", sans = "Inter, -apple-system, 'Segoe UI', system-ui, sans-serif";
+  const serif = "Inter, -apple-system, 'Segoe UI', system-ui, sans-serif", sans = "Inter, -apple-system, 'Segoe UI', system-ui, sans-serif";
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${esc(p.title)}: ${esc(p.line)}">
 <defs>
 <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${PALETTE.night}"/><stop offset="1" stop-color="${PALETTE.blue}"/></linearGradient>

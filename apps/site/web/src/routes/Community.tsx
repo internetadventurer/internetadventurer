@@ -9,7 +9,7 @@ import { Link } from "@tanstack/solid-router";
 import { createSignal, For, Show } from "solid-js";
 import { ArrowRight, Check, Compass, Lock, LogIn, Map as MapIcon, Trophy, Users } from "@lucide/solid";
 import { get } from "~/lib/api";
-import { approved, LOGIN, useSession } from "~/lib/session";
+import { approved, SIGNUP, useSession } from "~/lib/session";
 import { Globe } from "~/components/Globe";
 import { compact, n } from "~/lib/utils";
 
@@ -84,8 +84,8 @@ export default function Community() {
             )}
           </Show>
           <Show when={signedOut()}>
-            <a href={LOGIN} class="aurora mt-7 inline-flex w-fit items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-semibold shadow-lg shadow-emerald/30">
-              Join the beta with Foursquare<ArrowRight class="h-4 w-4" /></a>
+            <a href={SIGNUP} class="aurora mt-7 inline-flex w-fit items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-semibold shadow-lg shadow-emerald/30">
+              Create your free account<ArrowRight class="h-4 w-4" /></a>
           </Show>
         </div>
         <div class="relative h-[340px] lg:h-[480px]">
@@ -175,9 +175,9 @@ function Big(props: { value: string; label: string }) {
 
 function HowItWorks(props: { signedOut: boolean }) {
   const steps = [
-    { icon: LogIn, title: "Connect Foursquare", body: "Sign in with your Foursquare / Swarm account. We only ever get read access to your own history." },
-    { icon: Compass, title: "We map your history", body: "Your checkins become a living atlas: countries, regions, cities, best places seen and still waiting." },
-    { icon: Trophy, title: "Join the boards", body: "Your summary stats join the community leaderboards. Prefer privacy? Switch your profile off anytime." },
+    { icon: LogIn, title: "Create your account", body: "Sign up with your email, then connect your history (Foursquare and Swarm today, more sources soon)." },
+    { icon: Compass, title: "See your life map", body: "Every visit becomes a real place: countries, cities, parks, wonders and best-of lists, seen and still waiting." },
+    { icon: Trophy, title: "Join when you choose", body: "You start private. Opt in to the leaderboards and explorer levels when you're ready, and out again anytime." },
   ];
   return (
     <section class="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
@@ -199,7 +199,7 @@ function HowItWorks(props: { signedOut: boolean }) {
         <div class="eyebrow text-mint">Privacy first</div>
         <ul class="mt-3 space-y-2.5 text-sm text-white/80">
           <For each={["Free and strictly non-commercial — no ads, nothing sold", "Only summary stats are public, never checkins or locations",
-            "Foursquare owns your data; we just show it to you", "Private profile or full deletion anytime"]}>{(t) => (
+            "Your data is yours: export all of it, delete it anytime", "Private until you opt in"]}>{(t) => (
             <li class="flex gap-2"><Check class="mt-0.5 h-4 w-4 shrink-0 text-mint" />{t}</li>
           )}</For>
         </ul>
@@ -208,7 +208,7 @@ function HowItWorks(props: { signedOut: boolean }) {
           <Link to="/terms-of-use" class="text-mint hover:underline"><MapIcon class="mr-1 inline h-3 w-3" />Terms of Use</Link>
         </div>
         <Show when={props.signedOut}>
-          <a href={LOGIN} class="aurora mt-5 inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-semibold">
+          <a href={SIGNUP} class="aurora mt-5 inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-semibold">
             Join the beta<ArrowRight class="h-4 w-4" /></a>
           <p class="mt-2 text-xs text-white/55">Beta accounts are approved individually.</p>
         </Show>

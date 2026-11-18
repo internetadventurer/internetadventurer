@@ -5,7 +5,7 @@ test("health @smoke", async ({ request }) => {
   expect((await (await request.get("/api/v1/health")).json()).ok).toBe(true);
 });
 
-for (const [path, heading] of [["/", "Map everywhere"], ["/community", "Explorers"], ["/privacy-policy", "Privacy Policy"],
+for (const [path, heading] of [["/", "Everywhere you.ve been"], ["/community", "Explorers"], ["/privacy-policy", "Privacy Policy"],
   ["/terms-of-use", "Terms of Use"], ["/built-with", "How Internet Adventurer is made"], ["/open", "Open by design"],
   ["/open/philosophy", "Why I'm building this"], ["/open/community", "A community you choose to join"], ["/open/data", "Standing on open data"],
   ["/open/platform", "How it's built, in full"], ["/open/source", "Open source, from the first public release"],
@@ -16,7 +16,6 @@ for (const [path, heading] of [["/", "Map everywhere"], ["/community", "Explorer
     page.on("console", (m) => { if (/Content.Security.Policy/i.test(m.text())) errors.push(m.text()); });
     await page.goto(path);
     await expect(page.getByRole("heading", { name: new RegExp(heading) }).first()).toBeVisible();
-    await expect(page.getByText("Powered by Foursquare").first()).toBeVisible();
     expect(errors).toEqual([]);
   });
 }
@@ -79,16 +78,17 @@ test("every content page has its own title, description, canonical address and s
 test("member pages ask to sign in @smoke", async ({ page }) => {
   await page.goto("/checkins");
   await expect(page.getByRole("heading", { name: "Sign in to explore" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Sign in with Foursquare" }).first()).toHaveAttribute("href", "/authentication/login");
+  await expect(page.getByRole("link", { name: "Create a free account" }).first()).toHaveAttribute("href", "/authentication/signup");
+  await expect(page.getByRole("link", { name: "Sign in", exact: true }).first()).toHaveAttribute("href", "/authentication/login");
 });
 
 test("login page @smoke", async ({ page }) => {
   await page.goto("/authentication/login");
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Continue with Foursquare" })).toHaveAttribute("href", "/api/authentication/foursquare");
-  const r = await page.request.get("/api/authentication/foursquare", { maxRedirects: 0 });
-  expect([302, 303, 307]).toContain(r.status());
-  expect(r.headers().location).toContain("%2Fapi%2Fv1%2Fintegrations%2Fswarm%2Fcallback");
+  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+  await expect(page.getByLabel("Password")).toBeVisible();
+  await expect(page.getByText("Continue with Foursquare")).toHaveCount(0);   // Foursquare is an import, not a way in
+  await page.goto("/authentication/signup");
+  await expect(page.getByRole("heading", { name: "Create your free account" })).toBeVisible();
 });
 
 test("admin and account APIs need a session @smoke", async ({ request }) => {

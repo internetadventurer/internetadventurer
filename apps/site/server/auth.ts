@@ -1,9 +1,12 @@
 /**
- * Better Auth: sign-in with Foursquare only (generic OAuth), sessions in Postgres, Foursquare tokens encrypted.
+ * Better Auth: our own accounts (email and password with a verified address, password reset, magic links for
+ * existing accounts), sessions in Postgres. Foursquare is a connection, not a way in: a signed-in member links it
+ * (link-social) to import their history, and its token is stored encrypted. Creating an account through Foursquare is
+ * off unless the auth.foursquare_signup setting allows it (the test suites, and older accounts, still sign in that way).
  *
- * Flow: /authentication/login (SPA page) → /api/authentication/foursquare (Better Auth sign-in/social) →
- * foursquare.com → /api/v1/integrations/swarm/callback (the redirect URI registered with Foursquare, served
- * by Better Auth's callback handler) → "/" for approved members, "/?beta=pending" for everyone else.
+ * Link flow: Account › Connections → /api/authentication/link-social (provider foursquare) → foursquare.com →
+ * /api/v1/integrations/swarm/callback (the redirect URI registered with Foursquare, served by Better Auth's callback
+ * handler) → /account?connected=foursquare, and the first import starts.
  *
  * Profiles are managed with Better Auth's own endpoints (the SPA uses the Better Auth client):
  *  - update-user: name, home city, public profile, writes consent (validated in a before-hook)
@@ -19,7 +22,7 @@ import { symmetricDecrypt } from "better-auth/crypto";
 import { admin, genericOAuth, magicLink } from "better-auth/plugins";
 import { createAccessControl } from "better-auth/plugins/access";
 import { adminAc, defaultStatements, userAc } from "better-auth/plugins/admin/access";
-import { and, asc, count, eq, inArray, ne } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNull, ne } from "drizzle-orm";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { timingSafeEqual } from "node:crypto";
 import { db } from "./db/client.js";
@@ -92,12 +95,21 @@ export const auth = betterAuth({
   // no cookie cache: signing out a device, or declining an applicant, must take effect on the next request
   session: { expiresIn: 30 * 86400, updateAge: 86400, freshAge: 86400 },
   onAPIError: { errorURL: `${siteUrl()}${LOGIN_PATH}` },   // sign-in failures land on the login page with ?error=<code>
-  account: { encryptOAuthTokens: true, accountLinking: { enabled: false } },
+  // linking is explicit (a signed-in member connects Foursquare); its placeholder address never matches anyone's email
+  account: { encryptOAuthTokens: true, accountLinking: { enabled: true, allowDifferentEmails: true, trustedProviders: [PROVIDER] } },
+  emailAndPassword: {
+    enabled: true, requireEmailVerification: true, minPasswordLength: 10, maxPasswordLength: 128,
+    revokeSessionsOnPasswordReset: true, resetPasswordTokenExpiresIn: 3600,
+    async sendResetPassword({ user: u, url }) { await mailer.resetPassword(u.name, u.email, url); },
+  },
   advanced: { database: { generateId: () => crypto.randomUUID() } },
   emailVerification: {
-    sendOnSignUp: false,
+    sendOnSignUp: true, autoSignInAfterVerification: true,
     expiresIn: 3600,
-    async sendVerificationEmail({ user: u, url }) { await mailer.verifyEmail(u.name, u.email, url); },
+    // a new account confirms its address; a change of address confirms the new one
+    async sendVerificationEmail({ user: u, url }) {
+      if (u.emailVerified) await mailer.verifyEmail(u.name, u.email, url); else await mailer.confirmSignUp(u.name, u.email, url);
+    },
   },
   user: {
     changeEmail: { enabled: true },   // always verified: the link goes to the new address
@@ -150,7 +162,7 @@ export const auth = betterAuth({
     }),
   },
   plugins: [
-    // email sign-in: only for existing accounts with a real address (Foursquare stays the way to join)
+    // email sign-in links: only for existing accounts with a real address (sign up with email and password)
     magicLink({
       // links sent with the archive email last a day; a link you ask for yourself lasts 15 minutes
       disableSignUp: true, expiresIn: 24 * 3600,
@@ -208,11 +220,21 @@ export const auth = betterAuth({
     user: {
       create: {
         async before(u: any) {
-          const p: FsqUser = signInContext.getStore()?.profile ?? { id: u.email.split("@")[0].replace(/^fsq-/, ""), firstName: u.name };
-          const mail = p.contact?.email?.trim().toLowerCase();
-          const free = mail?.includes("@") && !(await db().select({ id: user.id }).from(user).where(eq(user.email, mail)).limit(1)).length;
+          const viaFsq = signInContext.getStore()?.profile;
           const [{ n }] = await db().select({ n: count() }).from(user);
           const owner = env("OWNER_EMAIL")?.trim().toLowerCase();
+          if (!viaFsq) {   // our own account: email and password (or an administrator creating one)
+            const mail = String(u.email).trim().toLowerCase();
+            const isOwner = n === 0 || (Boolean(owner) && mail === owner);
+            return { data: { ...u, email: mail, fsqId: null, homeCity: null, handle: await freeHandle({ id: crypto.randomUUID().slice(0, 8), firstName: u.name }),
+              role: isOwner ? "admin" : "pending", allowWrites: false, isPublic: false, lastSeen: Math.floor(Date.now() / 1000) } };
+          }
+          const { setting } = await import("./config.js");
+          if (!setting<boolean>("auth.foursquare_signup"))
+            throw new APIError("FORBIDDEN", { message: "Create your account with your email first, then connect Foursquare from your Account page to import your history." });
+          const p: FsqUser = viaFsq;
+          const mail = p.contact?.email?.trim().toLowerCase();
+          const free = mail?.includes("@") && !(await db().select({ id: user.id }).from(user).where(eq(user.email, mail)).limit(1)).length;
           const isOwner = n === 0 || (Boolean(owner) && mail === owner);   // the first account is always the administrator
           return { data: { ...u, email: free ? mail : u.email, fsqId: String(p.id), homeCity: p.homeCity ?? null,
             handle: await freeHandle(p), role: isOwner ? "admin" : "pending", allowWrites: false, isPublic: false,
@@ -225,6 +247,17 @@ export const auth = betterAuth({
         },
       },
     },
+    account: {
+      create: {
+        // connecting Foursquare: remember the Foursquare id (real-time pushes find the member by it) and start the import
+        async after(a: any) {
+          if (a.providerId !== PROVIDER) return;
+          await db().update(user).set({ fsqId: String(a.accountId) }).where(and(eq(user.id, a.userId), isNull(user.fsqId)));
+          const [u] = await db().select({ role: user.role, banned: user.banned }).from(user).where(eq(user.id, a.userId)).limit(1);
+          if (u && isApproved(u)) await wake(a.userId).catch(() => {});
+        },
+      },
+    },
     session: {
       create: {
         async after(s: any) {
@@ -232,6 +265,8 @@ export const auth = betterAuth({
           await ensureAdministrator(s.userId);
           // an approved member who has never synced starts right away (not at the next 30-minute cron)
           const [u] = await db().select({ role: user.role, banned: user.banned, lastTick: user.lastTick }).from(user).where(eq(user.id, s.userId)).limit(1);
+          const linked = (await db().select({ id: account.id }).from(account).where(and(eq(account.userId, s.userId), eq(account.providerId, PROVIDER))).limit(1)).length > 0;
+          if (!linked) return;   // nothing to import until Foursquare (or another source) is connected
           if (u && isApproved(u) && u.lastTick == null) await wake(s.userId).catch(() => {});
           // returning members: refresh every list at most twice a day so curators' changes reach Best and the community
           else if (u && isApproved(u)) await import("./sync/worker.js").then((w) => w.reindexLists(s.userId, 12 * 3600)).catch(() => {});

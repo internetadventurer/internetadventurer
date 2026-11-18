@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-label="Internet Adventurer: Your Foursquare and Swarm history as a map, a story, an archive and a game.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-label="Internet Adventurer: Everywhere you've been. Everything worth seeing. Free and open.">
 <defs>
 <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0A1A45"/><stop offset="1" stop-color="#1748B5"/></linearGradient>
 <linearGradient id="celadon" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ACE1AF"/><stop offset="1" stop-color="#6FBF8A"/></linearGradient>
@@ -11,9 +11,9 @@
 <path d="M20 4.5V7.5M20 32.5V35.5M4.5 20H7.5M32.5 20H35.5" stroke="#A9CCFF" stroke-width="1.2" stroke-linecap="round" opacity=".6"/>
 <path d="M13 29.5V12" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><path d="M17.6 29.5L23.4 11L29.2 29.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
 <path d="M23.4 5.2L25.4 11L23.4 9.6L21.4 11Z" fill="url(#celadon)"/><path d="M19.8 23.6H27" stroke="url(#celadon)" stroke-width="2.4" stroke-linecap="round"/></g>
-<text x="168" y="92" fill="#ACE1AF" font-family="Inter, -apple-system, 'Segoe UI', system-ui, sans-serif" font-size="18" font-weight="600" letter-spacing="3">TRAVEL INSIGHTS</text>
-<text x="168" y="150" fill="#fff" font-family="Fraunces, 'Iowan Old Style', Georgia, 'Times New Roman', serif" font-size="60" font-weight="600" letter-spacing="-1">Internet Adventurer</text>
+<text x="168" y="92" fill="#ACE1AF" font-family="Inter, -apple-system, 'Segoe UI', system-ui, sans-serif" font-size="18" font-weight="600" letter-spacing="3">OPEN LOCATION COMMUNITY</text>
+<text x="168" y="150" fill="#fff" font-family="Inter, -apple-system, 'Segoe UI', system-ui, sans-serif" font-size="60" font-weight="600" letter-spacing="-1">Internet Adventurer</text>
 <rect x="168" y="172" width="64" height="4" rx="2" fill="url(#celadon)"/>
-<text x="168" y="214" fill="#fff" fill-opacity=".78" font-family="Inter, -apple-system, 'Segoe UI', system-ui, sans-serif" font-size="22">Your Foursquare and Swarm history as a map, a story, an archive and a game.</text>
+<text x="168" y="214" fill="#fff" fill-opacity=".78" font-family="Inter, -apple-system, 'Segoe UI', system-ui, sans-serif" font-size="22">Everywhere you've been. Everything worth seeing. Free and open.</text>
 <text x="168" y="256" fill="#A9CCFF" font-family="Inter, -apple-system, 'Segoe UI', system-ui, sans-serif" font-size="17">internetadventurer.com</text>
 </svg>
