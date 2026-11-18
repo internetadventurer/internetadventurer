@@ -171,7 +171,7 @@ export async function step(budgetMs = 40_000) {
 async function backupStep(j: Job): Promise<Job> {
   if (j.i >= j.steps.length) return finishBackup(j);
   const s = j.steps[j.i];
-  const read = async (tx: any) => (await tx.execute(sql`select ctid::text c, to_jsonb(t) r from ${sql.raw(ident(s.table))} t
+  const read = async (tx: any) => (await tx.execute(sql`select ctid::text c, to_jsonb(ia_row) r from ${sql.raw(ident(s.table))} ia_row
     ${j.cursor ? sql`where ctid > ${j.cursor}::tid` : sql``} order by ctid limit ${PART_ROWS}`)).rows as any[];
   const rows = s.uid ? await withMember(s.uid, read) : await read(db());
   if (rows.length) {

@@ -1,5 +1,5 @@
 {
-  "id": "ec03f54a-3a19-4c74-a912-7495d23c4553",
+  "id": "e6b81440-bd53-4dd9-9448-4f9522de396d",
   "prevId": "b050acab-c26b-4563-aaff-fd48a823d647",
   "version": "7",
   "dialect": "postgresql",
@@ -3263,8 +3263,8 @@
           "notNull": true,
           "default": 1
         },
-        "t": {
-          "name": "t",
+        "at": {
+          "name": "at",
           "type": "bigint",
           "primaryKey": false,
           "notNull": false

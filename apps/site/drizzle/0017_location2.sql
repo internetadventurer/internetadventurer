@@ -5,7 +5,7 @@ CREATE TABLE "held_out" (
 	"ref" text NOT NULL,
 	"reason" text NOT NULL,
 	"n" integer DEFAULT 1 NOT NULL,
-	"t" bigint,
+	"at" bigint,
 	"detail" text,
 	"updated_at" bigint NOT NULL,
 	CONSTRAINT "held_out_user_id_kind_ref_reason_pk" PRIMARY KEY("user_id","kind","ref","reason")

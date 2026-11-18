@@ -63,7 +63,7 @@ async function refreshCheckins(tx: Tx): Promise<Held[]> {
   const now = Math.floor(Date.now() / 1000);
   for (let i = 0; i < held.length; i += 500) {
     const part = held.slice(i, i + 500);
-    await tx.execute(sql`insert into held_out(kind, ref, reason, n, t, detail, updated_at) values ${sql.join(part.map((h) =>
+    await tx.execute(sql`insert into held_out(kind, ref, reason, n, at, detail, updated_at) values ${sql.join(part.map((h) =>
       sql`('checkin', ${h.id}, ${h.reason}, 1, ${h.t}, ${h.detail}, ${now})`), sql`, `)} on conflict do nothing`);
   }
   return held;
@@ -97,19 +97,19 @@ export async function recordPoints(tx: Tx, src: string, flagged: number[]) {
   }
   const now = Math.floor(Date.now() / 1000);
   for (const [day, v] of byDay)
-    await tx.execute(sql`insert into held_out(kind, ref, reason, n, t, detail, updated_at)
+    await tx.execute(sql`insert into held_out(kind, ref, reason, n, at, detail, updated_at)
       values ('point', ${`${src}@${day}`}, 'impossible_travel', ${v.n}, ${v.t}, ${"faster than any flight from the point before"}, ${now})
-      on conflict (user_id, kind, ref, reason) do update set n = held_out.n + excluded.n, t = least(held_out.t, excluded.t), updated_at = excluded.updated_at`);
+      on conflict (user_id, kind, ref, reason) do update set n = held_out.n + excluded.n, at = least(held_out.at, excluded.at), updated_at = excluded.updated_at`);
 }
 
 /** What the member sees on their Account page: every held check-in and the held points per source and day. */
 export async function list(uid: string) {
   return withMember(uid, async (tx) => {
-    const checkins = await queryRows(tx, sql`select h.ref id, h.reason, h.detail, h.t, v.name venue, v.city, v.cc
+    const checkins = await queryRows(tx, sql`select h.ref id, h.reason, h.detail, h.at t, v.name venue, v.city, v.cc
       from held_out h left join checkins k on k.id = h.ref left join venues v on v.id = k.venue_id
-      where h.kind = 'checkin' order by h.t desc limit 500`);
-    const points = await queryRows(tx, sql`select split_part(ref, '@', 1) src, split_part(ref, '@', 2) "day", reason, n, detail, t
-      from held_out where kind = 'point' order by t desc limit 500`);
+      where h.kind = 'checkin' order by h.at desc limit 500`);
+    const points = await queryRows(tx, sql`select split_part(ref, '@', 1) src, split_part(ref, '@', 2) "day", reason, n, detail, at t
+      from held_out where kind = 'point' order by at desc limit 500`);
     const totals = await queryRows(tx, sql`select kind, reason, sum(n)::int n from held_out group by 1, 2 order by 1, 2`);
     return { checkins: checkins.map((c) => ({ ...c, t: Number(c.t) })), points: points.map((p) => ({ ...p, t: Number(p.t) })), totals };
   });
