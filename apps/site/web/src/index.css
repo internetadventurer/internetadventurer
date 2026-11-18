@@ -282,3 +282,8 @@ dialog.mc-search[open]:where(:not([data-closing])) {
 @media (prefers-reduced-motion: no-preference) {
   .lost-copy-button[data-copied] .i-check { animation: lost-pop .25s ease-out; }
 }
+
+/* printable pages (the trip planner): the page itself, without the app's navigation */
+@media print {
+  body:has([data-printable]) aside, body:has([data-printable]) nav[aria-label="Hubs"], body:has([data-printable]) [data-testid="related"] { display: none !important; }
+}

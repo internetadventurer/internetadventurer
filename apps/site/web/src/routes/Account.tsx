@@ -264,9 +264,9 @@ function SessionsCard() {
 /** Keep a copy of your pages and data on this device, so the app opens and browses with no connection. */
 const OFFLINE_DATA = ["/api/v1/session", "/api/v1/status", "/api/v1/overview", "/api/v1/story", "/api/v1/story/personality", "/api/v1/trips", "/api/v1/passport",
   "/api/v1/wrapped", "/api/v1/timemachine", "/api/v1/bingo", "/api/v1/collections", "/api/v1/stickers", "/api/v1/journeys", "/api/v1/friends", "/api/v1/lists",
-  "/api/v1/atlas", "/api/v1/best", "/api/v1/places/breakdown", "/api/v1/public/home", "/api/v1/community"];
+  "/api/v1/atlas", "/api/v1/best", "/api/v1/places/breakdown", "/api/v1/public/home", "/api/v1/community", "/api/v1/plans", "/api/v1/tours/mine"];
 const OFFLINE_PAGES = ["/", "/story", "/trips", "/passport", "/year", "/time-machine", "/checkins", "/friends", "/habits", "/explore", "/best", "/atlas",
-  "/wonders", "/tastes", "/journeys", "/lists", "/bingo", "/labs", "/community", "/account"];
+  "/wonders", "/tastes", "/journeys", "/tours", "/plans", "/lists", "/bingo", "/labs", "/community", "/account"];
 function OfflineSave() {
   const router = useRouter();
   const [state, setState] = createSignal<{ done: number; total: number; failed: number } | null>(null);

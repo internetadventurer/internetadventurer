@@ -41,6 +41,7 @@ import { archiveRoutes } from "./routes/archive.js";
 import { pointRoutes } from "./routes/points.js";
 import { referenceRoutes } from "./routes/reference.js";
 import { circleRoutes } from "./routes/circles.js";
+import { planRoutes } from "./routes/plan.js";
 import { safetyRoutes } from "./routes/safety.js";
 import { fedRoutes } from "./routes/federation.js";
 import { federation as fedMiddleware } from "@fedify/hono";
@@ -52,7 +53,7 @@ import * as config from "./config.js";
 import * as switches from "./features/switches.js";
 
 const PUBLIC_API = ["/api/v1/session", "/api/v1/security/csp", "/api/v1/public/", "/api/v1/community", "/api/v1/vercel/cron/", "/api/v1/system/places/", "/api/v1/search", "/api/v1/health", "/api/authentication/", "/api/v1/ingest/", "/api/v1/points/compact", SWARM_PATH + "/"];
-const PROTECTED = ["/api/", "/checkins/export", "/top/export", "/best/export", "/atlas/export", "/trips/export", "/lists/export", "/collections/export", "/journeys/export", "/story/export", "/tripplaces/export", "/tastes/export"];
+const PROTECTED = ["/api/", "/checkins/export", "/top/export", "/best/export", "/atlas/export", "/trips/export", "/lists/export", "/collections/export", "/journeys/export", "/story/export", "/tripplaces/export", "/tastes/export", "/plans/export"];
 const SELF_SERVICE = ["/api/v1/account", "/api/v1/devices", "/api/v1/privacy-zones", "/api/v1/imports", "/api/v1/photo-libraries"];   // your own account (export, devices, zones, file imports), even while pending
 const starts = (p: string, xs: string[]) => xs.some((x) => p.startsWith(x));
 
@@ -276,6 +277,7 @@ export function createApp(extra?: (app: Hono<Env>) => void) {
   app.route("/", pointRoutes());
   app.route("/", referenceRoutes());
   app.route("/", circleRoutes());
+  app.route("/", planRoutes());
   app.route("/", safetyRoutes());
   app.route("/", fedRoutes());
   extra?.(app);

@@ -1,0 +1,362 @@
+/**
+ * /plans and /plans/$id: the planner. A trip is a destination and dates, an agenda of days (stops, notes and travel,
+ * plus ideas not yet on a day) and a checklist (packing, bookings, anything else). Start from scratch, from a saved route
+ * plan (/journeys) or from a tour; share it with people from your circles, who edit the agenda and checklist with you.
+ *
+ * Offline-friendly: the trip is kept on this device (the service worker serves the last copy with no connection), and
+ * changes made offline wait on this device and are sent when the connection is back. Print it for a paper copy.
+ */
+import { useQuery, useQueryClient } from "@tanstack/solid-query";
+import { Link, useNavigate, useParams } from "@tanstack/solid-router";
+import { createEffect, createMemo, createSignal, For, onCleanup, onSettled, Show } from "solid-js";
+import { ArrowDown, ArrowUp, CalendarDays, Check, Map as MapIcon, Plane, Printer, Route as RouteIcon, Share2, StickyNote, ThumbsUp, Trash2, Users, WifiOff } from "@lucide/solid";
+import { del, errText, get, patch, post } from "~/lib/api";
+import { directionLinks } from "~/lib/gmaps";
+import { approved, useSession } from "~/lib/session";
+import { n } from "~/lib/utils";
+import { Card, CardContent, CardHeader } from "~/components/ui/card";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
+import { Badge } from "~/components/ui/badge";
+import { Skeleton } from "~/components/ui/skeleton";
+import { PageHeader } from "~/components/Stat";
+import { ExportLinks, viewOf } from "~/components/ExportLinks";
+import { GoogleMapsShare } from "~/components/GoogleMapsShare";
+import { BestTime } from "~/components/BestTime";
+import { PlaceSearch, type Picked } from "~/components/PlaceSearch";
+import { Flag } from "~/components/Flag";
+
+const MONTH = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const LIST_NAME: Record<string, string> = { packing: "Packing", bookings: "Bookings", todo: "To do" };
+const PRECISION: Record<string, string> = { none: "shares nothing with you", country: "shares countries", city: "shares countries and their home city", place: "shares places" };
+const dayLabel = (d: { n: number; date: string | null }) => d.date
+  ? `Day ${d.n} · ${new Date(`${d.date}T12:00:00Z`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })}` : `Day ${d.n}`;
+const span = (t: any) => t.start_date ? `${t.start_date}${t.end_date && t.end_date !== t.start_date ? ` → ${t.end_date}` : ""} · ${t.days} days` : `${t.days} days, no dates yet`;
+const Avatar = (p: { who: any }) => <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-xs font-semibold" title={p.who?.name}>
+  <Show when={p.who?.photo} fallback={(p.who?.name ?? "?").slice(0, 1)}><img src={p.who.photo} alt="" class="h-full w-full object-cover" /></Show></span>;
+
+/** Your trips and a new one. */
+export default function Plans() {
+  const ses = useSession();
+  const navigate = useNavigate();
+  const q = useQuery(() => ({ queryKey: ["plans"], queryFn: () => get("/api/v1/plans") }));
+  const [saved, setSaved] = createSignal<any[]>([]);
+  createEffect(() => approved(ses.data), (ok) => { if (ok) get("/api/v1/journeys/plans").then((r) => setSaved(r.plans ?? [])).catch(() => setSaved([])); });
+  const [dest, setDest] = createSignal<Picked | null>(null), [title, setTitle] = createSignal(""), [start, setStart] = createSignal(""), [end, setEnd] = createSignal("");
+  const [days, setDays] = createSignal(3), [from, setFrom] = createSignal(""), [err, setErr] = createSignal(""), [busy, setBusy] = createSignal(false);
+  const create = async (e: Event) => {
+    e.preventDefault(); setErr(""); setBusy(true);
+    const d = dest(), place = d?.ref?.startsWith("place:") ? d.ref.slice(6) : null;
+    try {
+      const r = await post("/api/v1/plans", { title: title() || undefined, place, destination: d && !place ? d.name : undefined, start_date: start() || undefined,
+        end_date: end() || undefined, days: start() ? undefined : days(), from_plan: from() || undefined });
+      navigate({ to: "/plans/$id", params: { id: r.id } });
+    } catch (x) { setErr(errText(x)); } finally { setBusy(false); }
+  };
+  return (
+    <div class="space-y-6" data-testid="plans">
+      <PageHeader title={<>Trip <span class="vibrant-text">planner</span></>}
+        subtitle="Day-by-day agendas and checklists for the trips you're planning, alone or with people from your circles. Works offline once opened, prints on paper, and opens any day in Google Maps."
+        actions={<Link to="/tours" class="text-sm font-medium">Tours →</Link>} />
+      <Card class="relative focus-within:z-20"><CardHeader title="Plan a trip" subtitle="A destination and dates, or start from a route you saved on Next journeys" />
+        <CardContent>
+          <form onSubmit={create} class="grid gap-3 md:grid-cols-2" data-testid="new-trip">
+            <div class="space-y-1"><span class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Where</span>
+              <Show when={dest()} fallback={<PlaceSearch label="Destination" placeholder="A country, region or city" allowText onPick={setDest} />}>
+                <div class="flex items-center gap-2 text-sm"><Flag cc={dest()!.cc} /><b>{dest()!.name}</b>
+                  <button type="button" class="text-xs text-muted-foreground underline" onClick={() => setDest(null)}>change</button></div></Show></div>
+            <label class="space-y-1"><span class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Name (optional)</span>
+              <Input aria-label="Trip name" placeholder="Autumn in the mountains" value={title()} onInput={(e) => setTitle(e.currentTarget.value)} /></label>
+            <div class="flex flex-wrap items-end gap-2">
+              <label class="space-y-1"><span class="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">From</span>
+                <Input type="date" aria-label="Start date" value={start()} onInput={(e) => setStart(e.currentTarget.value)} class="w-40" /></label>
+              <label class="space-y-1"><span class="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">To</span>
+                <Input type="date" aria-label="End date" value={end()} min={start()} onInput={(e) => setEnd(e.currentTarget.value)} class="w-40" /></label>
+              <Show when={!start()}><label class="space-y-1"><span class="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">Or days</span>
+                <Input type="number" min="1" max="183" aria-label="Number of days" value={String(days())} onInput={(e) => setDays(Number(e.currentTarget.value) || 1)} class="w-24" /></label></Show>
+            </div>
+            <label class="space-y-1"><span class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Start from</span>
+              <select aria-label="Start from a saved route" class="block h-9 w-full rounded-full border bg-card px-3 text-sm" value={from()} onChange={(e) => setFrom(e.currentTarget.value)}>
+                <option value="">An empty agenda</option>
+                <For each={saved()}>{(p: any) => <option value={p.id}>Saved route: {p.plan.title}</option>}</For>
+              </select></label>
+            <div class="flex items-center gap-3 md:col-span-2">
+              <Button type="submit" disabled={busy()}><CalendarDays class="h-4 w-4" />{busy() ? "Planning…" : "Start planning"}</Button>
+              <Show when={err()}><span role="alert" class="text-sm text-bad">{err()}</span></Show>
+            </div>
+          </form>
+        </CardContent></Card>
+      <Show when={q.data} fallback={<Skeleton class="h-40" />}>
+        <Show when={q.data!.trips.length} fallback={<p class="text-sm text-muted-foreground">No trips planned yet. Start one above, or from a <Link to="/tours" class="text-primary hover:underline">tour</Link> or a <Link to="/journeys" class="text-primary hover:underline">saved route</Link>.</p>}>
+          <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="trip-list">
+            <For each={q.data!.trips}>{(t: any) => (
+              <li><Link to="/plans/$id" params={{ id: t.id }} class="flex h-full flex-col gap-1.5 rounded-2xl border bg-card p-4 hover:border-primary/40">
+                <span class="flex items-center justify-between gap-2 font-semibold">{t.title}<Show when={t.role !== "owner"}><Badge variant="blue">with {t.owner.name}</Badge></Show></span>
+                <span class="text-xs text-muted-foreground">{span(t)}</span>
+                <span class="mt-auto flex flex-wrap gap-3 pt-1 text-xs text-muted-foreground"><span>{t.stops} stops</span>
+                  <span>{t.checklist.done}/{t.checklist.total} checked</span><Show when={t.people > 1}><span><Users class="inline h-3 w-3" /> {t.people}</span></Show></span>
+              </Link></li>)}</For>
+          </ul>
+        </Show>
+      </Show>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------------------------------- offline queue ---
+type Change = { method: "POST" | "PATCH" | "DELETE"; path: string; body?: unknown };
+const queueKey = (id: string) => `ia-plan-queue:${id}`;
+const readQueue = (id: string): Change[] => { try { return JSON.parse(localStorage.getItem(queueKey(id)) ?? "[]"); } catch { return []; } };
+const writeQueue = (id: string, q: Change[]) => { try { if (q.length) localStorage.setItem(queueKey(id), JSON.stringify(q)); else localStorage.removeItem(queueKey(id)); } catch { /* private mode */ } };
+const sendChange = (c: Change) => c.method === "POST" ? post(c.path, c.body) : c.method === "PATCH" ? patch(c.path, c.body) : del(c.path);
+
+/** @public (loaded by name from the router) */
+export function PlanPage() {
+  const params = useParams({ strict: false }) as () => { id: string };
+  const id = () => params().id;
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const q = useQuery(() => ({ queryKey: ["plan", id()], queryFn: () => get(`/api/v1/plans/${id()}`), refetchInterval: 30_000 }));
+  const [err, setErr] = createSignal(""), [queued, setQueued] = createSignal(readQueue(id()).length);
+  const [ticks, setTicks] = createSignal<Record<string, boolean>>({});   // checklist changes made offline, shown until synced
+  const refresh = () => qc.invalidateQueries({ queryKey: ["plan", id()] });
+  /** Send a change; with no connection, keep it on this device and send it when we're back online. */
+  const change = async (c: Change, after?: () => void) => {
+    setErr("");
+    try { await sendChange(c); after?.(); refresh(); return true; }
+    catch (e: any) {
+      if (e?.status === 0) { const qq = [...readQueue(id()), c]; writeQueue(id(), qq); setQueued(qq.length); after?.(); return true; }
+      setErr(errText(e)); return false;
+    }
+  };
+  const flush = async () => {
+    const qq = readQueue(id());
+    while (qq.length) { try { await sendChange(qq[0]); } catch (e: any) { if (e?.status === 0) break; } qq.shift(); writeQueue(id(), qq); }
+    setQueued(qq.length);
+    if (!qq.length) { setTicks({}); refresh(); }
+  };
+  onSettled(() => { void flush(); addEventListener("online", flush); });
+  onCleanup(() => removeEventListener("online", flush));
+  const d = () => q.data;
+  const days = createMemo(() => [...(d()?.days ?? []), { n: 0, date: null }]);
+  const itemsOn = (day: number) => (d()?.items ?? []).filter((i: any) => i.day === day);
+  const owner = () => d()?.role === "owner";
+  const base = () => `/api/v1/plans/${id()}`;
+  return (
+    <Show when={d()} fallback={<div class="py-16 text-center text-muted-foreground">{q.isError ? "This trip isn't shared with you (or doesn't exist)." : "Loading…"}</div>}>
+      <article class="space-y-6" data-testid="plan-page" data-printable>
+        <PageHeader title={d().trip.title} subtitle={<>{d().trip.destination ? `${d().trip.destination} · ` : ""}{span(d().trip)}</>}
+          crumbs={<><Link to="/plans">← Your trips</Link><span class="stamp">{owner() ? "Your trip" : "Shared with you"}</span></>}
+          actions={<div class="flex flex-wrap items-center gap-2 print:hidden">
+            <ExportLinks href={(f) => `/plans/export.${f}?id=${id()}`} name={d().trip.title} view={viewOf(d().items)} />
+            <GoogleMapsShare name={d().trip.title} groups={days().filter((x) => x.n).map((x) => ({ name: dayLabel(x),
+              points: itemsOn(x.n).filter((i: any) => i.lat != null).map((i: any) => ({ name: i.name, lat: i.lat, lng: i.lng, note: i.note ?? undefined })) }))} />
+            <Button size="sm" variant="outline" onClick={() => print()}><Printer class="h-4 w-4" />Print</Button></div>} />
+        <Show when={queued()}><p role="status" class="flex items-center gap-2 rounded-xl bg-warn/10 p-3 text-sm print:hidden"><WifiOff class="h-4 w-4" />{queued()} change{queued() === 1 ? "" : "s"} saved on this device; they're sent when you're back online.</p></Show>
+        <Show when={err()}><p role="alert" class="rounded-xl bg-bad/10 p-3 text-sm text-bad">{err()}</p></Show>
+
+        <div class="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <div class="space-y-4">
+            <Show when={d().season}><BestTime season={d().season} title={`When to go${d().season.place?.name ? ` to ${d().season.place.name}` : ""}`} compact /></Show>
+            <Show when={d().fit || d().holidays.length}><When fit={d().fit} holidays={d().holidays} /></Show>
+            <For each={days()}>{(day) => <Day day={day} items={itemsOn(day.n)} days={d().days} base={base()} change={change}
+              onOrder={() => change({ method: "POST", path: `${base()}/days/${day.n}/order` })} />}</For>
+          </div>
+          <div class="space-y-4">
+            <People people={d().people} owner={owner()} base={base()} onChange={refresh} onLeft={() => navigate({ to: "/plans" })} />
+            <Checklist checks={d().checks} lists={d().lists} ticks={ticks()} base={base()}
+              onTick={(c, done) => change({ method: "PATCH", path: `${base()}/checks/${c}`, body: { done } }, () => setTicks({ ...ticks(), [c]: done }))}
+              change={change} />
+            <Show when={owner()}><TripSettings trip={d().trip} base={base()} onChange={refresh} onDeleted={() => navigate({ to: "/plans" })} /></Show>
+          </div>
+        </div>
+      </article>
+    </Show>
+  );
+}
+
+/** How the dates fit the place: best months, crowds, months to avoid and public holidays. */
+function When(p: { fit: any; holidays: any[] }) {
+  const months = (ms: number[]) => ms.map((m) => MONTH[m]).join(", ");
+  return (
+    <div class="space-y-1 rounded-2xl border bg-card p-4 text-sm" data-testid="trip-fit">
+      <Show when={p.fit?.good?.length}><p class="text-ok-fg"><Check class="mr-1 inline h-4 w-4" />{months(p.fit.good)} {p.fit.good.length === 1 ? "is" : "are"} among the best months to go.</p></Show>
+      <Show when={p.fit && !p.fit.good.length}><p>Your dates fall outside the best months there.</p></Show>
+      <Show when={p.fit?.peak?.length}><p class="text-warn"><Users class="mr-1 inline h-4 w-4" />{months(p.fit.peak)}: when most explorers go, so expect crowds.</p></Show>
+      <Show when={p.fit?.avoid?.length}><p class="text-bad">{months(p.fit.avoid)}: the hardest months for weather.</p></Show>
+      <Show when={p.holidays.length}><p><CalendarDays class="mr-1 inline h-4 w-4" />Public holidays on your dates: {p.holidays.map((h: any) => `${h.name} (${h.date}, ${h.cc})`).join("; ")}. Expect closures and busy roads.
+        <span class="ml-1 text-xs text-muted-foreground">From Nager.Date.</span></p></Show>
+    </div>
+  );
+}
+
+function Day(p: { day: { n: number; date: string | null }; items: any[]; days: any[]; base: string; change: (c: Change, after?: () => void) => Promise<boolean>; onOrder: () => void }) {
+  const stops = () => p.items.filter((i) => i.lat != null);
+  const maps = () => directionLinks(stops().map((i) => ({ name: i.name, lat: i.lat, lng: i.lng })), "walking")[0];
+  const move = (i: any, dir: -1 | 1) => p.change({ method: "PATCH", path: `${p.base}/items/${i.id}`, body: { position: Math.max(0, p.items.indexOf(i) + dir) } });
+  return (
+    <section class="relative rounded-2xl border bg-card focus-within:z-20" data-testid={`day-${p.day.n}`}>
+      <header class="flex flex-wrap items-center gap-2 border-b px-4 py-2.5">
+        <h3 class="font-semibold">{p.day.n ? dayLabel(p.day) : "Ideas, not on a day yet"}</h3>
+        <span class="text-xs text-muted-foreground">{p.items.length ? `${p.items.length} planned` : ""}</span>
+        <span class="ml-auto flex items-center gap-1 print:hidden">
+          <Show when={p.day.n && stops().length > 2}><Button size="sm" variant="ghost" onClick={p.onOrder} title="Nearest next, starting from where the day before ended"><RouteIcon class="h-4 w-4" />Order by route</Button></Show>
+          <Show when={p.day.n && maps()}><a href={maps()!.url} target="_blank" rel="noopener" class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs ring-1 ring-border hover:bg-muted"><MapIcon class="h-3.5 w-3.5" />Open in Google Maps</a></Show>
+        </span>
+      </header>
+      <ol class="divide-y">
+        <For each={p.items}>{(i: any, k) => (
+          <li class="flex items-start gap-2 px-4 py-2 text-sm" data-testid="agenda-item">
+            <span class="mt-0.5 shrink-0 text-muted-foreground">{i.kind === "travel" ? <Plane class="h-4 w-4" /> : i.kind === "note" ? <StickyNote class="h-4 w-4" /> : <span class="inline-block w-4 text-center text-xs tabular-nums">{k() + 1}</span>}</span>
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-baseline gap-x-2">
+                <Show when={i.time}><span class="text-xs font-semibold tabular-nums text-primary">{i.time}</span></Show>
+                <span class="font-medium">{i.name}</span>
+                <Show when={i.you_been}><Badge variant="ok">you've been</Badge></Show>
+                <Show when={i.added_by}><span class="text-[11px] text-muted-foreground">added by {i.added_by}</span></Show>
+              </div>
+              <Show when={i.note}><p class="text-xs text-muted-foreground">{i.note}</p></Show>
+              <div class="mt-1 flex flex-wrap items-center gap-1 print:hidden">
+                <input type="time" aria-label={`Time for ${i.name}`} class="h-7 rounded-full border bg-card px-2 text-xs" value={i.time ?? ""}
+                  onChange={(e) => p.change({ method: "PATCH", path: `${p.base}/items/${i.id}`, body: { time: e.currentTarget.value || null } })} />
+                <select aria-label={`Move ${i.name} to a day`} class="h-7 rounded-full border bg-card px-2 text-xs" value={String(i.day)}
+                  onChange={(e) => p.change({ method: "PATCH", path: `${p.base}/items/${i.id}`, body: { day: Number(e.currentTarget.value) } })}>
+                  <option value="0">Ideas</option><For each={p.days}>{(x: any) => <option value={String(x.n)}>{dayLabel(x)}</option>}</For></select>
+                <button aria-label={`Move ${i.name} up`} class="rounded-full p-1 hover:bg-muted disabled:opacity-30" disabled={k() === 0} onClick={() => move(i, -1)}><ArrowUp class="h-3.5 w-3.5" /></button>
+                <button aria-label={`Move ${i.name} down`} class="rounded-full p-1 hover:bg-muted disabled:opacity-30" disabled={k() === p.items.length - 1} onClick={() => move(i, 1)}><ArrowDown class="h-3.5 w-3.5" /></button>
+                <button aria-pressed={i.voted ? "true" : "false"} aria-label={`Vote for ${i.name}`} class={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs ring-1 ${i.voted ? "bg-primary/10 text-primary ring-primary/40" : "ring-border hover:bg-muted"}`}
+                  onClick={() => p.change({ method: "POST", path: `${p.base}/items/${i.id}/vote` })}><ThumbsUp class="h-3 w-3" />{i.votes || ""}</button>
+                <button aria-label={`Remove ${i.name}`} class="rounded-full p-1 text-muted-foreground hover:text-bad" onClick={() => p.change({ method: "DELETE", path: `${p.base}/items/${i.id}` })}><Trash2 class="h-3.5 w-3.5" /></button>
+              </div>
+            </div>
+          </li>)}</For>
+      </ol>
+      <div class="px-4 py-2.5 print:hidden">
+        <PlaceSearch label={p.day.n ? `Add to day ${p.day.n}` : "Add an idea"} placeholder={p.day.n ? "Add a stop or a note" : "Add an idea"} allowText
+          onPick={(x) => p.change({ method: "POST", path: `${p.base}/items`, body: { day: p.day.n, name: x.name, lat: x.lat, lng: x.lng, ref: x.ref ?? null, kind: x.lat == null ? "note" : "stop" } })} />
+      </div>
+    </section>
+  );
+}
+
+function Checklist(p: { checks: any[]; lists: string[]; ticks: Record<string, boolean>; base: string; onTick: (id: string, done: boolean) => void;
+  change: (c: Change, after?: () => void) => Promise<boolean> }) {
+  const [text, setText] = createSignal<Record<string, string>>({});
+  const doneOf = (c: any) => p.ticks[c.id] ?? c.done;
+  return (
+    <Card data-testid="checklist"><CardHeader title="Checklist" subtitle="Packing, bookings and anything else: whoever does it ticks it" />
+      <CardContent class="space-y-4">
+        <For each={p.lists}>{(l) => {
+          const items = () => p.checks.filter((c) => c.list === l);
+          return (
+            <section class="space-y-1.5">
+              <h4 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{LIST_NAME[l] ?? l} · {items().filter(doneOf).length}/{items().length}</h4>
+              <ul class="space-y-1">
+                <For each={items()}>{(c: any) => (
+                  <li class="group flex items-center gap-2 text-sm">
+                    <label class="flex min-w-0 flex-1 items-center gap-2">
+                      <input type="checkbox" checked={doneOf(c)} onChange={(e) => p.onTick(c.id, e.currentTarget.checked)} aria-label={c.text} />
+                      <span class={doneOf(c) ? "text-muted-foreground line-through" : ""}>{c.text}</span>
+                      <Show when={doneOf(c) && c.done_by}><span class="text-[11px] text-muted-foreground">({c.done_by})</span></Show>
+                    </label>
+                    <button aria-label={`Remove ${c.text}`} class="rounded-full p-1 text-muted-foreground opacity-60 hover:text-bad group-hover:opacity-100 print:hidden"
+                      onClick={() => p.change({ method: "DELETE", path: `${p.base}/checks/${c.id}` })}><Trash2 class="h-3 w-3" /></button>
+                  </li>)}</For>
+              </ul>
+              <form class="flex gap-2 print:hidden" onSubmit={(e) => { e.preventDefault(); const t = (text()[l] ?? "").trim(); if (!t) return;
+                void p.change({ method: "POST", path: `${p.base}/checks`, body: { list: l, text: t } }, () => setText({ ...text(), [l]: "" })); }}>
+                <Input aria-label={`Add to ${LIST_NAME[l] ?? l}`} placeholder={`Add to ${(LIST_NAME[l] ?? l).toLowerCase()}`} value={text()[l] ?? ""} onInput={(e) => setText({ ...text(), [l]: e.currentTarget.value })} class="h-8 text-xs" />
+                <Button type="submit" size="sm" variant="outline">Add</Button>
+              </form>
+            </section>);
+        }}</For>
+      </CardContent></Card>
+  );
+}
+
+/** Who's on the trip, what each shares with you, and (for the planner) bringing people from your circles. */
+function People(p: { people: any[]; owner: boolean; base: string; onChange: () => void; onLeft: () => void }) {
+  const [opts, setOpts] = createSignal<any>(null), [msg, setMsg] = createSignal(""), [err, setErr] = createSignal(""), [sure, setSure] = createSignal(false);
+  const open = async () => { try { setOpts(await get(`${p.base}/share`)); } catch (e) { setErr(errText(e)); } };
+  const share = async (body: any) => {
+    setErr(""); setMsg("");
+    try { const r = await post(`${p.base}/members`, body); setMsg(`${r.added} added${r.skipped ? `, ${r.skipped} skipped (only people you're connected with)` : ""}.`); p.onChange(); await open(); }
+    catch (e) { setErr(errText(e)); }
+  };
+  const remove = async (m: string) => { try { await del(`${p.base}/members/${m}`); if (m === "me") p.onLeft(); else p.onChange(); } catch (e) { setErr(errText(e)); } };
+  return (
+    <Card data-testid="trip-people"><CardHeader title="Who's going" subtitle="Everyone here can edit the agenda and the checklist"
+      action={<Show when={p.owner && !opts()}><Button size="sm" variant="outline" class="print:hidden" onClick={open}><Share2 class="h-4 w-4" />Share</Button></Show>} />
+      <CardContent class="space-y-3">
+        <ul class="space-y-2">
+          <For each={p.people}>{(m: any) => (
+            <li class="flex items-start gap-2 text-sm" data-testid="trip-person">
+              <Avatar who={m} />
+              <div class="min-w-0 flex-1">
+                <div class="font-medium">{m.name}{m.me ? " (you)" : ""} <Show when={m.role === "owner"}><Badge>planner</Badge></Show></div>
+                <Show when={m.profile}>{(pr) => (
+                  <div class="text-xs text-muted-foreground">
+                    <Show when={pr().precision !== "none"} fallback={<>Shares nothing with you, so they're planned around.</>}>
+                      <Show when={pr().home_city}>From {pr().home_city}. </Show>
+                      <Show when={pr().countries}>{pr().countries.length ? `Has been to ${pr().countries.map((c: any) => c.name).join(", ")}. ` : "New to this trip's countries. "}</Show>
+                      <Show when={pr().been}>{pr().been.length ? `Has been to ${pr().been.length} of the stops.` : "Hasn't been to any of the stops."}</Show>
+                      <span class="ml-1 opacity-70">({PRECISION[pr().precision]})</span>
+                    </Show>
+                  </div>)}</Show>
+              </div>
+              <Show when={(p.owner && m.role !== "owner") || (m.me && m.role !== "owner")}>
+                <button class="text-xs text-muted-foreground hover:text-bad print:hidden" onClick={() => m.me ? (sure() ? remove("me") : setSure(true)) : remove(m.id)}>
+                  {m.me ? (sure() ? "Leave for good" : "Leave") : "Remove"}</button>
+              </Show>
+            </li>)}</For>
+        </ul>
+        <Show when={opts()}>{(o) => (
+          <div class="space-y-2 rounded-xl border p-3 text-sm print:hidden" data-testid="share-options">
+            <p class="text-xs text-muted-foreground">Bring a whole circle or one person. Only people you're connected with can join; each sees the others only as much as their own circles allow.</p>
+            <For each={o().circles}>{(c: any) => (
+              <div class="space-y-1">
+                <div class="flex items-center gap-2"><span class="font-medium">{c.name}</span>
+                  <Show when={c.people.some((x: any) => !x.on_trip)}><Button size="sm" variant="ghost" onClick={() => share({ circle_ids: [c.id] })}>Add everyone</Button></Show></div>
+                <div class="flex flex-wrap gap-1.5">
+                  <For each={c.people}>{(x: any) => (
+                    <button disabled={x.on_trip} aria-pressed={x.on_trip ? "true" : "false"} class={`rounded-full px-2.5 py-1 text-xs ring-1 ${x.on_trip ? "bg-primary/10 text-primary ring-primary/30" : "ring-border hover:bg-muted"}`}
+                      onClick={() => share({ member_ids: [x.id] })}>{x.on_trip ? "✓ " : "+ "}{x.name}</button>)}</For>
+                  <Show when={!c.people.length}><span class="text-xs text-muted-foreground">Nobody in this circle yet.</span></Show>
+                </div>
+              </div>)}</For>
+            <Show when={!o().circles.some((c: any) => c.people.length)}><p class="text-xs">Connect with people on <Link to="/circles" class="text-primary hover:underline">Circles</Link> first.</p></Show>
+          </div>)}</Show>
+        <Show when={msg()}><p role="status" class="text-xs text-muted-foreground">{msg()}</p></Show>
+        <Show when={err()}><p role="alert" class="text-xs text-bad">{err()}</p></Show>
+      </CardContent></Card>
+  );
+}
+
+function TripSettings(p: { trip: any; base: string; onChange: () => void; onDeleted: () => void }) {
+  const [title, setTitle] = createSignal(p.trip.title), [start, setStart] = createSignal(p.trip.start_date ?? ""), [end, setEnd] = createSignal(p.trip.end_date ?? "");
+  const [days, setDays] = createSignal(p.trip.days), [err, setErr] = createSignal(""), [sure, setSure] = createSignal(false);
+  const save = async () => {
+    setErr("");
+    try { await patch(p.base, start() ? { title: title(), start_date: start(), end_date: end() || null } : { title: title(), start_date: null, days: days() }); p.onChange(); }
+    catch (e) { setErr(errText(e)); }
+  };
+  return (
+    <Card class="print:hidden" data-testid="trip-settings"><CardHeader title="Trip" subtitle="Days that fall off a shorter trip go back to ideas" />
+      <CardContent class="space-y-2">
+        <Input aria-label="Trip name" value={title()} onInput={(e) => setTitle(e.currentTarget.value)} />
+        <div class="flex flex-wrap gap-2">
+          <Input type="date" aria-label="Start date" class="w-40" value={start()} onInput={(e) => setStart(e.currentTarget.value)} />
+          <Input type="date" aria-label="End date" class="w-40" value={end()} min={start()} onInput={(e) => setEnd(e.currentTarget.value)} />
+          <Show when={!start()}><Input type="number" aria-label="Number of days" min="1" max="183" class="w-24" value={String(days())} onInput={(e) => setDays(Number(e.currentTarget.value) || 1)} /></Show>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <Button size="sm" onClick={save}>Save</Button>
+          <Button size="sm" variant={sure() ? "destructive" : "ghost"} onBlur={() => setSure(false)}
+            onClick={async () => { if (!sure()) { setSure(true); return; } try { await del(p.base); p.onDeleted(); } catch (e) { setErr(errText(e)); } }}>
+            <Trash2 class="h-4 w-4" />{sure() ? "Delete the trip for everyone" : "Delete trip"}</Button>
+        </div>
+        <Show when={err()}><p role="alert" class="text-xs text-bad">{err()}</p></Show>
+        <p class="text-xs text-muted-foreground">{n(p.trip.days)} days{p.trip.origin?.tour ? " · from a tour" : p.trip.origin?.plan ? " · from a saved route" : ""}</p>
+      </CardContent></Card>
+  );
+}

@@ -47,6 +47,10 @@ export const SOURCES: Source[] = [
     attribution: "Foursquare Open Source Places (Apache 2.0)", levels: ["store"], level: "store", cadenceDays: 30 },
   { id: "mapbox", name: "Mapbox permanent geocoding", url: "https://www.mapbox.com", kind: "restricted", license: "Mapbox permanent geocoding terms",
     attribution: "© Mapbox", levels: ["link", "store"], level: "store" },
+  { id: "openmeteo", name: "Open-Meteo", url: "https://open-meteo.com", kind: "open", license: "CC-BY-4.0",
+    attribution: "Weather data by Open-Meteo.com (CC BY 4.0)", levels: ["store"], level: "store", cadenceDays: 365 },
+  { id: "nager", name: "Nager.Date", url: "https://date.nager.at", kind: "open", license: "MIT",
+    attribution: "Public holidays from Nager.Date (MIT)", levels: ["store"], level: "store", cadenceDays: 365 },
   { id: "community", name: "Internet Adventurer community", url: "https://internetadventurer.com/open/impact", kind: "open", license: "CC0-1.0",
     attribution: "Internet Adventurer members (CC0)", levels: ["store"], level: "store" },
   // ----------------------------------------------------------------------- aggregate: rank, year and source only
