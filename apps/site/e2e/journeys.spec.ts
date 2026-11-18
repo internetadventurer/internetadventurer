@@ -1191,8 +1191,16 @@ test("photo libraries: link Immich with a key, sync, see today's photo on the ti
   await page.goto("/timeline");
   await page.getByTestId("timeline-month").getByRole("button", { name: new RegExp(`^${today}`) }).click();
   await expect(page.getByTestId("timeline-photos").getByRole("link")).toHaveCount(1);
+  // a Google Photos Takeout sidecar: read on the device, a year ago today, with its place
   await page.goto("/account");
-  await card.getByRole("button", { name: "Unlink" }).click();
+  const yearAgo = Math.floor(Date.now() / 1000) - 365 * 86400 + 3600;
+  const sidecar = JSON.stringify({ title: "IMG_0001.jpg", photoTakenTime: { timestamp: String(yearAgo) }, geoData: { latitude: 41.4036, longitude: 2.1744 } });
+  await card.getByLabel("Photos to upload").setInputFiles({ name: "IMG_0001.jpg.json", mimeType: "application/json", buffer: Buffer.from(sidecar) });
+  await expect(card.getByRole("status")).toContainText("Added 1 photos (1 with a place)");
+  await page.goto("/timeline");
+  await expect(page.getByTestId("memories")).toContainText(/A year ago today|You've been here before/);
+  await page.goto("/account");
+  await card.getByRole("button", { name: "Unlink" }).first().click();
   await card.getByRole("button", { name: "Unlink and remove?" }).click();
   await expect(card.getByRole("status")).toContainText("Unlinked");
 });

@@ -61,6 +61,14 @@ export function pointRoutes() {
   app.post("/api/v1/photo-libraries/:id/sync", async (c) => c.json(await photos.sync(c.get("user").id, c.req.param("id"), 40_000)));
   app.delete("/api/v1/photo-libraries/:id", async (c) => c.json(await photos.disconnect(c.get("user").id, c.req.param("id"))));
   app.get("/api/v1/photo-libraries/photos", async (c) => { const { from, to } = span(c); return c.json({ photos: await photos.list(c.get("user").id, from, to) }); });
+  app.post("/api/v1/photo-libraries/uploads", async (c) => c.json(await photos.addUploads(c.get("user").id, (await body(c)).items), 201));
+  app.put("/api/v1/photo-libraries/uploads/:remote/thumb", async (c) => {
+    const bytes = new Uint8Array(await c.req.arrayBuffer());
+    return c.json(await photos.putThumb(c.get("user").id, c.req.param("remote"), bytes, (c.req.header("content-type") ?? "").split(";")[0].trim()));
+  });
+  app.get("/api/v1/photo-libraries/memories", async (c) => c.json(await photos.memories(c.get("user").id)));
+  app.get("/api/v1/photo-libraries/near", async (c) => c.json({ photos: await photos.near(c.get("user").id, Number(c.req.query("lat")), Number(c.req.query("lng")), Number(c.req.query("radius") ?? 500)) }));
+  app.get("/api/v1/photo-libraries/search", async (c) => c.json(await photos.search(c.get("user").id, String(c.req.query("q") ?? ""))));
   app.get("/api/v1/photo-libraries/thumb/:source/:remote", async (c) => {
     const r = await photos.thumb(c.get("user").id, c.req.param("source"), decodeURIComponent(c.req.param("remote")));
     if (!r) return c.json({ detail: "No thumbnail." }, 404);

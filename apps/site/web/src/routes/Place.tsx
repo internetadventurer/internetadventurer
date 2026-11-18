@@ -5,7 +5,7 @@
  */
 import { Link, useParams } from "@tanstack/solid-router";
 import { useQuery } from "@tanstack/solid-query";
-import { createMemo, createSignal, For, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import { ArrowUpRight, BadgeCheck, BookOpen, ChevronRight, Globe2, Info, Link2, Sparkles, Trophy, Users } from "@lucide/solid";
 import { get } from "~/lib/api";
 import { useSession } from "~/lib/session";
@@ -158,6 +158,9 @@ export default function PlacePage() {
             <Section title="When to go" note="From climate normals and when explorers visit" id="best-time"><BestTime season={season.data} /></Section>
           </Show>
           <PlaceLocal d={d()} slug={params().slug} />
+          <Show when={ses.data?.user && d().place.lat != null && ["place", "neighbourhood", "street", "city"].includes(d().place.kind)}>
+            <YourPhotos lat={d().place.lat} lng={d().place.lng} radius={d().place.kind === "city" ? 8000 : d().place.kind === "neighbourhood" ? 1500 : 300} />
+          </Show>
           <Show when={ranks().length}>
             <Section title="Rankings" note="Rank and year as published; the full list is on each publisher's site">
               <ul class="grid gap-2 sm:grid-cols-2">
@@ -329,5 +332,23 @@ export function WorldIndex() {
       </Show>
       <p class="text-xs text-muted-foreground"><Link2 class="mr-1 inline h-3 w-3" />Built from Wikidata, the World Bank and the CIA World Factbook (final edition). <Link to="/legal" class="text-primary hover:underline">Sources and licences</Link>.</p>
     </div>
+  );
+}
+
+/** Your own photos taken here, for signed-in members (never shown to anyone else). Loaded into a signal on purpose. */
+function YourPhotos(p: { lat: number; lng: number; radius: number }) {
+  const [pics, setPics] = createSignal<any[]>([]);
+  createEffect(() => [p.lat, p.lng, p.radius] as const, ([lat, lng, radius]) => {
+    get("/api/v1/photo-libraries/near", { lat, lng, radius }).then((r) => setPics(r.photos)).catch(() => setPics([]));
+  });
+  return (
+    <Show when={pics().length}>
+      <Section title="Your photos here" note="Only you see these" id="your-photos">
+        <div class="grid grid-cols-4 gap-1 md:grid-cols-8" data-testid="your-photos"><For each={pics()}>{(x: any) =>
+          <a href={x.open_url ?? undefined} target="_blank" rel="noopener" class="block aspect-square overflow-hidden rounded-lg bg-muted">
+            {x.thumb ? <img src={x.thumb} alt="Your photo" loading="lazy" class="h-full w-full object-cover" />
+              : <span class="flex h-full items-center justify-center text-[10px] text-muted-foreground">{new Date(x.taken_at * 1000).toISOString().slice(0, 10)}</span>}</a>}</For></div>
+      </Section>
+    </Show>
   );
 }

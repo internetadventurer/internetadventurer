@@ -22,6 +22,10 @@
  *   ia cleanup [--only a,b]         what the clean-up would remove (dry run), by provider
  *   ia cleanup run --yes            remove it (the monthly job does the same); ia cleanup cancel
  *   ia tokens [create <name> | revoke <id>]
+ *   ia content                       every editable page, file, template, image and data file: default or overridden
+ *   ia content get <key>             what the site serves now
+ *   ia content set <key> <file> <reason>   save a new version of a text item (pages, emails, llms.txt, data files)
+ *   ia content revert <key> <version> <reason> · ia content reset <key> <reason>
  *   ia api <GET|POST> <path> [json]  anything else in the admin API
  *   ia check                         every check (types, unused code, build, unit and end-to-end tests)
  *   ia deploy                        `ia check`, then push main (Vercel deploys it); nothing ships unless all pass
@@ -264,6 +268,25 @@ async function main() {
       if (args[0] === "revoke") { const r = await call("POST", `/api/v1/admin/tokens/${args[1]}/revoke`, {}); return show(r, () => console.log(r.revoked ? "Revoked." : "No such token.")); }
       const { tokens } = await call("GET", "/api/v1/admin/tokens");
       return show(tokens, () => table([["id", "name", "created", "last used"], ...tokens.map((t: any) => [t.id, t.name, ago(t.created), ago(t.last_used)])]));
+    }
+    case "content": {   // Admin › Content from the command line; images are uploaded in Admin
+      const [sub, key, x, ...rest] = args;
+      const why = (r: string[]) => r.join(" ").trim() || die("Say why (it goes in the change log).");
+      if (!sub) {
+        const o = await call("GET", "/api/v1/admin/content");
+        return show(o, () => table([["key", "state", "version", "last change"], ...o.items.map((i: any) =>
+          [i.key, i.overridden ? "overridden" : "default", i.version ?? "", i.last ? `${i.last.author ?? "?"}, ${ago(i.last.at)}: ${i.last.reason ?? ""}` : ""])]));
+      }
+      if (!key) die("ia content get|set|revert|reset <key> …");
+      if (sub === "get") {
+        const d = await call("GET", `/api/v1/admin/content/${encodeURIComponent(key)}`);
+        if (d.text == null) die(`${d.item.label} is an image: download it from Admin › Content (${url}/administration/content).`);
+        return process.stdout.write(d.text.endsWith("\n") ? d.text : `${d.text}\n`);
+      }
+      if (sub === "set") { if (!x) die("ia content set <key> <file> <reason>"); const r = await call("PUT", `/api/v1/admin/content/${encodeURIComponent(key)}`, { text: readFileSync(x, "utf8"), reason: why(rest) }); return show(r, () => console.log("Saved.")); }
+      if (sub === "revert") { const r = await call("POST", `/api/v1/admin/content/${encodeURIComponent(key)}/revert`, { version: Number(x), reason: why(rest) }); return show(r, () => console.log(`Restored version ${x}.`)); }
+      if (sub === "reset") { const r = await call("POST", `/api/v1/admin/content/${encodeURIComponent(key)}/reset`, { reason: why([x ?? "", ...rest].filter(Boolean)) }); return show(r, () => console.log("Back to the default.")); }
+      return die("ia content get|set|revert|reset <key> …");
     }
     case "api": {
       const [method = "GET", path] = args;

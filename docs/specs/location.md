@@ -28,12 +28,20 @@ Status: **Live** today · **Next** in the coming phases · **Later** after the a
 - **Storage (decided):** points arrive in a small Postgres staging table (fast writes, the last few days); a scheduled job compacts each member's points into one zstd Parquet file per month on R2 (`points/<member>/<yyyy-mm>.parquet`). History is queried with DuckDB in its own function: it pulls just the months a query needs from R2 into the function's temp folder and reads them locally, so no runtime extensions are downloaded. Like a notebook that's copied into bound volumes each month: today's page stays loose, old months are shelved and opened only when asked.
 - **Deleting:** removing a member deletes their staging rows and every Parquet file under their prefix; backups age out within 30 days as today.
 
-## Photos and videos · Live (Immich, PhotoPrism) · Next (Google Photos, uploads, memories)
+## Photos and videos · Live (Immich, PhotoPrism) · Built (uploads, Google Photos via Takeout, memories, search, duplicates)
 - **Linked:** Account › Photo libraries takes an Immich or PhotoPrism address and API key (checked before it's kept,
   sealed at rest, never shown again; only public internet addresses are called). A sync reads each item's time and
   location in time-boxed pages that resume: locations become points (source `import:ph_<id>`, so unlinking reuses the
   import purge), items appear on the Timeline and open in the member's library, and Immich thumbnails (≤300 KB) are
   kept on R2 under `photos/<member>/`, deleted with the account (`server/features/photos.ts`).
+- **Uploads and Google Photos:** photos (or a Google Takeout folder, whose `.json` sidecars keep each photo's time and
+  place) are read in the browser (`web/src/lib/photo-upload.worker.ts`, EXIF via exifr): only the time, GPS, a SHA-256
+  of the file as its id, and a WebP thumbnail of at most 100 KB are sent; originals never leave the device. Google's
+  Photos APIs no longer share locations, so Takeout is the route that keeps places.
+- **Duplicates:** the same moment (within 2 s) and place (about 50 m) in two libraries or uploads is one photo; the later
+  copy points at the first and lists show the first.
+- **Memories and search:** "a year ago today", "you've been here before" (Timeline), your own photos on place pages
+  (only you see them), and search by what's in a photo through linked Immich libraries (Immich runs the image model).
 
 ### Plan
 - **Where media lives (decided):** linked, not copied. A member connects Immich, PhotoPrism, Google Photos or uploads files; we read each item's time and GPS into points and keep only small thumbnails on R2. Originals stay where they are.

@@ -31,8 +31,8 @@ Status: **Next** in the coming phases · **Later** with the apps.
   people, who see it in "From your circles" for two months. Removing it removes both.
 - **Code:** `server/features/checkin.ts`, `web/src/components/CheckIn.tsx`. Our own pages may ask for the browser's
   location (`Permissions-Policy: geolocation=(self)`); nothing else can.
-- **Next (federation):** each check-in as an ActivityPub `Arrive` on a `Place`, addressed to the circles you choose;
-  public check-ins appear on Mastodon and other ActivityPub apps as posts.
+- **Federated (built):** each check-in is sent as a `Note` with its `Place` as the location, addressed to the circles
+  you chose (public ones to all followers). `Note` rather than `Arrive`, because Mastodon and most apps only show posts.
 
 ## Federation · Built
 - **Opt-in per member** (Circles › On other servers), only with a public name, which becomes `@name@internetadventurer.com`.

@@ -251,4 +251,22 @@ describe("content overrides", () => {
       expect(await detail(r)).toMatch(/Object storage isn't set up/);
     } finally { Object.assign(process.env, S3); storage.forget(); }
   });
+
+  it("`ia content` lists, saves, reads back and resets an item, with a reason, through the same admin routes", async () => {
+    const { spawnSync } = await import("node:child_process");
+    const { writeFileSync, mkdtempSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const { tmpdir } = await import("node:os");
+    const ia = (...args: string[]) => spawnSync("npx", ["tsx", "bin/ia.ts", "--direct", ...args], { env: { ...process.env, VITEST: "" }, encoding: "utf8", timeout: 60_000 });
+    const file = join(mkdtempSync(join(tmpdir(), "ia-content-")), "llms.txt");
+    writeFileSync(file, "# Internet Adventurer\n\n> From the command line.\n");
+    expect(ia("content", "set", "llms", file).status).toBe(1);   // a reason is required
+    const set = ia("content", "set", "llms", file, "CLI", "test");
+    expect(set.status, set.stderr).toBe(0);
+    expect(ia("content", "get", "llms").stdout).toContain("From the command line.");
+    const list = ia("--json", "content");
+    expect(JSON.parse(list.stdout).items.find((i: any) => i.key === "llms")).toMatchObject({ overridden: true });
+    expect(ia("content", "reset", "llms", "back", "to", "default").status).toBe(0);
+    expect(ia("content", "get", "llms").stdout).not.toContain("From the command line.");
+  }, 240_000);
 });

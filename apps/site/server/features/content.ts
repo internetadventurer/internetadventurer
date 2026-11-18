@@ -90,6 +90,7 @@ export const ITEMS: Item[] = [
     check: (t) => checkRobots(t) },
   // images
   { key: "logo", kind: "image", group: "images", label: "Logo", url: "/api/v1/public/content/logo", type: "image/svg+xml", builtin: "web/src/components/Logo.tsx",
+    file: "server/data/logo.svg",   // the built-in mark as a file, so the editor can preview, compare and reset to it
     help: "The mark in the sidebar, the header and the sign-in page. Square, SVG, PNG or WebP.", image: { formats: ["svg", "png", "webp"], square: true, min: 64, maxBytes: 512 * 1024 } },
   { key: "og-image", kind: "image", group: "images", label: "Social preview image", file: "web/public/og.png", url: "/og.png", type: "image/png",
     help: "The picture shown when someone shares a link to the site. 1200 × 630 (or the same shape), PNG or JPEG.",

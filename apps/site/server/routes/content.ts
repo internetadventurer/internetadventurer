@@ -55,7 +55,8 @@ export function contentRoutes() {
     });
   }
   app.get("/api/v1/public/content/logo", async (c) => {
-    const f = await content.image("logo");
+    // only an uploaded logo is served here; the app draws its built-in mark itself
+    const f = (await content.logoUrl()) ? await content.image("logo") : null;
     if (!f) throw new HTTPException(404, { message: "The site uses its built-in logo." });
     return serveBytes(c, f, IMAGE_CACHE);
   });

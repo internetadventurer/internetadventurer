@@ -651,6 +651,7 @@ export const photoSources = pgTable("photo_sources", {
 export const photos = pgTable("photos", {
   ...owned(), sourceId: text().notNull(), remoteId: text().notNull(), takenAt: epoch().notNull(),
   lat: doublePrecision(), lng: doublePrecision(), city: text(), cc: text(), thumbKey: text(), openUrl: text(),
+  duplicateOf: text(),   // "<source>/<remote>" of the same photo found earlier in another library or upload
 }, (t) => [primaryKey({ columns: [t.userId, t.sourceId, t.remoteId] }), index().on(t.userId, t.takenAt), memberRows]).enableRLS();
 // ---------------------------------------------------------------------------------------------------- plan ---
 /**

@@ -22,6 +22,7 @@ function library() {
       : [{ id: "a3", localDateTime: T(3), exifInfo: { latitude: 41.4036, longitude: 2.1744, city: "Barcelona" } }];
     return c.json({ assets: { items, nextPage: page === 1 ? "2" : null } });
   });
+  app.post("/immich/api/search/smart", async (c) => (immichOk(c) && (await c.req.json()).query === "cathedral" ? c.json({ assets: { items: [{ id: "a3" }] } }) : c.json({ assets: { items: [] } })));
   app.get("/immich/api/assets/:id/thumbnail", (c) => new Response(new Uint8Array([0xff, 0xd8, 0xff, 1, 2, 3]), { headers: { "content-type": "image/jpeg" } }));
   app.get("/pp/api/v1/photos", (c) => {
     if (c.req.header("authorization") !== "Bearer pp-token-1234") return c.json({}, 401);
@@ -80,5 +81,44 @@ describe("photo libraries", () => {
     const ps = (await h.client.json(`/api/v1/photo-libraries/photos?from=${Date.UTC(2023, 5, 1) / 1000}&to=${Date.UTC(2023, 5, 30) / 1000}`)).photos;
     expect(ps.map((p: any) => [p.remote_id, p.lat, p.cc, p.thumb])).toEqual([["p1", 35.6762, "JP", null], ["p2", null, null, null]]);
     expect(ps[0].open_url).toBe(`${base}/pp/library/browse?view=cards&q=uid:p1`);
+  });
+
+  it("uploads: details and a thumbnail, never the original; duplicates of a library photo are hidden; memories, nearby and smart search", async () => {
+    const lib = await h.client.json("/api/v1/photo-libraries", { method: "POST", json: { kind: "immich", url: `${base}/immich`, key: "immich-key-123" } });
+    await h.client.json(`/api/v1/photo-libraries/${lib.id}/sync`, { method: "POST" });
+    const hex = (c: string) => c.repeat(64);
+    const lastYear = new Date(); lastYear.setUTCFullYear(lastYear.getUTCFullYear() - 1);
+    const items = [
+      { id: hex("a"), taken_at: Date.parse(T(1)) / 1000 + 1, lat: 48.8584, lng: 2.2945 },   // the same moment and place as Immich's a1
+      { id: hex("b"), taken_at: Math.floor(lastYear.getTime() / 1000), lat: 41.4036, lng: 2.1744 },   // a year ago today
+      { id: hex("c"), taken_at: Date.parse(T(7)) / 1000 },   // no location
+      { id: "not-a-hash", taken_at: 1 },
+    ];
+    const up = await h.client.json("/api/v1/photo-libraries/uploads", { method: "POST", json: { items } });
+    expect(up).toMatchObject({ added: 3, located: 2, skipped: 1, duplicates: 1 });
+    // the upload library appears beside Immich and can't be "synced"
+    const libs = (await h.client.json("/api/v1/photo-libraries")).sources;
+    const uploads = libs.find((x: any) => x.kind === "upload");
+    expect(uploads).toMatchObject({ items: 3, host: null });
+    expect((await h.client.post(`/api/v1/photo-libraries/${uploads.id}/sync`)).status).toBe(409);
+    // a thumbnail for an uploaded photo: small WebP/JPEG only
+    const put = (id: string, body: Uint8Array<ArrayBuffer>, type: string) => h.client.req(`/api/v1/photo-libraries/uploads/${id}/thumb`, { method: "PUT", headers: { "content-type": type }, body });
+    expect((await put(hex("b"), new Uint8Array([1, 2, 3]), "image/webp")).status).toBe(200);
+    expect((await put(hex("b"), new Uint8Array(3), "image/svg+xml")).status).toBe(400);
+    expect((await put(hex("d"), new Uint8Array(3), "image/webp")).status).toBe(404);
+    // June: the duplicate upload of a1 is hidden; the library's copy stays
+    const june = (await h.client.json(`/api/v1/photo-libraries/photos?from=${Date.UTC(2023, 5, 1) / 1000}&to=${Date.UTC(2023, 5, 30) / 1000}`)).photos;
+    expect(june.filter((p: any) => p.remote_id === "a1")).toHaveLength(1);
+    expect(june.find((p: any) => p.remote_id === hex("a"))).toBeUndefined();
+    // memories: on this day a year ago
+    const m = await h.client.json("/api/v1/photo-libraries/memories");
+    expect(m.on_this_day[0]).toMatchObject({ years_ago: 1 });
+    expect(m.on_this_day[0].items[0]).toMatchObject({ remote_id: hex("b"), thumb: expect.stringContaining("/api/v1/photo-libraries/thumb/") });
+    // near a place
+    const near = (await h.client.json("/api/v1/photo-libraries/near?lat=41.4036&lng=2.1744&radius=300")).photos;
+    expect(near.map((p: any) => p.remote_id).sort()).toEqual(["a3", hex("b")].sort());
+    // search by what's in a photo, through Immich
+    expect((await h.client.json("/api/v1/photo-libraries/search?q=cathedral")).results.map((r: any) => r.remote_id)).toEqual(["a3"]);
+    expect((await h.client.json("/api/v1/photo-libraries/search?q=volcano")).results).toEqual([]);
   });
 });

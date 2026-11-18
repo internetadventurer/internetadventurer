@@ -47,6 +47,7 @@ export default function Timeline() {
     <>
       <PageHeader title={<>Your <span class="vibrant-text">timeline</span></>} subtitle="Every day you've been somewhere: check-ins and the visits found in your location history. Fix any visit and your answer wins." />
       <AskBox />
+      <PhotoMemories />
       <div class="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
         <Card data-testid="timeline-month"><CardHeader title={new Date(`${month()}-01T00:00:00Z`).toLocaleDateString([], { month: "long", year: "numeric", timeZone: "UTC" })}
           action={<div class="flex gap-1">
@@ -161,5 +162,35 @@ function AskBox() {
           <li>{i.label}{i.detail ? <span class="text-muted-foreground"> · {i.detail}</span> : null}{i.when ? <span class="text-muted-foreground"> · {new Date(i.when * 1000).toISOString().slice(0, 10)}</span> : null}</li>}</For></ul></Show>
       </div>}</Show>
     </CardContent></Card>
+  );
+}
+
+/** Memories (on this day, and earlier visits near where you are) and search by what's in a photo. */
+function PhotoMemories() {
+  const m = useQuery(() => ({ queryKey: ["photo-memories"], queryFn: () => get("/api/v1/photo-libraries/memories") }));
+  const [q, setQ] = createSignal(""), [found, setFound] = createSignal<any>(null);
+  const tile = (p: any) => <a href={p.open_url ?? undefined} target="_blank" rel="noopener" class="block aspect-square overflow-hidden rounded-lg bg-muted">
+    {p.thumb ? <img src={p.thumb} alt={p.city ? `Photo in ${p.city}` : "Photo"} loading="lazy" class="h-full w-full object-cover" />
+      : <span class="flex h-full items-center justify-center text-[10px] text-muted-foreground">{new Date(p.taken_at * 1000).toISOString().slice(0, 10)}</span>}</a>;
+  const has = () => (m.data?.on_this_day?.length ?? 0) + (m.data?.here_before?.length ?? 0) > 0;
+  return (
+    <Show when={m.data}>
+      <Card class="mb-6" data-testid="memories"><CardContent class="space-y-3 pt-5 text-sm">
+        <Show when={has()}>
+          <For each={m.data.on_this_day}>{(g: any) => <div><p class="mb-1 font-medium">{g.years_ago === 1 ? "A year ago today" : `${g.years_ago} years ago today`}</p>
+            <div class="grid grid-cols-6 gap-1 md:grid-cols-12"><For each={g.items}>{tile}</For></div></div>}</For>
+          <Show when={m.data.here_before.length}><div><p class="mb-1 font-medium">You've been here before</p>
+            <div class="grid grid-cols-6 gap-1 md:grid-cols-12"><For each={m.data.here_before}>{tile}</For></div></div></Show>
+        </Show>
+        <form class="flex gap-2" onSubmit={async (e) => { e.preventDefault(); if (q().trim().length < 2) return;
+          try { setFound(await get("/api/v1/photo-libraries/search", { q: q() })); } catch (x) { setFound({ results: [], note: errText(x) }); } }}>
+          <Input aria-label="Search your photos" placeholder="Search your photos: beach, cathedral, snow…" value={q()} onInput={(e) => setQ(e.currentTarget.value)} maxlength={100} />
+          <Button type="submit" variant="outline" disabled={q().trim().length < 2}>Search</Button>
+        </form>
+        <Show when={found()}>{(f) => <div>
+          <Show when={f().note}><p role="status" class="text-xs text-muted-foreground">{f().note}</p></Show>
+          <div class="grid grid-cols-6 gap-1 md:grid-cols-12"><For each={f().results}>{tile}</For></div></div>}</Show>
+      </CardContent></Card>
+    </Show>
   );
 }
