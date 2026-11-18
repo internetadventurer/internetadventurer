@@ -22,12 +22,13 @@ export default function Timeline() {
   const qc = useQueryClient();
   const [month, setMonth] = createSignal(ym(new Date())), [day, setDay] = createSignal<string | null>(null), [msg, setMsg] = createSignal("");
   const m = useQuery(() => ({ queryKey: ["timeline", month()], queryFn: () => get("/api/v1/timeline", { month: month() }) }));
-  const [visits, setVisits] = createSignal<any[] | null>(null);
+  const [visits, setVisits] = createSignal<any[] | null>(null), [pics, setPics] = createSignal<any[]>([]);
   const bounds = (d: string) => { const lo = Date.parse(`${d}T00:00:00Z`) / 1000; return { from: lo - 14 * 3600, to: lo + 38 * 3600 }; };   // any time zone's version of that day
   const open = async (d: string) => {
     setDay(d); setVisits(null);
     const b = bounds(d);
     const r = await get("/api/v1/visits", b).catch(() => ({ visits: [] }));
+    get("/api/v1/photo-libraries/photos", b).then((p) => setPics(p.photos.filter((x: any) => new Date(x.taken_at * 1000).toISOString().slice(0, 10) === d))).catch(() => setPics([]));
     setVisits(r.visits.filter((v: any) => new Date(v.start_t * 1000).toISOString().slice(0, 10) === d || new Date(v.end_t * 1000).toISOString().slice(0, 10) === d));
   };
   const find = async () => {
@@ -75,6 +76,12 @@ export default function Timeline() {
             <Show when={day()}>
               <Show when={visits()} fallback={<Skeleton class="h-32" />}>
                 <ul class="divide-y"><For each={visits()} fallback={<li class="py-2 text-muted-foreground">No visits found this day. Use "Find visits this month", or add one.</li>}>{(v: any) => <VisitRow v={v} onSaved={() => open(day()!)} />}</For></ul>
+              </Show>
+              <Show when={pics().length}>
+                <div class="mt-3" data-testid="timeline-photos"><p class="mb-1 text-xs text-muted-foreground">Photos from your library</p>
+                  <div class="grid grid-cols-4 gap-1"><For each={pics()}>{(p: any) => <a href={p.open_url} target="_blank" rel="noopener" title={p.city ?? ""}
+                    class="block aspect-square overflow-hidden rounded-lg bg-muted">{p.thumb ? <img src={p.thumb} alt={p.city ? `Photo in ${p.city}` : "Photo"} loading="lazy" class="h-full w-full object-cover" />
+                      : <span class="flex h-full items-center justify-center text-[10px] text-muted-foreground">{hm(p.taken_at)}</span>}</a>}</For></div></div>
               </Show>
               <AddVisit day={day()!} onSaved={() => { open(day()!); qc.invalidateQueries({ queryKey: ["timeline", month()] }); }} />
             </Show>

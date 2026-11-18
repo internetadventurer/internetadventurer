@@ -1122,3 +1122,26 @@ test("timeline: a month at a glance, a day's visits, add one by hand and fix it"
   await page.getByRole("button", { name: "Ask" }).click();
   await expect(page.getByTestId("ask").getByRole("status")).toContainText(/Last time: .* at Park Güell|No check-ins in or at Barcelona yet/);
 });
+
+test("photo libraries: link Immich with a key, sync, see today's photo on the timeline, unlink", async ({ page }) => {
+  await signIn(page, "owner");
+  await page.goto("/account");
+  const card = page.getByTestId("photo-libraries");
+  await card.getByLabel("Library address").fill(`${new URL(page.url()).origin}/_fake/immich`);
+  await card.getByLabel("API key").fill("wrong-key-0000");
+  await card.getByRole("button", { name: "Link" }).click();
+  await expect(card.getByRole("status")).toContainText("refused the API key");
+  await card.getByLabel("API key").fill("e2e-immich-key");
+  await card.getByRole("button", { name: "Link" }).click();
+  await expect(card.getByRole("status")).toContainText("Linked Immich");
+  await card.getByRole("button", { name: "Sync" }).click();
+  await expect(card.getByRole("status")).toContainText("Read 1 items");
+  const today = new Date(Date.now() - 3600_000).toISOString().slice(0, 10);
+  await page.goto("/timeline");
+  await page.getByTestId("timeline-month").getByRole("button", { name: new RegExp(`^${today}`) }).click();
+  await expect(page.getByTestId("timeline-photos").getByRole("link")).toHaveCount(1);
+  await page.goto("/account");
+  await card.getByRole("button", { name: "Unlink" }).click();
+  await card.getByRole("button", { name: "Unlink and remove?" }).click();
+  await expect(card.getByRole("status")).toContainText("Unlinked");
+});

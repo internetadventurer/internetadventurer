@@ -1,24 +1,13 @@
 /** Members' ActivityPub signing keys: generated on first use, private halves encrypted at rest (AES-256-GCM, key derived
  * from BETTER_AUTH_SECRET), never sent anywhere. One RSA pair (HTTP signatures) and one Ed25519 pair (object proofs). */
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { exportJwk, generateCryptoKeyPair, importJwk } from "@fedify/fedify";
 import { eq } from "drizzle-orm";
 import { db } from "../../db/client.js";
 import { fedAccounts } from "../../db/schema.js";
-import { env } from "../../env.js";
+import { seal as sealAs, unseal } from "../seal.js";
 
-const secret = () => createHash("sha256").update(`ia-fed-keys:${env("BETTER_AUTH_SECRET") ?? ""}`).digest();
-function seal(text: string) {
-  const iv = randomBytes(12), c = createCipheriv("aes-256-gcm", secret(), iv);
-  const body = Buffer.concat([c.update(text, "utf8"), c.final()]);
-  return [iv, c.getAuthTag(), body].map((b) => b.toString("base64url")).join(".");
-}
-function open(sealed: string) {
-  const [iv, tag, body] = sealed.split(".").map((s) => Buffer.from(s, "base64url"));
-  const d = createDecipheriv("aes-256-gcm", secret(), iv);
-  d.setAuthTag(tag);
-  return Buffer.concat([d.update(body), d.final()]).toString("utf8");
-}
+const seal = (text: string) => sealAs("fed-keys", text);
+const open = (sealed: string) => unseal("fed-keys", sealed);
 
 const cache = new Map<string, CryptoKeyPair[]>();
 export async function keyPairs(uid: string): Promise<CryptoKeyPair[]> {

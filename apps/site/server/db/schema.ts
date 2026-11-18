@@ -639,3 +639,16 @@ export const visits = pgTable("visits", {
   confidence: real().notNull().default(0), reason: text().notNull(), source: text().notNull().default("points"),   // points | manual
   corrected: boolean().notNull().default(false), createdAt: epoch().notNull(),
 }, (t) => [primaryKey({ columns: [t.userId, t.id] }), index().on(t.userId, t.startT), memberRows]).enableRLS();
+
+/** Linked photo libraries (Immich, PhotoPrism): originals stay where they are; we read each item's time and place into
+ * points and keep a small thumbnail on R2. The library's API key is sealed at rest. */
+export const photoSources = pgTable("photo_sources", {
+  ...owned(), id: text().notNull(), kind: text().notNull(), baseUrl: text().notNull(), secret: text().notNull(),
+  state: text().notNull().default("ok"), error: text(), items: integer().notNull().default(0), cursor: text(),
+  createdAt: epoch().notNull(), syncedAt: epoch(),
+}, (t) => [primaryKey({ columns: [t.userId, t.id] }), memberRows]).enableRLS();
+
+export const photos = pgTable("photos", {
+  ...owned(), sourceId: text().notNull(), remoteId: text().notNull(), takenAt: epoch().notNull(),
+  lat: doublePrecision(), lng: doublePrecision(), city: text(), cc: text(), thumbKey: text(), openUrl: text(),
+}, (t) => [primaryKey({ columns: [t.userId, t.sourceId, t.remoteId] }), index().on(t.userId, t.takenAt), memberRows]).enableRLS();

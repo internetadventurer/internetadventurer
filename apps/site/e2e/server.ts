@@ -18,6 +18,7 @@ Object.assign(process.env, {
   FOURSQUARE_API_BASE: `${base}/_fake/v2`, FOURSQUARE_AUTH_URL: `${base}/_fake/oauth2/authenticate`,
   FOURSQUARE_TOKEN_URL: `${base}/_fake/oauth2/access_token`, NPM_REGISTRY_URL: `${base}/_fake/npm`, PYPI_URL: `${base}/_fake/pypi`,
   FOURSQUARE_CLIENT_ID: "e2e-client", FOURSQUARE_CLIENT_SECRET: "e2e-secret", RESEND_API_KEY: "re_e2e", MAPBOX_PUBLIC_TOKEN: "pk.e2e",
+  PHOTOS_ALLOW_PRIVATE: "1",   // the stand-in photo library below runs on this machine
 });
 
 // settings live in the database, never the environment: the open-data services point at the fakes for this process only
@@ -55,6 +56,11 @@ app.post("/_fake/next-user", async (c) => {
   if (b.refused) fake.refused.add(b.who); else fake.refused.delete(b.who);   // Foursquare refusing this account's token
   return c.json({ next: fake.nextWho });
 });
+// a stand-in Immich library
+app.get("/_fake/immich/api/users/me", (c) => (c.req.header("x-api-key") === "e2e-immich-key" ? c.json({ id: "u1" }) : c.json({}, 401)));
+app.post("/_fake/immich/api/search/metadata", (c) => c.json({ assets: { nextPage: null, items: [
+  { id: "img1", localDateTime: new Date(Date.now() - 3600_000).toISOString(), exifInfo: { latitude: 41.4036, longitude: 2.1744, city: "Barcelona" } }] } }));
+app.get("/_fake/immich/api/assets/:id/thumbnail", () => new Response(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]), { headers: { "content-type": "image/jpeg" } }));
 app.post("/_fake/rate-limit", async (c) => { fake.rateLimit = Number((await c.req.json()).limit); fake.calls = 0; return c.json({ limit: fake.rateLimit }); });
 app.post("/_fake/sync-error", async (c) => {
   const b = await c.req.json();

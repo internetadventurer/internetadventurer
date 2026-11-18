@@ -7,6 +7,7 @@ import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import * as imports from "../features/imports.js";
 import * as visits from "../features/visits.js";
+import * as photos from "../features/photos.js";
 import * as points from "../features/points.js";
 import type { Env } from "./types.js";
 
@@ -54,6 +55,17 @@ export function pointRoutes() {
   app.post("/api/v1/visits", async (c) => c.json(await visits.add(c.get("user").id, await body(c)), 201));
   app.patch("/api/v1/visits/:id", async (c) => c.json(await visits.correct(c.get("user").id, c.req.param("id"), await body(c))));
   app.delete("/api/v1/visits/:id", async (c) => c.json(await visits.remove(c.get("user").id, c.req.param("id"))));
+  // linked photo libraries
+  app.get("/api/v1/photo-libraries", async (c) => c.json({ sources: await photos.sources(c.get("user").id), kinds: photos.PHOTO_KINDS }));
+  app.post("/api/v1/photo-libraries", async (c) => c.json(await photos.connect(c.get("user").id, await body(c)), 201));
+  app.post("/api/v1/photo-libraries/:id/sync", async (c) => c.json(await photos.sync(c.get("user").id, c.req.param("id"), 40_000)));
+  app.delete("/api/v1/photo-libraries/:id", async (c) => c.json(await photos.disconnect(c.get("user").id, c.req.param("id"))));
+  app.get("/api/v1/photo-libraries/photos", async (c) => { const { from, to } = span(c); return c.json({ photos: await photos.list(c.get("user").id, from, to) }); });
+  app.get("/api/v1/photo-libraries/thumb/:source/:remote", async (c) => {
+    const r = await photos.thumb(c.get("user").id, c.req.param("source"), decodeURIComponent(c.req.param("remote")));
+    if (!r) return c.json({ detail: "No thumbnail." }, 404);
+    return new Response(r.body, { headers: { "Content-Type": r.headers.get("content-type") ?? "image/jpeg", "Cache-Control": "private, max-age=86400" } });
+  });
   app.get("/api/v1/ask", async (c) => c.json(await (await import("../features/ask.js")).ask(c.get("user").id, String(c.req.query("q") ?? ""))));
   app.get("/api/v1/timeline", async (c) => c.json(await visits.month(c.get("user").id, String(c.req.query("month") ?? ""))));
 

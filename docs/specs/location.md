@@ -28,7 +28,14 @@ Status: **Live** today · **Next** in the coming phases · **Later** after the a
 - **Storage (decided):** points arrive in a small Postgres staging table (fast writes, the last few days); a scheduled job compacts each member's points into one zstd Parquet file per month on R2 (`points/<member>/<yyyy-mm>.parquet`). History is queried with DuckDB in its own function: it pulls just the months a query needs from R2 into the function's temp folder and reads them locally, so no runtime extensions are downloaded. Like a notebook that's copied into bound volumes each month: today's page stays loose, old months are shelved and opened only when asked.
 - **Deleting:** removing a member deletes their staging rows and every Parquet file under their prefix; backups age out within 30 days as today.
 
-## Photos and videos · Next
+## Photos and videos · Live (Immich, PhotoPrism) · Next (Google Photos, uploads, memories)
+- **Linked:** Account › Photo libraries takes an Immich or PhotoPrism address and API key (checked before it's kept,
+  sealed at rest, never shown again; only public internet addresses are called). A sync reads each item's time and
+  location in time-boxed pages that resume: locations become points (source `import:ph_<id>`, so unlinking reuses the
+  import purge), items appear on the Timeline and open in the member's library, and Immich thumbnails (≤300 KB) are
+  kept on R2 under `photos/<member>/`, deleted with the account (`server/features/photos.ts`).
+
+### Plan
 - **Where media lives (decided):** linked, not copied. A member connects Immich, PhotoPrism, Google Photos or uploads files; we read each item's time and GPS into points and keep only small thumbnails on R2. Originals stay where they are.
 - **What we take from Immich and PhotoPrism:** photos as location evidence (filling timeline gaps, a trip's cover), memories ("on this day", "a year ago here"), photos on the map and inside places, search by what's in a photo, and duplicate detection.
 - **Faces (decided):** later, and only on-device in the Mac and mobile apps, opt-in, never on our servers.
