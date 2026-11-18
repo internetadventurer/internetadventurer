@@ -77,13 +77,50 @@ async function compactMember(uid: string, before = Math.floor(Date.now() / 1000)
 export async function compactAll(budgetMs = 240_000) {
   if (!storage.configured()) return { skipped: "object storage isn't configured" };
   const end = Date.now() + budgetMs, before = Math.floor(Date.now() / 1000) - KEEP_DAYS * 86400;
+  const purged = await purgeImports(end - 60_000);
   const members = await queryRows<{ user_id: string }>(db(), sql`select user_id from points where t < ${before} group by user_id order by min(t) limit 200`);
   const done: { uid: string; months: number; points: number }[] = [];
   for (const m of members) {
     if (Date.now() > end - 20_000) break;
     done.push({ uid: m.user_id, ...(await compactMember(m.user_id, before)) });
   }
-  return { members: done.length, points: done.reduce((a, d) => a + d.points, 0) };
+  return { members: done.length, points: done.reduce((a, d) => a + d.points, 0), purged };
+}
+
+/** Removed imports: rewrite each compacted month they touched without their points, then mark them deleted. */
+async function purgeImports(until: number) {
+  const gone = await queryRows<{ user_id: string; id: string; first_t: number | null; last_t: number | null }>(db(),
+    sql`select user_id, id, first_t, last_t from imports where state = 'deleting' order by created_at limit 20`);
+  let n = 0;
+  for (const g of gone) {
+    if (Date.now() > until) break;
+    const src = `import:${g.id}`;
+    const months = await withMember(g.user_id, (tx) => queryRows<{ month: string; key: string }>(tx, g.first_t == null ? sql`select month, key from point_months where false`
+      : sql`select month, key from point_months where user_id = ${g.user_id} and max_t >= ${g.first_t} and min_t <= ${g.last_t} order by month`));
+    const dir = await mkdtemp(join(tmpdir(), "ia-purge-"));
+    const c = await duck();
+    try {
+      for (const m of months) {
+        const r = await storage.get(m.key); if (!r) continue;
+        const old = join(dir, `${m.month}-old.parquet`), out = join(dir, `${m.month}.parquet`);
+        await writeFile(old, new Uint8Array(await r.arrayBuffer()));
+        await c.run(`copy (select * from read_parquet(${q(old)}) where src <> ${q(src)} order by t) to ${q(out)} (format parquet, compression zstd)`);
+        const stats = (await c.runAndReadAll(`select count(*)::int n, min(t)::bigint lo, max(t)::bigint hi from read_parquet(${q(out)})`)).getRowObjects()[0] as any;
+        const bytes = await readFile(out);
+        await storage.put(m.key, bytes, "application/vnd.apache.parquet");
+        await withMember(g.user_id, (tx) => tx.execute(sql`update point_months set n = ${Number(stats.n)}, bytes = ${bytes.length},
+          min_t = ${stats.lo == null ? null : Number(stats.lo)}, max_t = ${stats.hi == null ? null : Number(stats.hi)}, updated_at = ${Math.floor(Date.now() / 1000)}
+          where user_id = ${g.user_id} and month = ${m.month}`));
+      }
+    } finally {
+      c.closeSync();
+      await rm(dir, { recursive: true, force: true });
+    }
+    await withMember(g.user_id, (tx) => tx.execute(sql`delete from points where user_id = ${g.user_id} and src = ${src}`));
+    await withMember(g.user_id, (tx) => tx.execute(sql`update imports set state = 'deleted' where user_id = ${g.user_id} and id = ${g.id}`));
+    n++;
+  }
+  return n;
 }
 
 export type Agg = "points" | "days" | "heat";
@@ -110,7 +147,10 @@ export async function history(uid: string, from: number, to: number, o: { every?
     const parts = [...files.map((f) => `select * from read_parquet(${q(f)})`)];
     if (recent.length) parts.push(`select * from read_json(${q(fresh)}, format='newline_delimited', columns={t:'BIGINT', lat:'DOUBLE', lng:'DOUBLE', acc:'FLOAT', alt:'FLOAT', speed:'FLOAT', src:'VARCHAR', flag:'VARCHAR'})`);
     if (!parts.length) return [];
-    const base = `(select * from (${parts.join(" union all ")}) where t between ${Math.floor(from)} and ${Math.floor(to)} and flag is null)`;
+    // imports being removed are left out at once; their months are rewritten at the next compaction
+    const hidden = await (await import("./imports.js")).hiddenSources(uid);
+    const notHidden = hidden.length ? ` and src not in (${hidden.map(q).join(", ")})` : "";
+    const base = `(select * from (${parts.join(" union all ")}) where t between ${Math.floor(from)} and ${Math.floor(to)} and flag is null${notHidden})`;
     const limit = Math.min(o.limit ?? 50_000, 200_000);
     let query: string;
     if (o.agg === "heat") query = `select round(lat, 3) lat, round(lng, 3) lng, count(*)::int n from ${base} group by 1, 2 order by n desc limit ${limit}`;

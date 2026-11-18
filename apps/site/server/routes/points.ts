@@ -5,6 +5,7 @@
  */
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
+import * as imports from "../features/imports.js";
 import * as points from "../features/points.js";
 import type { Env } from "./types.js";
 
@@ -33,6 +34,14 @@ export function pointRoutes() {
   };
   app.post("/api/v1/ingest/:kind", ingest);
   app.get("/api/v1/ingest/:kind", ingest);   // GPSLogger and Traccar can send by GET
+
+  // ------------------------------------------------------------------------------------------- file imports
+  const body = (c: any) => c.req.json().catch(() => ({}));
+  app.get("/api/v1/imports", async (c) => c.json({ imports: await imports.list(c.get("user").id), kinds: imports.IMPORT_KINDS }));
+  app.post("/api/v1/imports", async (c) => c.json(await imports.start(c.get("user").id, await body(c)), 201));
+  app.post("/api/v1/imports/:id/batch", async (c) => { const b = await body(c); return c.json(await imports.batch(c.get("user").id, c.req.param("id"), Number(b.seq), b.points)); });
+  app.post("/api/v1/imports/:id/done", async (c) => c.json(await imports.finish(c.get("user").id, c.req.param("id"))));
+  app.delete("/api/v1/imports/:id", async (c) => c.json(await imports.remove(c.get("user").id, c.req.param("id"))));
 
   // ----------------------------------------------------------------------------------------- devices (member)
   app.get("/api/v1/devices", async (c) => c.json({ devices: await points.listDevices(c.get("user").id), kinds: points.KINDS }));

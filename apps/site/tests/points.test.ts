@@ -69,6 +69,26 @@ describe("location layer", () => {
     expect((await h.client.post("/api/v1/privacy-zones", { name: "x", lat: 200, lng: 0 })).status).toBe(400);
   });
 
+  it("a removed import disappears from history at once, and compaction rewrites its months without it", async () => {
+    await h.signIn("owner");
+    const d = await device("points");
+    const old = Date.UTC(2024, 4, 10) / 1000;
+    await tracker("/api/v1/ingest/points", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${d.token}` },
+      body: JSON.stringify({ points: [{ t: old, lat: 48.85, lng: 2.35 }] }) });
+    const imp = await h.client.json("/api/v1/imports", { method: "POST", json: { kind: "gpx", name: "may.gpx", bytes: 1 } });
+    await h.client.json(`/api/v1/imports/${imp.id}/batch`, { method: "POST", json: { seq: 0, points: [[old + 60, 48.86, 2.36], [old + 120, 48.87, 2.37]] } });
+    await h.client.json(`/api/v1/imports/${imp.id}/done`, { method: "POST", json: {} });
+    const cron = () => h.newClient().req("/api/v1/points/compact", { headers: { authorization: "Bearer cron" } }).then((r) => r.json());
+    expect(await cron()).toMatchObject({ points: 3 });
+    const hist = async () => (await h.client.json(`/api/v1/points/history?from=${old - 10}&to=${old + 600}&every=1`)).points.length;
+    expect(await hist()).toBe(3);
+    await h.client.req(`/api/v1/imports/${imp.id}`, { method: "DELETE" });
+    expect(await hist()).toBe(1);   // hidden at once
+    expect(await cron()).toMatchObject({ purged: 1 });
+    expect(await hist()).toBe(1);
+    expect((await h.client.json("/api/v1/imports")).imports).toEqual([]);   // deleted
+  });
+
   it("compacts old points into monthly Parquet on object storage and reads history across both", async () => {
     await h.signIn("owner");
     const d = await device("points");
@@ -77,7 +97,7 @@ describe("location layer", () => {
     await send(Array.from({ length: 50 }, (_, i) => ({ t: old + i * 60, lat: 48.85 + i * 0.0001, lng: 2.35, alt: 35 })));
     await send([{ t: Date.UTC(2024, 5, 2) / 1000, lat: 48.86, lng: 2.34 }, { t: now() - 600, lat: 48.87, lng: 2.33 }]);
     const cron = await h.newClient().req("/api/v1/points/compact", { headers: { authorization: "Bearer cron" } });
-    expect(await cron.json()).toEqual({ members: 1, points: 51 });
+    expect(await cron.json()).toEqual({ members: 1, points: 51, purged: 0 });
     const me = await h.client.json("/api/v1/session");
     expect(h.fake.s3.has(`points/${me.user.id}/2024-05.parquet`)).toBe(true);
     expect(h.fake.s3.has(`points/${me.user.id}/2024-06.parquet`)).toBe(true);

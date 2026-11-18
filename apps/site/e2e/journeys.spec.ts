@@ -1081,3 +1081,19 @@ test("safety: an emergency circle, SOS, the last-seen page for that circle, and 
   await expect(page.getByTestId("safety-views")).toContainText("Saw him at the trailhead at 9");
   await ctx.close();
 });
+
+test("import a GPX file: preview what it holds, import it in batches, then remove it", async ({ page }) => {
+  await signIn(page, "owner");
+  await page.goto("/account");
+  const card = page.getByTestId("imports");
+  const t = (m: number) => new Date(Date.UTC(2023, 10, 14, 9, m)).toISOString();
+  const gpx = `<?xml version="1.0"?><gpx version="1.1"><trk><trkseg>${[0, 1, 2].map((m) => `<trkpt lat="40.41${m}" lon="-3.70${m}"><time>${t(m)}</time></trkpt>`).join("")}</trkseg></trk></gpx>`;
+  await card.getByLabel("Location file").setInputFiles({ name: "walk.gpx", mimeType: "application/gpx+xml", buffer: Buffer.from(gpx) });
+  await expect(page.getByTestId("import-preview")).toContainText("GPX · 3 points over 1 days, 2023-11-14 to 2023-11-14");
+  await page.getByRole("button", { name: "Import 3 points" }).click();
+  await expect(card.getByRole("status")).toContainText("Imported 3 points from walk.gpx");
+  await expect(card).toContainText("walk.gpx");
+  await card.getByRole("button", { name: "Remove" }).click();
+  await card.getByRole("button", { name: "Remove its 3 points?" }).click();
+  await expect(card).toContainText("removing");
+});

@@ -1,3 +1,4 @@
+import { ImportsCard } from "~/components/Imports";
 import { errText } from "../lib/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
 import { historyUrl, userUrl } from "~/lib/fsq";
@@ -60,6 +61,7 @@ export default function Account() {
           </CardContent></Card>
         <ConnectionsCard />
         <DevicesCard />
+        <ImportsCard />
 
         <ProfileCard user={u()} />
         <EmailCard user={u()} />

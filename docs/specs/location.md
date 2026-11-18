@@ -8,7 +8,14 @@
 
 Status: **Live** today · **Next** in the coming phases · **Later** after the apps.
 
-## Imports · Live (Foursquare) · Next (everything else)
+## Imports · Live (Foursquare and files) · Next (Google saved lists, Strava, photo EXIF)
+- **Files, live:** Google Takeout `Records.json`, the phone's `Timeline.json`, Google's monthly Semantic Location
+  History, GPX, KML, GeoJSON, CSV and Arc (Account › Import location files). The file is read in the browser (a worker),
+  previewed, then sent in numbered batches of 5,000: a repeated batch is skipped and choosing the same file again
+  resumes. Points are stored as `import:<id>`; removing an import hides its points at once and the nightly compaction
+  rewrites its months without them (`web/src/lib/importers.ts`, `server/features/imports.ts`).
+
+### Plan
 - **Sources:** Foursquare and Swarm (live, through the member's own sign-in, refreshed on demand or monthly), Google Timeline (on-device export and Takeout), Google saved lists, Arc JSON, GPX from any tracker, KML, GeoJSON, CSV, Strava, photo EXIF, and later our own apps.
 - **How:** drop a file or connect a source; a preview shows what will come in; duplicates across sources merge; nothing is lost from the raw file.
 - **Provenance:** every visit records its source, the import or device, when it happened (with its local offset) and when we received it.

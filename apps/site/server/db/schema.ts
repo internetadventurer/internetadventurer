@@ -621,3 +621,12 @@ export const fedPosts = pgTable("fed_posts", {
 export const fedKv = pgTable("fed_kv", {
   key: text().primaryKey(), value: jsonb(), expiresAt: epoch(),
 }).enableRLS();
+
+/** File imports into the location layer (Google Timeline, GPX, KML, GeoJSON, CSV, Arc). The browser parses the file and
+ * sends points in numbered batches, so a huge export streams and can resume; points carry src "import:<id>". */
+export const imports = pgTable("imports", {
+  ...owned(), id: text().notNull(), kind: text().notNull(), name: text().notNull(), bytes: bigint({ mode: "number" }),
+  state: text().notNull().default("running"),        // running | done | deleting | deleted
+  total: integer(), received: integer().notNull().default(0), added: integer().notNull().default(0), cursor: integer().notNull().default(-1),
+  firstT: epoch(), lastT: epoch(), createdAt: epoch().notNull(), finishedAt: epoch(), error: text(),
+}, (t) => [primaryKey({ columns: [t.userId, t.id] }), memberRows]).enableRLS();
