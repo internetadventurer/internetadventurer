@@ -544,6 +544,7 @@ export const sharedCheckins = pgTable("shared_checkins", {
   t: epoch().notNull(), tz: integer(), venueId: text(), name: text().notNull(), lat: doublePrecision(), lng: doublePrecision(),
   city: text(), cc: text(), note: text(), circleIds: text().array().notNull().default(sql`'{}'::text[]`),
   public: boolean().notNull().default(false), createdAt: epoch().notNull(),
+  apId: text(),                                       // its ActivityPub id, once federated
 }, (t) => [index().on(t.ownerId, t.t)]).enableRLS();
 
 // -------------------------------------------------------------------------------------------------- safety ---
@@ -579,3 +580,44 @@ export const safetyReports = pgTable("safety_reports", {
   byId: text().notNull().references(() => user.id, { onDelete: "cascade" }), text: text().notNull(),
   seenAt: epoch(), lat: doublePrecision(), lng: doublePrecision(), createdAt: epoch().notNull(),
 }, (t) => [index().on(t.ownerId, t.createdAt)]).enableRLS();
+
+// ---------------------------------------------------------------------------------------------- federation ---
+/**
+ * ActivityPub, opt-in per member (only members with a public name). Our side: each member's signing keys (private keys
+ * encrypted at rest), follows both ways (incoming ones need the member's approval), which circles approved remote
+ * followers are in, the remote actors we know, posts from people our members follow, and Fedify's own cache.
+ */
+export const fedAccounts = pgTable("fed_accounts", {
+  userId: text().primaryKey().references(() => user.id, { onDelete: "cascade" }),
+  enabled: boolean().notNull().default(false), keys: text(),     // encrypted JSON: [{ public, private }] JWKs (RSA, Ed25519)
+  createdAt: epoch().notNull(), enabledAt: epoch(),
+}).enableRLS();
+
+export const remoteActors = pgTable("remote_actors", {
+  id: text().primaryKey(),                           // the actor's URI
+  handle: text(), name: text(), icon: text(), url: text(), summary: text(),
+  inbox: text(), sharedInbox: text(), fetchedAt: epoch().notNull(),
+}).enableRLS();
+
+export const fedFollows = pgTable("fed_follows", {
+  id: text().primaryKey(), localId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
+  remoteId: text().notNull(), direction: text().notNull(),    // in: they follow us · out: we follow them
+  state: text().notNull().default("pending"),                 // pending | accepted | rejected
+  activityId: text(), createdAt: epoch().notNull(), decidedAt: epoch(),
+}, (t) => [unique().on(t.localId, t.remoteId, t.direction), index().on(t.remoteId)]).enableRLS();
+
+export const circleRemoteMembers = pgTable("circle_remote_members", {
+  circleId: text().notNull().references(() => circles.id, { onDelete: "cascade" }),
+  actorId: text().notNull(), ownerId: text().notNull().references(() => user.id, { onDelete: "cascade" }), addedAt: epoch().notNull(),
+}, (t) => [primaryKey({ columns: [t.circleId, t.actorId] }), index().on(t.ownerId)]).enableRLS();
+
+export const fedPosts = pgTable("fed_posts", {
+  id: text().primaryKey(), actorId: text().notNull(), published: epoch().notNull(), text: text().notNull(), url: text(),
+  placeName: text(), lat: doublePrecision(), lng: doublePrecision(),
+  isPublic: boolean().notNull().default(false), recipients: text().array().notNull().default(sql`'{}'::text[]`),   // local members addressed
+  receivedAt: epoch().notNull(),
+}, (t) => [index().on(t.actorId, t.published)]).enableRLS();
+
+export const fedKv = pgTable("fed_kv", {
+  key: text().primaryKey(), value: jsonb(), expiresAt: epoch(),
+}).enableRLS();

@@ -42,6 +42,9 @@ import { pointRoutes } from "./routes/points.js";
 import { referenceRoutes } from "./routes/reference.js";
 import { circleRoutes } from "./routes/circles.js";
 import { safetyRoutes } from "./routes/safety.js";
+import { fedRoutes } from "./routes/federation.js";
+import { federation as fedMiddleware } from "@fedify/hono";
+import { federation, fedOn, isFedPath as fedPaths } from "./features/federation.js";
 import { assetRoutes } from "./routes/assets.js";
 import type { Env } from "./routes/types.js";
 import { describe, problem } from "./errors.js";
@@ -141,6 +144,13 @@ export function createApp(extra?: (app: Hono<Env>) => void) {
   });
   // sign-in paths are limited by address before anything else runs (the session isn't needed for that)
   app.use("/api/authentication/*", async (c, next) => { const stop = await guard(c, c.req.path, null); if (stop) return stop; await next(); });
+
+  // ActivityPub (WebFinger, actors, inboxes, notes): Fedify answers these itself, before sessions and the site guard
+  app.use("*", async (c, next) => {
+    if (!fedPaths(c.req.path)) return next();
+    if (!fedOn()) return c.json({ detail: "Not found." }, 404);
+    return fedMiddleware(federation(), () => undefined)(c, next);
+  });
 
   // Foursquare OAuth callback + push webhook (both registered with the Foursquare app).
   app.route("/", swarmRoutes());
@@ -267,6 +277,7 @@ export function createApp(extra?: (app: Hono<Env>) => void) {
   app.route("/", referenceRoutes());
   app.route("/", circleRoutes());
   app.route("/", safetyRoutes());
+  app.route("/", fedRoutes());
   extra?.(app);
   app.notFound((c) => problem(c, { title: "Not found", status: 404, code: "no_route", detail: `There is no ${c.req.method} ${c.req.path}.` }));
   return app;

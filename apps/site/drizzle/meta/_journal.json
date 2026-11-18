@@ -71,6 +71,13 @@
       "when": 1794996759059,
       "tag": "0009_safety",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1794999124675,
+      "tag": "0010_federation",
+      "breakpoints": true
     }
   ]
 }

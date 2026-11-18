@@ -16,6 +16,7 @@ import { Badge } from "~/components/ui/badge";
 import { Skeleton } from "~/components/ui/skeleton";
 import { PageHeader } from "~/components/Stat";
 import { CheckInCard, CircleFeed } from "~/components/CheckIn";
+import { FederationCard } from "~/components/Federation";
 
 const PRECISION: Record<string, string> = { none: "Nothing", country: "Countries", city: "Cities", place: "Exact places" };
 const HELP: Record<string, string> = {
@@ -162,6 +163,8 @@ export default function Circles() {
             </Show>
           </CardContent></Card>
       </div>
+
+      <FederationCard circles={d().circles} />
 
       <Show when={d().suggestions.foursquare}>{(f) => (
         <Card class="mt-6" data-testid="circle-foursquare"><CardHeader title="From your Foursquare friends"

@@ -432,6 +432,9 @@ server touches them, and every call checks both people (connected, approved, the
   `features.fsq_friend_graph` is on; while off, the sync stops reading friend lists, and its purge deletes them.
   Connections keep `via` as provenance only.
 - **Invite links** store a SHA-256 of the token; a use is counted atomically before connecting.
+- **Federation** is Fedify mounted ahead of sessions (`/.well-known/webfinger`, `/ap/*`). Signing keys (RSA and
+  Ed25519) are generated per member on first use, private halves sealed with AES-256-GCM under a key derived from
+  `BETTER_AUTH_SECRET`; Fedify's cache lives in `fed_kv`. Delivery is direct (no queue), within the request.
 
 ## 15. The end-state architecture
 

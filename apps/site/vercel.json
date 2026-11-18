@@ -35,6 +35,14 @@
       "destination": "/api/v1/points"
     },
     {
+      "source": "/.well-known/webfinger",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/ap/(.*)",
+      "destination": "/api/index"
+    },
+    {
       "source": "/robots.txt",
       "destination": "/api/index"
     },

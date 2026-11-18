@@ -40,7 +40,7 @@ export async function nearby(uid: string, q: { lat?: number; lng?: number; q?: s
   return { yours, reference, city: hasCoord ? (await cityAt(q.lat!, q.lng!)) ?? null : null };
 }
 
-type In = { venue_id?: string; place_id?: string; name?: string; lat?: number; lng?: number; note?: string; circles?: string[]; tz?: number };
+type In = { venue_id?: string; place_id?: string; name?: string; lat?: number; lng?: number; note?: string; circles?: string[]; tz?: number; public?: boolean };
 
 export async function checkIn(uid: string, b: In) {
   const note = b.note ? String(b.note).trim().slice(0, 280) || null : null;
@@ -77,17 +77,23 @@ export async function checkIn(uid: string, b: In) {
     await tx.execute(sql`insert into kv(k, v) values ('data_version', '1') on conflict (user_id, k) do update set v = (coalesce(nullif(kv.v, ''), '0')::numeric + 1)::text`);
     return v;
   });
-  if (own.length) {
+  const isPublic = b.public === true;
+  let federated = 0;
+  if (own.length || isPublic) {
     await db().insert(sharedCheckins).values({ id, ownerId: uid, t, tz, venueId: place.id, name: place.name, lat: place.lat, lng: place.lng,
-      city: place.city, cc: place.cc, note, circleIds: own, public: false, createdAt: t });
+      city: place.city, cc: place.cc, note, circleIds: own, public: isPublic, createdAt: t });
+    // to followers on other servers: everyone (public) or the approved ones in those circles; never fails the check-in
+    federated = (await import("./federation.js").then((f) => f.deliverCheckin(uid, id)).catch(() => ({ sent: 0 }))).sent;
   }
-  return { id, place: { name: place.name, city: place.city, cc: place.cc }, shared_with: own.length };
+  return { id, place: { name: place.name, city: place.city, cc: place.cc }, shared_with: own.length, public: isPublic, federated };
 }
 
 /** Remove one of your own check-ins made here (synced Foursquare ones stay as they are). */
 export async function remove(uid: string, id: string) {
   if (!id.startsWith("ia_")) throw bad("Only check-ins made here can be removed here.");
   await withMember(uid, (tx) => tx.execute(sql`delete from checkins where id = ${id}`));
+  const [s] = await queryRows(db(), sql`select id, public, circle_ids, ap_id from shared_checkins where id = ${id} and owner_id = ${uid}`);
+  if (s) await import("./federation.js").then((f) => f.retractCheckin(uid, s as any)).catch(() => null);
   await db().delete(sharedCheckins).where(and(eq(sharedCheckins.id, id), eq(sharedCheckins.ownerId, uid)));
   return { ok: true };
 }
@@ -97,17 +103,20 @@ export async function feed(viewer: string, days = 60) {
   const rows = await queryRows(db(), sql`select s.id, s.t, s.tz, s.name, s.city, s.cc, s.lat, s.lng, s.note, u.id uid, u.handle, u.name who, u.image
     from shared_checkins s join "user" u on u.id = s.owner_id
     where s.t > ${now() - days * 86400} and s.owner_id <> ${viewer}
-      and exists (select 1 from circle_members m where m.owner_id = s.owner_id and m.member_id = ${viewer} and m.circle_id = any(s.circle_ids))
+      and (s.public or exists (select 1 from circle_members m where m.owner_id = s.owner_id and m.member_id = ${viewer} and m.circle_id = any(s.circle_ids)))
       and exists (select 1 from connections c where c.state = 'accepted'
         and ((c.from_id = s.owner_id and c.to_id = ${viewer}) or (c.from_id = ${viewer} and c.to_id = s.owner_id)))
     order by s.t desc limit 100`);
-  return { checkins: rows.map((r) => ({ id: r.id, at: r.t, tz: r.tz, name: r.name, city: r.city, cc: r.cc, lat: r.lat, lng: r.lng, note: r.note,
-    by: { id: r.uid, handle: r.handle, name: r.who, photo: r.image } })) };
+  const local = rows.map((r) => ({ id: r.id, at: r.t, tz: r.tz, name: r.name, city: r.city, cc: r.cc, lat: r.lat, lng: r.lng, note: r.note,
+    by: { id: r.uid, handle: r.handle, name: r.who, photo: r.image } }));
+  // and posts from people you follow on other servers
+  const remote = await import("./federation.js").then((f) => f.inbound(viewer, days)).catch(() => []);
+  return { checkins: [...local, ...remote].sort((a: any, b: any) => b.at - a.at).slice(0, 100) };
 }
 
 /** Your own recent check-ins made here, with who they went to. */
 export async function mine(uid: string) {
-  return queryRows(db(), sql`select s.id, s.t at, s.name, s.city, s.cc, s.note,
+  return queryRows(db(), sql`select s.id, s.t at, s.name, s.city, s.cc, s.note, s.public,
     (select coalesce(array_agg(c.name order by c.position), '{}') from circles c where c.id = any(s.circle_ids)) circles
     from shared_checkins s where s.owner_id = ${uid} order by s.t desc limit 20`);
 }

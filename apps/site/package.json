@@ -22,6 +22,8 @@
   },
   "dependencies": {
     "@duckdb/node-api": "^2.0.0-r.1",
+    "@fedify/fedify": "^2.4.6",
+    "@fedify/hono": "^2.4.6",
     "@hono/node-server": "^2.1.9",
     "@turf/area": "^7.4.0",
     "@turf/bbox": "^7.4.0",
@@ -42,6 +44,7 @@
     "pdfkit": "^0.20.2",
     "pg": "^8.23.1",
     "resend": "^6.38.1",
+    "temporal-polyfill": "^1.0.8",
     "tsx": "^4.23.15"
   },
   "devDependencies": {

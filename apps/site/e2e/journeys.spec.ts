@@ -1039,6 +1039,9 @@ test("circles: share an invite link, the other member accepts, and each circle s
   await max.goto("/circles");
   await expect(max.getByTestId("circle-feed")).toContainText("Retiro rowing lake");
   await expect(max.getByTestId("circle-feed")).toContainText("Boats at sunset");
+  // federation is off until the owner turns it on; then their address shows
+  await page.getByTestId("federation").getByRole("button", { name: "Turn on" }).click();
+  await expect(page.getByTestId("fed-address")).toContainText("@");
   // the link is used up
   await max.goto(link);
   await expect(max.getByTestId("invite")).toContainText("expired or has already been used");

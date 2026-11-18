@@ -34,8 +34,18 @@ Status: **Next** in the coming phases · **Later** with the apps.
 - **Next (federation):** each check-in as an ActivityPub `Arrive` on a `Place`, addressed to the circles you choose;
   public check-ins appear on Mastodon and other ActivityPub apps as posts.
 
-## Federation · Next
-- **How:** every member is an actor (`@you@internetadventurer.com`); any copy of Internet Adventurer can federate with any other; non-public check-ins go only to servers whose members you've allowed; live location never leaves its circle's servers.
+## Federation · Built
+- **Opt-in per member** (Circles › On other servers), only with a public name, which becomes `@name@internetadventurer.com`.
+  Off: the member's actor, WebFinger and inbox answer 404.
+- **Followers need a yes.** Approved remote followers can be placed in circles. Public check-ins go to all followers;
+  a circle check-in goes only to the approved remote followers in that circle, addressed to them alone (never public,
+  never "all followers") and fetchable by no one. Removing a check-in sends a Delete to the same people.
+- **Following out:** by address (`@name@server`) or profile link; their posts (public, or to followers) appear under
+  "From your circles". Only posts from people a member follows are kept.
+- **Code:** `server/features/federation.ts` (Fedify: actors, keys, inbox, followers, outbox, notes, follows),
+  `server/features/fed/` (encrypted keys, Postgres cache), `web/src/components/Federation.tsx`. Tested against a second
+  Fedify server over HTTP (`tests/federation.test.ts`).
+- **Not yet:** moving accounts (`Move`), replies and likes, and a profile banner.
 
 ## Safety · Built
 - **Code:** `server/features/safety.ts`, `/safety`, `/safety/<name>` (the circle's view), `/seen/<token>` (alert links).

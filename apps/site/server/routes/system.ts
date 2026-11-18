@@ -49,6 +49,8 @@ export function systemRoutes() {
     await security.sweep().catch(() => {});
     // safety plans past their time alert their emergency circle
     const safe = await import("../features/safety.js").then((m) => m.sweep()).catch((e) => ({ error: String(e?.message ?? e).slice(0, 200) }));
+    // federation's expired cache entries
+    await import("../features/fed/kv.js").then((m) => m.sweepKv()).catch(() => {});
     // backups on schedule, the daily master copy and media archive, and the Foursquare health probe
     const a = left(25_000) > 5_000 ? await archive.tick(left(25_000)).catch((e) => ({ error: String(e?.message ?? e).slice(0, 200) })) : skipped;
     // the place reference: countries, regions and cities from open data, a slice a tick

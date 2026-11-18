@@ -16,7 +16,7 @@ expect keep their usual form: `DATABASE_URL`, `BETTER_AUTH_*`, `CRON_SECRET`, `G
 | `DATABASE_URL_UNPOOLED` | boot | migrations (direct) | Neon integration | set (integration) | — |
 | `BETTER_AUTH_URL` | boot | the site's own address | — (`https://internetadventurer.com`) | set | — |
 | `OWNER_EMAIL` | boot | the first administrator | — | set | — |
-| `BETTER_AUTH_SECRET` | secret | signs sessions | `openssl rand -base64 32` | set | — |
+| `BETTER_AUTH_SECRET` | secret | signs sessions; also seals members' federation keys (if it changes, members get new federation keys automatically) | `openssl rand -base64 32` | set | — |
 | `CRON_SECRET` | secret | the scheduler's password | `openssl rand -base64 32` | set (Production) | — |
 | `FOURSQUARE_CLIENT_ID` | secret | Foursquare sign-in | [Foursquare developer console](https://foursquare.com/developers/home) | set | — |
 | `FOURSQUARE_CLIENT_SECRET` | secret | Foursquare sign-in | Foursquare developer console | set | — |
