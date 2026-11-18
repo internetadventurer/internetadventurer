@@ -31,6 +31,10 @@
   },
   "rewrites": [
     {
+      "source": "/api/v1/points/:op(history|heat|days|export.gpx|export.geojson|compact)",
+      "destination": "/api/v1/points"
+    },
+    {
       "source": "/robots.txt",
       "destination": "/api/index"
     },
@@ -43,11 +47,7 @@
       "destination": "/api/index"
     },
     {
-      "source": "/api/v1/points/:op(history|heat|days|export.gpx|export.geojson|compact)",
-      "destination": "/api/v1/points"
-    },
-    {
-      "source": "/api/((?!v1/vercel/queue$)(?!v1/points/(history|heat|days|export\\.gpx|export\\.geojson|compact)$).*)",
+      "source": "/api/((?!v1/vercel/queue$).*)",
       "destination": "/api/index"
     },
     {
