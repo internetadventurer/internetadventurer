@@ -18,6 +18,13 @@ Status: **Live** today · **Next** in the coming phases · **Later** after the a
 - **Points:** raw positions, stays and movements, private, with privacy zones that hide history near chosen places (home, work).
 - **Places:** each stay matched to our open place index with a confidence and a one-line reason; the member can correct a match and the correction wins.
 - **Parity with Dawarich:** live tracking from open trackers (OwnTracks, Overland, GPSLogger, Traccar, Home Assistant), points, routes, heatmap, fog of war, globe, replay, places, visits and areas, trips with photos along the route, countries and cities visited, distance, stats, family sharing by consent, JSON and GPX export, an API.
+- **Storage (decided):** points arrive in a small Postgres staging table (fast writes, the last few days); a scheduled job compacts each member's points into one zstd Parquet file per month on R2 (`points/<member>/<yyyy-mm>.parquet`). History is queried with DuckDB in its own function: it pulls just the months a query needs from R2 into the function's temp folder and reads them locally, so no runtime extensions are downloaded. Like a notebook that's copied into bound volumes each month: today's page stays loose, old months are shelved and opened only when asked.
+- **Deleting:** removing a member deletes their staging rows and every Parquet file under their prefix; backups age out within 30 days as today.
+
+## Photos and videos · Next
+- **Where media lives (decided):** linked, not copied. A member connects Immich, PhotoPrism, Google Photos or uploads files; we read each item's time and GPS into points and keep only small thumbnails on R2. Originals stay where they are.
+- **What we take from Immich and PhotoPrism:** photos as location evidence (filling timeline gaps, a trip's cover), memories ("on this day", "a year ago here"), photos on the map and inside places, search by what's in a photo, and duplicate detection.
+- **Faces (decided):** later, and only on-device in the Mac and mobile apps, opt-in, never on our servers.
 
 ## Timeline · Live (checkins) · Next (every source)
 - **How:** a calendar by day, week and month, search, any day replayed in local time, and fix or add a visit by hand.
