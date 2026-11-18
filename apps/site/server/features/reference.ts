@@ -92,8 +92,11 @@ export async function assertMany(rows: (Claim & { placeId: string })[]) {
 export const assert = (placeId: string, cs: Claim[]) => assertMany(cs.map((c) => ({ ...c, placeId })));
 
 // --------------------------------------------------------------------------------------------------- fetching
+// the running tick's deadline: no request may outlive it, so a slow endpoint can never hold the scheduler past its limit
+let deadline = Infinity;
 async function fetchJson(url: string, timeout = 60_000, accept = "application/json") {
-  const r = await fetch(url, { signal: AbortSignal.timeout(timeout), headers: { "User-Agent": USER_AGENT, Accept: accept } });
+  const wait = Math.max(1_000, Math.min(timeout, deadline - Date.now() - 2_000));
+  const r = await fetch(url, { signal: AbortSignal.timeout(wait), headers: { "User-Agent": USER_AGENT, Accept: accept } });
   if (!r.ok) throw new Error(`${new URL(url).host} answered ${r.status}`);
   return r.json() as Promise<any>;
 }
@@ -313,7 +316,11 @@ async function loadRankings() {
 /** One slice of the reference refresh (Vercel Cron): countries weekly, then regions, then cities a few countries at a
  * time, counts and World Bank monthly, the Factbook once, rankings when the file changes. */
 export async function tick(budgetMs = 20_000) {
-  const end = Date.now() + budgetMs, st = await stateGet<any>("reference_progress", {}), ran: string[] = [];
+  const end = Date.now() + budgetMs; deadline = end;
+  try { return await runTick(end); } finally { deadline = Infinity; }
+}
+async function runTick(end: number) {
+  const st = await stateGet<any>("reference_progress", {}), ran: string[] = [];
   await mapping.reload();
   const due = (k: string, days: number) => !st[k] || nowS() - st[k] > days * 86400;
   const step = async (k: string, fn: () => Promise<unknown>) => { if (Date.now() > end - 5_000) return; ran.push(`${k}: ${JSON.stringify(await fn())}`); st[k] = nowS(); await stateSet("reference_progress", st); };
