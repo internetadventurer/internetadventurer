@@ -766,7 +766,7 @@ export const locationAreas = pgTable("location_areas", {
  * the check-in id for check-ins. */
 export const heldOut = pgTable("held_out", {
   ...owned(), kind: text().notNull(), ref: text().notNull(), reason: text().notNull(), n: integer().notNull().default(1),
-  t: epoch(), detail: text(), updatedAt: epoch().notNull(),
+  at: epoch(), detail: text(), updatedAt: epoch().notNull(),
 }, (t) => [primaryKey({ columns: [t.userId, t.kind, t.ref, t.reason] }), memberRows]).enableRLS();
 
 // ------------------------------------------------------------------------------------------------- plan, part 2 ---

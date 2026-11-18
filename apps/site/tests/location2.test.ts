@@ -219,3 +219,23 @@ describe("trust", () => {
     expect(heldCheckins([c("a", 0), c("b", 50000, 35.66, 139.7), c("c", 100000)])).toEqual([]);                // a real flight
   });
 });
+
+describe("backups", () => {
+  it("back up members' points (a table with a column named t) and what's held out", async () => {
+    await h.signIn("owner");
+    const send = await device();
+    const p0 = now() - 7200;
+    await send([{ t: p0, lat: 38.72, lng: -9.14 }, { t: p0 + 600, lat: 35.66, lng: 139.70 }]);   // the second is held
+    let s = await h.client.json("/api/v1/admin/archive/backup", { method: "POST", json: { scope: "data+app" } });
+    for (let i = 0; i < 50 && s.job && !s.job.done && !s.job.error; i++) s = await h.client.json("/api/v1/admin/archive/step", { method: "POST" });
+    expect(s.job.error).toBeNull();
+    const man = await (await h.client.get(`/api/v1/admin/archive/backups/${s.backups[0].id}/manifest.json`)).json();
+    expect(man.tables.points.rows).toBe(2);
+    expect(man.tables.held_out.rows).toBe(1);
+    // each line is the whole row (the restore reads them back as records), not its "t" column
+    const { gunzipSync } = await import("node:zlib");
+    const file = [...h.fake.s3.entries()].find(([k]) => /tables\/points\.(?:[0-9a-f-]{36}\.)?\d{4}\.jsonl\.gz$/.test(k))!;
+    const rows = gunzipSync(Buffer.from(file[1].body)).toString("utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+    expect(rows.map((r) => [r.t, r.lat])).toEqual([[p0, 38.72], [p0 + 600, 35.66]]);
+  });
+});

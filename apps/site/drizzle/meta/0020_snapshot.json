@@ -3382,23 +3382,6 @@
           "notNull": true,
           "default": "current_setting('app.user_id', true)"
         },
-        "rid": {
-          "name": "rid",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true,
-          "identity": {
-            "type": "always",
-            "name": "held_out_rid_seq",
-            "schema": "public",
-            "increment": "1",
-            "startWith": "1",
-            "minValue": "1",
-            "maxValue": "9223372036854775807",
-            "cache": "1",
-            "cycle": false
-          }
-        },
         "kind": {
           "name": "kind",
           "type": "text",
@@ -3424,11 +3407,28 @@
           "notNull": true,
           "default": 1
         },
-        "t": {
-          "name": "t",
+        "at": {
+          "name": "at",
           "type": "bigint",
           "primaryKey": false,
           "notNull": false
+        },
+        "rid": {
+          "name": "rid",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "held_out_rid_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854775807",
+            "cache": "1",
+            "cycle": false
+          }
         },
         "detail": {
           "name": "detail",
