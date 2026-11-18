@@ -28,6 +28,7 @@ Pick the shelf for what you're doing. Each guide stands on its own, and links to
 
 | Guide | What's in it |
 |---|---|
+| [From zero to production](deploy-from-zero.md) | a new production site from nothing: accounts and shared credentials, domain, Vercel, Neon, R2, Resend, Foursquare, every integration, hardening |
 | [Environment](environment.md) | every key and boot setting: where to get it, its status, what to do |
 | [Self-hosting](self-hosting.md) | the container, the Helm chart, the Hetzner standby and Google, with what each costs |
 | [Operations guide](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/operations.md) | dependencies, costs and cost modes, storage, offline mode, backups (in internetadventurer-operations) |

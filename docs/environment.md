@@ -6,6 +6,8 @@ name as set or missing, and never a value. Content is neither: page text, email 
 files, the logo and icons, and the bundled data files are edited in Admin › Content, versioned in the database (images in
 the primary bucket), with the repository's files as the default.
 
+Starting from nothing? [From zero to production](deploy-from-zero.md) creates every account and key below in order.
+
 **Naming:** `<SERVICE>_<THING>`, where the thing is `CLIENT_ID`, `CLIENT_SECRET`, `API_KEY`, `ACCESS_KEY_ID`,
 `SECRET_ACCESS_KEY`, `WEBHOOK_SECRET`, `PUBLIC_TOKEN`, `SECRET_TOKEN` or `TOKEN`. Names that platforms and libraries
 expect keep their usual form: `DATABASE_URL`, `BETTER_AUTH_*`, `CRON_SECRET`, `GITHUB_TOKEN`, `VERCEL_API_TOKEN`.
