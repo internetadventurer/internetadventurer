@@ -72,8 +72,9 @@ once, before the first signup, and everything after fits into them.
    jobs also send) or that you can't get back.
 5. **Least privilege, one key per job.** Each R2 token can see one bucket; each OAuth app has one callback; read-only
    tokens where read is enough. A leak then costs one key, not the site.
-6. **Names in the repo, values never.** [Environment](environment.md) is the inventory: every name, what it's for, where
-   it comes from, and whether it's set. No value ever goes in git, an issue, a chat or a log.
+6. **Names in the repo, values never.** [Environment](environment.md#every-key) is the inventory, generated from the code:
+   every name, what it's for, where it comes from and how to create it. Whether each one is set is live in Admin ›
+   Settings. No value ever goes in git, an issue, a chat or a log.
 7. **Rotate on schedule and on departure.** Yearly for API keys, at once when an admin leaves or a key may have leaked.
    [Rotating keys](#rotating-keys) lists what each change costs.
 
