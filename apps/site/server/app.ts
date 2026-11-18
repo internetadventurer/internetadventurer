@@ -43,6 +43,7 @@ import { referenceRoutes } from "./routes/reference.js";
 import { discoverRoutes } from "./routes/discover.js";
 import { circleRoutes } from "./routes/circles.js";
 import { planRoutes } from "./routes/plan.js";
+import { plan2Routes } from "./routes/plan2.js";
 import { safetyRoutes } from "./routes/safety.js";
 import { fedRoutes } from "./routes/federation.js";
 import { federation as fedMiddleware } from "@fedify/hono";
@@ -285,6 +286,7 @@ export function createApp(extra?: (app: Hono<Env>) => void) {
   app.route("/", discoverRoutes());
   app.route("/", circleRoutes());
   app.route("/", planRoutes());
+  app.route("/", plan2Routes());
   app.route("/", safetyRoutes());
   app.route("/", fedRoutes());
   app.route("/", contentRoutes());

@@ -166,6 +166,8 @@ export const auth = betterAuth({
         // and their location history on object storage (the table rows go with the account)
         await import("./features/storage.js").then((s) => s.delPrefix(`points/${u.id}/`)).catch((e) => console.error(`points of ${u.id} not deleted`, e));
         await import("./features/storage.js").then((s) => s.delPrefix(`photos/${u.id}/`)).catch((e) => console.error(`photo thumbnails of ${u.id} not deleted`, e));
+        // their tours went with the account; the tours' stops have no owner column, so they're cleared here (and by the clean-up)
+        await import("./features/tours.js").then((t) => t.dropOrphanStops()).catch((e) => console.error(`tour stops of ${u.id} not deleted`, e));
       },
     },
     additionalFields: {

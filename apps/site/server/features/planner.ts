@@ -33,12 +33,12 @@ const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) 
 const person = (u: any) => ({ id: u.id, name: u.name, handle: u.handle ?? null, photo: u.image ?? null });
 
 // ---------------------------------------------------------------------------------------------------- access
-async function access(uid: string, id: string) {
+export async function access(uid: string, id: string) {
   const r = await queryOne<any>(db(), sql`select t.*, m.role from planned_trips t join trip_members m on m.trip_id = t.id and m.member_id = ${uid} where t.id = ${id}`);
   if (!r) throw bad("No trip with that id is shared with you.", 404);
   return r;
 }
-async function owner(uid: string, id: string) {
+export async function owner(uid: string, id: string) {
   const r = await access(uid, id);
   if (r.role !== "owner") throw bad("Only the trip's planner can change that.", 403);
   return r;
@@ -226,12 +226,15 @@ export async function get(uid: string, id: string) {
   const fit = season?.best && months.length ? {
     good: months.filter((m) => season.best!.months.includes(m)), peak: season.community ? months.filter((m) => season.community!.peak.includes(m)) : [],
     avoid: season.best.avoid ? months.filter((m) => season.best!.avoid!.months.includes(m)) : [] } : null;
+  // the group: your settings on the trip, stops ticked by check-ins, the recap after, school holidays on the dates
+  const g = await (await import("./groupplan.js")).extras(uid, t, members, items, checks);
   return {
+    ...g,
     trip: { id: t.id, title: t.title, destination: t.destination, place: place ? { id: place.id, name: place.name } : null, start_date: t.start_date,
       end_date: t.end_date, days: t.days, origin: t.origin ?? null, updated_at: Number(t.updated_at) },
     role: t.role, people, days,
     items: items.map((i) => ({ id: i.id, day: i.day, position: i.position, kind: i.kind, name: i.name, lat: i.lat, lng: i.lng, time: i.time, note: i.note,
-      ref: i.ref, votes: i.votes.length, voted: i.votes.includes(uid), you_been: Boolean(mine?.has(i.id)),
+      ref: i.ref, votes: i.votes.length, voted: i.votes.includes(uid), you_been: Boolean(mine?.has(i.id)), ticked_by: g.ticks[i.id]?.who ?? [],
       added_by: names.get(i.added_by) ?? null, updated_at: Number(i.updated_at) })),
     checks: checks.map((c) => ({ id: c.id, list: c.list, text: c.text, done: c.done, done_by: c.done_by ? names.get(c.done_by) ?? null : null,
       done_at: c.done_at ? Number(c.done_at) : null, position: c.position })),
@@ -369,7 +372,10 @@ export async function shareOptions(uid: string, id: string) {
   const circles = await queryRows<any>(db(), sql`select c.id, c.name, c.kind from circles c where c.owner_id = ${uid} and c.kind <> 'safety' order by c.position, c.created_at`);
   const placed = await queryRows<any>(db(), sql`select m.circle_id, u.id, u.name, u.handle, u.image from circle_members m join "user" u on u.id = m.member_id
     where m.owner_id = ${uid} order by u.name`);
-  return { circles: circles.map((c) => ({ ...c, people: placed.filter((p) => p.circle_id === c.id).map((p) => ({ ...person(p), on_trip: on.has(p.id) })) })) };
+  const gp = await import("./groupplan.js");
+  return { circles: circles.map((c) => ({ ...c, people: placed.filter((p) => p.circle_id === c.id).map((p) => ({ ...person(p), on_trip: on.has(p.id) })) })),
+    // friends on other servers can't join; the planner can send them the read-only link
+    remote: await gp.remoteFriends(uid), link: await gp.linkState(id) };
 }
 export async function share(uid: string, id: string, b: { member_ids?: string[]; circle_ids?: string[] }) {
   await owner(uid, id);

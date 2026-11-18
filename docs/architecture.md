@@ -223,17 +223,22 @@ server serves both pages itself and fills in the token. Motion lasts a few secon
   open places near a point (`/near`) and read the category tree (`/categories`).
 - **Tours** (`server/features/tourdefs.ts`, `tours.ts`) are finishable sets of places: a collection, a Wikidata query
   (built into the shared `tour_stops` by the same queue that builds the collections, one `tour:<key>` source each) or
-  a curated route (`server/data/tours.json`). Progress reuses the collections' matching (`matchSites`) against the
-  member's checkins and ~1 km cells of their recent location history, plus stops they tick by hand (`tour_ticks`).
+  a curated route (`server/data/tours.json`), an OpenStreetMap route relation through Overpass (also built into
+  `tour_stops`, as sampled stretches) or claims in the place reference (Michelin stars). Progress reuses the
+  collections' matching (`matchSites`) against the member's checkins, their visits of any age and ~1 km cells of their
+  recent location history, plus stops they tick by hand (`tour_ticks`).
 - **Seasons** (`server/features/seasons.ts`): the reference tick fetches five years of daily weather from Open-Meteo
   for a few places a day (wanted places first, capped by `limits.climate_daily`) and stores twelve monthly normals as a
   `climate_normals` claim; members' checkins per city and month are published with their community stats
-  (`user_city_months`) and shown only as aggregates of three or more explorers; public holidays come from Nager.Date
-  when a dated trip needs them.
+  (`user_city_months`) and shown only as aggregates of three or more explorers (also grouped by each member's home
+  region); public holidays come from Nager.Date and school holidays from the OpenHolidays API (ODbL: in memory by
+  default) when a dated trip needs them. Members' own holidays are a private table (`member_holidays`).
 - **Planner** (`server/features/planner.ts`): planned trips, their agenda items, checklist and travellers live in
   server-owned tables (`planned_trips`, `trip_items`, `trip_checks`, `trip_members`); every read and write checks the
   member is on the trip, and what one traveller sees of another comes from the other's own circles
-  (`circles.grantFor`).
+  (`circles.grantFor`). Group proposals, each traveller's dates (`trip_prefs`), ticks from check-ins, the recap and
+  read-only links (`trip_links`, token hashes only) live in `groupplan.ts`; ideas from Wikivoyage and the AI draft
+  (Anthropic Messages API, metered in `service_quota` "ai_cents" against `ai.monthly_usd`) in `tripideas.ts`.
 - **Search** is Postgres only: `pg_trgm` for typo-tolerant names, full-text over `place_facts.search_text` for
   neighbourhoods, aliases and kinds. Members search their own places under row security.
 - **Games** draw daily rounds from curated landmarks, the same for everyone each day; live races poll Postgres.
@@ -276,7 +281,8 @@ and writes get a clear 503 with Retry-After until it's back.
 
 ## 10. Cost control
 
-A meter in the middleware counts requests and CPU time; mailers, Firecrawl and tile serving count their own units.
+A meter in the middleware counts requests and CPU time; mailers, Firecrawl and tile serving count their own units;
+the AI draft reserves and settles its own dollars against its monthly cap.
 Counts flush to `usage_daily` and `usage_hourly`. `costs.mode()` prices the month at list rates plus each provider's
 plan and picks normal, low-cost or minimal against the budget, the forecast and spikes; a burst guard trips low-cost
 mode within a minute. The mode's **effects** (cache lifetimes, refresh interval, paid extras, rooms, polling,

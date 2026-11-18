@@ -16,7 +16,7 @@ import { cdn, homeOf, member } from "./helpers.js";
 import type { Env } from "./types.js";
 
 const body = (c: any) => c.req.json().catch(() => ({}));
-const FMTS = "csv|kml|json|geojson";
+const FMTS = "csv|kml|json|geojson|gpx";
 const fileOf = (s: string) => s.replace(/[^\w\- ]+/g, "").trim().replace(/ +/g, "_").slice(0, 80) || "export";
 const place = (p: { name: string; lat: number; lng: number }, extra: Record<string, any>) => ({ Name: p.name, Latitude: p.lat, Longitude: p.lng, ...extra,
   "Google Maps": gmaps.mapsUrl(p.name, p.lat, p.lng, null) });

@@ -67,6 +67,9 @@ const RULES = (): Rule[] => [
   { id: "usage_daily", label: "Cost meter over 13 months", what: "Daily usage counters older than 13 months.", table: "usage_daily", where: sql`day < ${new Date(Date.now() - 400 * DAY * 1000).toISOString().slice(0, 10)}` },
   { id: "gmaps_places", label: "Google place links over a year old", what: "Cached Google Maps place ids; looked up again on demand (paid extra).", table: "gmaps_places", where: sql`at < ${now() - 365 * DAY}` },
   { id: "site_images", label: "Landmark image links over 180 days", what: "Wikimedia image URLs for landmarks; looked up again on demand.", table: "site_images", where: sql`at < ${now() - 180 * DAY}` },
+  // members' tours go with their account (a cascade), but their stops have no owner column: clear the ones left behind
+  { id: "tour_stops", label: "Stops of deleted tours", what: "Stops of members' tours whose tour (or whose account) was deleted.", table: "tour_stops",
+    where: sql`tour_id like 't-%' and not exists (select 1 from tours t where t.id = tour_stops.tour_id)` },
 ];
 
 /** Rows the clear-out rules would remove, per rule. */

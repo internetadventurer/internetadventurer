@@ -10,8 +10,13 @@
  *    home or after `gap_days` without checkins; trips need at least two checkins. Checkins to a whole country or
  *    state sit at its middle, often far from where you are: they're ignored when the checkin before was in the same
  *    country, so they never start or split a trip.
- * 4. Member edits (kv, keyed by stable checkin ids so they survive recomputes): rename, hide, merge a trip with the
- *    next one, split a trip at a checkin.
+ * 4. Member edits (kv, kept apart from what was detected): rename, hide, merge a trip with the next one, split a trip
+ *    at a checkin. Each edited trip is anchored by its dates, so when a rerun finds it with a different first record
+ *    (a new import, other settings) the edit, its share link and its id follow it: a rerun never overwrites an edit.
+ *
+ * Every import source counts, not only Foursquare: checkins, visits (stays found in points from trackers and file
+ * imports, and visits added by hand; a visit during a checkin adds nothing) and photo-library photos with a location
+ * (one per day and ~10 km cell).
  */
 import * as places from "./places.js";
 import { createHash } from "node:crypto";
@@ -25,13 +30,35 @@ export const DEFAULTS = { away_km: 80, merge_km: 150, gap_days: 4 };
 const LIMITS: Record<keyof typeof DEFAULTS, [number, number]> = { away_km: [20, 1000], merge_km: [10, 500], gap_days: [1, 30] };
 const HOME_MIN_DAYS = 8, HOME_WINDOW = 2, MIN_CHECKINS = 2;
 type Settings = typeof DEFAULTS;
-type Edits = { names: Record<string, string>; hidden: string[]; merge_next: string[]; splits: string[] };
+type Edits = { names: Record<string, string>; hidden: string[]; merge_next: string[]; splits: string[];
+  /** trip id -> [start, end] of the trip when it was edited (or shared): how an edit finds its trip after a rerun */
+  anchors: Record<string, [number, number]>;
+  /** split record id -> its time, so a split survives its record being replaced (a visit found again) */
+  split_at: Record<string, number> };
+type Src = "checkin" | "visit" | "photo";
 type Row = { id: string; ts: number; tz: number; venue: string | null; category: string | null; lat: number; lng: number;
-  city: string | null; state: string | null; cc: string | null };
+  city: string | null; state: string | null; cc: string | null; src: Src };
 
-const ROWS = `select k.id, k.created_at ts, coalesce(k.tz_offset, 0) tz, v.name venue, v.category, v.lat, v.lng,
-  v.city, v.state, v.cc from checkins k join venues v on v.id = k.venue_id
-  where v.lat is not null and v.lng is not null`;
+/** Every dated, located record of the member, from every source, as one list (optionally within a time window). */
+function rowsSql(from?: number, to?: number) {
+  const k = from != null ? sql`and k.created_at between ${from} and ${to}` : sql``;
+  const x = from != null ? sql`and x.start_t between ${from} and ${to}` : sql``;
+  const p = from != null ? sql`and p.taken_at between ${from} and ${to}` : sql``;
+  return sql`select * from (
+    select k.id, k.created_at::float8 ts, coalesce(k.tz_offset, 0) tz, v.name venue, v.category, v.lat, v.lng, v.city, v.state, v.cc, 'checkin' src
+      from checkins k join venues v on v.id = k.venue_id where v.lat is not null and v.lng is not null ${k}
+    union all
+    select 'v:' || x.id, x.start_t::float8, (round(x.lng / 15) * 60)::int, x.name, null, x.lat, x.lng, x.city, null, x.cc, 'visit'
+      from visits x where not exists (select 1 from checkins c where c.created_at between x.start_t - 900 and x.end_t + 900) ${x}
+    union all
+    select 'p:' || min(p.source_id || ':' || p.remote_id), min(p.taken_at)::float8, (round(avg(p.lng) / 15) * 60)::int, null, null, avg(p.lat), avg(p.lng),
+        max(p.city), null, max(p.cc), 'photo'
+      from photos p where p.lat is not null and p.lng is not null ${p}
+      group by p.taken_at / 86400, round(p.lat::numeric, 1), round(p.lng::numeric, 1)
+  ) r order by ts, id`;
+}
+const rowsOf = async (tx: Tx, from?: number, to?: number) =>
+  ((await tx.execute(rowsSql(from, to))).rows as any[]).map((r) => ({ ...r, ts: Number(r.ts), tz: Number(r.tz) })) as Row[];
 
 // ----------------------------------------------------------------------------------------- settings / edits ---
 async function settings(tx: Tx): Promise<Settings> {
@@ -51,7 +78,8 @@ export async function saveSettings(tx: Tx, body: Partial<Settings> | null): Prom
 
 async function edits(tx: Tx): Promise<Edits> {
   const e = (await kvGet<any>(tx, "trip_edits")) ?? {};
-  return { names: e.names ?? {}, hidden: e.hidden ?? [], merge_next: e.merge_next ?? [], splits: e.splits ?? [] };
+  return { names: e.names ?? {}, hidden: e.hidden ?? [], merge_next: e.merge_next ?? [], splits: e.splits ?? [],
+    anchors: e.anchors ?? {}, split_at: e.split_at ?? {} };
 }
 
 // ----------------------------------------------------------------------------------------------- inference ---
@@ -168,7 +196,10 @@ function homePeriods(monthHome: Map<string, number | null>, anchors: Anchor[]) {
 
 /** Groups of checkin rows, one per trip, before merges. */
 function segment(rows: Row[], anchors: Anchor[], monthHome: Map<string, number | null>, s: Settings, e: Edits): Row[][] {
-  const splits = new Set(e.splits), gap = s.gap_days * 86400;
+  const present = new Set(rows.map((r) => r.id)), gap = s.gap_days * 86400;
+  const splits = new Set(e.splits.filter((id) => present.has(id)));
+  // a split whose record is gone (a visit found again under a new id) moves to the first record at or after its time
+  for (const id of e.splits) if (!present.has(id) && e.split_at[id] != null) { const r = rows.find((x) => x.ts >= e.split_at[id]); if (r) splits.add(r.id); }
   const trips: Row[][] = [];
   let cur: Row[] = [];
   const close = () => { if (cur.length >= MIN_CHECKINS || (cur.length && splits.has(cur[0].id))) trips.push(cur); cur = []; };
@@ -195,8 +226,7 @@ function tripName(stops: any[], countries: string[]): string {
 
 const uniq = <T>(xs: T[]) => [...new Set(xs)];
 
-function summarize(group: Row[], cityArea: Map<string, number>, anchors: Anchor[], monthHome: Map<string, number | null>, e: Edits) {
-  const tid = group[0].id;
+function summarize(group: Row[], cityArea: Map<string, number>, anchors: Anchor[], monthHome: Map<string, number | null>, e: Edits, tid: string) {
   const start = local(group[0]), end = local(group.at(-1)!);
   const stops: any[] = [];
   let dist = 0;
@@ -221,9 +251,13 @@ function summarize(group: Row[], cityArea: Map<string, number>, anchors: Anchor[
   for (const r of group) bump(cities, r.city || r.state || "");
   const days = (Date.parse(ymd(end)) - Date.parse(ymd(start))) / 86400000 + 1;
   const auto = tripName(stops, countries);
-  return { id: tid, name: e.names[tid] || auto, auto_name: auto, renamed: tid in e.names, hidden: e.hidden.includes(tid),
-    merged: e.merge_next.includes(tid), start: ymd(start), end: ymd(end), start_ts: group[0].ts, end_ts: group.at(-1)!.ts,
-    year: start.getUTCFullYear(), days, nights: days - 1, checkins: group.length, km: Math.round(dist), countries,
+  const by = (k: Src) => group.filter((r) => r.src === k).length;
+  const renamed = tid in e.names, hidden = e.hidden.includes(tid), merged = e.merge_next.includes(tid);
+  return { id: tid, name: e.names[tid] || auto, auto_name: auto, renamed, hidden, merged, detected_id: group[0].id,
+    edited: renamed || hidden || merged || e.splits.some((id) => group.some((r) => r.id === id)),
+    start: ymd(start), end: ymd(end), start_ts: group[0].ts, end_ts: group.at(-1)!.ts,
+    year: start.getUTCFullYear(), days, nights: days - 1, checkins: by("checkin"), records: group.length,
+    sources: { checkins: by("checkin"), visits: by("visit"), photos: by("photo") }, km: Math.round(dist), countries,
     ccs: uniq(stops.filter((s) => s.cc).map((s) => s.cc)), cities: mostCommon(cities).map(([c]) => c).filter(Boolean).slice(0, 12),
     stops, home: home?.name ?? null };
 }
@@ -244,24 +278,47 @@ function years(trips: Trip[]) {
     ({ ...y, countries: [...countries].sort(), top: mostCommon(dest as Map<string, number>).slice(0, 3).map(([n]) => n) }));
 }
 
+/** Each group's id: its first record, unless an edited (or shared) trip's anchor overlaps it, whose id it keeps. */
+function stableIds(groups: Row[][], anchors: Edits["anchors"]): string[] {
+  const ids = groups.map((g) => g[0].id), taken = new Set(ids.filter((id) => id in anchors));
+  for (const [key, [a, b]] of Object.entries(anchors)) {
+    if (taken.has(key)) continue;
+    let best = -1, bestOver = 0;
+    groups.forEach((g, i) => {
+      if (ids[i] in anchors && taken.has(ids[i])) return;   // already holds its own (or another) anchor
+      const over = Math.min(b, g.at(-1)!.ts) - Math.max(a, g[0].ts);
+      const score = over >= 0 ? over + 1 : -1;               // a one-record overlap still counts
+      if (score > bestOver) { bestOver = score; best = i; }
+    });
+    if (best >= 0) { ids[best] = key; taken.add(key); }
+  }
+  return ids;
+}
+
 /** @public (tests) */
 export async function compute(tx: Tx) {
   const s = await settings(tx), e = await edits(tx);
-  const rows = dropRegionCheckins((await tx.execute(sql.raw(`${ROWS} order by k.created_at, k.id`))).rows as Row[]);
+  const rows = dropRegionCheckins(await rowsOf(tx));
   const { cityArea, anchors } = areas(rows, s.merge_km);
   const monthHome = homes(rows, cityArea, anchors, (await kvGet<any>(tx, "profile"))?.homeCity);
-  const merged: Row[][] = [];
+  const groups = segment(rows, anchors, monthHome, s, e), ids = stableIds(groups, e.anchors);
+  const merged: { rows: Row[]; id: string; keys: string[] }[] = [];
   const joins = new Set(e.merge_next);  // "merge with next": the trip that follows joins this one (once per flag)
-  for (const g of segment(rows, anchors, monthHome, s, e)) {
+  groups.forEach((g, i) => {
     const last = merged.at(-1);
-    const flag = last ? [...last].reverse().find((c) => joins.has(c.id))?.id : undefined;
-    if (last && flag) { joins.delete(flag); last.push(...g); } else merged.push([...g]);
-  }
-  const trips = merged.map((g) => summarize(g, cityArea, anchors, monthHome, e)).sort((a, b) => b.start_ts - a.start_ts);
+    const flag = last ? [...last.keys].reverse().find((k) => joins.has(k)) : undefined;
+    if (last && flag) { joins.delete(flag); last.rows.push(...g); last.keys.push(ids[i]); } else merged.push({ rows: [...g], id: ids[i], keys: [ids[i]] });
+  });
+  const trips = merged.map((m) => summarize(m.rows, cityArea, anchors, monthHome, e, m.id)).sort((a, b) => b.start_ts - a.start_ts);
   const visible = trips.filter((t) => !t.hidden);
+  const found = new Set(trips.map((t) => t.id));
   return { settings: s, defaults: DEFAULTS, limits: LIMITS, homes: homePeriods(monthHome, anchors), trips, years: years(trips),
     totals: { trips: visible.length, days: visible.reduce((n, t) => n + t.days, 0),
-      countries: new Set(visible.flatMap((t) => t.countries)).size } };
+      countries: new Set(visible.flatMap((t) => t.countries)).size },
+    sources: { checkins: rows.filter((r) => r.src === "checkin").length, visits: rows.filter((r) => r.src === "visit").length,
+      photos: rows.filter((r) => r.src === "photo").length },
+    // edits whose trip no longer shows up anywhere (its records were removed): kept, and re-attached if it comes back
+    unmatched_edits: Object.keys(e.anchors).filter((k) => !found.has(k)).length };
 }
 type TripsData = Awaited<ReturnType<typeof compute>>;
 
@@ -280,11 +337,20 @@ export const publicCounts = (d: TripsData) => ({ total: d.totals.trips, days: d.
   years: d.years.map((y) => ({ year: y.year, trips: y.trips, days: y.days })) });
 
 // ------------------------------------------------------------------------------------------------- details ---
+/** Every record of a trip, from every source, in time order. */
 export async function checkinsOf(tx: Tx, t: Pick<Trip, "start_ts" | "end_ts">) {
-  const rows = (await tx.execute(sql`${sql.raw(ROWS)} and k.created_at between ${t.start_ts} and ${t.end_ts}
-    order by k.created_at, k.id`)).rows as Row[];
+  const rows = await rowsOf(tx, t.start_ts, t.end_ts);
   return rows.map((r) => { const d = local(r); return { id: r.id, at: `${ymd(d)} ${hm(d)}`, venue: r.venue, category: r.category,
-    city: r.city || r.state, cc: r.cc, lat: r.lat, lng: r.lng }; });
+    city: r.city || r.state, cc: r.cc, lat: r.lat, lng: r.lng, src: r.src }; });
+}
+
+/** Anchor a trip by its dates (on an edit or a share), so it keeps its id when a rerun finds it differently. */
+export async function remember(tx: Tx, t: Pick<Trip, "id" | "start_ts" | "end_ts">) {
+  const e = await edits(tx);
+  const cur = e.anchors[t.id];
+  if (cur && cur[0] === t.start_ts && cur[1] === t.end_ts) return;
+  e.anchors[t.id] = [t.start_ts, t.end_ts];
+  await kvSet(tx, "trip_edits", e);
 }
 
 export class EditError extends Error {}
@@ -293,6 +359,7 @@ export async function applyEdit(tx: Tx, tripId: string, action: string, body: an
   const trip = data.trips.find((t) => t.id === tripId);
   if (!trip) throw new EditError("No such trip.");
   const e = await edits(tx);
+  e.anchors[tripId] = [trip.start_ts, trip.end_ts];
   if (action === "rename") {
     const name = String(body?.name ?? "").trim().slice(0, 120);
     if (name) e.names[tripId] = name; else delete e.names[tripId];
@@ -308,7 +375,17 @@ export async function applyEdit(tx: Tx, tripId: string, action: string, body: an
     const ids = (await checkinsOf(tx, trip)).map((c) => c.id);
     if (!ids.includes(body?.checkin_id) || body.checkin_id === ids[0]) throw new EditError("Pick a checkin after the first one to start the new trip at.");
     e.splits = [...new Set([...e.splits, body.checkin_id])].sort();
+    const at = (await rowsOf(tx, trip.start_ts, trip.end_ts)).find((r) => r.id === body.checkin_id);
+    if (at) e.split_at[body.checkin_id] = at.ts;
     e.merge_next = e.merge_next.filter((x) => x !== tripId);   // a split undoes a merge across it
+  } else if (action === "reset") {
+    // back to what was detected: this trip's name, hiding, merge and the splits inside it go (its anchor stays for shares)
+    delete e.names[tripId];
+    e.hidden = e.hidden.filter((x) => x !== tripId);
+    e.merge_next = e.merge_next.filter((x) => x !== tripId);
+    const inside = new Set((await rowsOf(tx, trip.start_ts, trip.end_ts)).map((r) => r.id));
+    e.splits = e.splits.filter((x) => !inside.has(x));
+    for (const k of Object.keys(e.split_at)) if (!e.splits.includes(k)) delete e.split_at[k];
   } else throw new EditError(`Unknown action '${action}'.`);
   await kvSet(tx, "trip_edits", e);
 }

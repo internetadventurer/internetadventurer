@@ -95,10 +95,46 @@ export async function rebuild(uid: string, from: number, to: number, ps: Pt[]) {
     rows.push({ userId: uid, id: randomBytes(8).toString("hex"), startT: s.start, endT: s.end, lat: s.lat, lng: s.lng, n: s.n, ...m, source: "points", createdAt: Math.floor(Date.now() / 1000) });
   }
   await withMember(uid, async (tx) => {
-    await tx.execute(sql`delete from visits where user_id = ${uid} and not corrected and source = 'points' and end_t >= ${from} and start_t <= ${to}`);
+    const gone = await tx.execute(sql`delete from visits where user_id = ${uid} and not corrected and source = 'points' and end_t >= ${from} and start_t <= ${to}`);
     for (let i = 0; i < rows.length; i += 500) await tx.insert(visits).values(rows.slice(i, i + 500));
+    if (rows.length || gone.rowCount) await bump(tx);
   });
   return { stays: stays.length, added: rows.length, kept: kept.length };
+}
+
+/** Visits feed trips and tours: a change moves the member's data version, so their dashboards recompute. */
+const bump = (tx: any) => tx.execute(sql`insert into kv(k, v) values ('data_version', '1')
+  on conflict (user_id, k) do update set v = (coalesce(nullif(kv.v, ''), '0')::numeric + 1)::text`);
+
+/**
+ * Visits in finished file imports (Google Timeline, GPX, Arc…) and photo libraries that haven't been looked at yet:
+ * their points are read from the points table a month at a time until the deadline, and the next run carries on from
+ * the cursor (kv "import_visits:<id>"). Runs when an import finishes and nightly, before the points are compacted.
+ * Corrections and visits added by hand are kept, like every rebuild.
+ */
+export async function fromImports(uid: string | null, deadline: number) {
+  const pending = await queryRows<{ user_id: string; id: string; first_t: number; last_t: number; cur: string | null }>(db(), sql`
+    select i.user_id, i.id, i.first_t, i.last_t, (select v from kv where kv.user_id = i.user_id and kv.k = 'import_visits:' || i.id) cur
+    from imports i where i.state = 'done' and i.first_t is not null and i.last_t is not null ${uid ? sql`and i.user_id = ${uid}` : sql``}
+    order by i.finished_at nulls last limit 50`);
+  let months = 0, added = 0;
+  for (const imp of pending) {
+    if (imp.cur === '"done"') continue;
+    let cursor = imp.cur ? Number(JSON.parse(imp.cur)) : Number(imp.first_t);
+    const last = Number(imp.last_t);
+    while (cursor <= last) {
+      if (Date.now() > deadline) return { months, added, finished: false };
+      const to = Math.min(last, cursor + 31 * 86400);
+      const pts = await withMember(imp.user_id, (tx) => queryRows<{ t: number; lat: number; lng: number }>(tx, sql`select t::float8 t, lat, lng from points
+        where t between ${cursor} and ${to} and flag is null order by t limit 300000`)).then((rs) => rs.map((r) => ({ t: Number(r.t), lat: r.lat, lng: r.lng })));
+      if (pts.length) added += (await rebuild(imp.user_id, cursor, to, pts)).added;
+      months++;
+      cursor = to + 1;
+      await withMember(imp.user_id, (tx) => tx.execute(sql`insert into kv(k, v) values (${`import_visits:${imp.id}`}, ${JSON.stringify(cursor > last ? "done" : cursor)})
+        on conflict (user_id, k) do update set v = excluded.v`));
+    }
+  }
+  return { months, added, finished: true };
 }
 
 export const list = (uid: string, from: number, to: number) => withMember(uid, (tx) => queryRows(tx, sql`select id, start_t, end_t, lat, lng, n,
@@ -126,8 +162,12 @@ async function placeFor(uid: string, b: Fix) {
 /** Fix where a visit was. Your answer wins: confidence 1, kept through every rebuild. */
 export async function correct(uid: string, id: string, b: Fix) {
   const place = await placeFor(uid, b);
-  const r = await withMember(uid, (tx) => tx.update(visits).set({ ...place, confidence: 1, reason: "You set this.", corrected: true })
-    .where(and(eq(visits.userId, uid), eq(visits.id, id))).returning({ id: visits.id }));
+  const r = await withMember(uid, async (tx) => {
+    const u = await tx.update(visits).set({ ...place, confidence: 1, reason: "You set this.", corrected: true })
+      .where(and(eq(visits.userId, uid), eq(visits.id, id))).returning({ id: visits.id });
+    if (u.length) await bump(tx);
+    return u;
+  });
   if (!r.length) throw bad("No such visit.", 404);
   return { ok: true };
 }
@@ -140,13 +180,16 @@ export async function add(uid: string, b: Fix & { start_t?: number; end_t?: numb
   const lat = Number(b.lat), lng = Number(b.lng);
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) throw bad("Give where it was (lat, lng) or pick one of your places.");
   const id = randomBytes(8).toString("hex");
-  await withMember(uid, (tx) => tx.insert(visits).values({ userId: uid, id, startT: start, endT: end, lat, lng, n: 0, ...place, confidence: 1,
-    reason: "You added this.", source: "manual", corrected: true, createdAt: Math.floor(Date.now() / 1000) }));
+  await withMember(uid, async (tx) => {
+    await tx.insert(visits).values({ userId: uid, id, startT: start, endT: end, lat, lng, n: 0, ...place, confidence: 1,
+      reason: "You added this.", source: "manual", corrected: true, createdAt: Math.floor(Date.now() / 1000) });
+    await bump(tx);
+  });
   return { id };
 }
 
 export async function remove(uid: string, id: string) {
-  await withMember(uid, (tx) => tx.delete(visits).where(and(eq(visits.userId, uid), eq(visits.id, id))));
+  await withMember(uid, async (tx) => { await tx.delete(visits).where(and(eq(visits.userId, uid), eq(visits.id, id))); await bump(tx); });
   return { ok: true };
 }
 

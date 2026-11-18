@@ -768,3 +768,26 @@ export const heldOut = pgTable("held_out", {
   ...owned(), kind: text().notNull(), ref: text().notNull(), reason: text().notNull(), n: integer().notNull().default(1),
   t: epoch(), detail: text(), updatedAt: epoch().notNull(),
 }, (t) => [primaryKey({ columns: [t.userId, t.kind, t.ref, t.reason] }), memberRows]).enableRLS();
+
+// ------------------------------------------------------------------------------------------------- plan, part 2 ---
+/** Each traveller's own settings on a group trip: the dates that work for them (shared with the trip on purpose, so
+ * the planner can propose dates; nobody's calendar is ever read) and whether their check-ins during the trip tick the
+ * shared agenda. Server-owned like the trip: every read and write checks the member is on it. */
+export const tripPrefs = pgTable("trip_prefs", {
+  tripId: text().notNull().references(() => plannedTrips.id, { onDelete: "cascade" }),
+  memberId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
+  available: jsonb().notNull().default(sql`'[]'::jsonb`),   // [{ from: "2027-05-01", to: "2027-05-09" }]
+  shareTicks: boolean().notNull().default(true), updatedAt: epoch().notNull(),
+}, (t) => [primaryKey({ columns: [t.tripId, t.memberId] })]).enableRLS();
+
+/** A read-only link to a planned trip (the agenda's places and times, never who's going or what they share): how the
+ * planner brings a friend on another server, by sending the link themselves. Only a hash of the token is kept. */
+export const tripLinks = pgTable("trip_links", {
+  tokenHash: text().primaryKey(), tripId: text().notNull().references(() => plannedTrips.id, { onDelete: "cascade" }),
+  createdBy: text().notNull().references(() => user.id, { onDelete: "cascade" }), createdAt: epoch().notNull(), revokedAt: epoch(),
+}, (t) => [index().on(t.tripId)]).enableRLS();
+
+/** A member's own holidays (time off), private: used only to suggest when they could travel. */
+export const memberHolidays = pgTable("member_holidays", {
+  ...owned(), id: text().notNull(), startDate: text().notNull(), endDate: text().notNull(), label: text(), createdAt: epoch().notNull(),
+}, (t) => [primaryKey({ columns: [t.userId, t.id] }), memberRows]).enableRLS();

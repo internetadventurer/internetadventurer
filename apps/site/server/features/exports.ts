@@ -301,7 +301,21 @@ export function renderPlaces(rows: Record<string, any>[], fmt: string, title: st
   if (fmt === "csv") return [toCsv(rows, rows.length ? Object.keys(rows[0]) : ["Name"]), "text/csv"];
   if (fmt === "json") return [JSON.stringify({ title, count: rows.length, places: rows }, null, 1), "application/json"];
   if (fmt === "geojson") return [toGeojson(rows, title), "application/geo+json"];
+  if (fmt === "gpx") return [toGpx(rows, title), "application/gpx+xml"];
   if (fmt === "kml") return [KML_HEAD(title) + rows.filter((r) => r.Latitude != null).map((r) => kmlPlacemark(r, r.Status === "Visited" ? "visited" : "togo")).join("")
     + "</Document></kml>", "application/vnd.google-earth.kml+xml"];
   throw new Error(fmt);
+}
+
+const gpxEsc = (v: unknown) => String(v ?? "").replace(/[<>&"]/g, (ch) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[ch]!);
+/** Places as GPX 1.1: every place a waypoint and, when the rows carry a Day (a planned trip), each day a route in order. */
+function toGpx(rows: Record<string, any>[], title: string): string {
+  const located = rows.filter((r) => r.Latitude != null && r.Longitude != null);
+  const pt = (tag: string, r: Record<string, any>) => `<${tag} lat="${Number(r.Latitude).toFixed(6)}" lon="${Number(r.Longitude).toFixed(6)}"><name>${gpxEsc(r.Name)}</name>`
+    + `${r.Note ? `<desc>${gpxEsc(r.Note)}</desc>` : ""}${r["Google Maps"] ? `<link href="${gpxEsc(r["Google Maps"])}"/>` : ""}${r.Kind ? `<type>${gpxEsc(r.Kind)}</type>` : ""}</${tag}>`;
+  const days = [...new Set(located.map((r) => r.Day).filter((d) => typeof d === "number" && d > 0))].sort((a, b) => a - b);
+  const routes = days.map((d) => `<rte><name>${gpxEsc(`${title}: day ${d}${located.find((r) => r.Day === d)?.Date ? ` (${located.find((r) => r.Day === d)!.Date})` : ""}`)}</name>`
+    + located.filter((r) => r.Day === d).map((r) => pt("rtept", r)).join("") + "</rte>");
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Internet Adventurer" xmlns="http://www.topografix.com/GPX/1/1">`
+    + `<metadata><name>${gpxEsc(title)}</name></metadata>${located.map((r) => pt("wpt", r)).join("")}${routes.join("")}</gpx>\n`;
 }

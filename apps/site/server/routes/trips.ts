@@ -40,7 +40,7 @@ export function tripRoutes() {
     const id = c.req.param("id"), action = c.req.param("action"), uid = c.get("user").id;
     const body = await c.req.json().catch(() => ({}));
     if (action === "share") {
-      await member(c, (tx) => tripOr404(tx, id));
+      await member(c, async (tx) => trips.remember(tx, await tripOr404(tx, id)));   // a shared trip keeps its id through reruns
       const tok = await setShare(uid, id, body.shared ?? true);
       return c.json({ share: tok ? `/j/${tok}` : null });
     }

@@ -59,6 +59,12 @@ export const SOURCES: Source[] = [
     attribution: "Weather data by Open-Meteo.com (CC BY 4.0)", levels: ["store"], level: "store", cadenceDays: 365 },
   { id: "nager", name: "Nager.Date", url: "https://date.nager.at", kind: "open", license: "MIT",
     attribution: "Public holidays from Nager.Date (MIT)", levels: ["store"], level: "store", cadenceDays: 365 },
+  // OpenStreetMap route relations (long-distance trails, scenic byways) for the themed tours: only sampled points along
+  // each route are kept (an insubstantial extract of the ODbL database), credited on every tour page. Set to link and
+  // the route tours stop being built (tourdefs.ts).
+  { id: "osm_routes", name: "OpenStreetMap route relations (trails and byways)", url: "https://wiki.openstreetmap.org/wiki/Relation:route", kind: "open",
+    license: "ODbL-1.0 (sampled points only, an insubstantial extract)", attribution: "© OpenStreetMap contributors (ODbL)",
+    levels: ["link", "store"], level: "store", cadenceDays: 90 },
   { id: "community", name: "Internet Adventurer community", url: "https://internetadventurer.com/open/impact", kind: "open", license: "CC0-1.0",
     attribution: "Internet Adventurer members (CC0)", levels: ["store"], level: "store" },
   // ----------------------------------------------------------------------- aggregate: rank, year and source only
@@ -77,6 +83,8 @@ export const SOURCES: Source[] = [
   // ------------------------------------------------------------------- restricted: reference cards (link) by default
   { id: "wikipedia", name: "Wikipedia", url: "https://en.wikipedia.org", kind: "restricted", license: "CC-BY-SA-4.0", attribution: "Wikipedia (CC BY-SA 4.0)",
     levels: ["link", "store"], level: "link", card: "The encyclopedia article", link: (p) => p.ids.enwiki ? `https://en.wikipedia.org/wiki/${enc(p.ids.enwiki.replace(/ /g, "_"))}` : null, verified: true },
+  // the planner's suggestions read a destination's listings live (name, kind and coordinates as facts, and a link back,
+  // credited CC BY-SA); listing descriptions are never copied or stored
   { id: "wikivoyage", name: "Wikivoyage", url: "https://en.wikivoyage.org", kind: "restricted", license: "CC-BY-SA-4.0", attribution: "Wikivoyage (CC BY-SA 4.0)",
     levels: ["link", "store"], level: "link", card: "The free travel guide", link: (p) => p.ids.enwikivoyage ? `https://en.wikivoyage.org/wiki/${enc(p.ids.enwikivoyage.replace(/ /g, "_"))}` : null, verified: true },
   { id: "openstreetmap", name: "OpenStreetMap", url: "https://www.openstreetmap.org", kind: "restricted", license: "ODbL-1.0", attribution: "© OpenStreetMap contributors (ODbL)",
@@ -108,6 +116,14 @@ export const SOURCES: Source[] = [
     levels: ["link"], level: "link", card: "The local community", link: (p) => p.ids.subreddit ? `https://www.reddit.com/r/${p.ids.subreddit}/` : null, verified: true },
   { id: "tripadvisor", name: "Tripadvisor", url: "https://www.tripadvisor.com", kind: "restricted", license: "link only", attribution: "Tripadvisor",
     levels: ["link"], level: "link", card: "Reviews and things to do", link: (p) => p.ids.tripadvisor ? `https://www.tripadvisor.com/${p.ids.tripadvisor}` : null, verified: true },
+  // the Michelin Guide: stars come from Wikidata's open award records (CC0); the guide's own pages are only ever linked
+  { id: "michelin_guide", name: "The Michelin Guide", url: "https://guide.michelin.com", kind: "restricted", license: "© Michelin, link only", attribution: "The Michelin Guide",
+    levels: ["link"], level: "link", card: "Restaurants, stars and inspectors' notes", link: (p) => `https://guide.michelin.com/en/search?q=${enc(p.name)}`, verified: false },
+  // school holidays: the OpenHolidays API's database is ODbL (share-alike), so by default it's fetched for a dated plan,
+  // shown with credit and kept only in memory for a few hours; "store" keeps it as claims under the ODbL
+  { id: "openholidays", name: "OpenHolidays API", url: "https://www.openholidaysapi.org", kind: "restricted", license: "ODbL-1.0",
+    attribution: "School holidays from the OpenHolidays API (ODbL)", levels: ["link", "live", "store"], level: "live", card: "School holidays by region",
+    link: () => "https://www.openholidaysapi.org", verified: true },
   { id: "google_maps", name: "Google Maps", url: "https://www.google.com/maps", kind: "restricted", license: "link only", attribution: "Google Maps",
     levels: ["link"], level: "link", card: "Directions and what's open", link: (p) => `https://www.google.com/maps/search/?api=1&query=${enc(p.name)}`, verified: true },
 ];
