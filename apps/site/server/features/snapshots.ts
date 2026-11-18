@@ -17,8 +17,15 @@ import { status as engineStatus, type PassResult } from "../sync/engine.js";
 import { invalidateCommunity } from "./cache.js";
 import { globe, graphs, headline, overview } from "./insights.js";
 import * as trips from "./trips.js";
+import * as trust from "./trust.js";
 
 const BUMP_EVERY = 3600;   // while syncing, refresh dashboards at most hourly
+
+/** The overview as the community sees it (computed, not saved): trust.forCommunity has left held check-ins out. */
+async function communityOverview(tx: Tx) {
+  const stats = await overview(tx), g = await graphs(tx);
+  return { stats, graphs: g, headline: await headline(tx, stats, g) };
+}
 
 async function overviewSnapshot(tx: Tx) {
   const ver = await kvGet(tx, "data_version", 0);
@@ -77,18 +84,20 @@ function publicHeadline(data: any, globeRows: any[]) {
 export async function publishStats(uid: string, tx?: Tx): Promise<void> {
   const [m] = await db().select({ role: user.role, banned: user.banned }).from(user).where(eq(user.id, uid)).limit(1);
   if (!m || !isApproved(m)) return;   // only approved members ever get public stats
-  const read = async (t: Tx) => {
-    const snap = await kvGet<any>(t, "snap_overview");
-    if (!snap) return null;
+  // held check-ins (impossible travel, mass check-ins) stay out of everything published here (trust.ts)
+  const read = async (t: Tx) => trust.forCommunity(t, async (held) => {
+    const saved = await kvGet<any>(t, "snap_overview");
+    if (!saved) return null;
+    const snap = held ? { data: await communityOverview(t) } : saved;
     // extra leaderboard metrics: checkins this calendar year, new places in the last 30 days, kinds of places visited
     const yearStart = Date.UTC(new Date().getUTCFullYear(), 0, 1) / 1000;
     const extra = await queryOne(t, sql`select
         (select count(*) from checkins where created_at >= ${yearStart})::int checkins_year,
         (select count(*) from (select venue_id from checkins group by venue_id having min(created_at) >= ${nowInt() - 30 * 86400}) f)::int new_places_month,
         (select count(distinct v.category_id) from venues v where v.is_private = 0 and v.id in (select venue_id from checkins))::int category_count`);
-    return { snap, extra, globe: (await kvGet<any>(t, "snap_globe"))?.data ?? [], trips: trips.publicCounts(await trips.cached(t)),
+    return { snap, extra, globe: held ? await globe(t) : (await kvGet<any>(t, "snap_globe"))?.data ?? [], trips: trips.publicCounts(await trips.cached(t)),
       cities: await story.cityRows(t), sites: await collections.visits(t), stickers: await stickersF.usage(t), months: await seasons.cityMonthRows(t) };
-  };
+  });
   const got = tx ? await read(tx) : await withMember(uid, read);
   await publishFavorites(uid, tx).catch((e) => console.warn("publishFavorites failed:", e?.message ?? e));
   if (!got) return;
@@ -153,6 +162,9 @@ async function publishFavorites(uid: string, tx?: Tx): Promise<number> {
   const read = async (t: Tx) => {
     const run = await kvGet<number>(t, "scored_run");
     if (!run || (await kvGet<number>(t, "favorites_published_run")) === run) return null;
+    return trust.forCommunity(t, () => favoriteRows(t, run));
+  };
+  const favoriteRows = async (t: Tx, run: number) => {
     const rows = await queryRows(t, sql`with li as (select li.venue_id,
         count(distinct li.list_id) filter (where l.kind = 'followed') f, bool_or(l.kind = 'liked') lk, bool_or(l.kind = 'saved') sv
         from list_items li join lists l on l.id = li.list_id group by li.venue_id)

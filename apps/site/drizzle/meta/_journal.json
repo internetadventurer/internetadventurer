@@ -127,6 +127,13 @@
       "when": 1795032524415,
       "tag": "0017_photo_duplicates",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1795034570921,
+      "tag": "0018_location2",
+      "breakpoints": true
     }
   ]
 }

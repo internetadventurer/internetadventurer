@@ -21,6 +21,9 @@ Object.assign(process.env, {
   PHOTOS_ALLOW_PRIVATE: "1",   // the stand-in photo library below runs on this machine
 });
 
+// a Strava app (the stand-in below), so members can link Strava in the journeys
+Object.assign(process.env, { STRAVA_CLIENT_ID: "e2e-strava", STRAVA_CLIENT_SECRET: "e2e-strava-secret" });
+
 // settings live in the database, never the environment: the open-data services point at the fakes for this process only
 const { override } = await import("../server/config.js");
 for (const [k, v] of Object.entries({ ...fakeServices(`${base}/_fake`), "limits.rate_limit_scale": 50, "auth.foursquare_signup": true })) override(k, v);   // fake members arrive through the fake Foursquare
@@ -67,6 +70,11 @@ app.post("/_fake/sync-error", async (c) => {
   return c.json({ message: await recordSyncError(b.uid, "step", new Error(b.message ?? "boom")) });
 });
 app.get("/_fake/outbox", (c) => c.json({ messages: outbox.map((m) => ({ ...m, to: [m.to], from: "Internet Adventurer <hello@internetadventurer.com>" })) }));
+// a stand-in Strava (sign-in and API)
+const { FakeStrava } = await import("../tests/fake-strava.js");
+override("services.strava_oauth", `${base}/_fake/strava/oauth`);
+override("services.strava_api", `${base}/_fake/strava/api/v3`);
+app.route("/_fake/strava", new FakeStrava().app());
 app.route("/_fake", fakeApp);
 app.route("/", await selfHosted({ root: process.cwd(), local: true }));
 

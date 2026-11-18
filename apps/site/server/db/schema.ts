@@ -752,3 +752,19 @@ export const contentVersions = pgTable("content_versions", {
   revertOf: integer(),                               // revert: the version it restored
   authorId: text(), author: text(), reason: text().notNull(), createdAt: epoch().notNull(),
 }, (t) => [unique().on(t.key, t.version)]).enableRLS();
+// ------------------------------------------------------------------------------------------ location, part 2 ---
+/** Named areas on a member's own map (a gym, a neighbourhood, the cabin): a circle that counts the visits inside it.
+ * Not privacy zones: areas show things, zones hide them. Private like points. */
+export const locationAreas = pgTable("location_areas", {
+  ...owned(), id: text().notNull(), name: text().notNull(), lat: doublePrecision().notNull(), lng: doublePrecision().notNull(),
+  radiusM: integer().notNull().default(250), createdAt: epoch().notNull(),
+}, (t) => [primaryKey({ columns: [t.userId, t.id] }), memberRows]).enableRLS();
+
+/** What's held out of community counts and why: impossible travel (points and check-ins) and mass check-ins at one
+ * moment. Nothing here is deleted from the member's own history; it only stays out of leaderboards, place counts,
+ * community favourites and published stats. kind = point | checkin; ref = "<source>@<day>" for points (n per day),
+ * the check-in id for check-ins. */
+export const heldOut = pgTable("held_out", {
+  ...owned(), kind: text().notNull(), ref: text().notNull(), reason: text().notNull(), n: integer().notNull().default(1),
+  t: epoch(), detail: text(), updatedAt: epoch().notNull(),
+}, (t) => [primaryKey({ columns: [t.userId, t.kind, t.ref, t.reason] }), memberRows]).enableRLS();

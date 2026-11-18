@@ -49,6 +49,7 @@ import { federation as fedMiddleware } from "@fedify/hono";
 import { federation, fedOn, isFedPath as fedPaths } from "./features/federation.js";
 import { assetRoutes } from "./routes/assets.js";
 import { contentRoutes } from "./routes/content.js";
+import { locationRoutes } from "./routes/location.js";
 import type { Env } from "./routes/types.js";
 import { describe, problem } from "./errors.js";
 import * as config from "./config.js";
@@ -56,7 +57,7 @@ import * as switches from "./features/switches.js";
 
 const PUBLIC_API = ["/api/v1/session", "/api/v1/security/csp", "/api/v1/public/", "/api/v1/community", "/api/v1/vercel/cron/", "/api/v1/system/places/", "/api/v1/search", "/api/v1/health", "/api/authentication/", "/api/v1/ingest/", "/api/v1/points/compact", SWARM_PATH + "/"];
 const PROTECTED = ["/api/", "/checkins/export", "/top/export", "/best/export", "/atlas/export", "/trips/export", "/lists/export", "/collections/export", "/journeys/export", "/story/export", "/tripplaces/export", "/tastes/export", "/plans/export"];
-const SELF_SERVICE = ["/api/v1/account", "/api/v1/devices", "/api/v1/privacy-zones", "/api/v1/imports", "/api/v1/photo-libraries"];   // your own account (export, devices, zones, file imports), even while pending
+const SELF_SERVICE = ["/api/v1/account", "/api/v1/devices", "/api/v1/privacy-zones", "/api/v1/imports", "/api/v1/photo-libraries", "/api/v1/saved-lists", "/api/v1/strava"];   // your own account (export, devices, zones, file imports), even while pending
 const starts = (p: string, xs: string[]) => xs.some((x) => p.startsWith(x));
 
 /** Blocks and rate limits for one request (administrators are never blocked, so a mistake can always be undone). */
@@ -287,6 +288,7 @@ export function createApp(extra?: (app: Hono<Env>) => void) {
   app.route("/", safetyRoutes());
   app.route("/", fedRoutes());
   app.route("/", contentRoutes());
+  app.route("/", locationRoutes());
   extra?.(app);
   app.notFound((c) => problem(c, { title: "Not found", status: 404, code: "no_route", detail: `There is no ${c.req.method} ${c.req.path}.` }));
   return app;

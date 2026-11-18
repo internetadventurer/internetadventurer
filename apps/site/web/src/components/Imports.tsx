@@ -69,7 +69,7 @@ export function ImportsCard() {
         </Show>
         <Show when={msg()}><p role="status" class="rounded-xl bg-muted px-3 py-2">{msg()}</p></Show>
         <Show when={list.data?.imports?.length}>
-          <ul class="divide-y text-xs"><For each={list.data.imports}>{(i: any) => <li class="flex flex-wrap items-center gap-2 py-1.5">
+          <ul class="divide-y text-xs"><For each={list.data.imports.filter((i: any) => i.kind !== "strava")}>{(i: any) => <li class="flex flex-wrap items-center gap-2 py-1.5">
             <span class="font-medium">{i.name}</span><span class="text-muted-foreground">{KIND_LABEL[i.kind as Kind] ?? i.kind} · {n(i.added)} points
               {i.first_t ? ` · ${date(i.first_t)} to ${date(i.last_t)}` : ""} · {i.state === "running" ? "unfinished: choose the file again to resume" : i.state === "deleting" ? "removing…" : `imported ${date(i.finished_at)}`}</span>
             <Show when={i.state !== "deleting"}>{(() => { const [sure, setSure] = createSignal(false);

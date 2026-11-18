@@ -8,18 +8,43 @@
 
 Status: **Live** today · **Next** in the coming phases · **Later** after the apps.
 
-## Imports · Live (Foursquare and files) · Next (Google saved lists, Strava, photo EXIF)
+## Imports · Live (Foursquare, files, Google saved lists, Strava) · Next (photo EXIF)
 - **Files, live:** Google Takeout `Records.json`, the phone's `Timeline.json`, Google's monthly Semantic Location
   History, GPX, KML, GeoJSON, CSV and Arc (Account › Import location files). The file is read in the browser (a worker),
   previewed, then sent in numbered batches of 5,000: a repeated batch is skipped and choosing the same file again
   resumes. Points are stored as `import:<id>`; removing an import hides its points at once and the nightly compaction
   rewrites its months without them (`web/src/lib/importers.ts`, `server/features/imports.ts`).
+- **Google saved lists, built:** Account › Google saved lists takes Takeout's `Saved Places.json` (starred places, both
+  of its shapes) and the saved-list CSVs (several files at once), read in the browser with a preview per list. Each
+  becomes one of your lists (kind `google`, next to your Foursquare lists) in parts; importing the same list again
+  replaces it, and removing it removes its places. Places get ids `g:<hash>` (from the link's cid or feature id, else
+  name and position), a country and region from their position, and coordinates from the Maps link when a CSV row has
+  any; a place without coordinates stays on its list, off maps. Nothing calls Google (`web/src/lib/saved-lists.ts`,
+  `server/features/saved-lists.ts`).
+- **Strava, built:** shown only when `STRAVA_CLIENT_ID` and `STRAVA_CLIENT_SECRET` are set. A member links Strava
+  (Better Auth link-social, sign-up off; the authorize, token and API addresses and the activities per sync are Admin
+  settings); each linked account is one import, and a sync reads activities oldest first and each one's GPS stream
+  (latlng, time, altitude, speed) into numbered batches, skipping activities without GPS, resuming after the last one
+  read and stopping politely at Strava's rate limit. It syncs on return from Strava's consent screen and from the Sync
+  button. Unlinking removes the connection and purges the import (`server/features/strava.ts`).
 
 ### Plan
 - **Sources:** Foursquare and Swarm (live, through the member's own sign-in, refreshed on demand or monthly), Google Timeline (on-device export and Takeout), Google saved lists, Arc JSON, GPX from any tracker, KML, GeoJSON, CSV, Strava, photo EXIF, and later our own apps.
 - **How:** drop a file or connect a source; a preview shows what will come in; duplicates across sources merge; nothing is lost from the raw file.
 - **Provenance:** every visit records its source, the import or device, when it happened (with its local offset) and when we received it.
 - **Edge cases:** huge exports (streamed, resumable); time zones on old points; the same day in two sources (merged, both sources kept).
+
+## Your location map · Built
+- **How:** `/location` (Map & places) shows your points with layers: points, routes (a line per day, or per trip from
+  Trips), heatmap, fog of war (every ~1 km cell you've ever been in), and your areas; a flat map or a globe; any day
+  replayed with a clock (UTC days); and the countries, regions and cities your points passed through, by days there.
+  Privacy zones are applied inside the DuckDB query before anything is aggregated, so no point, cell, heat or count
+  shows what's inside one (`web/src/routes/LocationMap.tsx`; `cells` and `places` in `server/routes/points-history.ts`).
+- **Countries and cities from points:** cells are placed offline: the country and region of the nearest GeoNames town
+  within 450 km (nothing at sea), the city from your own check-in and saved places within 2 km, else the nearest major
+  city within 25 km (`server/geo/where.ts`, `server/features/where-visited.ts`). Approximate at borders.
+- **Areas:** a named circle (50 m to 20 km) with its visit count and time spent, counted from your visits; distinct
+  from privacy zones, which hide (`server/features/location-areas.ts`).
 
 ## Two layers: points and places · Next
 - **Points:** raw positions, stays and movements, private, with privacy zones that hide history near chosen places (home, work).
@@ -65,8 +90,16 @@ Status: **Live** today · **Next** in the coming phases · **Later** after the a
 ## Timeline · Plan
 - **How:** a calendar by day, week and month, search, any day replayed in local time, and fix or add a visit by hand.
 
-## Trust · Next
+## Trust · Built (review requests: Next)
 - **How:** imports and visits are trusted by default, so the data has authority. Only blatant abuse is held out of community counts, never deleted: impossible travel (farther than any flight in the time between) and mass check-ins at one moment. Late offline batches keep their own times and pass when the travel between them is possible. A member sees any flag and why, and can ask for a review. No manual verification.
+- **Built:** points needing more than 1,200 km/h from the point before are flagged at ingest (as before) and counted per
+  source and day in `held_out`. Check-ins are checked each time community stats are published: five or more less than
+  a minute apart from each other are a mass check-in; a check-in impossibly far from both its neighbours, while they
+  are possible from each other, is impossible travel (one odd check-in at either end of a gap is let through). Published
+  stats, countries, cities, collections, stickers, seasons and community favourites are computed with held check-ins
+  left out (a temporary `checkins` view for that transaction), while your own pages keep everything. Account › Held out
+  of community counts lists each record and why (`server/features/trust.ts`). Trip counts on public profiles still come
+  from the Trips snapshot (owned by the Plan stream). Asking for a review is not built yet.
 
 ## Export and delete · Live
 - **How:** everything as JSON, CSV, KML, GPX and a PDF of your life on the map; account deletion removes every row and leaves every backup within 30 days.

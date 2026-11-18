@@ -1,5 +1,8 @@
 import { ImportsCard } from "~/components/Imports";
 import { PhotoLibrariesCard } from "~/components/PhotoLibraries";
+import { SavedListsCard } from "~/components/SavedLists";
+import { StravaCard } from "~/components/Strava";
+import { HeldOutCard } from "~/components/HeldOut";
 import { errText } from "../lib/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
 import { historyUrl, userUrl } from "~/lib/fsq";
@@ -64,6 +67,9 @@ export default function Account() {
         <DevicesCard />
         <ImportsCard />
         <PhotoLibrariesCard />
+        <SavedListsCard />
+        <StravaCard />
+        <HeldOutCard />
 
         <ProfileCard user={u()} />
         <EmailCard user={u()} />

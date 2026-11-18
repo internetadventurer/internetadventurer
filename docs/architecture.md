@@ -484,6 +484,12 @@ the same city, and only with at least 3 peers.
   account). We read only the public username and edit count. The count at linking is the baseline, so "since joining"
   measures what members added while part of the community. Badges come from real edits. `/open/impact` shows totals
   for everyone and a leaderboard of public members.
+- **Strava** (`server/features/strava.ts`): members link Strava the same way (`STRAVA_CLIENT_*`, `disableSignUp`; the
+  provider is only registered when both are set, and Account hides the option otherwise). The authorize, token and API
+  addresses are settings (`services.strava_oauth`, `services.strava_api`), so `POST /api/v1/strava/link` asks Better
+  Auth for the link request and sends it to the configured authorize address. Each linked account is one import
+  (`st_<athlete>_<id>`): a sync reads activities oldest first and each one's GPS stream into numbered batches, tokens are
+  refreshed (and stored encrypted) when they expire, and unlinking removes the import (hidden at once, purged nightly).
 
 ## 14b. Circles
 
@@ -541,7 +547,12 @@ flowchart LR
 ```
 
 - **Location layer:** raw points, stays and trips from every import (and later our apps), private per member, with
-  provenance on every visit and privacy zones; feature parity with Dawarich.
+  provenance on every visit and privacy zones; feature parity with Dawarich. The member's map (`/location`) reads the
+  points function (`api/v1/points.ts`, DuckDB): history, heat, days, fog-of-war `cells` and the countries and cities
+  in `places` (placed offline by `server/geo/where.ts`), with privacy zones applied in the query before anything is
+  aggregated. Areas (`location_areas`) count visits in Postgres. Records held out of community counts (impossible
+  travel, mass check-ins) are listed in `held_out`; published stats are computed with them left out
+  (`server/features/trust.ts`), and nothing is deleted.
 - **Resolved places:** each stay matched to our own open place index (Foursquare OS Places, Overture, OpenStreetMap,
   Wikidata, conflated in Parquet in our bucket) with a confidence, a reason and the member's override.
 - **Knowledge:** parks, trails, UNESCO, awards and lists, every fact with its source, license and retrieval date.
