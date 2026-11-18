@@ -14,7 +14,7 @@ import { indexPeople, indexStickers, learnStickers, storeCheckin, upsertVenue } 
 import * as atlas from "../features/atlas.js";
 import * as collections from "../features/collections.js";
 import * as publish from "./publish.js";
-import { discoveryOn, ratingsOn } from "../features/switches.js";
+import { discoveryOn, friendsOn, ratingsOn } from "../features/switches.js";
 
 const PRIO: Record<string, number> = { profile: 100, categories: 90, atlas_country: 85, lists_index: 80,
   list_page: 70, checkins_page: 70, ml_delete: 49, ml_ensure: 48, ml_remove: 47, save_venue: 40, ml_add: 30, venue_details: 20, collection: 60, discover: 25, collection_ref: 15, site_resolve: 26 };
@@ -170,7 +170,8 @@ async function planCollections(tx: Tx): Promise<void> {
   const run = await currentRun(tx);
   if (!run) return;
   for (const kind of COLLECTION_KINDS)
-    if (!(await kvGet(tx, `collection_unsupported:${kind}`)))
+    // the friend list is other people's data: read only while the friend graph is switched on
+    if (!(kind === "friend" && !friendsOn()) && !(await kvGet(tx, `collection_unsupported:${kind}`)))
       await enqueue(tx, "collection", `run${run}:${kind}:0`, { kind, offset: 0 });
 }
 
@@ -179,7 +180,7 @@ const itemVenue = (it: any) => it.venue ?? null;
 
 const hCollection: Handler = async ({ client }, tx, p) => {
   const c = COLLECTIONS[p.kind];
-  if (!c) return;
+  if (!c || (p.kind === "friend" && !friendsOn())) return;
   let res: any;
   try {
     res = await client.request("GET", c.path, { limit: c.limit, offset: p.offset, ...(c.params ?? {}) });

@@ -42,25 +42,27 @@ export default function Login(props: { mode?: Mode }) {
   const [name, setName] = createSignal(""), [email, setEmail] = createSignal(""), [password, setPassword] = createSignal("");
   const [busy, setBusy] = createSignal(false), [err, setErr] = createSignal(""), [done, setDone] = createSignal("");
   const linkError = () => { const e = search().error; return e ? REASONS[e.split(":")[0]] ?? `Sign-in failed: ${e.replace(/_/g, " ")}. Try again.` : ""; };
+  // where to land after signing in: only a path on this site (an invite link sends people back to it)
+  const next = () => { const n = search().next ?? ""; return /^\/(?!\/)[\w\-./?=&%]*$/.test(n) ? n : "/"; };
   const go = (m: Mode) => { setMode(m); setErr(""); setDone(""); };
   const run = async (e: Event, fn: () => Promise<void>) => {
     e.preventDefault(); setBusy(true); setErr(""); setDone("");
     try { await fn(); } catch (x: any) { setErr(x.message); } finally { setBusy(false); }
   };
   const signIn = (e: Event) => run(e, async () => {
-    try { await post("/sign-in/email", { email: email().trim(), password: password(), callbackURL: "/" }); }
+    try { await post("/sign-in/email", { email: email().trim(), password: password(), callbackURL: next() }); }
     catch (x: any) {
       if (x.status === 403) throw new Error("Confirm your email first: open the link we sent you (or create your account again to get a new one).");
       throw new Error(x.status === 401 ? "That email and password don't match. Try again, or reset your password." : x.message);
     }
-    location.href = "/";
+    location.href = next();
   });
   const signUp = (e: Event) => run(e, async () => {
-    await post("/sign-up/email", { name: name().trim(), email: email().trim(), password: password(), callbackURL: "/?welcome=1" });
+    await post("/sign-up/email", { name: name().trim(), email: email().trim(), password: password(), callbackURL: next() === "/" ? "/?welcome=1" : next() });
     setDone(`Check your inbox: we sent a confirmation link to ${email().trim()}. Open it to finish creating your account.`);
   });
   const magic = (e: Event) => run(e, async () => {
-    await post("/sign-in/magic-link", { email: email().trim(), callbackURL: "/", errorCallbackURL: "/authentication/login?method=email" });
+    await post("/sign-in/magic-link", { email: email().trim(), callbackURL: next(), errorCallbackURL: "/authentication/login?method=email" });
     setDone(`If there's an account for ${email().trim()}, a sign-in link is on its way. It works once and expires in 15 minutes.`);
   });
   const forgot = (e: Event) => run(e, async () => {

@@ -83,6 +83,8 @@ async function send<T>(method: string, path: string, body?: unknown): Promise<T>
 }
 export const post = <T = any>(path: string, body?: unknown) => send<T>("POST", path, body);
 export const put = <T = any>(path: string, body?: unknown) => send<T>("PUT", path, body);
+export const patch = <T = any>(path: string, body?: unknown) => send<T>("PATCH", path, body);
+export const del = <T = any>(path: string) => send<T>("DELETE", path);
 /**
  * The specific, readable problem behind any error: the server's detail and hint, then the status, code and reference
  * ("Object storage refused the keys (put backups/…). Check the bucket's keys… · HTTP 502 storage_403 · ref 3f2a…").

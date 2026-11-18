@@ -76,6 +76,8 @@ export const SWITCHES: Switch[] = [
     what: "Your Foursquare friends and the places you went together, read through your own account (other people's data).",
     off: "The Friends page and its data are hidden. Our own circles, where friends opt in themselves, replace it.",
     stored: () => count(sql`select count(*)::int n from fsq_items where kind = 'friend'`),
+    // the synced friend lists go; circles and connections are ours and stay, and while off no friend list is read again
+    purge: async () => (await db().execute(sql`delete from fsq_items where kind = 'friend'`)).rowCount ?? 0,
   },
   { key: "features.google_details", label: "Google place details", ready: false,
     what: "Hours, photos and ratings from Google Places beyond place ids.", off: "Only place ids are stored, as Google allows.", stored: async () => 0 },

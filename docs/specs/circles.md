@@ -8,10 +8,20 @@
 
 Status: **Next** in the coming phases · **Later** with the apps.
 
-## Circles · Next
-- **Levels:** public, friends, close friends, family and custom circles.
-- **Per circle:** history precision (none, country, city, exact place), current location (off, latest check-in, live from the phone for a set time), and which lists, trips and tours it sees.
-- **Follows need approval.** Nothing is inferred about someone who shares nothing.
+## Circles · Built
+- **Circles:** everyone starts with Friends (cities), Close friends and Family (exact places), and can add custom ones.
+- **Per circle:** history precision (none, country, city, exact place), the latest check-in (at that precision), lists
+  and trips. A connection in several circles sees the widest grant among them. Exact places never include anything
+  inside the member's privacy zones.
+- **Connecting needs a yes.** An invitation (into one of my circles) or a request (to see yours) waits for the other
+  person; a crossing invitation and request connect at once. Invite links are made by the member, shared by them, used
+  once by default and kept only as a hash; we never contact anyone. Each side places the other in its own circles,
+  and nobody sees which.
+- **Foursquare is a suggestion, never a dependency.** While the friend graph is on, Foursquare friends who are members
+  can be invited and the rest get a link the member sends. Turning the graph off stops reading friend lists; purging
+  deletes them. Connections and circles stay.
+- **Code:** `server/features/circles.ts`, `server/routes/circles.ts`, `/circles`, `/people/<name>`, `/invite/<token>`.
+- **Still to come here:** live location from the phone for a set time, and tours.
 
 ## Our own check-ins · Next
 - **How:** check in from the web now and the apps later; each check-in is an ActivityPub `Arrive` activity on a `Place`, addressed to the circles you choose. Public check-ins appear on Mastodon and other ActivityPub apps as posts.

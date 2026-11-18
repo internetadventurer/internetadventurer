@@ -50,6 +50,9 @@ const ResetPassword = page(() => import("./routes/Login"), "ResetPassword");
 const Trips = page(() => import("./routes/Trips"));
 const SharedJournal = page(() => import("./routes/SharedJournal"));
 const Friends = page(() => import("./routes/Friends"));
+const Circles = page(() => import("./routes/Circles"));
+const Person = page(() => import("./routes/Person"));
+const Invite = page(() => import("./routes/Invite"));
 const Habits = page(() => import("./routes/Habits"));
 const Games = page(() => import("./routes/Games"));
 const Passport = page(() => import("./routes/Fun"));
@@ -117,6 +120,9 @@ const routes = {
   trips: r("/trips", Trips, true),
   journal: r("/j/$token", SharedJournal),
   friends: r("/friends", Friends),
+  circles: r("/circles", Circles),
+  person: r("/people/$handle", Person),
+  invite: r("/invite/$token", Invite),
   habits: r("/habits", Habits),
   story: r("/story", Story),
   wonders: r("/wonders", Wonders, true),
@@ -136,7 +142,7 @@ const routes = {
   labs: r("/labs", Labs),
 };
 
-const routeTree = root.addChildren([routes.overview, routes.you, routes.play, routes.features, routes.useCases, routes.explore, routes.checkins, routes.places, routes.atlas, routes.best, routes.top, routes.lists,
+const routeTree = root.addChildren([routes.circles, routes.person, routes.invite, routes.overview, routes.you, routes.play, routes.features, routes.useCases, routes.explore, routes.checkins, routes.places, routes.atlas, routes.best, routes.top, routes.lists,
   routes.list, routes.account, routes.privacy, routes.terms, routes.builtWith, routes.open, routes.openPhilosophy, routes.openCommunity, routes.openData, routes.openPlatform, routes.openSource, routes.openFederated, routes.openImpact, routes.world, routes.place, routes.legal, routes.dataRef, routes.progress, routes.community, routes.explorer, routes.admin, routes.adminTab, routes.adminOld, routes.adminOldTab, routes.login, routes.signup, routes.reset, routes.trips, routes.journal, routes.friends, routes.habits, routes.story, routes.storyCompare, routes.wonders, routes.tastes, routes.journeys,
   routes.games, routes.guess, routes.room, routes.challenge, routes.higherLower,
   routes.passport, routes.year, routes.timeMachine, routes.day, routes.bingo, routes.labs]);

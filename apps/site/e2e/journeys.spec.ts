@@ -993,3 +993,42 @@ test("place reference: the world index, a country with sourced facts and fun fac
   await v.goto("/open/impact");
   await expect(v.getByTestId("impact-totals")).toContainText("community facts shared");
 });
+
+test("circles: share an invite link, the other member accepts, and each circle sees only its precision", async ({ page, browser }) => {
+  await signIn(page, "owner");
+  await page.goto("/circles");
+  await expect(page.getByTestId("circle-family-Family")).toBeVisible();
+  await page.getByLabel("They join").selectOption({ label: "Family" });
+  await page.getByRole("button", { name: "Make a link" }).click();
+  await expect(page.getByRole("status")).toContainText("Link ready");
+  const link = await page.getByLabel("Invite link").inputValue();
+  expect(link).toMatch(/\/invite\/iai_/);
+  // Max opens it as a visitor first, then signed in
+  const ctx = await browser.newContext({ serviceWorkers: "block" });
+  const max = await ctx.newPage();
+  await max.goto(link);
+  await expect(max.getByTestId("invite")).toContainText("invited you to connect");
+  await expect(max.getByRole("link", { name: "Sign in to accept" })).toHaveAttribute("href", /next=%2Finvite%2F/);
+  await signIn(max, "max");
+  const maxId = (await session(max)).id;
+  await page.request.post(`/api/v1/admin/users/${maxId}/status`, { data: { status: "approved", notify: false } });
+  await max.goto(link);
+  await max.getByRole("button", { name: "Accept and connect" }).click();
+  await expect(max.getByTestId("invite")).toContainText("You're connected with");
+  // the owner sees Max in Family; Family sees exact places by default, so Max sees places
+  await page.reload();
+  await expect(page.getByTestId("circle-family-Family")).toContainText("Max");
+  await max.goto("/circles");
+  await max.getByTestId("circle-people").getByRole("link").first().click();
+  await expect(max.getByTestId("person-stats")).toContainText("Places");
+  // the owner narrows Family to cities: places disappear for Max
+  await page.getByTestId("circle-family-Family").getByRole("button", { name: "Cities" }).click();
+  await expect(page.getByRole("status")).toContainText("Family now sees: cities");
+  await max.reload();
+  await expect(max.getByTestId("person-stats")).toContainText("Cities");
+  await expect(max.getByTestId("person-stats")).not.toContainText("Places");
+  // the link is used up
+  await max.goto(link);
+  await expect(max.getByTestId("invite")).toContainText("expired or has already been used");
+  await ctx.close();
+});

@@ -493,3 +493,46 @@ export const valueMap = pgTable("value_map", {
   updatedBy: text(), updatedAt: epoch().notNull(), seen: integer().notNull().default(0),
 }, (t) => [primaryKey({ columns: [t.domain, t.sourceId, t.raw] })]);
 
+
+// ------------------------------------------------------------------------------------------------- circles ---
+/**
+ * Circles: our own, opt-in social graph. People connect by invitation or by request (both need the other person's
+ * yes), or through an invite link the member shares themselves. Each member then places each connection in their own
+ * circles, and each circle decides how much it sees. Nothing here depends on Foursquare: suggestions from the
+ * Foursquare friend graph only start a request, so turning that graph off or purging it leaves every circle intact.
+ * Server-owned: RLS on with no member policy, so only the server reads and writes these, always checking both people.
+ */
+export const circles = pgTable("circles", {
+  id: text().primaryKey(), ownerId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
+  name: text().notNull(), kind: text().notNull().default("custom"),          // friends | close | family | custom | safety
+  precision: text().notNull().default("city"),                                // none | country | city | place
+  seesLists: boolean().notNull().default(false), seesTrips: boolean().notNull().default(false),
+  location: text().notNull().default("off"),                                  // off | latest (latest check-in)
+  position: integer().notNull().default(0), createdAt: epoch().notNull(),
+}, (t) => [index().on(t.ownerId)]).enableRLS();
+
+export const circleMembers = pgTable("circle_members", {
+  circleId: text().notNull().references(() => circles.id, { onDelete: "cascade" }),
+  memberId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
+  ownerId: text().notNull().references(() => user.id, { onDelete: "cascade" }), addedAt: epoch().notNull(),
+}, (t) => [primaryKey({ columns: [t.circleId, t.memberId] }), index().on(t.memberId), index().on(t.ownerId)]).enableRLS();
+
+/** One row per pair and direction asked. Accepted means connected both ways. */
+export const connections = pgTable("connections", {
+  id: text().primaryKey(),
+  fromId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
+  toId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
+  kind: text().notNull(),                       // invite (into a circle of mine) | request (to see yours) | link
+  via: text(),                                  // where the suggestion came from, e.g. "foursquare"; provenance only
+  circleId: text().references(() => circles.id, { onDelete: "set null" }),    // the asker's circle for the other person
+  state: text().notNull().default("pending"),   // pending | accepted | declined
+  note: text(), createdAt: epoch().notNull(), decidedAt: epoch(),
+}, (t) => [unique().on(t.fromId, t.toId), index().on(t.toId, t.state)]).enableRLS();
+
+/** Invite links a member shares themselves (we never contact anyone). Only the token's hash is kept. */
+export const inviteLinks = pgTable("invite_links", {
+  id: text().primaryKey(), ownerId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
+  tokenHash: text().notNull().unique(), circleId: text().references(() => circles.id, { onDelete: "set null" }),
+  label: text(), createdAt: epoch().notNull(), expiresAt: epoch().notNull(),
+  maxUses: integer().notNull().default(1), uses: integer().notNull().default(0), revokedAt: epoch(),
+}, (t) => [index().on(t.ownerId)]).enableRLS();

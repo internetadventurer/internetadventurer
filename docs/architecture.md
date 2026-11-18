@@ -420,6 +420,19 @@ the same city, and only with at least 3 peers.
   measures what members added while part of the community. Badges come from real edits. `/open/impact` shows totals
   for everyone and a leaderboard of public members.
 
+## 14b. Circles
+
+Our own social graph (`server/features/circles.ts`, spec in [Circles](specs/circles.md)). Tables `circles`,
+`circle_members`, `connections` and `invite_links` are server-owned: RLS is on with no member policy, so only the
+server touches them, and every call checks both people (connected, approved, the circle is the caller's own).
+
+- **What a connection sees** is computed per request: the widest grant among the owner's circles that hold the viewer,
+  read under the owner's own row security (`withMember`), with exact places filtered by their privacy zones.
+- **Foursquare stays optional.** Suggestions read the member's synced friend list only while
+  `features.fsq_friend_graph` is on; while off, the sync stops reading friend lists, and its purge deletes them.
+  Connections keep `via` as provenance only.
+- **Invite links** store a SHA-256 of the token; a use is counted atomically before connecting.
+
 ## 15. The end-state architecture
 
 Where the platform is going (see [Vision and roadmap](vision.md) and the specs), designed so each phase lands without a
