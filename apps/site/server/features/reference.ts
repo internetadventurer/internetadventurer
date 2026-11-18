@@ -337,7 +337,15 @@ async function runTick(end: number) {
   const st = await stateGet<any>("reference_progress", {}), ran: string[] = [];
   await mapping.reload();
   const due = (k: string, days: number) => !st[k] || nowS() - st[k] > days * 86400;
-  const step = async (k: string, fn: () => Promise<unknown>) => { if (Date.now() > end - 5_000) return; ran.push(`${k}: ${JSON.stringify(await fn())}`); st[k] = nowS(); await stateSet("reference_progress", st); };
+  // a step that fails (a slow or down source) is reported and waits 3 hours, and never stops the steps after it
+  const failed = (st.failed && typeof st.failed === "object" ? st.failed : {}) as Record<string, number>;
+  const step = async (k: string, fn: () => Promise<unknown>) => {
+    if (Date.now() > end - 5_000 || (failed[k] && nowS() - failed[k] < 3 * 3600)) return;
+    const t = Date.now();
+    try { ran.push(`${k}: ${JSON.stringify(await fn())}`); st[k] = nowS(); delete failed[k]; }
+    catch (e: any) { failed[k] = nowS(); ran.push(`${k}: error after ${Math.round((Date.now() - t) / 1000)} s: ${String(e?.message ?? e).slice(0, 120)}`); }
+    st.failed = failed; await stateSet("reference_progress", st);
+  };
   if (due("countries", 7)) await step("countries", loadCountries);
   if (due("counts", 30)) await step("counts", loadCounts);
   if (due("worldbank", 30)) await step("worldbank", loadWorldBank);
