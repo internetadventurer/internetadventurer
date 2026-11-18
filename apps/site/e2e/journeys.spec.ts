@@ -964,7 +964,7 @@ test("place reference: the world index, a country with sourced facts and fun fac
   await v.goto("/places/world");
   await expect(v.getByTestId("world-index")).toContainText("Europe");
   await v.getByLabel("Find a country").fill("ita");
-  await v.getByRole("link", { name: /Italy/ }).click();
+  await v.getByTestId("world-countries").getByRole("link", { name: /Italy/ }).click();
   await expect(v.getByRole("heading", { level: 1, name: "Italy" })).toBeVisible();
   await expect(v.getByTestId("superlatives")).toContainText("The country with the most World Heritage sites");
   await v.getByTestId("fact-population").getByText("How we know").click();

@@ -311,7 +311,7 @@ export function WorldIndex() {
       <input aria-label="Find a country" placeholder="Find a country" class="w-full max-w-sm rounded-xl border bg-background px-3.5 py-2.5 text-sm" value={filter()} onInput={(e) => setFilter(e.currentTarget.value)} />
       <Show when={q.data} fallback={<p class="text-muted-foreground">Loading…</p>}>
         <Show when={q.data.countries.length} fallback={<p class="text-muted-foreground">The reference is being built from open data. Check back shortly.</p>}>
-          <For each={groups()}>{([cont, cs]) => (
+          <div class="space-y-8" data-testid="world-countries"><For each={groups()}>{([cont, cs]) => (
             <section class="space-y-2"><h2 class="text-lg font-semibold">{cont}</h2>
               <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 <For each={cs}>{(c: any) => (
@@ -319,7 +319,7 @@ export function WorldIndex() {
                     <Flag cc={c.cc} /><span class="flex-1 font-medium">{c.name}</span>
                     <span class="text-xs tabular-nums text-muted-foreground">{c.population ? compact(c.population) : ""}</span></Link></li>)}</For>
               </ul>
-            </section>)}</For>
+            </section>)}</For></div>
         </Show>
       </Show>
       <p class="text-xs text-muted-foreground"><Link2 class="mr-1 inline h-3 w-3" />Built from Wikidata, the World Bank and the CIA World Factbook (final edition). <Link to="/legal" class="text-primary hover:underline">Sources and licences</Link>.</p>
