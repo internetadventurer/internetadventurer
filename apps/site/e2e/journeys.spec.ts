@@ -1044,3 +1044,37 @@ test("circles: share an invite link, the other member accepts, and each circle s
   await expect(max.getByTestId("invite")).toContainText("expired or has already been used");
   await ctx.close();
 });
+
+test("safety: an emergency circle, SOS, the last-seen page for that circle, and who looked", async ({ page, browser }) => {
+  // the owner and Max are connected (made here so this journey stands alone)
+  await signIn(page, "owner");
+  const ctx = await browser.newContext({ serviceWorkers: "block" });
+  const max = await ctx.newPage();
+  await signIn(max, "max");
+  const maxId = (await session(max)).id;
+  await page.request.post(`/api/v1/admin/users/${maxId}/status`, { data: { status: "approved", notify: false } });
+  await page.request.post("/api/v1/connections", { data: { member_id: maxId, kind: "invite" } });
+  const pending = (await (await max.request.get("/api/v1/circles")).json()).incoming[0];
+  if (pending) await max.request.post(`/api/v1/connections/${pending.id}/accept`, { data: {} });
+
+  await page.goto("/safety");
+  await expect(page.getByTestId("safety-circle")).toContainText("Safety is off");
+  await page.getByRole("button", { name: "Set up my emergency circle" }).click();
+  await page.getByTestId("safety-circle").getByRole("button", { name: "Max" }).click();
+  await expect(page.getByTestId("safety-circle")).toContainText("Safety is on: 1 person");
+  await page.getByTestId("safety-sos").getByRole("button", { name: "SOS" }).click();
+  await page.getByTestId("safety-sos").getByRole("button", { name: "Send SOS to 1 now" }).click();
+  await expect(page.getByRole("status")).toContainText("SOS sent to");
+  // Max opens the last-seen page from his own Safety page and adds what he saw
+  await max.goto("/safety");
+  await max.getByRole("link", { name: /last seen/ }).click();
+  await expect(max.getByTestId("last-seen")).toContainText("Every signal we have");
+  await max.getByLabel("What you saw").fill("Saw him at the trailhead at 9");
+  await max.getByRole("button", { name: "Add" }).click();
+  await expect(max.getByRole("status")).toContainText("Added");
+  // the owner sees who looked and what was reported
+  await page.reload();
+  await expect(page.getByTestId("safety-views")).toContainText("Max");
+  await expect(page.getByTestId("safety-views")).toContainText("Saw him at the trailhead at 9");
+  await ctx.close();
+});

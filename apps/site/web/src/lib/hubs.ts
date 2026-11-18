@@ -3,7 +3,7 @@
  * pages), the mobile tab bar shows the five hubs, hub pages show their shelf as cards, and search indexes it all.
  * One list, so navigation can't drift out of sync.
  */
-import { CircleDot, Medal, Award, BarChart3, BookOpen, CalendarHeart, Compass, Dices, FlaskConical, Globe2, Grid3x3, HeartHandshake, History, LayoutGrid, List, Map as MapIcon, Mountain, Navigation, Plane, Repeat, Sparkles, Stamp, Users, Wine, CalendarClock } from "@lucide/solid";
+import { CircleDot, LifeBuoy, Medal, Award, BarChart3, BookOpen, CalendarHeart, Compass, Dices, FlaskConical, Globe2, Grid3x3, HeartHandshake, History, LayoutGrid, List, Map as MapIcon, Mountain, Navigation, Plane, Repeat, Sparkles, Stamp, Users, Wine, CalendarClock } from "@lucide/solid";
 
 type Page = { to: string; label: string; icon: any; blurb: string; public?: boolean; feature?: "friends" | "discovery" };
 export type Hub = { id: "home" | "places" | "you" | "play" | "together"; to: string; label: string; short: string; icon: any; blurb: string; pages: Page[] };
@@ -43,6 +43,7 @@ export const HUBS: Hub[] = [
   { id: "together", to: "/community", label: "Community", short: "Community", icon: Users, blurb: "Explorers, leaderboards and the shared globe", pages: [
     { to: "/community", label: "Community", icon: Users, blurb: "The explorers' globe, totals and top places.", public: true },
     { to: "/circles", label: "Circles", icon: CircleDot, blurb: "Your people, each seeing exactly as much as you choose." },
+    { to: "/safety", label: "Safety", icon: LifeBuoy, blurb: "An emergency circle, back-by plans, SOS and a last-seen page." },
     { to: "/features", label: "Features", icon: LayoutGrid, blurb: "Everything Internet Adventurer does, free.", public: true },
     { to: "/use-cases", label: "Use cases", icon: Sparkles, blurb: "What explorers use it for.", public: true },
   ] },

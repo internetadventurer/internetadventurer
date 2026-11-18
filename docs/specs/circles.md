@@ -37,7 +37,12 @@ Status: **Next** in the coming phases · **Later** with the apps.
 ## Federation · Next
 - **How:** every member is an actor (`@you@internetadventurer.com`); any copy of Internet Adventurer can federate with any other; non-public check-ins go only to servers whose members you've allowed; live location never leaves its circle's servers.
 
-## Safety · Next
+## Safety · Built
+- **Code:** `server/features/safety.ts`, `/safety`, `/safety/<name>` (the circle's view), `/seen/<token>` (alert links).
+  Plans past their time and grace are swept by the scheduler and alert once; marking safe turns their link off.
+- **Not yet:** battery and app activity from the phone (with the apps), and live points beyond what trackers send.
+
+## Safety · Design
 - **Last seen:** for an emergency circle you choose, one page with every recent signal: last check-in, last live point, last photo location, last import, battery and app activity where the phone sends it, and friends' reports ("saw her at the trailhead at 9"), each with its time, source and accuracy.
 - **Check In:** "back by 6 from Half Dome"; if you don't mark yourself safe, your emergency circle gets the last-seen page and your plan.
 - **SOS:** one action sends a live link and the last-seen page to the emergency circle. We never call emergency services and say so plainly.

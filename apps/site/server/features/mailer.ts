@@ -82,3 +82,18 @@ export function magicLink(name: string | null, to: string, url: string, purpose?
   return send(to, "Sign in to Internet Adventurer", `Hi ${first},\n\nHere's your sign-in link. It works once and expires in 15 minutes:\n\n${url}\n\n`
     + `If you didn't ask for it, ignore this email; nobody can sign in without the link.\n\nInternet Adventurer\n${siteUrl()}`);
 }
+
+/** A safety alert to someone in a member's emergency circle: an SOS, or a plan they didn't mark safe in time. */
+export function safetyAlert(to: string | null, a: { from: string; to: string; reason: "sos" | "overdue"; plan: { what: string; place: string | null; backBy: number } | null;
+  url: string; hours: number; note: string }) {
+  const first = (a.to || "there").split(" ")[0];
+  const when = (t: number) => new Date(t * 1000).toUTCString().replace(":00 GMT", " UTC");
+  const subject = a.reason === "sos" ? `${a.from} sent an SOS` : `${a.from} hasn't checked in as safe`;
+  const plan = a.plan ? `Their plan: ${a.plan.what}${a.plan.place ? ` (${a.plan.place})` : ""}, back by ${when(a.plan.backBy)}.\n\n` : "";
+  return send(to, subject, `Hi ${first},\n\n`
+    + (a.reason === "sos" ? `${a.from} used SOS on Internet Adventurer and chose you as an emergency contact.\n\n`
+      : `${a.from} planned to be back by now and hasn't marked themselves safe. You're one of their emergency contacts.\n\n`)
+    + plan
+    + `Where they were last seen, with every signal we have and how old it is (the link works for ${a.hours} hours, and ${a.from} can see that it was opened):\n${a.url}\n\n`
+    + `${a.note}\n\nInternet Adventurer`);
+}

@@ -545,3 +545,37 @@ export const sharedCheckins = pgTable("shared_checkins", {
   city: text(), cc: text(), note: text(), circleIds: text().array().notNull().default(sql`'{}'::text[]`),
   public: boolean().notNull().default(false), createdAt: epoch().notNull(),
 }, (t) => [index().on(t.ownerId, t.t)]).enableRLS();
+
+// -------------------------------------------------------------------------------------------------- safety ---
+/**
+ * Safety: off until a member names an emergency circle (a circle of kind "safety"). A plan ("back by 6 from Half
+ * Dome") alerts that circle if it isn't marked safe in time; SOS alerts it at once. Alerts carry an expiring link to the
+ * member's last-seen page, every view of which is logged for the member. We never call emergency services.
+ */
+export const safetyPlans = pgTable("safety_plans", {
+  id: text().primaryKey(), ownerId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
+  what: text().notNull(), place: text(), backBy: epoch().notNull(), graceMin: integer().notNull().default(30),
+  state: text().notNull().default("open"),          // open | safe | alerted | cancelled
+  createdAt: epoch().notNull(), closedAt: epoch(), alertedAt: epoch(),
+}, (t) => [index().on(t.ownerId), index().on(t.state, t.backBy)]).enableRLS();
+
+export const safetyLinks = pgTable("safety_links", {
+  id: text().primaryKey(), ownerId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
+  tokenHash: text().notNull().unique(), reason: text().notNull(),   // sos | overdue
+  planId: text().references(() => safetyPlans.id, { onDelete: "set null" }),
+  createdAt: epoch().notNull(), expiresAt: epoch().notNull(), revokedAt: epoch(),
+}, (t) => [index().on(t.ownerId)]).enableRLS();
+
+/** Every view of a last-seen page: by a signed-in member of the circle, or through an alert link. */
+export const safetyViews = pgTable("safety_views", {
+  id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  ownerId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
+  viewerId: text().references(() => user.id, { onDelete: "set null" }), linkId: text(), at: epoch().notNull(),
+}, (t) => [index().on(t.ownerId, t.at)]).enableRLS();
+
+/** Reports from the emergency circle: "saw her at the trailhead at 9". */
+export const safetyReports = pgTable("safety_reports", {
+  id: text().primaryKey(), ownerId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
+  byId: text().notNull().references(() => user.id, { onDelete: "cascade" }), text: text().notNull(),
+  seenAt: epoch(), lat: doublePrecision(), lng: doublePrecision(), createdAt: epoch().notNull(),
+}, (t) => [index().on(t.ownerId, t.createdAt)]).enableRLS();

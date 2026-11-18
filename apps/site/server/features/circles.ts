@@ -98,7 +98,11 @@ type CircleInput = { name?: string; kind?: string; precision?: string; sees_list
 function clean(b: CircleInput) {
   const out: Partial<typeof circles.$inferInsert> = {};
   if (b.name != null) { const n = String(b.name).trim().slice(0, 40); if (!n) throw bad("Give the circle a name."); out.name = n; }
-  if (b.kind != null) { if (!(KINDS as readonly string[]).includes(b.kind)) throw bad(`Kind is one of ${KINDS.join(", ")}.`); out.kind = b.kind; }
+  if (b.kind != null) {
+    if (b.kind === "safety") throw bad("Set up your emergency circle on the Safety page.");
+    if (!(KINDS as readonly string[]).includes(b.kind)) throw bad(`Kind is one of ${KINDS.join(", ")}.`);
+    out.kind = b.kind;
+  }
   if (b.precision != null) { if (!(PRECISIONS as readonly string[]).includes(b.precision)) throw bad(`Precision is one of ${PRECISIONS.join(", ")}.`); out.precision = b.precision; }
   if (b.sees_lists != null) out.seesLists = Boolean(b.sees_lists);
   if (b.sees_trips != null) out.seesTrips = Boolean(b.sees_trips);
