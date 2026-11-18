@@ -5,8 +5,9 @@
  * collections queue) or a curated route. Any built-in tour can be scoped to one country ("unesco-world-heritage~IT").
  * Members make their own tours, fork any tour into one of theirs, and publish them to the community.
  *
- * Progress needs no input: a stop counts as visited when one of the member's checkins, or a point from their imported
- * location history, falls inside its radius (the same matching as the collections). Members can also tick a stop by
+ * Progress needs no input: a stop counts as visited when one of the member's checkins, one of their visits (stays found
+ * in trackers' points and file imports of any age, and visits added by hand), or a point from their recent location
+ * history falls inside its radius (the same matching as the collections). Members can also tick a stop by
  * hand (a visit from before their history begins). A tour they started is marked finished when every stop is done.
  */
 import { randomBytes } from "node:crypto";
@@ -14,11 +15,12 @@ import { readFileSync } from "node:fs";
 import { sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import { db, queryOne, queryRows, type Tx } from "../db/client.js";
-import { WIKIDATA_SPARQL } from "../env.js";
+import { OVERPASS, WIKIDATA_SPARQL } from "../env.js";
 import type { FsqClient } from "../fsq/client.js";
 import { countryName, km } from "../geo/taxonomy.js";
 import { matchSites, visitedVenues, type VisitedVenue } from "./collections.js";
 import * as seasons from "./seasons.js";
+import { levels } from "./sources.js";
 import { TOUR_DEF, TOUR_DEFS, type TourDef } from "./tourdefs.js";
 
 const MAX_OWN = 50, MAX_STOPS = 1000;
@@ -31,7 +33,7 @@ let curatedData: Curated | undefined;
 const curated = (): Curated => (curatedData ??= JSON.parse(readFileSync(new URL("../data/tours.json", import.meta.url), "utf8")));
 
 export type Stop = { id: string; ord: number; name: string; cc: string | null; state: string | null; lat: number; lng: number; r: number;
-  points?: number[][] | null; ref: string | null; note: string | null; link: string | null };
+  points?: number[][] | null; ref: string | null; note: string | null; link: string | null; guide?: string | null };
 type Resolved = { id: string; def: TourDef | null; cc: string | null; row: any | null };
 
 const linkOf = (ref: string | null) => !ref ? null : /^Q\d+$/.test(ref) ? `https://www.wikidata.org/wiki/${ref}`
@@ -61,15 +63,26 @@ export async function stopsOf(t: Resolved): Promise<Stop[]> {
     rows = (await queryRows(db(), sql`select id, name, cc, state, lat, lng, r, points, meta from sites where collection = ${from.collection}
         ${t.cc ? sql`and cc = ${t.cc}` : sql``} order by (meta->>'rank')::int nulls last, name limit 5000`))
       .map((s, i) => ({ ...s, ord: i, ref: /^Q\d+$/.test(s.id) ? s.id : s.meta?.whs ? `whs-${s.meta.whs}` : null, note: null }));
-  } else if ("wikidata" in from) {
-    rows = await queryRows(db(), sql`select id, ord, name, cc, state, lat, lng, r, ref, note from tour_stops where tour_id = ${t.def!.key}
-      ${t.cc ? sql`and cc = ${t.cc}` : sql``} order by ord, name`);
+  } else if ("wikidata" in from || "overpass" in from) {
+    rows = (await queryRows(db(), sql`select id, ord, name, cc, state, lat, lng, r, ref, note, meta from tour_stops where tour_id = ${t.def!.key}
+      ${t.cc ? sql`and cc = ${t.cc}` : sql``} order by ord, name`)).map((s) => ({ ...s, points: s.meta?.points ?? null }));
+  } else if ("reference" in from) {
+    // Michelin stars: the latest award record per restaurant, as facts; the guide is only ever linked
+    rows = (await queryRows<any>(db(), sql`select p.id, p.name, p.cc, p.lat, p.lng, c.value from claims c join places p on p.id = c.place_id
+        where c.property = ${from.reference} and c.superseded_at is null and c.status = 'live' and p.lat is not null ${t.cc ? sql`and p.cc = ${t.cc}` : sql``}
+        order by (c.value->>'stars')::int desc nulls last, p.name limit 3000`))
+      .map((r, i) => {
+        const n = Number(r.value?.stars) || null, y = r.value?.year ?? null;
+        return { id: r.id, ord: i, name: r.name, cc: r.cc, state: null, lat: r.lat, lng: r.lng, r: 0.15, ref: r.id,
+          note: `${n ? `${n} Michelin star${n === 1 ? "" : "s"}` : "Michelin-starred"}${y ? ` (${y})` : ""}`,
+          guide: `https://guide.michelin.com/en/search?q=${encodeURIComponent(r.name)}` };
+      });
   } else {
     rows = scoped((curated().routes[from.curated] ?? []).map((s, i) => ({ id: `${i + 1}-${slug(s.name)}`, ord: i, name: s.name, cc: s.cc,
       state: s.state ?? null, lat: s.lat, lng: s.lng, r: s.r, ref: null, note: null })));
   }
   return rows.map((s) => ({ id: s.id, ord: s.ord ?? 0, name: s.name, cc: s.cc ?? null, state: s.state ?? null, lat: s.lat, lng: s.lng, r: s.r ?? 1,
-    points: s.points ?? null, ref: s.ref ?? null, note: s.note ?? null, link: linkOf(s.ref ?? null) }));
+    points: s.points ?? null, ref: s.ref ?? null, note: s.note ?? null, link: linkOf(s.ref ?? null), guide: s.guide ?? null }));
 }
 
 /** What a tour page says about the tour itself. */
@@ -91,11 +104,16 @@ export async function list() {
   const sites = new Map((await queryRows<any>(db(), sql`select collection, count(*)::int n from sites group by collection`)).map((r) => [r.collection, r.n]));
   const stops = new Map((await queryRows<any>(db(), sql`select tour_id, count(*)::int n from tour_stops group by tour_id`)).map((r) => [r.tour_id, r.n]));
   const st = new Map((await queryRows<any>(db(), sql`select source, status, at from site_sources where source like 'tour:%'`)).map((r) => [r.source.slice(5), r]));
+  const refs = new Map((await queryRows<any>(db(), sql`select property, count(*)::int n from claims where property = 'michelin_stars'
+    and superseded_at is null and status = 'live' group by property`)).map((r) => [r.property, r.n]));
   const builtin = TOUR_DEFS.map((d) => {
-    const total = "collection" in d.from ? sites.get(d.from.collection) ?? 0 : "wikidata" in d.from ? stops.get(d.key) ?? 0 : curated().routes[d.from.curated]?.length ?? 0;
+    const built = "wikidata" in d.from || "overpass" in d.from;
+    const f = d.from;
+    const total = "collection" in f ? sites.get(f.collection) ?? 0 : "reference" in f ? refs.get(f.reference) ?? 0
+      : "curated" in f ? curated().routes[f.curated]?.length ?? 0 : stops.get(d.key) ?? 0;
     const s = st.get(d.key);
     return { id: d.key, title: d.title, blurb: d.blurb, theme: d.theme, ordered: d.ordered, source: d.source, total,
-      status: "wikidata" in d.from ? (s?.status === "ok" ? "ok" : s?.status === "error" ? (total ? "ok" : "error") : "pending") : total ? "ok" : "pending" };
+      status: built ? (s?.status === "ok" ? "ok" : s?.status === "error" ? (total ? "ok" : "error") : "pending") : total ? "ok" : "pending" };
   });
   const community = await queryRows<any>(db(), sql`select t.id, t.title, t.blurb, t.ordered, t.updated_at, t.forked_from,
       (select count(*)::int from tour_stops s where s.tour_id = t.id) total, case when u.is_public then u.name end owner_name, case when u.is_public then u.handle end handle
@@ -115,9 +133,10 @@ export async function season(stops: Stop[]) {
 
 // ------------------------------------------------------------------------------------------------- building
 const point = (wkt: string) => { const m = /Point\(([-\d.eE]+) ([-\d.eE]+)\)/.exec(wkt ?? ""); return m ? [Number(m[2]), Number(m[1])] : null; };
-/** Build one Wikidata tour into tour_stops (called from collections.build, under its lock). Returns the stop count. */
+/** Build one Wikidata or Overpass tour into tour_stops (called from collections.build, under its lock). Returns the stop count. */
 export async function build(client: FsqClient, _tx: Tx, key: string): Promise<number> {
   const d = TOUR_DEF.get(key);
+  if (d && "overpass" in d.from) return buildRoute(client, key, d.from);
   if (!d || !("wikidata" in d.from)) throw new Error(`no open-data tour ${key}`);
   const from = d.from;
   const res = await client.fetchJson(`${WIKIDATA_SPARQL()}?format=json&query=${encodeURIComponent(from.wikidata)}`);
@@ -125,19 +144,68 @@ export async function build(client: FsqClient, _tx: Tx, key: string): Promise<nu
   for (const b of res?.results?.bindings ?? []) {
     const p = point(b.coord?.value), id = String(b.item?.value ?? "").split("/").pop()!, name = b.itemLabel?.value ?? "";
     if (!p || !id || by.has(id) || !name || /^Q\d+$/.test(name)) continue;
-    by.set(id, { id, name, cc: b.iso?.value ?? null, lat: p[0], lng: p[1], links: Number(b.links?.value) || 0 });
+    const designation = b.designation?.value ? String(b.designation.value).replace(/^./, (c: string) => c.toUpperCase()) : null;
+    by.set(id, { id, name, cc: b.iso?.value ?? null, lat: p[0], lng: p[1], links: Number(b.links?.value) || 0, note: designation });
   }
   const rows = [...by.values()].sort((a, b) => b.links - a.links || a.name.localeCompare(b.name)).slice(0, from.limit)
-    .map((r, i) => ({ tour_id: key, id: r.id, ord: i, name: r.name, cc: r.cc, lat: r.lat, lng: r.lng, r: from.r, ref: r.id }));
+    .map((r, i) => ({ tour_id: key, id: r.id, ord: i, name: r.name, cc: r.cc, lat: r.lat, lng: r.lng, r: from.r, ref: r.id, note: r.note, meta: null }));
   if (!rows.length) throw new Error("Wikidata returned nothing for this tour");
-  // stops are shared and server-owned: written on the server's own connection, not the member's
+  await saveBuilt(key, rows);
+  return rows.length;
+}
+
+/** Stops are shared and server-owned: written on the server's own connection, not the member's. */
+async function saveBuilt(key: string, rows: Record<string, unknown>[]) {
   await db().transaction(async (t) => {
     await t.execute(sql`delete from tour_stops where tour_id = ${key}`);
     for (let i = 0; i < rows.length; i += 500)
-      await t.execute(sql`insert into tour_stops(tour_id, id, ord, name, cc, lat, lng, r, ref)
-        select tour_id, id, ord, name, cc, lat, lng, r, ref from json_to_recordset(${JSON.stringify(rows.slice(i, i + 500))}::json)
-          as x(tour_id text, id text, ord int, name text, cc text, lat float8, lng float8, r float8, ref text)`);
+      await t.execute(sql`insert into tour_stops(tour_id, id, ord, name, cc, lat, lng, r, ref, note, meta)
+        select tour_id, id, ord, name, cc, lat, lng, r, ref, note, meta from json_to_recordset(${JSON.stringify(rows.slice(i, i + 500))}::json)
+          as x(tour_id text, id text, ord int, name text, cc text, lat float8, lng float8, r float8, ref text, note text, meta jsonb)`);
   });
+}
+
+/**
+ * A route relation as an ordered tour: the centres of its ways, chained nearest-next from the route's start, cut into
+ * stretches of about `stepKm`. Each stretch is one stop, matched along its own points (every ~2 km), so a visit
+ * anywhere on it ticks it. Only sampled points are kept (an insubstantial extract, credited to OpenStreetMap), and
+ * only while the osm_routes source is at "store".
+ */
+async function buildRoute(client: FsqClient, key: string, from: { overpass: string; start: [number, number]; stepKm: number; short: string }) {
+  if ((await levels()).osm_routes !== "store") throw new Error("OpenStreetMap routes are set to link only (Admin › Sources)");
+  const res = await client.fetchJson(`${OVERPASS()}?data=${encodeURIComponent(from.overpass)}`);
+  const left = ((res?.elements ?? []) as any[]).map((e) => e.center ?? (e.lat != null ? { lat: e.lat, lon: e.lon } : null))
+    .filter((c): c is { lat: number; lon: number } => c != null && Number.isFinite(c.lat) && Number.isFinite(c.lon)).map((c) => ({ lat: c.lat, lng: c.lon }));
+  if (left.length < 2) throw new Error("Overpass returned no route for this tour");
+  // nearest-next from the start: the ways of a relation come in id order, not along the route
+  const path: { lat: number; lng: number }[] = [];
+  let cur = { lat: from.start[0], lng: from.start[1] };
+  while (left.length) {
+    let bi = 0, bd = Infinity;
+    left.forEach((p, i) => { const d = km(cur.lat, cur.lng, p.lat, p.lng); if (d < bd) { bd = d; bi = i; } });
+    cur = left.splice(bi, 1)[0]; path.push(cur);
+  }
+  // walk the path, a point every ~2 km, a new stretch every stepKm
+  const stretches: { pts: number[][]; start: number }[] = [{ pts: [[path[0].lat, path[0].lng]], start: 0 }];
+  let dist = 0, lastPt = path[0];
+  for (let i = 1; i < path.length; i++) {
+    const leg = km(path[i - 1].lat, path[i - 1].lng, path[i].lat, path[i].lng);
+    if (leg > 150) continue;   // a stray far-away member: skip rather than jump
+    dist += leg;
+    const st = stretches.at(-1)!;
+    if (dist - st.start >= from.stepKm) stretches.push({ pts: [[path[i].lat, path[i].lng]], start: dist });
+    else if (km(lastPt.lat, lastPt.lng, path[i].lat, path[i].lng) >= 2) st.pts.push([path[i].lat, path[i].lng]);
+    else continue;
+    lastPt = path[i];
+  }
+  const r5 = (x: number) => Math.round(x * 1e5) / 1e5;
+  const rows = stretches.map((s, i) => {
+    const mid = s.pts[Math.floor(s.pts.length / 2)], end = i + 1 < stretches.length ? stretches[i + 1].start : dist;
+    return { tour_id: key, id: `km-${Math.round(s.start)}`, ord: i, name: `${from.short} km ${Math.round(s.start)}–${Math.round(end)}`, cc: "US",
+      lat: r5(mid[0]), lng: r5(mid[1]), r: 2, ref: null, note: `About ${Math.max(1, Math.round(end - s.start))} km`,
+      meta: { points: s.pts.slice(0, 60).map(([a, b]) => [r5(a), r5(b)]) } };
+  });
+  await saveBuilt(key, rows);
   return rows.length;
 }
 
@@ -146,8 +214,11 @@ export async function build(client: FsqClient, _tx: Tx, key: string): Promise<nu
 export async function visitedFor(tx: Tx): Promise<VisitedVenue[]> {
   const cells = await queryRows<any>(tx, sql`select round(lat::numeric, 2)::float8 lat, round(lng::numeric, 2)::float8 lng, count(*)::int n,
       min(t)::float8 first, max(t)::float8 last from points where flag is null group by 1, 2 limit 100000`);
+  // visits: stays found in points (trackers and file imports, however old) and visits added by hand
+  const stays = await queryRows<any>(tx, sql`select id, coalesce(name, 'a visit') name, lat, lng, start_t::float8 first, end_t::float8 last
+    from visits order by start_t desc limit 100000`);
   return [...(await visitedVenues(tx)), ...cells.map((c) => ({ id: `pt:${c.lat},${c.lng}`, name: "your location history", lat: c.lat, lng: c.lng,
-    n: c.n, first: c.first, last: c.last }))];
+    n: c.n, first: c.first, last: c.last })), ...stays.map((v) => ({ id: `visit:${v.id}`, name: v.name, lat: v.lat, lng: v.lng, n: 1, first: v.first, last: v.last }))];
 }
 
 /** Nearest-neighbour order through the stops left, from a starting point. */
@@ -168,10 +239,11 @@ export async function progress(tx: Tx, t: Resolved, stops: Stop[], home: { name:
     .visits.get("t") ?? new Map();
   const ticks = new Map((await queryRows<any>(tx, sql`select stop_id, at from tour_ticks where tour_id = ${t.id}`)).map((r) => [r.stop_id, Number(r.at)]));
   const run = await queryOne<any>(tx, sql`select started_at, finished_at from tour_progress where tour_id = ${t.id}`);
-  const by: Record<string, { how: "checkin" | "import" | "ticked"; when: number | null; venue: string | null; ticked: boolean }> = {};
+  const by: Record<string, { how: "checkin" | "import" | "visit" | "ticked"; when: number | null; venue: string | null; ticked: boolean }> = {};
   for (const s of stops) {
     const v = visits.get(s.id), tick = ticks.get(s.id);
-    if (v) by[s.id] = { how: v.venue_id.startsWith("pt:") ? "import" : "checkin", when: Number(v.first) || null, venue: v.venue_id.startsWith("pt:") ? null : v.venue, ticked: tick != null };
+    const how = v?.venue_id.startsWith("pt:") ? "import" : v?.venue_id.startsWith("visit:") ? "visit" : "checkin";
+    if (v) by[s.id] = { how, when: Number(v.first) || null, venue: how === "import" ? null : v.venue, ticked: tick != null };
     else if (tick != null) by[s.id] = { how: "ticked", when: tick, venue: null, ticked: true };
   }
   const left = stops.filter((s) => !by[s.id]), done = stops.length - left.length;
@@ -319,4 +391,11 @@ export async function remove(uid: string, id: string) {
     await t.execute(sql`delete from tours where id = ${id}`);
   });
   return { ok: true };
+}
+
+/** Stops of members' tours whose tour is gone (deleted with its owner's account): removed at once after an account is
+ * deleted, and by the clean-up's "Stops of deleted tours" rule for anything else. Built-in tours' keys never start "t-". */
+export async function dropOrphanStops() {
+  const r = await db().execute(sql`delete from tour_stops s where s.tour_id like 't-%' and not exists (select 1 from tours t where t.id = s.tour_id)`);
+  return r.rowCount ?? 0;
 }

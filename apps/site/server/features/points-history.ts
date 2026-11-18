@@ -75,7 +75,9 @@ async function compactMember(uid: string, before = Math.floor(Date.now() / 1000)
 
 /** Every member with points to compact, oldest first; stops when the time budget runs out. */
 export async function compactAll(budgetMs = 240_000) {
-  if (!storage.configured()) return { skipped: "object storage isn't configured" };
+  // first, visits in finished imports, while their points are still in the table (a quarter of the time at most)
+  const imported = await import("./visits.js").then((v) => v.fromImports(null, Date.now() + budgetMs / 4)).catch(() => null);
+  if (!storage.configured()) return { skipped: "object storage isn't configured", imported };
   const end = Date.now() + budgetMs, before = Math.floor(Date.now() / 1000) - KEEP_DAYS * 86400;
   const purged = await purgeImports(end - 60_000);
   const members = await queryRows<{ user_id: string }>(db(), sql`select user_id from points where t < ${before} group by user_id order by min(t) limit 200`);
@@ -85,7 +87,7 @@ export async function compactAll(budgetMs = 240_000) {
     done.push({ uid: m.user_id, ...(await compactMember(m.user_id, before)) });
   }
   const visited = await recentVisits(end - 15_000);
-  return { members: done.length, points: done.reduce((a, d) => a + d.points, 0), purged, visits: visited };
+  return { members: done.length, points: done.reduce((a, d) => a + d.points, 0), purged, visits: visited, imported };
 }
 
 /** Nightly: find visits in the last two days for members whose trackers sent points. */

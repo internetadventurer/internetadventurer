@@ -11,7 +11,7 @@ import { saveToDrive } from "~/lib/drive";
 import { MY_MAPS } from "~/lib/gmaps";
 
 const EARTH = "https://earth.google.com/web/";
-const LABEL: Record<string, string> = { csv: "CSV", kml: "KML", json: "JSON", geojson: "GeoJSON" };
+const LABEL: Record<string, string> = { csv: "CSV", kml: "KML", json: "JSON", geojson: "GeoJSON", gpx: "GPX" };
 export type View = { lat: number; lng: number; zoom?: number; name?: string };
 
 /** Google Earth at a place, from above (zoom ~ map zoom). */

@@ -199,8 +199,11 @@ export function TourPage() {
                       <span class="ml-1.5 inline-flex align-[-2px]"><Flag cc={s.cc} /></span>
                       <GmapsLink name={s.name} lat={s.lat} lng={s.lng} class="ml-1 align-[-2px]" />
                       <Show when={s.link}><a href={s.link} target="_blank" rel="noopener" class="ml-2 text-xs text-muted-foreground hover:text-primary">source ↗</a></Show>
+                      <Show when={s.guide}><a href={s.guide} target="_blank" rel="noopener" class="ml-2 text-xs text-muted-foreground hover:text-primary">Michelin Guide ↗</a></Show>
                       <Show when={s.state}><span class="ml-2 text-xs text-muted-foreground">{s.state}</span></Show>
-                      <Show when={v()}><div class="text-xs text-ok-fg">{v().how === "checkin" ? `Been: ${v().venue ?? "checked in"}` : v().how === "import" ? "Been: from your location history" : "Ticked off by you"}{v().when ? ` · ${dateOf(v().when)}` : ""}</div></Show>
+                      <Show when={s.note}><div class="text-xs text-muted-foreground">{s.note}</div></Show>
+                      <Show when={v()}><div class="text-xs text-ok-fg">{v().how === "checkin" ? `Been: ${v().venue ?? "checked in"}` : v().how === "import" ? "Been: from your location history"
+                        : v().how === "visit" ? `Been: ${v().venue ?? "a visit"} (a visit in your history)` : "Ticked off by you"}{v().when ? ` · ${dateOf(v().when)}` : ""}</div></Show>
                     </div>
                     <Show when={prog() && (!v() || v().ticked)}>
                       <button class={`shrink-0 rounded-full px-2.5 py-1 text-xs ring-1 ${v()?.ticked ? "bg-primary text-primary-foreground ring-primary" : "ring-border hover:bg-muted"}`}

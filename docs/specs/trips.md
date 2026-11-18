@@ -10,7 +10,13 @@ Status: **Live** today · **Built** in the code, live with the next deploy · **
 
 ## Trips found in your history (`/trips`) · Live
 - **How:** runs of days away from home, with journals, photos, routes, who you were with, share links and Google Maps hand-offs.
-- **Next:** every import source, not only Foursquare; edits kept separately from what was detected.
+- **Built:** every import source, not only Foursquare: checkins, visits (stays found in trackers' points and file
+  imports, and visits added by hand; a visit during a checkin adds nothing) and located photo-library photos (one per
+  day and ~10 km), each trip saying what it was found in. A finished file import has its visits found at once (a few
+  seconds' worth) and the rest nightly before its points are compacted (`visits.fromImports`, cursor per import).
+  Edits stay apart from what was detected: an edited or shared trip is anchored by its dates, so when a rerun finds it
+  with a different first record it keeps its id, name, hiding, merge and share link; splits remember their time; "Back
+  to what we found" undoes a trip's edits (`server/features/trips.ts`, `server/features/visits.ts`).
 
 ## Themed tours (`/tours`) · Built
 - **What:** a curated, finishable set of places with a map, progress and a suggested order. Examples:
@@ -31,8 +37,14 @@ Status: **Live** today · **Built** in the code, live with the next deploy · **
   ticks, suggests the next stop (next in order, or nearest from home) and an order for the rest, and marks a started
   tour finished. Members make, fork, edit and publish tours; public tour pages with a map, sources, downloads and the
   best season (`web/src/routes/Tours.tsx`, API in `server/routes/plan.ts`).
-- **Next:** NPS designations and OSM route relations as sources; Michelin stars; tours from imported visits older
-  than the recent location history (the Parquet months).
+- **Built (part two):** NPS designations as sources (national battlefields and military parks, historic sites and
+  historical parks, national monuments; Wikidata classes by label, each stop noting its designation); OpenStreetMap
+  route relations through the configured Overpass service (the Appalachian, Pacific Crest and Continental Divide
+  trails, the Blue Ridge Parkway), cut into ~40 km (or 20 km) stretches in order from the route's start and matched
+  along their own points, kept only as sampled points while the `osm_routes` source is at "store"; both refresh
+  through the collections queue (90 days, failures retried hourly). Michelin-starred restaurants from the reference's
+  Wikidata award records, scopable to a country, each stop linking to the Michelin Guide (link only). Tours tick from
+  visits of any age, so an old Google Timeline import counts without reading the Parquet months.
 
 ## This weekend, for you · Built
 - **What:** "the best places I can go this weekend", from your home and your profile.
@@ -56,7 +68,7 @@ Status: **Live** today · **Built** in the code, live with the next deploy · **
   - **Thin history:** under 20 check-ins, taste is left out.
   - **Not yet:** holidays and crowds (they arrive with the seasons work below), and "members like you".
 
-## Group trips with shared profiles · Built (sharing and editing)
+## Group trips with shared profiles · Built
 - **What:** "plan a trip with three of my friends": pick friends from your circles, and the planner proposes when and where.
 - **How:** each friend shares their profile at the level they choose (taste, gaps, home city, dates that work). The planner finds places none of you have seen that most of you want, a meeting point that's fair to every home city, and dates that fit everyone's availability and the best season, then drafts days with every stop explained. Friends vote, swap stops and add their own; the plan is shared live.
 - **On the trip:** a shared checklist; check-ins tick it for everyone who was there; a group recap at the end.
@@ -66,8 +78,21 @@ Status: **Live** today · **Built** in the code, live with the next deploy · **
   it, anyone can leave. Each traveller sees the others only as far as the others' own circles allow: nothing, the
   trip's countries they've been to, their home city, or which stops (`server/features/planner.ts`,
   `circles.grantFor`). The page refreshes every 30 seconds.
-- **Next:** proposing places, a fair meeting point and dates from everyone's profiles; check-ins ticking the shared
-  checklist; the group recap; federated friends.
+- **Built (part two)** (`server/features/groupplan.ts`, `server/routes/plan2.ts`):
+  - **Proposals:** a fair meeting point (the city that keeps the longest trip from anyone's home shortest), places
+    near the trip none of the travellers has been to (landmarks, notable places, community favourites and your own
+    saved places), and windows of the trip's length inside the dates each traveller gave, scored by the best season,
+    crowds and public and school holidays. Homes and visits of others come only from their circles' grant to you
+    (home city at "city", visits at "place"); people who share nothing, or give no dates, are planned around.
+  - **Your dates on a trip:** each traveller lists the dates that work (or copies their holiday windows), shared with
+    that trip only (`trip_prefs`).
+  - **On the trip:** check-ins from the day before to the day after tick the agenda's stops for everyone, with who was
+    there; each traveller can turn their own ticking off.
+  - **The recap:** after the last day, stops done (and by whom), the route between them, what was missed, the most
+    voted stops done, and who planned what.
+  - **Friends on other servers:** remote followers placed in the planner's circles are listed with a read-only link
+    the planner sends them (days, places and times; never people, notes or votes; only a hash of the token is kept;
+    a new link replaces the old, and it can be turned off). Nothing is sent to other servers.
 
 ## Planner: agendas and checklists (`/plans`) · Built
 - **How:** a destination and dates; suggestions from tours, lists, your saved places, Wikivoyage listings and community picks; drag places into days; walking or driving order; a printable day checklist; open any day in Google Maps; save the trip to your Drive as KML for My Maps and Google Earth; or export KML, GeoJSON, GPX or CSV.
@@ -77,10 +102,18 @@ Status: **Live** today · **Built** in the code, live with the next deploy · **
   (packing, bookings, to do); downloads as CSV, KML, JSON and GeoJSON (and Google Earth, My Maps and Drive through the
   export menu); print; offline: the service worker keeps the last copy and changes made offline wait on the device
   until the connection is back (`web/src/routes/Plans.tsx`, `server/features/planner.ts`).
-- **Next:** GPX; suggestions from Wikivoyage listings and community picks; drag and drop; the AI draft.
+- **Built (part two):** GPX (every stop a waypoint, each day a route); ideas from the destination's Wikivoyage
+  listings (name, kind and coordinates as facts, linking to the article, credited CC BY-SA, held a few hours in memory,
+  descriptions never read into the app) and community picks nearby (2+ explorers); drag and drop of agenda items
+  within and between days, with the arrow buttons and day menu for the keyboard; the AI draft
+  (`server/features/tripideas.ts`): shown only when `ANTHROPIC_API_KEY` is set, the cost mode allows paid extras and
+  the month's metered AI spend is under `ai.monthly_usd`. Each call reserves its worst case (prompt size and
+  `max_tokens` at the `ai.*_usd_per_mtok` prices) atomically in `service_quota` "ai_cents", then settles to the
+  reported usage; a failed call gives it all back. The model gets only the trip's stops (names and coordinates) and
+  dates; the draft is shown to apply or discard, never written on its own.
 - **Research:** each stop collects its sources (Wikivoyage and Wikipedia with credit, official pages, links members cite). An optional AI drafts days from those open sources and cites every line; it never reads or stores paywalled or restricted text.
 
-## Seasons and the best time to go · Built (per place)
+## Seasons and the best time to go · Built
 - **What:** where people from each region go each month, when the community visits any place, and the best time to go.
 - **Questions it answers:** where Europeans go in August; where Californians go in summer; where New Yorkers escape to in winter; long weekends from your city; ski season; spring break; cherry blossom in Kyoto.
 - **How:** opted-in members' imports grouped by home region and month (shown only above a minimum group size), climate normals from Open-Meteo, and public and school holidays from Nager.Date and OpenHolidays. The planner suggests dates, flags peak crowds and school holidays, and can plan around your own holidays.
@@ -89,11 +122,22 @@ Status: **Live** today · **Built** in the code, live with the next deploy · **
   community stats and shown only for three or more explorers; the best months, quieter months and months to avoid on
   place pages, tour pages and in the planner, which also flags crowds and public holidays (Nager.Date) on the trip's
   dates (`server/features/seasons.ts`, `web/src/components/BestTime.tsx`).
-- **Next:** grouping by home region ("where Europeans go in August"); school holidays (OpenHolidays); planning around
-  your own holidays.
+- **Built (part two):** where people from a region (or a country) go each month (`/seasons`, `seasons.whereFrom`):
+  each approved member's home is the city of their published city months they check in at most; a destination shows
+  only when three or more people from the group went, and the group needs three. School holidays from the OpenHolidays
+  API on a dated plan and in the date proposals; its database is ODbL, so by default (`openholidays` at "live") it's
+  fetched, credited and kept 12 hours in memory, stored as claims only at "store", and not fetched at "link". Your own
+  holidays: a private list (`member_holidays`, row-level security) on the planner's front page, each stretched over the
+  weekends and public holidays of your home country into a trip window, and usable as a group trip's dates.
+- **Not yet:** "where Californians go" (homes by state: the published city months carry only the country).
 
 ## Next journeys (`/journeys`) · Live
 - **How:** the regions left to explore, with every stop explained; becomes the entry point to the planner.
 
 ## Later
 - Live trip sharing (a link that follows the trip), trip reels, printed books, and the watch: check in at a stop and see friends nearby.
+
+## Clean-up · Built
+- Members' tours go with their account (a cascade); their stops have no owner column, so the account deletion removes
+  stops left without a tour at once (`tours.dropOrphanStops`) and the clean-up's "Stops of deleted tours" rule
+  (`storage-audit.ts`) catches anything else. The migration clears the ones already left behind.

@@ -262,3 +262,81 @@ export async function holidays(cc: string, year: number): Promise<{ date: string
     return list;
   } catch { return null; }
 }
+
+// -------------------------------------------------------------------------------------------- school holidays
+type SchoolHoliday = { start: string; end: string; name: string; regions: string[] | null };
+const schoolMemo = new Map<string, { at: number; v: SchoolHoliday[] }>();
+/**
+ * School holidays in a country for a year, from the OpenHolidays API. Its database is ODbL (share-alike), so by default
+ * (level "live") it's fetched for a dated plan, credited and kept only in this server's memory for 12 hours; at "store"
+ * it's kept as a claim on the country under the ODbL; at "link" it isn't fetched. Null when unknown or unavailable.
+ */
+export async function schoolHolidays(cc: string, year: number): Promise<SchoolHoliday[] | null> {
+  const level = (await (await import("./sources.js")).levels()).openholidays;
+  if (level === "link") return null;
+  const key = `${cc}:${year}`, hit = schoolMemo.get(key);
+  if (hit && Date.now() - hit.at < 12 * 3600_000) return hit.v;
+  const country = level === "store" ? await queryOne<any>(db(), sql`select id from places where kind = 'country' and cc = ${cc} limit 1`) : null;
+  if (country) {
+    const have = await queryOne<any>(db(), sql`select value from claims where place_id = ${country.id} and property = 'school_holidays' and as_of = ${String(year)}
+      and superseded_at is null limit 1`);
+    if (have) return have.value;
+  }
+  try {
+    const u = new URL(`${setting("services.openholidays")}/SchoolHolidays`);
+    for (const [k, v] of Object.entries({ countryIsoCode: cc, languageIsoCode: "EN", validFrom: `${year}-01-01`, validTo: `${year}-12-31` })) u.searchParams.set(k, v);
+    const rows = await fetchJson(u.toString(), 8_000);
+    const list: SchoolHoliday[] = (Array.isArray(rows) ? rows : []).filter((h: any) => h.startDate && h.endDate).map((h: any) => ({
+      start: String(h.startDate).slice(0, 10), end: String(h.endDate).slice(0, 10),
+      name: String((h.name ?? []).find((n: any) => n.language === "EN")?.text ?? h.name?.[0]?.text ?? "School holidays"),
+      regions: h.nationwide ? null : (h.subdivisions ?? []).map((s: any) => String(s.shortName ?? s.code)).slice(0, 20) }));
+    schoolMemo.set(key, { at: Date.now(), v: list });
+    if (schoolMemo.size > 500) schoolMemo.delete(schoolMemo.keys().next().value!);
+    if (country) await assertMany([{ placeId: country.id, property: "school_holidays", value: list, asOf: String(year), sourceId: "openholidays",
+      sourceRef: `${year}/${cc}`, license: "ODbL-1.0" }]);
+    return list;
+  } catch { return null; }
+}
+export const SCHOOL_ATTRIBUTION = { name: "OpenHolidays API", url: "https://www.openholidaysapi.org", license: "ODbL 1.0", text: "School holidays from the OpenHolidays API (ODbL)" };
+
+// ---------------------------------------------------------------------------------- where people from a region go
+const REGIONS = ["Europe", "USA", "Americas (ex-USA)", "Asia", "Middle East & Africa", "Oceania"] as const;
+/**
+ * Where explorers from one home region (or one country) go in a month: each approved member's home is the city they
+ * check in at most (from their published city months); their checkins that month away from it count, as their own
+ * share of the month so one heavy user doesn't dominate. A destination shows only when at least MIN_EXPLORERS people
+ * from the group went, and the group itself needs that many people.
+ */
+export async function whereFrom(from: string, month: number) {
+  const { regionOf, countryName: cn } = await import("../geo/taxonomy.js");
+  if (!(month >= 0 && month <= 11)) throw Object.assign(new Error("Month is 0 (January) to 11 (December)."), { status: 400 });
+  const isCc = /^[A-Z]{2}$/.test(from);
+  if (!isCc && !(REGIONS as readonly string[]).includes(from)) throw Object.assign(new Error(`From is a country code or one of ${REGIONS.join(", ")}.`), { status: 400 });
+  const approved = sql`${user.role} in ('admin', 'member') and coalesce(${user.banned}, false) = false`;
+  const rows = await db().select({ userId: userCityMonths.userId, cc: userCityMonths.cc, city: userCityMonths.city, months: userCityMonths.months })
+    .from(userCityMonths).innerJoin(user, eq(user.id, userCityMonths.userId)).where(approved);
+  const by = new Map<string, typeof rows>();
+  for (const r of rows) (by.get(r.userId) ?? by.set(r.userId, []).get(r.userId)!).push(r);
+  const dest = new Map<string, { cc: string; city: string; explorers: number; weight: number }>();
+  let group = 0;
+  for (const rs of by.values()) {
+    const home = rs.reduce((a, b) => (b.months.reduce((x, y) => x + y, 0) > a.months.reduce((x, y) => x + y, 0) ? b : a));
+    if (isCc ? home.cc !== from : regionOf(home.cc) !== from) continue;
+    group++;
+    const away = rs.filter((r) => r !== home && r.months[month] > 0);
+    const total = away.reduce((a, r) => a + r.months[month], 0);
+    for (const r of away) {
+      const k = `${r.cc}|${r.city}`, d = dest.get(k) ?? { cc: r.cc, city: r.city, explorers: 0, weight: 0 };
+      d.explorers++; d.weight += r.months[month] / total; dest.set(k, d);
+    }
+  }
+  const label = isCc ? cn(from) : from;
+  if (group < MIN_EXPLORERS) return { from, label, month, explorers: group, min_explorers: MIN_EXPLORERS, places: [], too_few: true };
+  const top = [...dest.values()].filter((d) => d.explorers >= MIN_EXPLORERS).sort((a, b) => b.explorers - a.explorers || b.weight - a.weight).slice(0, 20);
+  const slugs = top.length ? await queryRows<{ name: string; cc: string; slug: string }>(db(), sql`select name, cc, slug from places where kind = 'city'
+    and (cc, name) in (${sql.join(top.map((d) => sql`(${d.cc}, ${d.city})`), sql`, `)})`) : [];
+  return { from, label, month, explorers: group, min_explorers: MIN_EXPLORERS, too_few: false,
+    places: top.map((d) => ({ city: d.city, cc: d.cc, country: cn(d.cc), explorers: d.explorers, share: Math.round((100 * d.weight) / group) / 100,
+      abroad: isCc ? d.cc !== from : regionOf(d.cc) !== from, slug: slugs.find((s) => s.cc === d.cc && s.name === d.city)?.slug ?? null })) };
+}
+export const HOME_REGIONS = REGIONS;

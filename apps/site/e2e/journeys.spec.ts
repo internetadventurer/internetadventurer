@@ -1346,3 +1346,60 @@ test("admin content: edit llms.txt and the privacy page with checks and a previe
   await mail.fill("Subject: Your link\n\nHi {{first}}, no link here.\n");
   await expect(ed.getByTestId("content-check")).toContainText("Keep {{url}}");
 });
+
+test("plan together: your holidays, the dates that work, a proposal, moving stops by keyboard and by dragging, a read-only link, GPX, and where people go", async ({ page, browser }) => {
+  await signIn(page, "owner");
+  const day = (n: number) => new Date(Date.now() + n * 86400_000).toISOString().slice(0, 10);
+  // your holidays are private and become trip windows
+  await page.goto("/plans");
+  const hol = page.getByTestId("holidays");
+  await hol.getByLabel("Holiday starts").fill(day(40));
+  await hol.getByLabel("Holiday ends").fill(day(44));
+  await hol.getByLabel("Holiday name").fill("Autumn break");
+  await hol.getByRole("button", { name: "Add holiday" }).click();
+  await expect(hol.getByTestId("holiday")).toContainText("Autumn break");
+  await expect(hol.getByTestId("holiday")).toContainText("days away");
+  // a two-day trip with two stops on day 1
+  const { id } = await (await page.request.post("/api/v1/plans", { data: { title: "Lisbon weekend", days: 2 } })).json();
+  for (const [name, lat, lng] of [["Belém Tower", 38.6916, -9.2160], ["Alfama", 38.7114, -9.1300]] as const)
+    await page.request.post(`/api/v1/plans/${id}/items`, { data: { day: 1, name, lat, lng } });
+  await page.goto(`/plans/${id}`);
+  const d1 = page.getByTestId("day-1"), d2 = page.getByTestId("day-2");
+  await expect(d1.getByTestId("agenda-item").first()).toContainText("Belém Tower");
+  // by keyboard: the arrow buttons move a stop up
+  await d1.getByRole("button", { name: "Move Alfama up" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(d1.getByTestId("agenda-item").first()).toContainText("Alfama");
+  // by dragging: Belém Tower onto day 2
+  await d1.getByTestId("agenda-item").filter({ hasText: "Belém Tower" }).dragTo(d2);
+  await expect(d2).toContainText("Belém Tower");
+  await expect(d1).not.toContainText("Belém Tower");
+  // the dates that work for you, from your holidays; then a proposal
+  const tg = page.getByTestId("together");
+  await tg.getByRole("button", { name: "Use my holidays" }).click();
+  await expect(tg).toContainText("→");
+  await tg.getByRole("button", { name: "Propose where and when" }).click();
+  await expect(tg.getByTestId("proposal")).toBeVisible();
+  await expect(tg.getByTestId("date-window").first()).toBeVisible();
+  // no AI key here: no AI button
+  await expect(page.getByTestId("ai-draft")).toHaveCount(0);
+  // GPX, with a route per day
+  const gpx = await (await page.request.get(`/plans/export.gpx?id=${id}`)).text();
+  expect(gpx).toContain("<rte><name>Lisbon weekend: day 1</name>");
+  // a read-only link a visitor (or a friend on another server) can open
+  await page.getByTestId("trip-people").getByRole("button", { name: "Share" }).click();
+  await page.getByTestId("read-only-link").getByRole("button", { name: "Make a link" }).click();
+  const url = await page.getByLabel("Read-only link").inputValue();
+  const v = await (await browser.newContext({ serviceWorkers: "block" })).newPage();
+  await v.goto(new URL(url).pathname);
+  await expect(v.getByTestId("shared-plan")).toContainText("Lisbon weekend");
+  await expect(v.getByTestId("shared-plan")).toContainText("Alfama");
+  await page.getByTestId("read-only-link").getByRole("button", { name: "Turn the link off" }).click();
+  await v.reload();
+  await expect(v.getByText("This link was turned off, or never existed.")).toBeVisible();
+  // where people go: public, shown only above the minimum
+  await v.goto("/seasons?from=Europe&month=7");
+  await expect(v.getByRole("heading", { level: 1, name: /Where people go/ })).toBeVisible();
+  await expect(v.getByTestId("seasons")).toContainText("August");
+  await v.context().close();
+});

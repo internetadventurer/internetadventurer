@@ -63,7 +63,7 @@
       "destination": "/api/index"
     },
     {
-      "source": "/:section(checkins|top|best|atlas|trips|lists|collections|journeys|story|community|tripplaces|tastes)/export.:fmt",
+      "source": "/:section(checkins|top|best|atlas|trips|lists|collections|journeys|story|community|tripplaces|tastes|plans|tours)/export.:fmt",
       "destination": "/api/index"
     },
     {

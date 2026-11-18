@@ -7,6 +7,10 @@
  *               (the same queue that builds the collections). Classes are matched by their English label rather than by
  *               id, so a merged or renumbered class still matches.
  *   curated     an ordered route in server/data/tours.json (towns along Route 66, stages of the Camino), facts only
+ *   overpass    an OpenStreetMap route relation (a long-distance trail, a scenic byway) from the configured Overpass
+ *               service, cut into stretches of `stepKm` in order from `start`; built into `tour_stops` by the same queue
+ *               as the Wikidata tours, and only while the osm_routes source is set to store (sources.ts)
+ *   reference   places in the open place index with a claim (Michelin stars as Wikidata award records), read live
  *
  * Kept free of imports from the features that use it, so collections.ts and tours.ts can both read it.
  */
@@ -14,7 +18,9 @@
 export type TourDef = {
   key: string; title: string; blurb: string; theme: string; ordered: boolean;
   source: string; sourceUrl?: string;
-  from: { collection: string; cc?: string; state?: string; top?: number } | { wikidata: string; r: number; limit: number } | { curated: string };
+  from: { collection: string; cc?: string; state?: string; top?: number } | { wikidata: string; r: number; limit: number } | { curated: string }
+    | { overpass: string; route: "hiking" | "road" | "bicycle"; start: [number, number]; stepKm: number; short: string }
+    | { reference: "michelin_stars" };
 };
 
 const q = (s: string) => s.replace(/\s+/g, " ").trim();
@@ -22,6 +28,14 @@ const q = (s: string) => s.replace(/\s+/g, " ").trim();
 const wd = (key: string, body: string) => `#ia:tour:${key}\n${q(body)}`;
 const LABEL = `SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }`;
 const ISO = `OPTIONAL { ?item wdt:P17 ?c. ?c wdt:P297 ?iso. }`;
+/** Units of the US National Park System by their designation (the class's English label), each stop noting it. */
+const npsQ = (key: string, labels: string[]) => wd(key, `SELECT ?item ?itemLabel ?coord ?iso ?links ?designation WHERE {
+  VALUES ?label { ${labels.map((l) => `"${l}"@en`).join(" ")} } ?cls rdfs:label ?label. BIND(STR(?label) AS ?designation)
+  ?item wdt:P31 ?cls; wdt:P17 wd:Q30; wdt:P625 ?coord; wikibase:sitelinks ?links. FILTER NOT EXISTS { ?item wdt:P576 [] }
+  OPTIONAL { ?item wdt:P17 ?c. ?c wdt:P297 ?iso. } ${LABEL} } ORDER BY DESC(?links) LIMIT 600`);
+/** A route relation (and its child relations) by name, every member way with its centre. The marker names the tour. */
+const osmRoute = (key: string, name: string, route: string) => `/*ia:tour:${key}*/[out:json][timeout:180];
+rel["type"~"^(route|superroute)$"]["route"~"^(${route}|foot)$"]["name"="${name}"]->.r;(rel(r.r);.r;)->.all;way(r.all);out center qt;`;
 /** Items of any class with one of these English labels, in one country (Q30 is the United States). */
 const ofClasses = (labels: string[], country: string | null, minLinks: number) => `
   VALUES ?label { ${labels.map((l) => `"${l}"@en`).join(" ")} }
@@ -91,8 +105,45 @@ export const TOUR_DEFS: TourDef[] = [
     blurb: "The French Way across northern Spain, from Saint-Jean-Pied-de-Port over the Pyrenees to Santiago de Compostela.",
     source: "Curated from the Camino Francés stages (Wikipedia, Wikivoyage)", sourceUrl: "https://en.wikivoyage.org/wiki/Camino_de_Santiago",
     from: { curated: "camino-frances" } },
+  // ── National Park Service designations (via Wikidata, CC0)
+  { key: "nps-battlefields", title: "National battlefields and military parks", theme: "History", ordered: false,
+    blurb: "Every national battlefield, battlefield park and military park run by the National Park Service, from Saratoga to Little Bighorn.",
+    source: "National Park Service designations, via Wikidata", sourceUrl: "https://www.nps.gov/aboutus/national-park-system.htm",
+    from: { wikidata: npsQ("nps-battlefields", ["national battlefield", "national battlefield park", "national battlefield site", "national military park",
+      "National Battlefield", "National Military Park", "National Battlefield Park"]), r: 3, limit: 120 } },
+  { key: "nps-historic-sites", title: "National historic sites and historical parks", theme: "History", ordered: false,
+    blurb: "The homes, forts, mills and towns the National Park Service keeps as national historic sites and historical parks.",
+    source: "National Park Service designations, via Wikidata", sourceUrl: "https://www.nps.gov/aboutus/national-park-system.htm",
+    from: { wikidata: npsQ("nps-historic-sites", ["national historic site", "National Historic Site", "national historical park", "National Historical Park",
+      "national historic site of the United States"]), r: 1, limit: 300 } },
+  { key: "nps-monuments", title: "US national monuments", theme: "Parks", ordered: false,
+    blurb: "National monuments of the United States, from Devils Tower to the Statue of Liberty.",
+    source: "National Park Service and other US designations, via Wikidata", sourceUrl: "https://www.nps.gov/aboutus/national-park-system.htm",
+    from: { wikidata: npsQ("nps-monuments", ["national monument of the United States", "National Monument", "U.S. National Monument"]), r: 3, limit: 300 } },
+  // ── Long-distance trails and scenic byways (OpenStreetMap route relations, via Overpass)
+  { key: "appalachian-trail", title: "The Appalachian Trail", theme: "Walks", ordered: true,
+    blurb: "One leg of the hiking Triple Crown: from Springer Mountain in Georgia to Katahdin in Maine, in stretches of about 40 km.",
+    source: "OpenStreetMap route relation (© OpenStreetMap contributors, ODbL)", sourceUrl: "https://www.openstreetmap.org/search?query=Appalachian%20Trail",
+    from: { overpass: osmRoute("appalachian-trail", "Appalachian Trail", "hiking"), route: "hiking", start: [34.6266, -84.194], stepKm: 40, short: "AT" } },
+  { key: "pacific-crest-trail", title: "The Pacific Crest Trail", theme: "Walks", ordered: true,
+    blurb: "One leg of the hiking Triple Crown: from the Mexican border at Campo to Canada, in stretches of about 40 km.",
+    source: "OpenStreetMap route relation (© OpenStreetMap contributors, ODbL)", sourceUrl: "https://www.openstreetmap.org/search?query=Pacific%20Crest%20Trail",
+    from: { overpass: osmRoute("pacific-crest-trail", "Pacific Crest Trail", "hiking"), route: "hiking", start: [32.5897, -116.4669], stepKm: 40, short: "PCT" } },
+  { key: "continental-divide-trail", title: "The Continental Divide Trail", theme: "Walks", ordered: true,
+    blurb: "One leg of the hiking Triple Crown: along the Rockies from New Mexico to Montana, in stretches of about 40 km.",
+    source: "OpenStreetMap route relation (© OpenStreetMap contributors, ODbL)", sourceUrl: "https://www.openstreetmap.org/search?query=Continental%20Divide%20Trail",
+    from: { overpass: osmRoute("continental-divide-trail", "Continental Divide National Scenic Trail", "hiking"), route: "hiking", start: [31.4977, -108.2056], stepKm: 40, short: "CDT" } },
+  { key: "blue-ridge-parkway", title: "The Blue Ridge Parkway", theme: "Road trips", ordered: true,
+    blurb: "America's favourite scenic drive, 469 miles along the Blue Ridge from Shenandoah to the Great Smokies, in stretches of about 20 km.",
+    source: "OpenStreetMap route relation (© OpenStreetMap contributors, ODbL)", sourceUrl: "https://www.openstreetmap.org/search?query=Blue%20Ridge%20Parkway",
+    from: { overpass: osmRoute("blue-ridge-parkway", "Blue Ridge Parkway", "road"), route: "road", start: [38.0331, -78.8586], stepKm: 20, short: "Parkway" } },
+  // ── Food: stars as facts from open award records; the guide itself is linked, never copied
+  { key: "michelin-starred", title: "Michelin-starred restaurants", theme: "Food", ordered: false,
+    blurb: "Restaurants with a Michelin star in Wikidata's open award records. Scope it to a country and start a road trip from it.",
+    source: "Michelin stars as award records on Wikidata (CC0); each stop links to the Michelin Guide", sourceUrl: "https://guide.michelin.com",
+    from: { reference: "michelin_stars" } },
 ];
 
 export const TOUR_DEF = new Map(TOUR_DEFS.map((t) => [t.key, t]));
-/** The tours built from Wikidata: one build source each ("tour:<key>"), refreshed like the collections. */
-export const TOUR_SOURCES = TOUR_DEFS.filter((t) => "wikidata" in t.from).map((t) => `tour:${t.key}`);
+/** The tours built from Wikidata or Overpass: one build source each ("tour:<key>"), refreshed like the collections. */
+export const TOUR_SOURCES = TOUR_DEFS.filter((t) => "wikidata" in t.from || "overpass" in t.from).map((t) => `tour:${t.key}`);

@@ -44,7 +44,7 @@ export class FakeFoursquare {
   checkins: any[] = [];
   firecrawlCalls: string[] = [];
   castleLookups = 0;
-  climateCalls = 0; holidayCalls = 0;
+  climateCalls = 0; holidayCalls = 0; schoolCalls = 0; aiCalls = 0; aiPrompts: string[] = [];
   gplacesCalls: { q: string; mask?: string; key?: string }[] = [];
   lists: Record<string, string[]>;
   meta: Record<string, [string, string]> = { L1: ["followed", "Great bars"], L2: ["followed", "Best beaches"] };
@@ -226,8 +226,31 @@ export class FakeFoursquare {
       return c.json({ daily: { time: days, precipitation_probability_max: this.rainyWeekend ? [85, 70] : [5, 10], temperature_2m_max: this.rainyWeekend ? [12, 13] : [24, 26] } });
     });
     // Overpass: one state park in California, none elsewhere
-    app.get("/overpass", (c) => { this.refCalls++; return c.json({ elements: /US-CA/.test(String(c.req.query("data")))
+    app.get("/overpass", (c) => { this.refCalls++; const data = String(c.req.query("data"));
+      // a route relation (a themed tour): ways along a line north from Springer Mountain, ~11 km apart, out of order
+      if (/ia:tour:/.test(data)) return c.json({ elements: /appalachian-trail/.test(data)
+        ? [3, 0, 7, 1, 5, 2, 8, 4, 6, 9].map((i) => ({ type: "way", id: 100 + i, center: { lat: 34.63 + i * 0.1, lon: -84.19 } })) : [] });
+      return c.json({ elements: /US-CA/.test(data)
       ? [{ type: "way", id: 1, center: { lat: 37.8, lon: -122.4 }, tags: { name: "Example State Park" } }] : [] }); });
+    // OpenHolidays: one school holiday a year (late July to early September) in Spain's Madrid region, none elsewhere
+    app.get("/openholidays/SchoolHolidays", (c) => { this.schoolCalls++; const y = String(c.req.query("validFrom")).slice(0, 4);
+      return c.json(c.req.query("countryIsoCode") === "ES" ? [{ id: "x", startDate: `${y}-07-25`, endDate: `${y}-09-07`, type: "SchoolHolidays",
+        name: [{ language: "EN", text: "Summer holidays" }], nationwide: false, subdivisions: [{ code: "ES-MD", shortName: "MD" }] }] : []); });
+    // Wikivoyage: the wikitext of one article with listings (a description we must never copy)
+    app.get("/wikivoyage", (c) => { const page = String(c.req.query("page"));
+      if (!/Madrid|City1/.test(page)) return c.json({ error: { code: "missingtitle" } });
+      return c.json({ parse: { title: page, wikitext: "==See==\n* {{see\n| name=Museo Uno | alt= | url= | lat=40.02 | long=-2.91\n| content=A SECRET DESCRIPTION we never copy.\n}}\n"
+        + "* {{eat | name=[[Casa Comida]] | lat=40.03 | long=-2.92 | content=Another description.}}\n* {{listing | type=do | name=Paseo sin mapa | content=No place given.}}\n" } }); });
+    // Anthropic Messages: arranges the stops it's given into day 1 and day 2, and reports its usage
+    app.post("/anthropic/v1/messages", async (c) => {
+      this.aiCalls++;
+      if (!c.req.header("x-api-key")) return c.json({ error: { type: "authentication_error" } }, 401);
+      const b: any = await c.req.json(); this.aiPrompts.push(b.messages[0].content);
+      const refs = [...String(b.messages[0].content).matchAll(/"ref":"(s\d+)"/g)].map((m) => m[1]);
+      const days = [{ day: 1, items: refs.slice(0, 1).map((ref) => ({ ref, time: "09:30", why: "Start early here" })) },
+        { day: 2, items: refs.slice(1).map((ref, i) => ({ ref, time: `1${i}:00`, why: "Close to the first" })) }];
+      return c.json({ content: [{ type: "text", text: `Here you go: ${JSON.stringify({ days })}` }], usage: { input_tokens: 1000, output_tokens: 500 } });
+    });
     app.get("/gbfiles/:file", (c) => { this.geoCalls++; return c.json(espBoundaries(Number(c.req.param("file").at(-9)))); });
 
     // API
@@ -459,6 +482,7 @@ export const fakeServices = (url: string): Record<string, string> => ({
   "services.geoboundaries": `${url}/gb/{iso3}/ALL/`, "services.nominatim": `${url}/osm/search`, "services.wikidata": `${url}/wikidata/sparql`,
   "services.overpass": `${url}/overpass`, "services.firecrawl": `${url}/firecrawl`,
   "services.openmeteo": `${url}/openmeteo/archive`, "services.nager": `${url}/nager`, "services.whosonfirst": `${url}/wof`, "services.open_meteo": `${url}/open-meteo`,
+  "services.openholidays": `${url}/openholidays`, "services.wikivoyage": `${url}/wikivoyage`, "services.anthropic": `${url}/anthropic`,
 });
 
 const range = (a: number, b: number) => Array.from({ length: b - a }, (_, i) => `v${a + i}`);
@@ -537,6 +561,7 @@ function reference(q: string): Record<string, string>[] {
   // themed tours: two ballparks (one at Venue 1), and one stop in every other open-data tour
   if (kind === "tour:mlb-ballparks") return [{ item: E("Q7001"), itemLabel: "Venue One Ballpark", coord: "Point(-2.9 40.02)", iso: "ES", links: "30" },
     { item: E("Q7002"), itemLabel: "Far Ballpark", coord: "Point(-118.24 34.07)", iso: "US", links: "50" }];
+  if (kind.startsWith("tour:nps-")) return [{ item: E(`Q9${kind.length}`), itemLabel: `${kind.slice(9)} unit`, coord: "Point(-77.23 39.81)", iso: "US", links: "9", designation: "national military park" }];
   if (kind.startsWith("tour:")) return [{ item: E(`Q8${kind.length}`), itemLabel: `${kind.slice(5)} stop`, coord: "Point(-100 40)", iso: "US", links: "5" }];
   return [];
 }

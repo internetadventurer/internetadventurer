@@ -28,6 +28,7 @@ export const HUBS: Hub[] = [
     { to: "/plans", label: "Planner", icon: CalendarDays, blurb: "Day-by-day agendas and checklists, alone or with friends, at the best time to go." },
     { to: "/lists", label: "Lists", icon: List, blurb: "Your Foursquare lists, plus the best-of lists we keep for you." },
     { to: "/checkins", label: "Checkins", icon: Globe2, blurb: "Your whole history, searchable and exportable." },
+    { to: "/seasons", label: "Where people go", icon: Sun, blurb: "Where explorers from each region go each month, from the community's own trips.", public: true },
   ] },
   { id: "you", to: "/you", label: "Story & stats", short: "Story", icon: BookOpen, blurb: "Your travels told as a story", pages: [
     { to: "/progress", label: "Progress", icon: Medal, blurb: "Your explorer level, milestones and badges, and what's next." },

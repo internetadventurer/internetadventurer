@@ -60,7 +60,7 @@ export default function Trips() {
   return (
     <>
       <PageHeader title={<><Plane class="mr-2 inline h-7 w-7 text-primary" />Trips</>}
-        subtitle="Every trip you've taken, found automatically in your checkins: where you went, from which home, for how long. Open one for its journal, photos and route, or send it to Google Maps. Only you see these."
+        subtitle="Every trip you've taken, found automatically in your checkins, visits and photos: where you went, from which home, for how long. Open one for its journal, photos and route, or send it to Google Maps. Only you see these."
         actions={<div class="flex gap-2">
           <Link to="/journeys" class="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium vibrant text-primary-foreground"><Compass class="h-4 w-4" />Plan your next trip</Link>
           <Button variant="outline" onClick={() => setShowSettings(!showSettings())}><SlidersHorizontal class="h-4 w-4" />Detection</Button>
@@ -115,7 +115,7 @@ export default function Trips() {
                 <button onClick={() => open(t.id)} data-testid={`trip-${t.start}`}
                   class={`block w-full px-5 py-3 text-left hover:bg-muted/50 ${search().id === t.id ? "bg-primary/5 shadow-[inset_3px_0_0_var(--emerald)]" : ""} ${t.hidden ? "opacity-60" : ""}`}>
                   <div class="flex items-center gap-2 font-medium">{t.name}
-                    <Show when={t.hidden}><Badge>hidden</Badge></Show><Show when={t.shared}><Badge variant="ok">shared</Badge></Show></div>
+                    <Show when={t.hidden}><Badge>hidden</Badge></Show><Show when={t.shared}><Badge variant="ok">shared</Badge></Show><Show when={t.edited}><Badge variant="blue">edited</Badge></Show></div>
                   <div class="text-xs text-muted-foreground">{fmtRange(t.start, t.end)} · {t.days} day{t.days === 1 ? "" : "s"} · {t.checkins} checkins · {n(t.km)} km</div>
                   <Show when={t.home}><div class="mt-0.5 inline-flex items-center gap-1 text-[11px] text-muted-foreground"><Home class="h-3 w-3" />from {t.home}</div></Show>
                   <div class="mt-0.5 flex items-center gap-1.5 truncate text-xs text-muted-foreground">
@@ -205,7 +205,10 @@ function TripDetail(props: { id: string; onGone: () => void }) {
               <Show when={renaming()} fallback={
                 <div class="min-w-0 flex-1"><h2 class="font-display text-2xl font-semibold">{d().trip.name}</h2>
                   <p class="text-sm text-muted-foreground">{fmtRange(d().trip.start, d().trip.end)} · {d().trip.days} day{d().trip.days === 1 ? "" : "s"} · {d().trip.countries.join(", ")}
-                    <Show when={d().trip.renamed}> · auto: {d().trip.auto_name}</Show></p></div>}>
+                    <Show when={d().trip.renamed}> · auto: {d().trip.auto_name}</Show></p>
+                  <Show when={d().trip.sources && (d().trip.sources.visits || d().trip.sources.photos)}>
+                    <p class="text-xs text-muted-foreground" data-testid="trip-sources">Found in {[d().trip.sources.checkins && `${d().trip.sources.checkins} checkins`,
+                      d().trip.sources.visits && `${d().trip.sources.visits} visits from your location history`, d().trip.sources.photos && `${d().trip.sources.photos} photo days`].filter(Boolean).join(", ")}</p></Show></div>}>
                 <form class="flex flex-1 gap-2" onSubmit={(e) => { e.preventDefault(); edit.mutate({ action: "rename", body: { name: name() } }); }}>
                   <input value={name()} onInput={(e) => setName(e.currentTarget.value)} aria-label="Trip name" maxlength={120}
                     class="min-w-0 flex-1 rounded-lg border bg-background px-3 py-1.5" placeholder={d().trip.auto_name} />
@@ -233,6 +236,8 @@ function TripDetail(props: { id: string; onGone: () => void }) {
                 <Show when={d().trip.hidden} fallback={<><EyeOff class="h-4 w-4" />Hide</>}><Eye class="h-4 w-4" />Unhide</Show></Button>
               <Show when={d().trip.merged} fallback={<Button size="sm" variant="outline" onClick={() => edit.mutate({ action: "merge_next" })}><Merge class="h-4 w-4" />Merge with next</Button>}>
                 <Button size="sm" variant="outline" onClick={() => edit.mutate({ action: "unmerge" })}><Merge class="h-4 w-4" />Unmerge</Button></Show>
+              <Show when={d().trip.edited}><Button size="sm" variant="ghost" title="Undo your rename, hiding, merge and splits on this trip"
+                onClick={() => edit.mutate({ action: "reset" })}>Back to what we found</Button></Show>
               <Button size="sm" variant="outline" onClick={() => edit.mutate({ action: "share", body: { shared: !d().share } })}>
                 <Link2 class="h-4 w-4" />{d().share ? "Stop sharing" : "Share journal"}</Button>
               <ExportLinks href={(f) => f === "kml" ? `/trips/export.kml?id=${encodeURIComponent(props.id)}` : `/tripplaces/export.${f}?id=${encodeURIComponent(props.id)}`}
@@ -260,7 +265,8 @@ function TripDetail(props: { id: string; onGone: () => void }) {
                 <For each={d().checkins}>{(c: any, i) => (
                   <li class="flex items-center gap-3 py-2">
                     <span class="w-6 text-right tabular-nums text-muted-foreground">{i() + 1}</span>
-                    <div class="min-w-0 flex-1"><b>{c.venue}</b> <span class="text-muted-foreground">· {c.city} · {c.at}</span></div>
+                    <div class="min-w-0 flex-1"><b>{c.venue ?? (c.src === "photo" ? "A photo" : "A stay")}</b> <span class="text-muted-foreground">· {c.city} · {c.at}</span>
+                      <Show when={c.src && c.src !== "checkin"}> <Badge>{c.src === "visit" ? "visit" : "photo"}</Badge></Show></div>
                     <Show when={i() > 0}><Button size="sm" variant="ghost" title="Start a new trip at this checkin"
                       onClick={() => edit.mutate({ action: "split", body: { checkin_id: c.id } })}><Scissors class="h-4 w-4" />Split here</Button></Show>
                   </li>

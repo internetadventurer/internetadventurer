@@ -27,6 +27,8 @@ const Tours = page(() => import("./routes/Tours"));
 const TourPage = page(() => import("./routes/Tours"), "TourPage");
 const Plans = page(() => import("./routes/Plans"));
 const PlanPage = page(() => import("./routes/Plans"), "PlanPage");
+const SharedPlanPage = page(() => import("./routes/Plans"), "SharedPlanPage");
+const Seasons = page(() => import("./routes/Seasons"));
 const ListDetail = page(() => import("./routes/Lists"), "ListDetail");
 const Privacy = page(() => import("./routes/Privacy"));
 const Terms = page(() => import("./routes/Terms"));
@@ -166,12 +168,15 @@ const routes = {
   day: r("/day", DayPage),
   bingo: r("/bingo", Bingo),
   labs: r("/labs", Labs),
+  sharedPlan: r("/t/$token", SharedPlanPage),
+  seasons: r("/seasons", Seasons, true),
 };
 
 const routeTree = root.addChildren([routes.timeline, routes.circles, routes.person, routes.invite, routes.safety, routes.safetyPerson, routes.seen, routes.overview, routes.you, routes.play, routes.features, routes.useCases, routes.explore, routes.checkins, routes.places, routes.atlas, routes.best, routes.top, routes.lists,
   routes.list, routes.account, routes.privacy, routes.terms, routes.builtWith, routes.open, routes.openPhilosophy, routes.openCommunity, routes.openData, routes.openPlatform, routes.openSource, routes.openFederated, routes.openImpact, routes.world, routes.place, routes.legal, routes.dataRef, routes.progress, routes.community, routes.explorer, routes.admin, routes.adminTab, routes.adminOld, routes.adminOldTab, routes.login, routes.signup, routes.reset, routes.trips, routes.journal, routes.friends, routes.habits, routes.story, routes.storyCompare, routes.wonders, routes.tastes, routes.journeys, routes.tours, routes.tour, routes.plans, routes.plan, routes.continent, routes.bestLists, routes.streets, routes.compare, routes.weekend,
   routes.games, routes.guess, routes.room, routes.challenge, routes.higherLower,
-  routes.passport, routes.year, routes.timeMachine, routes.day, routes.bingo, routes.labs]);
+  routes.passport, routes.year, routes.timeMachine, routes.day, routes.bingo, routes.labs,
+  routes.sharedPlan, routes.seasons]);
 /** Any page that fails to load or render: a stale build after a deploy, no network, or a plain failure. */
 function ErrorView(props: { error: Error; reset: () => void }) {
   const e = props.error as Error & { requestId?: string | null };

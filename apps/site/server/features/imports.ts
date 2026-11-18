@@ -60,6 +60,8 @@ export async function finish(uid: string, id: string) {
   if (!r.length) throw bad("No running import with that id.", 404);
   // the member's dashboards rebuild from their data version
   await withMember(uid, (tx) => tx.execute(sql`insert into kv(k, v) values ('data_version', '1') on conflict (user_id, k) do update set v = (coalesce(nullif(kv.v, ''), '0')::numeric + 1)::text`));
+  // the stays in it become visits (and so trips and tour stops): what fits in a few seconds now, the rest tonight
+  await import("./visits.js").then((v) => v.fromImports(uid, Date.now() + 8_000)).catch((e) => console.error(`visits for import ${id} wait for tonight`, e));
   return r[0];
 }
 
