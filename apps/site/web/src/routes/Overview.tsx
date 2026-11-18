@@ -67,7 +67,7 @@ function PlayStrip() {
 }
 
 const PILLARS = [
-  { t: "Bring your history", d: "Import years of checkins from Foursquare and Swarm today; Google Timeline, GPX, KML, GeoJSON and your photos next. One timeline, yours to keep." },
+  { t: "Bring your history", d: "Import years of checkins and location history from Foursquare and Swarm, Google Timeline, GPX, KML, GeoJSON and your photos. One timeline, yours to keep." },
   { t: "See it as one map", d: "Every visit becomes a real place: countries, cities, parks, UNESCO sites and wonders, with your progress on each." },
   { t: "Compare with the world", d: "Measure your map against the world's best places and lists, and against explorers who chose to share." },
   { t: "Plan what's next", d: "Themed tours, the best places this weekend, trips with friends, and the best time to go." },
