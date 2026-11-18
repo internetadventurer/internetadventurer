@@ -242,17 +242,16 @@ SELECT ?x ?name ?city ?t ?coord ?img ?rev ?sl ?inception ?heritageLabel ?visitor
   return places.length;
 }
 
-/** Counts that make superlatives: World Heritage sites, national parks and botanical gardens, per country. */
-async function loadCounts() {
-  const kinds = [["world_heritage_sites", "?s wdt:P1435 wd:Q9259"], ["national_parks", "?s wdt:P31 wd:Q46169"], ["botanical_gardens", "?s wdt:P31 wd:Q167346"]] as const;
+/** Counts that make superlatives, per country. Each kind is its own query and its own refresh step, so one slow count
+ * never holds up the others. */
+const COUNTS = { world_heritage_sites: "?s wdt:P1435 wd:Q9259", national_parks: "?s wdt:P31 wd:Q46169", botanical_gardens: "?s wdt:P31 wd:Q167346" } as const;
+async function loadCount(prop: keyof typeof COUNTS) {
+  const pattern = COUNTS[prop];
   const known = new Set((await queryRows<{ id: string }>(db(), sql`select id from places where kind = 'country'`)).map((r) => r.id));
-  const all: (Claim & { placeId: string })[] = [];
-  for (const [prop, pattern] of kinds) {
-    const rows = await sparql(`#ia:count:${prop}
-SELECT ?p (COUNT(DISTINCT ?s) AS ?n) WHERE { ${pattern} ; wdt:P17 ?p . ?p wdt:P31 wd:Q6256 } GROUP BY ?p`);
-    for (const b of rows) if (known.has(qid(b.p))) all.push({ placeId: qid(b.p), property: prop, value: num(b.n), sourceId: "wikidata", sourceRef: `count:${prop}`,
-      asOf: new Date().toISOString().slice(0, 10), qualifiers: { method: `Wikidata items: ${pattern.replace("?s ", "")}, by country (P17)` } });
-  }
+  const rows = await sparql(`#ia:count:${prop}
+SELECT ?p (COUNT(DISTINCT ?s) AS ?n) WHERE { ${pattern} ; wdt:P17 ?p . } GROUP BY ?p`);
+  const all = rows.filter((b) => known.has(qid(b.p))).map((b) => ({ placeId: qid(b.p), property: prop, value: num(b.n), sourceId: "wikidata", sourceRef: `count:${prop}`,
+    asOf: new Date().toISOString().slice(0, 10), qualifiers: { method: `Wikidata items: ${pattern.replace("?s ", "")}, by country (P17)` } }));
   await assertMany(all);
   return all.length;
 }
@@ -260,17 +259,13 @@ SELECT ?p (COUNT(DISTINCT ?s) AS ?n) WHERE { ${pattern} ; wdt:P17 ?p . ?p wdt:P3
 const WB = [["SP.POP.TOTL", "population", null], ["NY.GDP.PCAP.CD", "gdp_per_capita", "US$"], ["SP.DYN.LE00.IN", "life_expectancy", "years"],
   ["IT.NET.USER.ZS", "internet_users_pct", "%"], ["ST.INT.ARVL", "tourist_arrivals", null], ["SP.URB.TOTL.IN.ZS", "urban_pct", "%"],
   ["AG.LND.FRST.ZS", "forest_pct", "%"], ["EN.POP.DNST", "density_per_km2", "people/km²"]] as const;
-/** The latest value of each indicator for every country, pinned to the World Bank's own last-updated date. */
-async function loadWorldBank() {
+/** The latest value of one indicator for every country, pinned to the World Bank's own last-updated date. One indicator
+ * a refresh step, so each saves on its own and a slow answer never loses the others. */
+async function loadWorldBank(code: string, prop: string, unit: string | null) {
   const iso3 = new Map((await queryRows<{ place_id: string; value: string }>(db(), sql`select place_id, value from place_ids where scheme = 'iso3'`)).map((r) => [r.value, r.place_id]));
-  const all: (Claim & { placeId: string })[] = [];
-  for (const [code, prop, unit] of WB) {
-    const [meta, rows] = await fetchJson(`${setting<string>("services.worldbank")}/country/all/indicator/${code}?format=json&mrv=1&per_page=400`);
-    for (const r of rows ?? []) {
-      const id = iso3.get(r.countryiso3code); if (!id || r.value == null) continue;
-      all.push({ placeId: id, property: prop, value: Number(r.value), unit, asOf: String(r.date), sourceId: "worldbank", sourceRef: code, revision: meta?.lastupdated ?? null });
-    }
-  }
+  const [meta, rows] = await fetchJson(`${setting<string>("services.worldbank")}/country/all/indicator/${code}?format=json&mrv=1&per_page=400`);
+  const all = ((rows ?? []) as any[]).filter((r) => iso3.has(r.countryiso3code) && r.value != null).map((r) => ({ placeId: iso3.get(r.countryiso3code)!,
+    property: prop, value: Number(r.value), unit, asOf: String(r.date), sourceId: "worldbank", sourceRef: code, revision: meta?.lastupdated ?? null }));
   await assertMany(all);
   return all.length;
 }
@@ -347,8 +342,8 @@ async function runTick(end: number) {
     st.failed = failed; await stateSet("reference_progress", st);
   };
   if (due("countries", 7)) await step("countries", loadCountries);
-  if (due("counts", 30)) await step("counts", loadCounts);
-  if (due("worldbank", 30)) await step("worldbank", loadWorldBank);
+  for (const k of Object.keys(COUNTS) as (keyof typeof COUNTS)[]) if (due(`count_${k}`, 30)) await step(`count_${k}`, () => loadCount(k));
+  for (const [code, prop, unit] of WB) if (due(`wb_${code}`, 30)) await step(`wb_${code}`, () => loadWorldBank(code, prop, unit));
   if (!st.factbook) await step("factbook", loadFactbook);
   if (due("rankings", 1)) await step("rankings", loadRankings);
   await mapping.flushUnseen().catch(() => 0);
