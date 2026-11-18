@@ -5,7 +5,7 @@ decisions behind each choice) is kept in the product proposal doc; this page is 
 
 ## The end goal
 
-**Everywhere you've been, everything worth seeing, and the people you'd go with. Free, open source, open data, yours.**
+**Everywhere you've been, everything worth seeing, and the people you'd go with. Free, open data, yours, and open source from the first public release.**
 
 Members bring their past from anywhere (Foursquare, Google Timeline, Arc, any GPS tracker, KML, GeoJSON, their photo
 library). Internet Adventurer turns it into one life map of real places, compares it with the world's parks, wonders,
@@ -13,6 +13,43 @@ trails and best-of lists and with a community that chose to share, plans the nex
 when they go. Members check in from our own apps, share in circles at the precision each circle deserves, and the whole
 platform federates over ActivityPub. Everything we resolve from open data is given back as an API and an archive, and
 anyone can run their own copy.
+
+## The ultimate end vision
+
+Ten years from now, Internet Adventurer is the open atlas of human curiosity: the place your whole life of exploring lives,
+the friends and family you explore with, and the commons everyone draws from.
+
+- **Your past is complete and yours.** Every place you've ever been, from every app and device you've used, in one timeline you
+  can search, replay, correct and take anywhere. It outlives any company, including ours.
+- **The world is legible.** Every country, city, neighbourhood, street, park, trail and wonder has a page that gathers the best
+  open knowledge about it, every list and award that mentions it, when people go and where they come from, all credited.
+- **Your next adventure finds you.** Themed tours you can finish, the best places this weekend for you, the best time to go,
+  and trips planned with friends from shared profiles, each ticked off as you go.
+- **The people you go with are built in.** Circles share exactly what each person deserves; safety features look after the
+  ones out on their own; nobody owns the graph, because it federates.
+- **The commons grows.** Everything resolved from open data goes back as open data; fixes go upstream; anyone can run their own
+  copy; AI works for the member, on open models, citing every claim.
+
+## Use cases
+
+| Moment | Use cases |
+|---|---|
+| Remember | Import every source into one timeline · replay any day · on this day · year in review · trip journals · life calendar · then and now · ask your history ("when was I last in Kyoto?", "every park with my dad") |
+| Compare | Countries, regions and cities on an atlas · progress on every tour and designation · you against the community · you against people from your home region · city compare · travel twin · overlap with a friend |
+| Discover | Place pages from globe to street · best neighbourhoods and iconic streets · best-of lists with links out · this weekend, for you · taste matches · what the community loves here · nature and park systems of the world |
+| Plan | Themed tours (battlefields and forts of America, national parks of the world, every MLB ballpark, Route 66, dark sky parks) · the best time to go · day-by-day agendas and checklists · group trips with friends' shared profiles · open in Google Maps, save to Drive and Google Earth |
+| Go | Check in from our apps and the watch · offline checklists · tick off tour stops · live trip link for family |
+| Share | Circles with precision levels · public explorer page · shared journals · public tours and guides · public check-ins on Mastodon |
+| Belong | Opt-in leaderboards by city, list and region · community bests and seasons · members' guides · games built from real places |
+| Stay safe | Last-seen page for an emergency circle · Check In timer · SOS live link · friends' reports |
+| Give back | Open data API and monthly archive · fixes to Wikidata and OpenStreetMap · run your own copy |
+
+## Product specs
+
+Each area has its own spec, with what's live today and what comes next: [location platform](specs/location.md),
+[the world](specs/world.md), [trips, tours and planning](specs/trips.md), [circles, sharing, safety and
+federation](specs/circles.md), [map and places](specs/places.md), [story and stats](specs/story.md), [play](specs/play.md),
+[community](specs/community.md) and [platform](specs/platform.md).
 
 ## Principles
 
@@ -73,6 +110,9 @@ web, phones, watches and the Mac ops app. Each phase ships on its own, once the 
   late offline batches keep their own times and pass.
 - **Open by design:** /open/philosophy, /open/community, /open/data, /open/platform, /open/source and /open/federated explain it
   all; /legal maps the whole data pipeline and every provider's terms; /data is the canonical API and data reference.
+- **Seasons and vacations:** where people from each region go each month (Europeans in August, Californians in summer,
+  New Yorkers in winter), when the community visits any place, and the trip planner's best time to go from community months,
+  climate normals (Open-Meteo) and public and school holidays (Nager.Date, OpenHolidays). Opted-in aggregates only.
 - **The world's best places:** UNESCO in full (ids from Wikidata, links to UNESCO), a landing page for every best place,
   country pages from the final CIA World Factbook archive and World Bank indicators, neighbourhood comparisons (Who's On First,
   OpenStreetMap) and iconic streets.

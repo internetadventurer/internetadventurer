@@ -51,6 +51,8 @@ const CONTENT_PAGES: { path: string; changefreq: "daily" | "weekly" | "monthly";
   { path: "/games/guess", changefreq: "daily", priority: 0.5 },
   { path: "/games/higher-lower", changefreq: "monthly", priority: 0.5 },
   { path: "/built-with", changefreq: "monthly", priority: 0.6 },
+  ...["/open", "/open/philosophy", "/open/community", "/open/data", "/open/platform", "/open/source", "/open/federated", "/legal", "/data"]
+    .map((path) => ({ path, changefreq: "monthly" as const, priority: 0.5 })),
   { path: "/community", changefreq: "daily", priority: 0.7, people: true },
   { path: "/privacy-policy", changefreq: "monthly", priority: 0.3 },
   { path: "/terms-of-use", changefreq: "monthly", priority: 0.3 },

@@ -22,7 +22,8 @@ const PAGES: Hit[] = [
   ["/bingo", "Bingo", "Travel bingo cards"], ["/games", "Games", "Daily guess, higher or lower, live races"],
   ["/community", "Community", "Leaderboards and the explorers' globe"], ["/labs", "Labs", "Ideas we're trying"],
   ["/features", "Features", "Everything the app does"], ["/use-cases", "Use cases", "What people use it for"],
-  ["/built-with", "Built with", "How it's made and what it costs"], ["/account", "Account", "Exports, offline copy, privacy"],
+  ["/built-with", "Built with", "How it's made and what it costs"], ["/open", "Open", "Philosophy, community, data, platform, source, federation"],
+  ["/legal", "Legal & data flows", "Every API and dataset, and the terms behind each"], ["/data", "Data reference", "Sources, public API and data model"], ["/account", "Account", "Exports, offline copy, privacy"],
   ["/privacy-policy", "Privacy policy", ""], ["/terms-of-use", "Terms of use", ""],
 ].map(([href, title, subtitle]) => ({ kind: "page", id: href, title, subtitle, href }));
 const GROUPS = [["page", "Pages"], ["place", "Your places"], ["explorer", "Explorers"], ["list", "Your lists"], ["landmark", "Landmarks"], ["world", "Anywhere in the world"]] as const;

@@ -15,6 +15,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { fullTitle, jsonLd, ldScript, PAGES, SITE_ORIGIN as SITE, type PageMeta } from "../web/src/lib/seo.js";
+import { FLOWS, KIND_LABEL, PUBLIC_API } from "../web/src/lib/dataflows.js";
 
 const DIST = join(dirname(fileURLToPath(import.meta.url)), "..", "web", "dist");
 const write = (rel: string, body: string) => { const p = join(DIST, rel); mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, body); };
@@ -92,7 +93,7 @@ async function main() {
     write(path === "/" ? "index.html" : `${path.slice(1)}.html`, html);
     manifest.files.push(path === "/" ? "index.html" : `${path.slice(1)}.html`);
   };
-  const nav = `<nav class="prerender-nav"><a href="/">Home</a> · <a href="/community">Community</a> · <a href="/games">Games</a> · <a href="/features">Features</a> · <a href="/use-cases">Use cases</a> · <a href="/built-with">Built with</a> · <a href="/authentication/login">Sign in</a></nav>`;
+  const nav = `<nav class="prerender-nav"><a href="/">Home</a> · <a href="/community">Community</a> · <a href="/games">Games</a> · <a href="/features">Features</a> · <a href="/use-cases">Use cases</a> · <a href="/built-with">Built with</a> · <a href="/open">Open</a> · <a href="/legal">Legal</a> · <a href="/authentication/login">Sign in</a></nav>`;
   const t = community?.totals ?? {};
   const h = home?.headline?.reach ?? {};
   page("/", { body: `${nav}<h1>Map everywhere you've ever been.</h1><p>Internet Adventurer turns years of Foursquare &amp; Swarm checkins into a living atlas.</p>`
@@ -108,6 +109,13 @@ async function main() {
   page("/built-with", { body: `${nav}<h1>Built with</h1><p>A small, non-commercial app on SolidJS, Hono, Neon Postgres (row-level security), Vercel Functions, Queues and Cron, Cloudflare R2 backups and Resend email, standing on open data from Wikidata, OpenStreetMap, geoBoundaries, Natural Earth and Wikimedia Commons.</p>` });
   page("/features", { body: `${nav}<h1>Everything Internet Adventurer does, and it's all free.</h1><h2>Map &amp; places</h2><p>Explore map, best of, atlas, wonders, tastes, next journeys, lists, checkins.</p><h2>Story &amp; stats</h2><p>Your story, trips with journals and photos, passport, year in review, time machine, habits, friends.</p><h2>Play</h2><p>Daily guess, higher or lower, live races, challenges, bingo and quests, labs.</p><h2>Community</h2><p>The explorers' globe, leaderboards and public explorer pages.</p><h2>Under the hood</h2><p>Self-syncing, ⌘K search, every export, offline copies, row-level security, free.</p>` });
   page("/use-cases", { body: `${nav}<h1>Your travel history, finally doing something for you.</h1><ul><li>Never lose a decade of travel</li><li>See your whole world at once</li><li>Relive trips, automatically</li><li>Plan the next one from what you saved</li><li>Play with real places</li><li>Share as much or as little as you like</li></ul><p>All of it is free.</p>` });
+  // /open, /legal and /data: what each says, readable without the app
+  for (const path of ["/open", "/open/philosophy", "/open/community", "/open/data", "/open/platform", "/open/source", "/open/federated"])
+    page(path, { body: `${nav}<h1>${esc(PAGES[path].title)}</h1><p>${esc(PAGES[path].description)}</p><p><a href="/open">Open</a> · <a href="/legal">Legal &amp; data flows</a></p>` });
+  const flows = (Object.keys(KIND_LABEL) as (keyof typeof KIND_LABEL)[]).map((k) => `<h2>${esc(KIND_LABEL[k])}</h2><ul>${FLOWS.filter((f) => f.kind === k)
+    .map((f) => `<li><a href="${esc(f.url)}">${esc(f.name)}</a>: ${esc(f.what)}. Terms: ${f.terms.map((t) => `<a href="${esc(t.url)}">${esc(t.label)}</a>`).join(", ")}</li>`).join("")}</ul>`).join("");
+  page("/legal", { body: `${nav}<h1>Where every byte comes from, and the terms behind it</h1><p>${esc(PAGES["/legal"].description)}</p>${flows}<p><a href="/data">Data reference</a> · <a href="/privacy-policy">Privacy Policy</a> · <a href="/terms-of-use">Terms of Use</a></p>` });
+  page("/data", { body: `${nav}<h1>The canonical data and API reference</h1>${flows}<h2>Public API</h2><ul>${PUBLIC_API.map((a) => `<li><code>${esc(a.path)}</code>: ${esc(a.what)}</li>`).join("")}</ul>` });
   // the legal pages: their sections as a table of contents, read from the page source (the full text loads with the app)
   const legal = (file: string, path: string, h1: string) => {
     const src = readFileSync(join(DIST, "..", "src", "routes", file), "utf8");

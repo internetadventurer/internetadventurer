@@ -26,7 +26,7 @@ import { isKnownPath } from "~/lib/lost";
 const ADMIN_FOR: [RegExp, [string, string]][] = [
   [/^\/(community|u\/)/, ["members", "Members"]], [/^\/(wonders|atlas|passport)/, ["data", "Data"]], [/^\/(explore|places)/, ["operations", "Map and sync"]],
   [/^\/(games|play)/, ["analytics", "Analytics"]], [/^\/(checkins|lists|trips|journal)/, ["operations", "Sync fleet"]], [/^\/account/, ["backups", "Backups"]],
-  [/^\/(built-with|privacy-policy|terms-of-use)/, ["settings", "Settings"]]];
+  [/^\/(built-with|privacy-policy|terms-of-use|open|legal|data)/, ["settings", "Settings"]]];
 const adminFor = (path: string) => ADMIN_FOR.find(([re]) => re.test(path))?.[1] ?? null;
 
 /** Member navigation, grouped: your story, places to go, and your data. Section is the label shown above a group. */
@@ -40,7 +40,8 @@ function useStatus() {
     refetchInterval: (q: any) => (q.state.data?.engine?.state === "running" ? 10_000 : 60_000) }));
 }
 
-const PUBLIC_PATHS = new Set(["/", "/places", "/you", "/play", "/features", "/use-cases", "/community", "/games", "/games/guess", "/games/higher-lower", "/privacy-policy", "/terms-of-use", "/built-with", "/authentication/login"]);  // plus /u/<handle>; the rest needs an approved account
+const PUBLIC_PATHS = new Set(["/", "/places", "/you", "/play", "/features", "/use-cases", "/community", "/games", "/games/guess", "/games/higher-lower", "/privacy-policy", "/terms-of-use", "/built-with", "/authentication/login",
+  "/open", "/open/philosophy", "/open/community", "/open/data", "/open/platform", "/open/source", "/open/federated", "/legal", "/data"]);  // plus /u/<handle>; the rest needs an approved account
 const isPublic = (path: string) => PUBLIC_PATHS.has(path) || path.startsWith("/u/") || path.startsWith("/j/") || path.startsWith("/games/");
 
 function SignInCard(props: { pending: boolean }) {
@@ -311,6 +312,8 @@ export function Layout() {
           <Link to="/privacy-policy" class="hover:text-foreground">Privacy Policy</Link>
           <Link to="/terms-of-use" class="hover:text-foreground">Terms of Use</Link>
           <Link to="/built-with" class="hover:text-foreground">Built with</Link>
+          <Link to="/open" class="hover:text-foreground">Open</Link>
+          <Link to="/legal" class="hover:text-foreground">Legal &amp; data</Link>
           <span>Non-commercial</span>
           <button onClick={toggle} class="inline-flex items-center gap-1 hover:text-foreground" title="Switch light / dark theme">
             <Show when={dark()} fallback={<Moon class="h-3.5 w-3.5" />}><Sun class="h-3.5 w-3.5" /></Show>{dark() ? "Light" : "Dark"} mode

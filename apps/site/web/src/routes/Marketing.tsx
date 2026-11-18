@@ -10,8 +10,8 @@ import { HUBS } from "~/lib/hubs";
 const LOGIN = "/authentication/login";
 const Free = () => (
   <div class="night topo mt-10 rounded-[28px] p-8 text-center text-white ring-1 ring-white/10" data-testid="free-cta">
-    <div class="font-display text-3xl font-semibold">Free, open source, open data. All of it.</div>
-    <p class="mx-auto mt-2 max-w-xl text-sm text-white/75">No subscription, no ads, nothing sold, and anyone can run their own copy. Sign in with your Foursquare account and your history fills in on its own; more imports are on the way.</p>
+    <div class="font-display text-3xl font-semibold">Free and open data, all of it.</div>
+    <p class="mx-auto mt-2 max-w-xl text-sm text-white/75">No subscription, no ads, nothing sold, and the code goes open source with our first public release. Sign in with your Foursquare account and your history fills in on its own; more imports are on the way.</p>
     <a href={LOGIN} class="aurora mt-5 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold">Start free with Foursquare <ArrowRight class="h-4 w-4" /></a>
   </div>
 );
@@ -49,6 +49,8 @@ const NEXT = [
   { title: "Place pages, globe to street", text: "Every country, region and city: its parks, trails, landmarks, best-of lists and community bests, with every source credited." },
   { title: "Circles", text: "Friends, close friends and family each see exactly as much of your history and whereabouts as you choose." },
   { title: "Our own check-ins", text: "Check in from our own apps, federated over ActivityPub, so your map never depends on one company again." },
+  { title: "Tours and trips with friends", text: "Themed tours you can finish (every battlefield and fort in America, national parks of the world), the best places this weekend for you, and trips planned with friends from your shared profiles." },
+  { title: "Seasons and vacations", text: "Where people from your region go each month, when everyone visits a place, and the best time to go, from the community, climate and holidays." },
   { title: "Open data, given back", text: "Everything we resolve from open data, published as a free API and archive with every source and license." },
   { title: "AI that cites its work", text: "Ask your history, plan from your gaps, write your recaps, on open models where possible, with every answer linked to the visits behind it." },
 ];
@@ -57,7 +59,7 @@ export function UseCases() {
   return (
     <div data-testid="use-cases">
       <Hero eyebrow="Use cases" title="Everywhere you've been, everything worth seeing."
-        text="Internet Adventurer is a free, open-source home for your location history. Bring years of checkins, see them as one map of real places, and compare them with the world's parks, wonders and best-of lists, and with explorers who chose to share." />
+        text="Internet Adventurer is a free, open-data home for your location history, going open source with its first public release. Bring years of checkins, see them as one map of real places, and compare them with the world's parks, wonders and best-of lists, and with explorers who chose to share." />
       <div class="grid gap-4 md:grid-cols-2">
         <For each={CASES}>{(c, i) => (
           <section class="rounded-[24px] border bg-card p-6" id={`case-${i() + 1}`}>
@@ -88,14 +90,14 @@ const PLATFORM = [
   { icon: Download, title: "Every export", text: "CSV, JSON, KML for maps, a ZIP of photos, a full archive and a PDF overview of your life on Foursquare." },
   { icon: WifiOff, title: "Works offline, stays up", text: "Save a copy on your device and browse with no connection. If the database or Foursquare has a bad day, the site keeps showing your travels from a saved copy and says plainly what's wrong." },
   { icon: Shield, title: "Yours, and locked down", text: "Row-level security keeps your data yours. Only totals ever go public, and you can switch even those off." },
-  { icon: Heart, title: "Free and open source", text: "No plans, no paywall, no ads. Open map and places data keeps it that way, and anyone can run their own copy." },
+  { icon: Heart, title: "Free, and going open source", text: "No plans, no paywall, no ads. Open map and places data keeps it that way, and the code opens up with our first public release." },
 ];
 
 export function Features() {
   return (
     <div data-testid="features">
       <Hero eyebrow="Features" title="Everything Internet Adventurer does, and it's all free."
-        text="Five hubs, more than twenty views, and the plumbing that keeps your history safe. Every page below, explained, all free and open source." />
+        text="Five hubs, more than twenty views, and the plumbing that keeps your history safe. Every page below, explained, all free." />
       <For each={HUBS.filter((h) => h.pages.length)}>{(h) => (
         <section class="mb-10" id={h.id}>
           <div class="mb-3 flex items-end justify-between gap-4">

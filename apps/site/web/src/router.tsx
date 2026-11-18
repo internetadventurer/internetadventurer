@@ -27,6 +27,15 @@ const ListDetail = page(() => import("./routes/Lists"), "ListDetail");
 const Privacy = page(() => import("./routes/Privacy"));
 const Terms = page(() => import("./routes/Terms"));
 const BuiltWith = page(() => import("./routes/BuiltWith"));
+const OpenIndex = page(() => import("./routes/Open"));
+const OpenPhilosophy = page(() => import("./routes/Open"), "Philosophy");
+const OpenCommunity = page(() => import("./routes/Open"), "Community");
+const OpenData = page(() => import("./routes/Open"), "OpenData");
+const OpenPlatform = page(() => import("./routes/Open"), "Platform");
+const OpenSource = page(() => import("./routes/Open"), "Source");
+const OpenFederated = page(() => import("./routes/Open"), "Federated");
+const Legal = page(() => import("./routes/Legal"));
+const DataReference = page(() => import("./routes/Legal"), "DataReference");
 const Community = page(() => import("./routes/Community"));
 const Explorer = page(() => import("./routes/Explorer"));
 const Account = page(() => import("./routes/Account"));
@@ -75,6 +84,15 @@ const routes = {
   privacy: r("/privacy-policy", Privacy),
   terms: r("/terms-of-use", Terms),
   builtWith: r("/built-with", BuiltWith),
+  open: r("/open", OpenIndex),
+  openPhilosophy: r("/open/philosophy", OpenPhilosophy),
+  openCommunity: r("/open/community", OpenCommunity),
+  openData: r("/open/data", OpenData),
+  openPlatform: r("/open/platform", OpenPlatform),
+  openSource: r("/open/source", OpenSource),
+  openFederated: r("/open/federated", OpenFederated),
+  legal: r("/legal", Legal),
+  dataRef: r("/data", DataReference),
   community: r("/community", Community),
   explorer: r("/u/$handle", Explorer),
   admin: r("/administration", Admin),
@@ -107,7 +125,7 @@ const routes = {
 };
 
 const routeTree = root.addChildren([routes.overview, routes.you, routes.play, routes.features, routes.useCases, routes.explore, routes.checkins, routes.places, routes.atlas, routes.best, routes.top, routes.lists,
-  routes.list, routes.account, routes.privacy, routes.terms, routes.builtWith, routes.community, routes.explorer, routes.admin, routes.adminTab, routes.adminOld, routes.adminOldTab, routes.login, routes.trips, routes.journal, routes.friends, routes.habits, routes.story, routes.storyCompare, routes.wonders, routes.tastes, routes.journeys,
+  routes.list, routes.account, routes.privacy, routes.terms, routes.builtWith, routes.open, routes.openPhilosophy, routes.openCommunity, routes.openData, routes.openPlatform, routes.openSource, routes.openFederated, routes.legal, routes.dataRef, routes.community, routes.explorer, routes.admin, routes.adminTab, routes.adminOld, routes.adminOldTab, routes.login, routes.trips, routes.journal, routes.friends, routes.habits, routes.story, routes.storyCompare, routes.wonders, routes.tastes, routes.journeys,
   routes.games, routes.guess, routes.room, routes.challenge, routes.higherLower,
   routes.passport, routes.year, routes.timeMachine, routes.day, routes.bingo, routes.labs]);
 /** Any page that fails to load or render: a stale build after a deploy, no network, or a plain failure. */

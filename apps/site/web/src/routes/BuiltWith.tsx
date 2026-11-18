@@ -171,7 +171,7 @@ export default function BuiltWith() {
       <section class="night topo rounded-[28px] p-7 text-white ring-1 ring-white/10 md:p-10">
         <div class="eyebrow text-mint">Built with</div>
         <h1 class="font-display mt-2 text-4xl font-semibold md:text-5xl">How Internet Adventurer is made</h1>
-        <p class="mt-3 max-w-2xl text-white/75">A free, open-source, open-data home for your location history: bring years of checkins, see them as
+        <p class="mt-3 max-w-2xl text-white/75">A free, open-data home for your location history, going open source with its first public release: bring years of checkins, see them as
           one map of real places, and compare them with the world's parks, wonders and best-of lists, and with explorers who chose to share.
           Non-commercial, with no ads, built together with Claude.</p>
         <Show when={nums.data}>{(d) => (
@@ -231,7 +231,7 @@ export default function BuiltWith() {
 
       <section class="rounded-[24px] border border-dashed bg-card p-5 md:p-6" data-testid="planned">
         <div class="eyebrow text-glow"><Compass class="mr-1 inline h-3.5 w-3.5" />Where it's headed</div>
-        <p class="mt-2 text-sm text-muted-foreground">An open-source, open-data, federated location platform, built in phases. Risky data uses sit behind
+        <p class="mt-2 text-sm text-muted-foreground">An open-data, federated location platform, open source from its first public release, built in phases. Risky data uses sit behind
           admin switches that turn them off in seconds; links out and open data always stay on. Planned, not live yet:</p>
         <div class="mt-4"><Grid items={PLANNED} /></div>
       </section>
@@ -251,7 +251,7 @@ export default function BuiltWith() {
           <p>Every change goes through the same loop: server tests against a fake Foursquare, browser tests with Playwright, an unused-code
             check, then a deploy to Vercel. Your data stays yours. Each member's rows are isolated in Postgres, search engines are kept out
             unless the administrator allows them, and only summary stats ever appear publicly.</p>
-          <p class="flex items-center gap-1.5"><Globe2 class="h-4 w-4 text-primary" />Free and open source, with no ads, and nothing sold.</p>
+          <p class="flex items-center gap-1.5"><Globe2 class="h-4 w-4 text-primary" />Free, with no ads, and nothing sold; open source with the first public release.</p>
         </div>
       </section>
     </div>

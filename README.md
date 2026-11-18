@@ -11,7 +11,7 @@
   <a href="https://internetadventurer.com/terms-of-use">Terms</a>
 </p>
 
-Internet Adventurer is a free, open-source, open-data home for your location history. Today it turns years of
+Internet Adventurer is a free, open-data home for your location history, going open source with its first public release. Today it turns years of
 Foursquare and Swarm checkins into a world atlas, trips with journals, best-of lists, a story of your travels, games
 built from real places, and a complete archive you can take anywhere. Members sign in with Foursquare; the first account
 becomes the administrator and approves everyone else (the site is in beta). It is a free, strictly non-commercial
@@ -265,6 +265,6 @@ environment.
 
 ## License
 
-Internet Adventurer is free and open source under the [GNU Affero General Public License v3.0](LICENSE): use it, change it
-and run your own copy, and if you run a modified copy for others, share your changes with them. Data sources keep their own
+Internet Adventurer will be open source under the [GNU Affero General Public License v3.0](LICENSE) from its first public
+release: use it, change it and run your own copy, and if you run a modified copy for others, share your changes with them. Data sources keep their own
 licenses, credited on the site's Built with page.

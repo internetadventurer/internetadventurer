@@ -73,7 +73,7 @@ describe("weekly research", () => {
     const { sitemapXml } = await import("../server/features/settings.js");
     expect(sitemapXml({ site: true, people: true }, "https://x.test", [{ handle: "ann b", updated: 1_700_000_000 }]))
       .toContain("<loc>https://x.test/u/ann%20b</loc><lastmod>2023-11-14</lastmod>");   // public explorers, with when their stats last changed
-    expect(sitemapXml({ site: true, people: false }, "https://x.test", [{ handle: "ann", updated: 1 }])).not.toMatch(/\/u\/ann|\/community/);
+    expect(sitemapXml({ site: true, people: false }, "https://x.test", [{ handle: "ann", updated: 1 }])).not.toMatch(/\/u\/ann|x\.test\/community</);
     expect(sitemapXml({ site: false, people: false }, "https://x.test", [])).not.toMatch(/<url>/);
   });
 });

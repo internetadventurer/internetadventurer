@@ -39,6 +39,10 @@ One per hub: its promise, who it's for, what it does, and the tests that prove i
 
 | Spec | Promise |
 |---|---|
+| [Location platform](specs/location.md) | every place you've been, from every source, in one timeline you own |
+| [The world](specs/world.md) | place pages from globe to street, every source credited |
+| [Trips, tours & planning](specs/trips.md) | themed tours, this weekend for you, group trips, the best time to go |
+| [Circles & safety](specs/circles.md) | sharing at the right precision, last seen and Check In, federation |
 | [Map & places](specs/places.md) | everywhere you've been and want to go, on one map, ranked and ready to route |
 | [Story & stats](specs/story.md) | your travels told back to you as a story |
 | [Play](specs/play.md) | games built from real places, alone or racing friends |
