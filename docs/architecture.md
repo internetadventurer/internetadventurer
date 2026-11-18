@@ -337,7 +337,8 @@ community's own rankings are always on. Every feature-first data use is a switch
 by default: stored Foursquare ratings, Foursquare Places discovery, web research of third-party catalogs and the
 Foursquare friend graph are built and can be turned on; Google place details, copied editorial lists and AI summaries
 of third-party pages are defined for later, so they land behind their switch the day they're built
-(`server/features/switches.ts`).
+(`server/features/switches.ts`). These use cases sit in Admin › Sources beside the restricted sources: one entry each,
+with its own state, reason and purge, and every change goes to the same change log (`source_log`).
 
 - **On** takes effect within the settings cache (about 30 seconds) on every server; **off** hides the data in every API
   response (a scrub backstop on `/api/v1/*`), stops fetching, and drops it from scores and best-of lists (each member
@@ -359,6 +360,7 @@ of third-party pages are defined for later, so they land behind their switch the
     that grant us an exemption, or whose terms change.
   - **Purge** is a separate, confirmed action. Lowering a level only hides stored values, so it can be undone;
     purging deletes them.
+  - There is one entry per restricted source and one per use case, so a written exemption for one never widens another.
   - Each level change records who made it, when, and the reason (for example "written exemption from <source>,
     2026-11-20, see <link>"). Public pages show whatever is on and are always written as fully defensible.
   - Stored values from `live` or `store` sources never go into the open-data dumps unless the source's licence allows
@@ -366,7 +368,7 @@ of third-party pages are defined for later, so they land behind their switch the
 
 ## 14a. The place reference
 
-Every country, region (first-level subdivision) and city of 100,000 or more has a public page at `/place/<name>-<wikidata id>`,
+Every country, region (first-level subdivision), city of 100,000 or more, neighbourhood and notable place has a public page at `/place/<name>-<wikidata id>`,
 indexed from `/places/world` (`server/features/reference.ts`, `web/src/routes/Place.tsx`).
 
 - **Claims, not columns.** Every fact is a row in `claims`: one source's statement of one property. It records the value,
@@ -385,9 +387,23 @@ indexed from `/places/world` (`server/features/reference.ts`, `web/src/routes/Pl
     and name both match.
   - Everything else is a reference card built from identifiers, with a monthly link check. Sign-in sites are listed but
     not probed.
+- **Neighbourhoods and places.** Each city also lists its neighbourhoods and notable places from Wikidata (at least 3
+  sitelinks), typed through the `place_type` mapping (museum, park, skyscraper, neighbourhood…). Their pages get the
+  same claims, cards and fun facts.
+- **Mappings** (`value_map`, `server/features/mapping.ts`). Every raw value a source gives us that we normalise goes
+  through one table, so the same thing is spelled the same way everywhere:
+  - domains: `continent` (Wikidata "Insular Oceania" → Oceania, "Eurasia" → Europe and Asia), `display_name`
+    (Kingdom of the Netherlands → Netherlands), `place_id` (a ranking's or source's id → ours), `name_alias` (a name
+    spelling → our place) and `place_type` (a Wikidata class → our type);
+  - seeded from `server/data/mappings.json` at every refresh; an administrator's change in Admin › Sources › Mappings
+    is kept and never overwritten by the seed;
+  - a value no mapping covers is recorded as "needs mapping" with how often it was seen, and the raw value is kept on
+    the claim (`qualifiers.raw`), so nothing is guessed and nothing is lost.
 - **Fun facts** (`server/features/superlatives.ts`): stated only with at least 5 peers, a lead of at least 1% for "the
   most" (otherwise "tied"), and a rank of 1 to 3. They cover only properties where bigger is unambiguous, so there are
-  no crime or "worst" rankings. Each shows its comparison and the runner-up.
+  no crime or "worst" rankings. Each shows its comparison and the runner-up. They read as sentences ("The country with
+the most World Heritage sites in Europe", "2nd most visited museum in Madrid"); places compare only with the same type in
+the same city, and only with at least 3 peers.
 - **Refresh**, a slice per scheduler tick:
   - countries and regions weekly;
   - cities 25 countries at a time, monthly each;

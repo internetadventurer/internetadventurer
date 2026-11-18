@@ -124,20 +124,25 @@ export async function overview() {
     ready: s.ready !== false, stored: await s.stored().catch(() => null), purgeable: Boolean(s.purge) })));
 }
 
-export async function set(key: string, value: boolean) {
+const logChange = (key: string, action: string, level: string | null, by: string | null, reason: string) =>
+  db().execute(sql`insert into source_log(source_id, action, level, by, reason, at) values (${key}, ${action}, ${level}, ${by}, ${reason.slice(0, 500) || null}, ${Math.floor(Date.now() / 1000)})`);
+
+export async function set(key: string, value: boolean, by: string | null = null, reason = "") {
   const s = BY_KEY.get(key);
   if (!s) throw Object.assign(new Error(`There is no feature switch called ${key}.`), { status: 404 });
   if (value && s.ready === false) throw Object.assign(new Error(`"${s.label}" is defined for later and not built yet.`), { status: 409 });
   await save({ [key]: value });
+  await logChange(key, "use", value ? "on" : "off", by, reason);
   await bumpAll();
   return overview();
 }
 
-export async function purge(key: string) {
+export async function purge(key: string, by: string | null = null, reason = "") {
   const s = BY_KEY.get(key);
   if (!s?.purge) throw Object.assign(new Error(`There is nothing to purge for ${key}.`), { status: 404 });
   if (on(key)) throw Object.assign(new Error(`Switch "${s.label}" off before purging what it stored.`), { status: 409 });
   const removed = await s.purge();
+  await logChange(key, "purge", null, by, reason || "purged");
   await bumpAll();
   return { key, removed, switches: await overview() };
 }

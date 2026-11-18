@@ -43,6 +43,13 @@
       "when": 1794976359129,
       "tag": "0005_place_reference",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794981878504,
+      "tag": "0006_value_map",
+      "breakpoints": true
     }
   ]
 }

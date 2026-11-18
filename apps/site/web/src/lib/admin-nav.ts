@@ -12,7 +12,7 @@ export const ADMIN_GROUPS: { label: string; sections: AdminSection[] }[] = [
   { label: "Run", sections: [
     { id: "operations", label: "Operations", icon: Gauge, what: "Builds, the sync fleet, search engines, research, the map and CLI tokens." },
     { id: "data", label: "Data", icon: Database, what: "How fresh every dataset is, and refreshing it." },
-    { id: "sources", label: "Sources", icon: Library, what: "The place reference: each source's level, purge, and members' suggestions to review." },
+    { id: "sources", label: "Sources", icon: Library, what: "Every restricted source and use case: its level, the reason for each change, purge, and members' suggestions to review." },
     { id: "costs", label: "Costs", icon: Coins, what: "Spend by provider, the forecast, low-cost modes and storage savings." }] },
   { label: "Protect", sections: [
     { id: "security", label: "Security", icon: Shield, what: "Sign-in protection, rate limits and the Content-Security-Policy." },

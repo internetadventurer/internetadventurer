@@ -966,7 +966,7 @@ test("place reference: the world index, a country with sourced facts and fun fac
   await v.getByLabel("Find a country").fill("ita");
   await v.getByRole("link", { name: /Italy/ }).click();
   await expect(v.getByRole("heading", { level: 1, name: "Italy" })).toBeVisible();
-  await expect(v.getByTestId("superlatives")).toContainText("Home to the most World Heritage sites");
+  await expect(v.getByTestId("superlatives")).toContainText("The country with the most World Heritage sites");
   await v.getByTestId("fact-population").getByText("How we know").click();
   await expect(v.getByTestId("fact-population")).toContainText("World Bank, World Development Indicators");
   await expect(v.getByTestId("fact-population")).toContainText("Also stated");
@@ -974,7 +974,7 @@ test("place reference: the world index, a country with sourced facts and fun fac
   await expect(v.getByTestId("place-sources")).toContainText("Wikidata (CC0)");
   await v.goto("/place/madrid-q2807");
   await expect(v.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Community of Madrid");
-  await expect(v.getByTestId("superlatives")).toContainText("Most populous city in Spain");
+  await expect(v.getByTestId("superlatives")).toContainText("most populous city in Spain");
   await expect(v.getByTestId("reference-cards")).toContainText("Hoodmaps");
   // a member suggests a tip; the administrator approves it in Admin › Sources
   await page.goto("/place/madrid-q2807");
@@ -983,6 +983,8 @@ test("place reference: the world index, a country with sourced facts and fun fac
   await expect(page.getByTestId("suggest").getByRole("status")).toContainText("reviewed");
   await page.goto("/administration/sources");
   await expect(page.getByTestId("source-walkscore")).toContainText("link");
+  await expect(page.getByTestId("admin-switches")).toBeVisible();     // use cases live beside the sources
+  await expect(page.getByTestId("admin-mappings")).toContainText("continent");
   await page.getByRole("button", { name: "Approve" }).click();
   await expect(page.getByTestId("admin-sources")).toContainText("Approved.");
   const fresh = await (await browser.newContext({ serviceWorkers: "block" })).newPage();   // public pages are cached a few minutes; a new visitor sees it

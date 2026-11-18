@@ -17,10 +17,10 @@ async function load() {
 describe("place reference", () => {
   it("loads countries, regions and cities with sourced claims, and pages show where every fact came from", async () => {
     const ran = await load();
-    expect(ran).toMatch(/countries: 7/);
+    expect(ran).toMatch(/countries: 8/);
     expect(ran).toMatch(/factbook: \{"countries":2,"revision":"f4c7b00c"\}/);
     const world = await h.client.json("/api/v1/public/places/world");
-    expect(world.counts).toMatchObject({ countries: 7, regions: 2, cities: 5 });
+    expect(world.counts).toMatchObject({ countries: 8, regions: 2, cities: 5 });
     const es = await h.client.json("/api/v1/public/place/spain-q29");
     expect(es.place).toMatchObject({ id: "Q29", kind: "country", cc: "ES" });
     // population: the World Bank wins over Wikidata, and both are cited
@@ -64,13 +64,13 @@ describe("place reference", () => {
     await load();
     const it_ = await h.client.json("/api/v1/public/place/italy-q38");
     const texts = it_.superlatives.map((s: any) => s.text);
-    expect(texts).toContain("Home to the most World Heritage sites country in Europe");
-    expect(texts).toContain("Home to 60 of the world's 266 World Heritage sites (22.6%)");
+    expect(texts).toContain("The country with the most World Heritage sites in Europe");
+    expect(texts).toContain("Home to 60 of the world's 279 World Heritage sites (21.5%)");
     const de = await h.client.json("/api/v1/public/place/germany-q183");
-    expect(de.superlatives.find((s: any) => s.property === "world_heritage_sites" && s.scope === "in Europe")).toMatchObject({ rank: 2, of: 6 });
+    expect(de.superlatives.find((s: any) => s.property === "world_heritage_sites" && s.scope === "in Europe")).toMatchObject({ rank: 2, of: 7 });
     // cities compare within their country: Madrid is the most populous of five
     const mad = await h.client.json("/api/v1/public/place/madrid-q2807");
-    expect(mad.superlatives[0]).toMatchObject({ text: "Most populous city in Spain", rank: 1, of: 5, runner_up: { name: "Barcelona" } });
+    expect(mad.superlatives[0]).toMatchObject({ text: "The most populous city in Spain", rank: 1, of: 5, runner_up: { name: "Barcelona" } });
     // regions: only two in Spain, too few to compare
     const md = await h.client.json("/api/v1/public/place/community-of-madrid-q5756");
     expect(md.superlatives).toEqual([]);
@@ -159,5 +159,44 @@ describe("place reference", () => {
     expect(impact.providers).toEqual([{ id: "openstreetmap", name: "OpenStreetMap", ready: false }, { id: "wikimedia", name: "Wikidata", ready: false }]);
     const conn = await h.client.json("/api/v1/account/connections");
     expect(conn.contribute.accounts[0]).toMatchObject({ id: "openstreetmap", connected: true, username: "mapper_dana", since: 115, unit: "changesets" });
+  });
+
+  it("the mapping table: display names, continents (unmapped ones flagged), and ranking ids that differ from ours", async () => {
+    await h.signIn("owner");
+    await load();
+    const nl = await h.client.json("/api/v1/public/place/kingdom-of-the-netherlands-q29999");   // the old slug still finds it
+    expect(nl.place).toMatchObject({ name: "Netherlands", slug: "netherlands-q29999" });
+    expect(nl.facts.official_name.value).toBe("Kingdom of the Netherlands");
+    expect(nl.facts["rank.world_happiness"]).toMatchObject({ value: { rank: 7 } });   // the report's Q55 maps to our Q29999
+    const jp = await h.client.json("/api/v1/public/place/japan-q17");
+    expect(jp.facts.continent.value).toEqual(["Asia"]);
+    expect(jp.facts.continent.claims[0].qualifiers.raw).toEqual(["Asia", "East Asia"]);
+    let maps = (await h.client.json("/api/v1/admin/mappings")).mappings;
+    expect(maps.find((m: any) => m.raw === "East Asia")).toMatchObject({ domain: "continent", canonical: null, origin: "seen" });
+    expect(maps[0].canonical).toBeNull();   // needs-mapping rows come first
+    expect((await h.client.post("/api/v1/admin/mappings", { domain: "nope", source_id: "wikidata", raw: "x", canonical: "y" })).status).toBe(400);
+    await h.client.post("/api/v1/admin/mappings", { domain: "continent", source_id: "wikidata", raw: "East Asia", canonical: ["Asia"], note: "a region of Asia" });
+    maps = (await h.client.json("/api/v1/admin/mappings")).mappings;
+    expect(maps.find((m: any) => m.raw === "East Asia")).toMatchObject({ canonical: ["Asia"], origin: "admin", note: "a region of Asia" });
+    // the reviewed defaults never overwrite an administrator's row
+    await h.client.post("/api/v1/admin/mappings", { domain: "continent", source_id: "wikidata", raw: "Eurasia", canonical: ["Europe"] });
+    const m = await import("../server/features/mapping.js");
+    await m.seed();
+    expect((await m.list()).find((r: any) => r.raw === "Eurasia")).toMatchObject({ canonical: ["Europe"], origin: "admin" });
+  });
+
+  it("neighbourhoods and notable places load inside cities, with like-for-like fun facts", async () => {
+    await load();
+    const mad = await h.client.json("/api/v1/public/place/madrid-q2807");
+    expect(mad.children.filter((c: any) => c.kind === "place").map((c: any) => c.name)).toEqual(["Museo del Prado", "Museo Reina Sofía", "Museo Thyssen", "Torre Espacio", "Torre Picasso", "Torre de Cristal"]);
+    expect(mad.children.find((c: any) => c.kind === "neighbourhood")).toMatchObject({ name: "Malasaña", type: "neighbourhood" });
+    const prado = await h.client.json("/api/v1/public/place/museo-del-prado-q90001");
+    expect(prado.chain.map((c: any) => c.name)).toEqual(["Spain", "Community of Madrid", "Madrid"]);
+    expect(prado.facts.type.value).toBe("museum");
+    expect(prado.facts.heritage.value).toBe("Bien de Interés Cultural");
+    expect(prado.facts.website.value).toBe("https://www.museodelprado.es");
+    expect(prado.superlatives).toEqual([expect.objectContaining({ text: "2nd most visited museum in Madrid", rank: 2, of: 3, runner_up: expect.objectContaining({ name: "Museo Reina Sofía" }) })]);
+    const tower = await h.client.json("/api/v1/public/place/torre-de-cristal-q90004");
+    expect(tower.superlatives[0].text).toBe("The tallest skyscraper in Madrid");
   });
 });

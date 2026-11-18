@@ -1,0 +1,43 @@
+{
+  "about": "Reviewed defaults for the mapping table (value_map). Each domain turns one source's raw values into our canonical ones. Administrators can override any row in Admin > Sources > Mappings; an override is never replaced by these defaults. A raw value not listed here is recorded as 'needs mapping' the first time a loader sees it.",
+  "domains": {
+    "continent": {
+      "what": "Wikidata continent labels (P30) to the continents we compare within. A transcontinental value maps to every continent it spans.",
+      "source": "wikidata",
+      "map": {
+        "Africa": ["Africa"], "Asia": ["Asia"], "Europe": ["Europe"], "North America": ["North America"], "South America": ["South America"],
+        "Oceania": ["Oceania"], "Antarctica": ["Antarctica"], "Insular Oceania": ["Oceania"], "Australian continent": ["Oceania"],
+        "Australia": ["Oceania"], "Eurasia": ["Europe", "Asia"], "Afro-Eurasia": ["Africa", "Europe", "Asia"], "Americas": ["North America", "South America"]
+      }
+    },
+    "display_name": {
+      "what": "The everyday name for a place whose Wikidata label is formal or ambiguous (keyed by Wikidata id).",
+      "source": "wikidata",
+      "map": { "Q29999": "Netherlands", "Q148": "China", "Q865": "Taiwan", "Q778": "Bahamas", "Q1005": "Gambia", "Q1008": "Côte d'Ivoire" }
+    },
+    "place_id": {
+      "what": "A source's id for a place to the id we keep (when a source uses a different Wikidata item for the same place).",
+      "source": "rankings",
+      "map": { "Q55": "Q29999", "Q213": "Q213" }
+    },
+    "name_alias": {
+      "what": "Other names a source uses for a place, to its Wikidata id (for sources that publish names, not ids).",
+      "source": "rankings",
+      "map": { "Czechia": "Q213", "Türkiye": "Q43", "Turkiye": "Q43", "Netherlands": "Q29999", "The Netherlands": "Q29999", "USA": "Q30", "United States of America": "Q30",
+        "UK": "Q145", "Great Britain": "Q145", "South Korea": "Q884", "Korea, Rep.": "Q884", "Russian Federation": "Q159", "Viet Nam": "Q881", "Côte d'Ivoire": "Q1008",
+        "Ivory Coast": "Q1008", "China": "Q148", "Hong Kong SAR, China": "Q8646", "Taiwan Province of China": "Q865", "State of Palestine": "Q219060" }
+    },
+    "place_type": {
+      "what": "Wikidata classes (P31) to the place types our pages and filters use.",
+      "source": "wikidata",
+      "map": {
+        "Q33506": "museum", "Q207694": "museum", "Q22698": "park", "Q1107656": "garden", "Q167346": "garden", "Q46169": "national park",
+        "Q4989906": "monument", "Q575759": "monument", "Q16970": "place of worship", "Q2977": "place of worship", "Q32815": "place of worship", "Q44539": "place of worship", "Q34627": "place of worship",
+        "Q23413": "castle", "Q16560": "palace", "Q57821": "fortification", "Q12280": "bridge", "Q174782": "square", "Q11303": "skyscraper", "Q12518": "tower",
+        "Q39715": "lighthouse", "Q483453": "fountain", "Q839954": "archaeological site", "Q1081138": "historic site", "Q570116": "attraction",
+        "Q483110": "stadium", "Q24354": "theatre", "Q7075": "library", "Q3918": "university", "Q55488": "station", "Q1248784": "airport",
+        "Q123705": "neighbourhood", "Q2983893": "neighbourhood", "Q188509": "neighbourhood", "Q4286337": "district", "Q1289426": "district"
+      }
+    }
+  }
+}

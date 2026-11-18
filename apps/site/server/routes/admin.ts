@@ -130,12 +130,14 @@ export function adminRoutes() {
   app.post("/api/v1/admin/switches/:key", async (c) => {
     const b = await c.req.json().catch(() => ({}));
     if (typeof b.on !== "boolean") return c.json({ detail: "Send on: true or false." }, 400);
-    return c.json({ switches: await switches.set(c.req.param("key"), b.on) });
+    const u = c.get("user");
+    return c.json({ switches: await switches.set(c.req.param("key"), b.on, u?.name ?? u?.id ?? null, String(b.reason ?? "")) });
   });
   app.post("/api/v1/admin/switches/:key/purge", async (c) => {
     const b = await c.req.json().catch(() => ({}));
     if (b.confirm !== "PURGE") return c.json({ detail: "Type PURGE to confirm; this deletes what the switch stored, for every member." }, 400);
-    return c.json(await switches.purge(c.req.param("key")));
+    const u = c.get("user");
+    return c.json(await switches.purge(c.req.param("key"), u?.name ?? u?.id ?? null, String(b.reason ?? "")));
   });
   app.post("/api/v1/admin/places/settings", async (c) => {
     try { await paid.saveSettings(await c.req.json().catch(() => ({}))); } catch (e: any) { return c.json({ detail: e.message }, e.status ?? 400); }

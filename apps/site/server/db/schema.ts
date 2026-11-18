@@ -481,3 +481,15 @@ export const linkChecks = pgTable("link_checks", {
   url: text().primaryKey(), sourceId: text().notNull(), status: integer(), finalUrl: text(), checkedAt: epoch(),
 }, (t) => [index().on(t.sourceId), index().on(t.checkedAt)]);
 
+/**
+ * The mapping table: how every source's raw values become our canonical ones, so the data stays clean and consistent
+ * (Wikidata's "Insular Oceania" is Oceania, "Kingdom of the Netherlands" displays as Netherlands, a ranking's "Czechia"
+ * is Q213). Seeded from server/data/mappings.json (reviewed in git); administrators add or override rows. A raw value
+ * a loader hasn't seen before is recorded with canonical = null, so it shows up as "needs mapping" instead of slipping in.
+ */
+export const valueMap = pgTable("value_map", {
+  domain: text().notNull(), sourceId: text().notNull(), raw: text().notNull(),
+  canonical: jsonb(), note: text(), origin: text().notNull().default("seed"),   // seed | admin | seen
+  updatedBy: text(), updatedAt: epoch().notNull(), seen: integer().notNull().default(0),
+}, (t) => [primaryKey({ columns: [t.domain, t.sourceId, t.raw] })]);
+

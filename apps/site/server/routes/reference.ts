@@ -23,7 +23,7 @@ export function referenceRoutes() {
   app.get("/api/v1/public/places/world", async (c) => {
     cdn(c, 600);
     const rows = await queryRows<any>(db(), sql`select p.id, p.name, p.slug, p.cc, p.population,
-        (select value #>> '{}' from claims k where k.place_id = p.id and k.property = 'continent' and k.superseded_at is null and k.status = 'live' limit 1) continent,
+        (select coalesce(value->>0, value #>> '{}') from claims k where k.place_id = p.id and k.property = 'continent' and k.superseded_at is null and k.status = 'live' limit 1) continent,
         (select count(*)::int from places r where r.parent_id = p.id) regions
       from places p where p.kind = 'country' order by p.name`);
     const counts = await queryOne<any>(db(), sql`select count(*) filter (where kind = 'country')::int countries, count(*) filter (where kind = 'region')::int regions,
@@ -82,6 +82,15 @@ export function referenceRoutes() {
     if (b.confirm !== "PURGE") throw new HTTPException(400, { message: "Type PURGE to confirm. This deletes everything stored from this source." });
     try { return c.json(await sources.purge(c.req.param("id"), u.name ?? u.id, String(b.reason ?? "purged"))); }
     catch (e: any) { throw new HTTPException(400, { message: e.message }); }
+  });
+  app.get("/api/v1/admin/mappings", async (c) => { admin(c); const m = await import("../features/mapping.js"); return c.json({ domains: m.DOMAINS, mappings: await m.list() }); });
+  app.post("/api/v1/admin/mappings", async (c) => {
+    const u = admin(c), b = await c.req.json().catch(() => ({}));
+    const m = await import("../features/mapping.js");
+    if (!b.domain || !b.source_id || !b.raw) throw new HTTPException(400, { message: "Send domain, source_id and raw (and canonical, or null to mark it as not mappable)." });
+    try { await m.set(String(b.domain), String(b.source_id), String(b.raw), b.canonical ?? null, u.name ?? u.id, b.note ? String(b.note).slice(0, 300) : null); }
+    catch (e: any) { throw new HTTPException(400, { message: e.message }); }
+    return c.json({ saved: true });
   });
   app.post("/api/v1/admin/reference/refresh", async (c) => { admin(c); return c.json(await ref.tick(45_000)); });
   app.get("/api/v1/admin/claims/pending", async (c) => {

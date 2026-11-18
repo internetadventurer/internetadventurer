@@ -15,7 +15,7 @@ import { stateGet, stateSet } from "./settings.js";
 
 export type Level = "link" | "live" | "store";
 type Kind = "open" | "aggregate" | "restricted";
-export type Place = { id: string; kind: string; name: string; cc: string | null; code: string | null; region?: string | null; ids: Record<string, string> };
+export type Place = { id: string; kind: string; name: string; cc: string | null; code: string | null; region?: string | null; lat?: number | null; lng?: number | null; ids: Record<string, string> };
 export type Source = {
   id: string; name: string; url: string; kind: Kind; license: string; attribution: string;
   levels: Level[]; level: Level; cadenceDays?: number; frozen?: boolean;
@@ -72,23 +72,25 @@ export const SOURCES: Source[] = [
     levels: ["link", "store"], level: "link", card: "Names in every language and nearby places", link: (p) => p.ids.geonames ? `https://www.geonames.org/${p.ids.geonames}` : null, verified: true },
   { id: "unesco", name: "UNESCO World Heritage Centre", url: "https://whc.unesco.org", kind: "restricted", license: "© UNESCO/WHC, permission required", attribution: "UNESCO World Heritage Centre",
     levels: ["link"], level: "link", card: "World Heritage sites and the official list",
-    link: (p) => p.kind === "country" && p.cc ? `https://whc.unesco.org/en/statesparties/${p.cc.toLowerCase()}` : null, verified: false },
+    link: (p) => p.kind === "country" && p.cc ? `https://whc.unesco.org/en/statesparties/${p.cc.toLowerCase()}` : null, verified: true },
   { id: "protected_planet", name: "Protected Planet", url: "https://www.protectedplanet.net", kind: "restricted", license: "UNEP-WCMC terms, display only", attribution: "UNEP-WCMC and IUCN, Protected Planet",
     levels: ["link", "live"], level: "link", card: "Protected areas: parks, reserves and marine areas",
-    link: (p) => p.kind === "country" && p.ids.iso3 ? `https://www.protectedplanet.net/country/${p.ids.iso3}` : null, verified: false },
+    link: (p) => p.kind === "country" && p.ids.iso3 ? `https://www.protectedplanet.net/en/country/${p.ids.iso3}` : null, verified: true },
   { id: "atlas_obscura", name: "Atlas Obscura", url: "https://www.atlasobscura.com", kind: "restricted", license: "© Atlas Obscura, link only", attribution: "Atlas Obscura",
     levels: ["link"], level: "link", card: "Hidden wonders and curious places",
     link: (p) => p.ids.atlas_obscura ? `https://www.atlasobscura.com/places/${p.ids.atlas_obscura}` : `https://www.atlasobscura.com/search?q=${enc(p.name)}`, verified: true },
   { id: "hoodmaps", name: "Hoodmaps", url: "https://hoodmaps.com", kind: "restricted", license: "credit and link back", attribution: "Hoodmaps",
     levels: ["link"], level: "link", card: "What locals call each neighbourhood", link: (p) => city(p) ? `https://hoodmaps.com/${slug(p.name).toLowerCase()}-neighborhood-map` : null, verified: true },
   { id: "nomads", name: "Nomads.com", url: "https://nomads.com", kind: "restricted", license: "link only", attribution: "Nomads.com",
-    levels: ["link"], level: "link", card: "Cost, internet and life for remote workers", link: (p) => city(p) ? `https://nomads.com/${slug(p.name).toLowerCase()}` : null, verified: false },
+    levels: ["link"], level: "link", card: "Cost, internet and life for remote workers", link: (p) => city(p) ? `https://nomads.com/digital-nomad-guide/${slug(p.name).toLowerCase()}` : null, verified: true },
   { id: "numbeo", name: "Numbeo", url: "https://www.numbeo.com", kind: "restricted", license: "link only (no copying)", attribution: "Numbeo",
     levels: ["link", "live", "store"], level: "link", card: "Cost of living, crowd-sourced",
     link: (p) => city(p) ? `https://www.numbeo.com/cost-of-living/in/${slug(p.name)}` : p.kind === "country" ? `https://www.numbeo.com/cost-of-living/country_result.jsp?country=${enc(p.name)}` : null, verified: false },
   { id: "walkscore", name: "Walk Score", url: "https://www.walkscore.com", kind: "restricted", license: "Walk Score terms (no caching by default)", attribution: "Walk Score®",
     levels: ["link", "live", "store"], level: "link", card: "Walk, transit and bike scores",
-    link: (p) => city(p) && p.cc === "US" && p.region ? `https://www.walkscore.com/${p.region.slice(-2)}/${slug(p.name, "_")}` : null, verified: false },
+    // by coordinates: Walk Score covers the US, Canada, Australia and New Zealand
+    link: (p) => (p.kind === "city" || p.kind === "neighbourhood" || p.kind === "place") && ["US", "CA", "AU", "NZ"].includes(p.cc ?? "") && p.lat != null && p.lng != null
+      ? `https://www.walkscore.com/score/loc/lat=${p.lat.toFixed(4)}/lng=${p.lng.toFixed(4)}` : null, verified: true },
   { id: "reddit", name: "Reddit", url: "https://www.reddit.com", kind: "restricted", license: "link only", attribution: "Reddit",
     levels: ["link"], level: "link", card: "The local community", link: (p) => p.ids.subreddit ? `https://www.reddit.com/r/${p.ids.subreddit}/` : null, verified: true },
   { id: "tripadvisor", name: "Tripadvisor", url: "https://www.tripadvisor.com", kind: "restricted", license: "link only", attribution: "Tripadvisor",

@@ -1,5 +1,5 @@
 /**
- * Admin › Data › Feature switches: every data use that isn't plainly defensible, each with its own off switch and,
+ * Admin › Sources › Use cases: every data use that isn't plainly defensible, each with its own off switch and,
  * once off, a purge of what it stored (typed confirmation). Links out, open data and members' own data have no switch:
  * they are always on.
  */
@@ -14,15 +14,16 @@ export function SwitchesPanel() {
   const [busy, setBusy] = createSignal("");
   const [note, setNote] = createSignal("");
   const [confirm, setConfirm] = createSignal<Record<string, string>>({});
+  const [reason, setReason] = createSignal<Record<string, string>>({});
   const flip = async (key: string, on: boolean) => {
     setBusy(key); setNote("");
-    try { qc.setQueryData(["admin-switches"], await post(`/api/v1/admin/switches/${key}`, { on })); qc.invalidateQueries({ queryKey: ["admin-settings"] }); }
+    try { qc.setQueryData(["admin-switches"], await post(`/api/v1/admin/switches/${key}`, { on, reason: reason()[key] ?? "" })); qc.invalidateQueries({ queryKey: ["admin-settings"] }); qc.invalidateQueries({ queryKey: ["admin-sources"] }); }
     catch (e: any) { setNote(errText(e)); } finally { setBusy(""); }
   };
   const purge = async (key: string) => {
     setBusy(`purge:${key}`); setNote("");
     try {
-      const r = await post(`/api/v1/admin/switches/${key}/purge`, { confirm: confirm()[key] ?? "" });
+      const r = await post(`/api/v1/admin/switches/${key}/purge`, { confirm: confirm()[key] ?? "", reason: reason()[key] ?? "" });
       qc.setQueryData(["admin-switches"], { switches: r.switches });
       setConfirm({ ...confirm(), [key]: "" });
       setNote(`Purged ${r.removed.toLocaleString()} stored rows.`);
@@ -30,7 +31,7 @@ export function SwitchesPanel() {
   };
   return (
     <Card class="mb-6" data-testid="admin-switches">
-      <CardHeader title="Feature switches" subtitle="The site runs defensible first: every feature-first data use is a switch, off by default. On takes effect within about 30 seconds; off hides it everywhere and stops fetching; purge deletes what it stored. Links out, open data and members' own data are always on." />
+      <CardHeader title="Use cases" subtitle="Each restricted way we use a source has its own entry, off by default. On takes effect within about 30 seconds; off hides it everywhere and stops fetching; purge deletes what it stored. Every change is logged with its reason, alongside the sources below." />
       <CardContent><Show when={q.data}>{(d) => (
         <div class="space-y-3 text-sm">
           <For each={d().switches}>{(s: any) => (
@@ -45,6 +46,8 @@ export function SwitchesPanel() {
                 </Show>
               </div>
               <p class="mt-2 text-xs"><span class="font-medium">When off: </span>{s.off}</p>
+              <Show when={s.ready}><input aria-label={`Reason for ${s.label}`} class="mt-2 w-full max-w-md rounded-lg border bg-background px-2 py-1 text-xs" placeholder="Reason (e.g. written exemption, 2026-11-20)"
+                value={reason()[s.key] ?? ""} onInput={(e) => setReason({ ...reason(), [s.key]: e.currentTarget.value })} /></Show>
               <p class="mt-1 text-xs text-muted-foreground">Stored now: {s.stored == null ? "unknown" : s.stored.toLocaleString()}</p>
               <Show when={!s.on && s.purgeable && s.stored}>
                 <div class="mt-2 flex flex-wrap items-center gap-2">

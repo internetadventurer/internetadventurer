@@ -89,8 +89,8 @@ function AdminPanel(props: { tab: string }) {
         <MapPanel />
         <OpsTokensPanel />
       </Show>
-      <Show when={props.tab === "data"}><SwitchesPanel /><DataPanel /><OpenDataPanel /><PaidPlacesPanel /></Show>
-      <Show when={props.tab === "sources"}><SourcesPanel /></Show>
+      <Show when={props.tab === "data"}><DataPanel /><OpenDataPanel /><PaidPlacesPanel /></Show>
+      <Show when={props.tab === "sources"}><SwitchesPanel /><SourcesPanel /></Show>
       <Show when={props.tab === "costs"}><CostsPanel /><HostingPanel /><StoragePanel /></Show>
       <Show when={props.tab === "security"}><SecurityPanel /><SecurityCsp /></Show>
       <Show when={props.tab === "backups"}><ArchivePanel /><StorageLayoutPanel /></Show>

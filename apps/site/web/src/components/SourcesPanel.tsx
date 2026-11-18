@@ -21,8 +21,18 @@ export function SourcesPanel() {
   const qc = useQueryClient();
   const q = useQuery(() => ({ queryKey: ["admin-sources"], queryFn: () => get("/api/v1/admin/sources") }));
   const pending = useQuery(() => ({ queryKey: ["admin-pending-claims"], queryFn: () => get("/api/v1/admin/claims/pending") }));
+  const maps = useQuery(() => ({ queryKey: ["admin-mappings"], queryFn: () => get("/api/v1/admin/mappings") }));
+  const [edit, setEdit] = createSignal<Record<string, string>>({});
+  const mkey = (m: any) => `${m.domain}|${m.source_id}|${m.raw}`;
+  const saveMap = (m: any) => {
+    const text = (edit()[mkey(m)] ?? "").trim();
+    let canonical: unknown = text;
+    if (text.startsWith("[")) { try { canonical = JSON.parse(text); } catch { setNote("Lists are JSON, like [\"Europe\", \"Asia\"]."); return; } }
+    act(() => send("/api/v1/admin/mappings", { domain: m.domain, source_id: m.source_id, raw: m.raw, canonical: text ? canonical : null }), `Mapped ${m.raw}.`)
+      .then(() => qc.invalidateQueries({ queryKey: ["admin-mappings"] }));
+  };
   const [reason, setReason] = createSignal<Record<string, string>>({}), [note, setNote] = createSignal(""), [busy, setBusy] = createSignal(false);
-  const act = async (fn: () => Promise<unknown>, ok: string) => {
+  const act = async (fn: () => Promise<unknown>, ok: string): Promise<void> => {
     setBusy(true); setNote("");
     try { await fn(); setNote(ok); qc.invalidateQueries({ queryKey: ["admin-sources"] }); qc.invalidateQueries({ queryKey: ["admin-pending-claims"] }); }
     catch (e: any) { setNote(e.message); } finally { setBusy(false); }
@@ -56,6 +66,23 @@ export function SourcesPanel() {
           </table></div>
           <details><summary class="cursor-pointer font-medium">Change log</summary>
             <ul class="mt-2 space-y-1 text-xs"><For each={q.data?.log ?? []}>{(l: any) => <li>{when(l.at)} · <b>{l.source_id}</b> {l.action}{l.level ? ` → ${l.level}` : ""} by {l.by ?? "?"}: {l.reason}</li>}</For></ul></details>
+        </CardContent></Card>
+      <Card data-testid="admin-mappings"><CardHeader title="Mappings" subtitle="How each source's raw values become ours, so the data stays consistent. Values no mapping covers yet are listed first; set them here and they apply at the next refresh." />
+        <CardContent class="space-y-2 text-sm">
+          <Show when={maps.data}>{(m) => (<>
+            <p class="text-xs text-muted-foreground"><For each={Object.entries(m().domains)}>{([d, v]: [string, any], i) => <>{i() ? " · " : ""}<b>{d}</b>: {v.what}</>}</For></p>
+            <div class="max-h-[28rem] overflow-auto"><table class="w-full min-w-[680px] text-left text-xs">
+              <thead class="sticky top-0 bg-card"><tr class="border-b"><th class="py-2 pr-3">Domain</th><th class="pr-3">Source</th><th class="pr-3">Raw value</th><th class="pr-3">Ours</th><th>Set</th></tr></thead>
+              <tbody><For each={m().mappings}>{(r: any) => (
+                <tr class={`border-b ${r.canonical == null ? "bg-warn/5" : ""}`} data-testid={`map-${r.domain}-${r.raw}`}>
+                  <td class="py-1.5 pr-3">{r.domain}</td><td class="pr-3">{r.source_id}</td>
+                  <td class="pr-3">{r.raw}{r.seen ? <span class="text-muted-foreground"> (seen {r.seen}×)</span> : ""}</td>
+                  <td class="pr-3">{r.canonical == null ? <b class="text-warn">needs mapping</b> : JSON.stringify(r.canonical)}<span class="text-muted-foreground">{r.origin === "admin" ? ` · by ${r.updated_by}` : ""}</span></td>
+                  <td class="flex gap-1 py-1"><input aria-label={`Map ${r.raw}`} class="w-40 rounded-lg border bg-background px-2 py-1" placeholder={r.domain === "continent" ? '["Europe"]' : "canonical value"}
+                    value={edit()[mkey(r)] ?? ""} onInput={(e) => setEdit({ ...edit(), [mkey(r)]: e.currentTarget.value })} />
+                    <Button size="sm" variant="outline" disabled={busy()} onClick={() => saveMap(r)}>Save</Button></td>
+                </tr>)}</For></tbody></table></div>
+          </>)}</Show>
         </CardContent></Card>
       <Card><CardHeader title="Suggestions to review" subtitle="Members' facts. Approved ones show on the place page, credited to the community, as open data (CC0)." />
         <CardContent class="space-y-2 text-sm">

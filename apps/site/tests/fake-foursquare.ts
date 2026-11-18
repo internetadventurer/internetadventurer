@@ -437,11 +437,18 @@ const COUNTRIES = [
   { q: "Q183", name: "Germany", iso2: "DE", iso3: "DEU", fips: "GM", cont: "Europe", pop: "84000000", area: "357588", wh: 54, np: 16 },
   { q: "Q33", name: "Finland", iso2: "FI", iso3: "FIN", fips: "FI", cont: "Europe", pop: "5600000", area: "338455", wh: 7, np: 41 },
   { q: "Q17", name: "Japan", iso2: "JP", iso3: "JPN", fips: "JA", cont: "Asia", pop: "124000000", area: "377975", wh: 26, np: 34 },
+  { q: "Q29999", name: "Kingdom of the Netherlands", iso2: "NL", iso3: "NLD", fips: "NL", cont: "Europe", pop: "17900000", area: "41850", wh: 13, np: 21 },
 ];
 const REGIONS = [{ q: "Q5756", name: "Community of Madrid", code: "ES-MD", pop: "7000000" }, { q: "Q5705", name: "Catalonia", code: "ES-CT", pop: "8000000" }];
 const CITIES = [
   { q: "Q2807", name: "Madrid", r: "Q5756", pop: "3300000", sub: "madrid" }, { q: "Q1492", name: "Barcelona", r: "Q5705", pop: "1600000", ao: "sagrada-familia" },
   { q: "Q8818", name: "Valencia", r: "", pop: "800000" }, { q: "Q8717", name: "Seville", r: "", pop: "680000" }, { q: "Q10305", name: "Zaragoza", r: "", pop: "675000" },
+];
+const WITHIN = [
+  { q: "Q90001", name: "Museo del Prado", t: "Q33506", sl: 90, visitors: 3200000, web: "https://www.museodelprado.es", h: "Bien de Interés Cultural" },
+  { q: "Q90002", name: "Museo Reina Sofía", t: "Q33506", sl: 60, visitors: 4400000 }, { q: "Q90003", name: "Museo Thyssen", t: "Q33506", sl: 40, visitors: 1000000 },
+  { q: "Q90004", name: "Torre de Cristal", t: "Q11303", sl: 20, height: 249 }, { q: "Q90005", name: "Torre Espacio", t: "Q11303", sl: 25, height: 236 },
+  { q: "Q90006", name: "Torre Picasso", t: "Q11303", sl: 22, height: 157 }, { q: "Q90007", name: "Malasaña", t: "Q123705", sl: 12 },
 ];
 const WB: Record<string, Record<string, number>> = {
   "SP.POP.TOTL": { ESP: 48600000, FRA: 68300000, ITA: 58900000, PRT: 10500000, DEU: 83500000, FIN: 5600000, JPN: 124000000 },
@@ -452,6 +459,9 @@ function reference(q: string): Record<string, string>[] {
   const kind = q.slice(4, q.indexOf("\n") < 0 ? undefined : q.indexOf("\n")).trim();
   if (kind === "countries") return COUNTRIES.map((c) => ({ p: E(c.q), name: c.name, iso2: c.iso2, iso3: c.iso3, fips: c.fips, cont: E("Q46"), contLabel: c.cont,
     pop: c.pop, popAt: "2024-01-01T00:00:00Z", area: c.area, coord: "Point(-3.7 40.4)", rev: `9${c.q.slice(1)}`, enwiki: c.name, voy: c.name, osm: "1311341", gn: "2510769" }));
+  if (kind === "continents") return [...COUNTRIES.map((c) => ({ p: E(c.q), contLabel: c.cont })), { p: E("Q17"), contLabel: "East Asia" }];
+  if (kind === "within") return /wd:Q2807\b/.test(q) ? WITHIN.map((w) => ({ x: E(w.q), name: w.name, city: E("Q2807"), t: E(w.t), sl: String(w.sl), rev: "11",
+    ...(w.visitors ? { visitors: String(w.visitors) } : {}), ...(w.height ? { height: String(w.height) } : {}), ...(w.web ? { web: w.web } : {}), ...(w.h ? { heritageLabel: w.h } : {}) })) : [];
   if (kind === "regions") return REGIONS.map((r) => ({ p: E(r.q), name: r.name, code: r.code, country: E("Q29"), pop: r.pop, rev: "77" }));
   if (kind === "cities") return /wd:Q29\b/.test(q) ? CITIES.map((c) => ({ p: E(c.q), name: c.name, ...(c.r ? { r: E(c.r) } : {}), pop: c.pop, popAt: "2023-01-01T00:00:00Z",
     coord: "Point(-3.7 40.4)", rev: "55", enwiki: c.name, ...(c.sub ? { sub: c.sub } : {}), ...(c.ao ? { ao: c.ao } : {}) })) : [];

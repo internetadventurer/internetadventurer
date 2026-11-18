@@ -24,9 +24,10 @@ const LABELS: Record<string, string> = {
   natural_resources: "Natural resources", natural_hazards: "Natural hazards", languages: "Languages", median_age: "Median age",
   national_symbols: "National symbols", national_anthem: "National anthem", independence: "Independence", area_comparative: "Size, compared",
   world_heritage_sites: "World Heritage sites", national_parks: "National parks", botanical_gardens: "Botanical gardens",
+  type: "Type", heritage: "Heritage status", visitors_per_year: "Visitors a year", height_m: "Height", website: "Official website", official_name: "Official name",
   local_tip: "Local tip", known_for: "Known for", best_time_to_visit: "Best time to visit", nickname: "Nickname", pronunciation: "Pronunciation", fun_fact: "Fun fact",
 };
-const KEY = ["population", "area_km2", "capital", "continent", "gdp_per_capita", "life_expectancy", "hdi", "density_per_km2", "urban_pct", "internet_users_pct", "tourist_arrivals", "elevation_m", "inception"];
+const KEY = ["type", "heritage", "inception", "height_m", "visitors_per_year", "website", "official_name", "population", "area_km2", "capital", "continent", "gdp_per_capita", "life_expectancy", "hdi", "density_per_km2", "urban_pct", "internet_users_pct", "tourist_arrivals", "elevation_m", "inception"];
 const LAND = ["area_comparative", "coastline_km", "highest_point", "lowest_point", "mean_elevation", "climate", "terrain", "natural_resources", "natural_hazards", "forest_pct"];
 const CULTURE = ["languages", "median_age", "national_symbols", "national_anthem", "independence"];
 const NATURE = ["world_heritage_sites", "national_parks", "botanical_gardens"];
@@ -37,7 +38,10 @@ const RANKS: Record<string, string> = { "rank.world_happiness": "World Happiness
 
 function show(prop: string, v: any, unit: string | null) {
   if (v == null) return "—";
+  if (Array.isArray(v)) return v.join(", ");
   if (typeof v === "object" && "name" in v) return v.name;
+  if (prop === "height_m" && typeof v === "number") return `${n(Math.round(v))} m`;
+  if (prop === "visitors_per_year" && typeof v === "number") return v >= 1e6 ? `${(v / 1e6).toFixed(1)} million` : n(v);
   if (typeof v === "number") {
     if (prop === "population" || prop === "tourist_arrivals") return v >= 1e6 ? `${(v / 1e6).toFixed(v >= 1e8 ? 0 : 1)} million` : n(v);
     if (prop === "gdp_per_capita") return `$${n(Math.round(v))}`;
@@ -56,7 +60,9 @@ function FactRow(p: { prop: string; f: Fact; wide?: boolean }) {
   return (
     <div class={`rounded-2xl border bg-card p-4 ${p.wide ? "sm:col-span-2" : ""}`} data-testid={`fact-${p.prop}`}>
       <div class="text-xs font-medium text-muted-foreground">{LABELS[p.prop] ?? p.prop.replace(/_/g, " ")}</div>
-      <div class={`mt-1 ${typeof p.f.value === "string" && p.f.value.length > 40 ? "text-sm leading-relaxed" : "text-xl font-semibold tracking-tight"}`}>{show(p.prop, p.f.value, p.f.unit)}</div>
+      <div class={`mt-1 ${typeof p.f.value === "string" && p.f.value.length > 40 ? "text-sm leading-relaxed" : "text-xl font-semibold tracking-tight"}`}>
+        <Show when={p.prop === "website" && typeof p.f.value === "string"} fallback={show(p.prop, p.f.value, p.f.unit)}>
+          <a href={p.f.value} target="_blank" rel="noopener" class="text-base text-primary hover:underline">{String(p.f.value).replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")} ↗</a></Show></div>
       <details class="group mt-2 text-xs">
         <summary class="inline-flex cursor-pointer list-none items-center gap-1 text-muted-foreground hover:text-primary">
           <BadgeCheck class="h-3.5 w-3.5" />{top().source_name}{top().as_of ? ` · ${top().as_of}` : ""}<span class="text-primary group-open:hidden">· How we know</span></summary>
@@ -91,7 +97,9 @@ export default function PlacePage() {
   const facts = createMemo(() => (q.data?.facts ?? {}) as Record<string, Fact>);
   const have = (keys: string[]) => keys.filter((k) => facts()[k]);
   const ranks = () => Object.keys(facts()).filter((k) => k.startsWith("rank."));
-  const missing = () => (q.data?.place.kind === "country" ? [...KEY, ...LAND] : ["population", "area_km2", "elevation_m", "inception"]).filter((k) => !facts()[k]);
+  const missing = () => ({ country: [...KEY.filter((k) => !["type", "heritage", "height_m", "visitors_per_year", "website", "official_name", "inception", "elevation_m"].includes(k)), ...LAND],
+    region: ["population", "area_km2", "capital"], city: ["population", "area_km2", "elevation_m", "inception"], neighbourhood: ["population"],
+    place: ["type", "inception", "website"] } as Record<string, string[]>)[q.data?.place.kind ?? "place"]?.filter((k) => !facts()[k]) ?? [];
   const img = () => typeof facts().image?.value === "string" ? facts().image.value : null;
   return (
     <Show when={q.data} fallback={<div class="mx-auto max-w-5xl py-16 text-center text-muted-foreground">{q.isError ? "We don't have a page for that place yet." : "Loading…"}</div>}>
@@ -105,7 +113,7 @@ export default function PlacePage() {
             <div class="flex flex-wrap items-end gap-4">
               <Show when={d().place.kind === "country" && d().place.cc}><span class="text-5xl leading-none"><Flag cc={d().place.cc} /></span></Show>
               <div>
-                <div class="text-xs font-semibold uppercase tracking-wider text-primary">{d().place.kind}{d().place.code ? ` · ${d().place.code}` : ""}</div>
+                <div class="text-xs font-semibold uppercase tracking-wider text-primary">{facts().type?.value ?? d().place.kind}{d().place.code ? ` · ${d().place.code}` : ""}</div>
                 <h1 class="text-4xl font-semibold tracking-tight md:text-5xl">{d().place.name}</h1>
               </div>
             </div>
@@ -152,14 +160,17 @@ export default function PlacePage() {
           </Show>
 
           <Show when={d().children.length}>
-            <Section title={d().place.kind === "country" ? "Regions and cities" : "Places within"}>
-              <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" data-testid="children">
-                <For each={d().children}>{(c: any) => (
-                  <li><Link to="/place/$slug" params={{ slug: c.slug }} class="flex items-center justify-between rounded-xl border bg-card px-3.5 py-2.5 text-sm hover:border-primary/40">
-                    <span><span class="font-medium">{c.name}</span> <span class="text-xs text-muted-foreground">{c.kind}</span></span>
-                    <span class="text-xs tabular-nums text-muted-foreground">{c.population ? compact(c.population) : ""}</span></Link></li>)}</For>
-              </ul>
-            </Section>
+            <For each={[["region", "Regions"], ["city", "Cities"], ["neighbourhood", "Neighbourhoods"], ["place", "Places worth knowing"]] as const}>{([kind, title]) => (
+              <Show when={d().children.some((c: any) => c.kind === kind)}>
+                <Section title={title} note={kind === "place" ? "Museums, parks, monuments and more, most written-about first" : undefined}>
+                  <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" data-testid={`children-${kind}`}>
+                    <For each={d().children.filter((c: any) => c.kind === kind)}>{(c: any) => (
+                      <li><Link to="/place/$slug" params={{ slug: c.slug }} class="flex items-center justify-between gap-2 rounded-xl border bg-card px-3.5 py-2.5 text-sm hover:border-primary/40">
+                        <span class="min-w-0"><span class="font-medium">{c.name}</span> <span class="text-xs text-muted-foreground">{c.type ?? ""}</span></span>
+                        <span class="shrink-0 text-xs tabular-nums text-muted-foreground">{c.population ? compact(c.population) : ""}</span></Link></li>)}</For>
+                  </ul>
+                </Section>
+              </Show>)}</For>
           </Show>
 
           <Section title="Explore further" note="Where to find more about this place">
