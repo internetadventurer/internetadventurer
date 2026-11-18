@@ -9,7 +9,6 @@
  * it. A newer statement supersedes the old one (kept, with superseded_at). The page shows, for each property, the best
  * claim by rank and source order, and lists every other source that states it, so each value can be traced and checked.
  */
-import { readFileSync } from "node:fs";
 import { sql } from "drizzle-orm";
 import { db, queryOne, queryRows } from "../db/client.js";
 import { setting } from "../config.js";
@@ -18,6 +17,7 @@ import { stateGet, stateSet } from "./settings.js";
 import { byId, levels, SOURCES, type Place as CardPlace } from "./sources.js";
 import * as mapping from "./mapping.js";
 import { simplify } from "../geo/shape.js";
+import * as content from "./content.js";
 
 const nowS = () => Math.floor(Date.now() / 1000);
 export type Claim = { property: string; value: unknown; unit?: string | null; asOf?: string | null; sourceId: string;
@@ -475,9 +475,9 @@ async function loadFactbook() {
   return { countries: n, revision: sha };
 }
 
-/** Ranking facts (rank, year, source and citation only), curated in server/data/rankings.json. */
+/** Ranking facts (rank, year, source and citation only), curated in server/data/rankings.json (or Admin › Content's version). */
 async function loadRankings() {
-  const file = JSON.parse(readFileSync(new URL("../data/rankings.json", import.meta.url), "utf8")) as { rankings: { source: string; edition: string; citation: string; level: string;
+  const file = JSON.parse(await content.text("rankings")) as { rankings: { source: string; edition: string; citation: string; level: string;
     entries: { place?: string; city?: string; name: string; rank: number; score?: number }[] }[] };
   const known = new Map((await queryRows<{ id: string; name: string }>(db(), sql`select id, name from places`)).map((r) => [r.id, r.name]));
   const fold = (s: string) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();

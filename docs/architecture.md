@@ -154,13 +154,13 @@ writes JSON snapshots and prerendered HTML, so public pages stay readable even i
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ACE1AF", "primaryTextColor": "#0B1F4D", "primaryBorderColor": "#6FBF8A", "lineColor": "#1748B5", "secondaryColor": "#A9CCFF", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
 flowchart LR
-  APP["the app"] -->|S3_* keys| A[("internetadventurer<br/>media/ · cache/ · tiles/ · places/<br/>daily + weekly backups (Standard)")]
+  APP["the app"] -->|S3_* keys| A[("internetadventurer<br/>media/ · cache/ · tiles/ · places/ · content/<br/>daily + weekly backups (Standard)")]
   APP -->|BACKUP_S3_* keys| B[("internetadventurer-backup<br/>monthly + yearly backups<br/>(Infrequent Access)")]
   A -. "long-term backups, once the backup bucket passes its check" .-> B
 ```
 
 - **Two buckets, two keys.** Everything the site uses lives in `internetadventurer`: media, the offline cache, the world's places, the map
-  tiles and the recent backups. `internetadventurer-backup` is long-term storage only: the monthly and yearly backups, in
+  tiles, images uploaded in Admin › Content and the recent backups. `internetadventurer-backup` is long-term storage only: the monthly and yearly backups, in
   Infrequent Access, with its own token, so a leaked key never opens both.
 - **Short-lived backups stay in Standard.** Infrequent Access bills every object for 30 days and charges for reads, and a
   daily backup is gone in three days, so it would cost about ten times its life there. `storage.place()` decides by the
@@ -339,9 +339,44 @@ headers match, and the browser tests run through it on every change.
 ## 13. The admin
 
 Admin is grouped by job: **Start** (Overview, Setup), **People** (Members, Analytics), **Run** (Operations, Data,
-Costs), **Protect** (Security, Backups), **Configure** (Settings). Inside Admin the sidebar opens these as sub-items;
+Sources, Costs), **Protect** (Security, Backups), **Configure** (Content, Settings). Inside Admin the sidebar opens these as sub-items;
 every view links to the parts of the site it manages and to each provider's console, and site pages show
 administrators where they're managed. The `ia` CLI calls the same admin API.
+
+## 13a. Content overrides
+
+Like a noticeboard over a printed sign: the file in the repository is the printed sign, always there; Admin › Content
+pins a notice over it, and "reset to default" takes the notice down. What can be pinned:
+
+| Group | Items | Default | Served |
+|---|---|---|---|
+| Site pages | Privacy, Terms, the eight Open pages (Markdown) | the built-in page | the page reads `/api/v1/public/content/page/:key`, renders and sanitises it (`web/src/components/Overridable.tsx`) |
+| Email templates | approval, denial, sign-in, archive, confirm, verify, reset, SOS, overdue | `server/features/email-templates.ts` | `server/features/mailer.ts` |
+| Public text files | `llms.txt`, `humans.txt`, extra `robots.txt` rules | `web/public/`; robots from `server/features/settings.ts` | the API (see below) |
+| Images | logo, social preview (`og.png`), favicon, home-screen and app icons | `web/public/`; the logo is built in | the API; the logo's address is in `/api/v1/public/config` |
+| Data files | rankings, mappings, curated collections (JSON) | `server/data/` | the loaders read `content.text(key)` |
+
+- **Every save is a version.** `content_versions` (server-owned, append-only) keeps each one with who, when and why (a
+  reason is required). The newest version is live; a `reset` version means "the default again"; restoring an old
+  version appends a copy of it, so the history never loses anything. Any two text versions can be compared
+  (`server/features/diff.ts`, a line diff with context).
+- **Text in the database, images in the bucket.** Uploaded images go to the primary bucket's `content/<key>/<sha256>.<ext>`
+  (content-addressed, so restoring reuses the file). Formats, pixel sizes and file sizes are checked from the bytes; SVGs
+  with scripts, handlers or outside references are refused.
+- **Checked before saving.** Data files must parse and keep the shape their loader reads (`server/features/content-checks.ts`,
+  with the JSON line and column of a syntax error); `robots.txt` additions must be robots rules; email templates keep
+  their required placeholders and use only known ones.
+- **Override, else the default.** `content.current(key)` caches for 30 seconds per server (cleared on save) and returns the
+  default whenever the database or the bucket can't answer, so a failure never blanks a page or a file.
+- **Static files through the API.** Vercel serves a static file before any rewrite, so the overridable files in
+  `web/public/` stay in the repository as defaults but leave the build (`web/vite.config.ts`), and `vercel.json` rewrites
+  their paths to the API, which bundles the defaults (`includeFiles`). `server/node.ts` follows the same rewrites.
+  Responses carry an ETag and short CDN lifetimes (text 5 minutes, images 10 minutes at the CDN and an hour in browsers).
+- **Safe Markdown.** Pages render Markdown in the browser with marked and DOMPurify (loaded only when there is an
+  override); email HTML is rendered on the server with raw HTML escaped, links limited to http(s), mailto and our own
+  paths, and member values filled in after rendering, escaped, so a name can never become markup.
+- **Loaders follow.** A new rankings file is loaded at the next reference refresh; new mappings are re-seeded at once;
+  curated collections are reloaded under the version `o<n>` on the next sync step.
 
 ## 14. Defensible first
 

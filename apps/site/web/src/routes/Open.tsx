@@ -11,6 +11,7 @@ import { useQuery } from "@tanstack/solid-query";
 import { get } from "~/lib/api";
 import { n } from "~/lib/utils";
 import { PUBLIC_FLOWS as FLOWS } from "~/lib/dataflows";
+import { Overridable } from "~/components/Overridable";
 
 const SECTIONS = [
   { to: "/open/philosophy", label: "Philosophy", icon: Heart, blurb: "Why we're building this, and the principles we hold to." },
@@ -27,7 +28,8 @@ const Badge = (p: { live?: boolean }) => (
     {p.live ? "Live" : "Coming"}</span>
 );
 
-function Shell(p: { eyebrow: string; title: string; lead: string; children: JSX.Element }) {
+/** Each Open page: its header and the section links, then its content, which Admin › Content can replace (`page`). */
+function Shell(p: { page: string; eyebrow: string; title: string; lead: string; children: JSX.Element }) {
   const loc = useLocation();
   return (
     <div class="mx-auto max-w-5xl space-y-6" data-testid="open-page">
@@ -43,7 +45,7 @@ function Shell(p: { eyebrow: string; title: string; lead: string; children: JSX.
             class={`rounded-full px-3.5 py-1.5 text-sm ring-1 ring-border ${loc().pathname === s.to ? "bg-primary text-primary-foreground ring-primary" : "hover:bg-muted"}`}>{s.label}</Link>)}</For>
         <Link to="/legal" class="rounded-full px-3.5 py-1.5 text-sm ring-1 ring-border hover:bg-muted">Legal &amp; data flows</Link>
       </nav>
-      {p.children}
+      <Overridable page={p.page} class="space-y-6">{p.children}</Overridable>
     </div>
   );
 }
@@ -65,7 +67,7 @@ const List = (p: { items: [string, string, boolean?][] }) => (
 
 export default function OpenIndex() {
   return (
-    <Shell eyebrow="Open" title="Open by design" lead="Internet Adventurer is built in the open: open data in and out, an open federated protocol, and open source from the first public release. Here's how, and why.">
+    <Shell page="open" eyebrow="Open" title="Open by design" lead="Internet Adventurer is built in the open: open data in and out, an open federated protocol, and open source from the first public release. Here's how, and why.">
       <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <For each={SECTIONS}>{(s) => (
           <Link to={s.to} class="rounded-2xl border bg-card p-5 transition hover:border-primary/40">
@@ -82,7 +84,7 @@ export default function OpenIndex() {
 /** @public loaded by name from the router */
 export function Philosophy() {
   return (
-    <Shell eyebrow="Open · Philosophy" title="Everywhere you've been, everything worth seeing" lead="Why this exists, in the founder's words, and the principles every part of it follows.">
+    <Shell page="open-philosophy" eyebrow="Open · Philosophy" title="Everywhere you've been, everything worth seeing" lead="Why this exists, in the founder's words, and the principles every part of it follows.">
       <Card title="Why I'm building this" id="founder">
         <p>My family sparked my curiosity on road trips. That curiosity never switched off: what's around the next bend, what's
           worth seeing, who's there. Some of the best times of my life since have been with friends, chasing that same sense of
@@ -114,7 +116,7 @@ export function Philosophy() {
 /** @public loaded by name from the router */
 export function Community() {
   return (
-    <Shell eyebrow="Open · Community" title="A community you choose to join" lead="Explorers who chose to share, compared with each other and with the world's best places. Private first, trusted data, no gatekeepers.">
+    <Shell page="open-community" eyebrow="Open · Community" title="A community you choose to join" lead="Explorers who chose to share, compared with each other and with the world's best places. Private first, trusted data, no gatekeepers.">
       <Card title="How it works">
         <List items={[
           ["Totals, not tracks", "Community pages are built from totals and favourites. Your checkins, times and homes are never public.", true],
@@ -146,7 +148,7 @@ export function Community() {
 export function OpenData() {
   const open = FLOWS.filter((f) => f.kind === "open");
   return (
-    <Shell eyebrow="Open · Data" title="Standing on open data, giving it back" lead="Every place, park and boundary starts from open data, credited under its license. What we resolve from it goes back to the commons.">
+    <Shell page="open-data" eyebrow="Open · Data" title="Standing on open data, giving it back" lead="Every place, park and boundary starts from open data, credited under its license. What we resolve from it goes back to the commons.">
       <Card title="What we use">
         <ul class="grid gap-2 sm:grid-cols-2">
           <For each={open}>{(f) => (
@@ -174,7 +176,7 @@ export function OpenData() {
 /** @public loaded by name from the router */
 export function Platform() {
   return (
-    <Shell eyebrow="Open · Platform" title="How it's built, in full" lead="A small, lean platform that watches its own bill, survives its dependencies and keeps your data apart from everyone else's.">
+    <Shell page="open-platform" eyebrow="Open · Platform" title="How it's built, in full" lead="A small, lean platform that watches its own bill, survives its dependencies and keeps your data apart from everyone else's.">
       <Card title="Today">
         <List items={[
           ["Web app and API", "SolidJS on the front, Hono on the server, Postgres with row-level security so each member reads only their own rows.", true],
@@ -199,7 +201,7 @@ export function Platform() {
 /** @public loaded by name from the router */
 export function Source() {
   return (
-    <Shell eyebrow="Open · Source" title="Open source, from the first public release" lead="The code will be published under the GNU Affero General Public License v3.0, so anyone can run, study and improve it, and hosted copies stay open too.">
+    <Shell page="open-source" eyebrow="Open · Source" title="Open source, from the first public release" lead="The code will be published under the GNU Affero General Public License v3.0, so anyone can run, study and improve it, and hosted copies stay open too.">
       <Card title="The license">
         <p>The GNU AGPL v3.0 lets anyone use, change and run the code. If you run a modified copy for other people, you share your
           changes with them. That keeps every hosted copy as open as this one.</p>
@@ -221,7 +223,7 @@ export function Source() {
 /** @public loaded by name from the router */
 export function Federated() {
   return (
-    <Shell eyebrow="Open · Federated" title="Check-ins without a gatekeeper" lead="Your map should never again depend on one company. Our own check-ins will travel over ActivityPub, the open W3C standard behind Mastodon.">
+    <Shell page="open-federated" eyebrow="Open · Federated" title="Check-ins without a gatekeeper" lead="Your map should never again depend on one company. Our own check-ins will travel over ActivityPub, the open W3C standard behind Mastodon.">
       <Card title="How it will work">
         <List items={[
           ["You are an actor", "Every member gets an address like @you@internetadventurer.com that other servers can follow.", false],
@@ -242,7 +244,7 @@ export function Federated() {
 export function Impact() {
   const q = useQuery(() => ({ queryKey: ["impact"], queryFn: () => get("/api/v1/public/impact") }));
   return (
-    <Shell eyebrow="Open · Impact" title="What we give back" lead="Our members improve the open maps and data everyone relies on. These are real edits, counted from OpenStreetMap and Wikidata themselves since each member linked their account.">
+    <Shell page="open-impact" eyebrow="Open · Impact" title="What we give back" lead="Our members improve the open maps and data everyone relies on. These are real edits, counted from OpenStreetMap and Wikidata themselves since each member linked their account.">
       <Show when={q.data} fallback={<Card><p>Loading…</p></Card>}>{(d) => (<>
         <div class="grid gap-3 sm:grid-cols-4" data-testid="impact-totals">
           <For each={[[d().totals.contributors, "contributors"], [d().totals.osm_since, "OpenStreetMap changesets"], [d().totals.wikidata_since, "Wikidata edits"],

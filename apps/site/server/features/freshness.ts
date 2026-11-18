@@ -15,6 +15,7 @@ import { readFileSync } from "node:fs";
 import { setting } from "../config.js";
 import { env, siteUrl, USER_AGENT } from "../env.js";
 import { stateGet, stateSet } from "./settings.js";
+import * as content from "./content.js";
 import * as datasources from "./datasources.js";
 import * as paid from "./paidplaces.js";
 import * as archive from "./archive.js";
@@ -27,7 +28,8 @@ const manifest = (): Manifest => JSON.parse(readFileSync(new URL("../data/manife
 
 export type Item = { id: string; group: "bundled" | "database" | "hosted" | "live"; name: string; source: string; updated: number | null;
   cadence_days: number | null; status: "fresh" | "due" | "stale" | "unknown" | "live" | "off"; detail?: string; upstream_version?: string | null;
-  action?: { kind: "refresh" | "workflow" | "backup"; label: string } | null; how: string };
+  action?: { kind: "refresh" | "workflow" | "backup"; label: string } | null; how: string;
+  content?: string | null };   // editable in Admin › Content (its key)
 
 const DAY = 86400;
 const statusOf = (updated: number | null, cadence: number | null): Item["status"] => {
@@ -66,8 +68,12 @@ export async function overview(): Promise<{ items: Item[]; offline: Awaited<Retu
   // bundled reference data
   for (const d of manifest().datasets) {
     const up = UPSTREAM[d.id] ? await latest(...UPSTREAM[d.id]) : null;
-    items.push({ id: d.id, group: "bundled", name: d.name, source: `${d.source} (${d.license})`, updated: epoch(d.refreshed), cadence_days: d.cadence_days,
-      status: statusOf(epoch(d.refreshed), d.cadence_days), upstream_version: up, how: d.refresh, action: null });
+    // a file Admin › Content can replace: its override, when there is one, is what counts
+    const editable = content.ITEMS.find((i) => i.file === d.file), o = editable ? await content.current(editable.key) : null;
+    const updated = o ? o.created_at : epoch(d.refreshed);
+    items.push({ id: d.id, group: "bundled", name: d.name, source: `${d.source} (${d.license})`, updated, cadence_days: d.cadence_days,
+      status: statusOf(updated, d.cadence_days), upstream_version: up, action: null, content: editable?.key ?? null,
+      how: o ? `edited in Admin › Content (version ${o.version}, by ${o.author ?? "an administrator"}); ${d.file} is the default` : editable ? `${d.refresh}, or edit it in Admin › Content` : d.refresh });
   }
   // open data refreshed by the app
   const o = await datasources.overview();

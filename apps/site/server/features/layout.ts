@@ -140,7 +140,8 @@ type Row = storage.Area | "long-term";
 const FOLDERS: Record<Row, string> = { media: "Photos and stickers copied from Foursquare",
   backups: "Recent backups: daily, weekly, on-demand, the community roll-ups", "long-term": "Monthly and yearly backups, kept for months",
   cache: "Offline-mode copies (safe to delete; they rebuild)", tiles: "Self-hosted map tiles (Protomaps)",
-  places: "Foursquare Open Source Places, the whole world (Parquet, read a few row groups at a time)", other: "Anything else" };
+  places: "Foursquare Open Source Places, the whole world (Parquet, read a few row groups at a time)",
+  content: "Images uploaded in Admin › Content (every version, so any can be restored)", other: "Anything else" };
 const PRICE = { STANDARD: 0.015, STANDARD_IA: 0.01 } as const;
 
 export async function overview() {
@@ -154,7 +155,7 @@ export async function overview() {
   const inv = await storage.inventory("");
   const placed = await Promise.all(inv.map(async (o) => ({ ...o, to: await storage.place(o.key) })));
   const rowOf = (o: (typeof placed)[number]): Row => storage.areaOf(o.key) === "backups" && o.to.bucket === "backup" ? "long-term" : storage.areaOf(o.key);
-  const rows: Row[] = ["media", "backups", "long-term", "cache", "tiles", "places", "other"];
+  const rows: Row[] = ["media", "backups", "long-term", "cache", "tiles", "places", "content", "other"];
   const folders = rows.map((row) => {
     const items = placed.filter((o) => rowOf(o) === row);
     const bytes = items.reduce((a, o) => a + o.size, 0);
@@ -164,6 +165,6 @@ export async function overview() {
       configurable: row === "long-term" || row === "media" ? ["class"] : [],
       to_move: items.filter((o) => o.bucket !== o.to.bucket).length,
       monthly_usd: Math.round((bytes / 1024 ** 3) * PRICE[klass] * 100) / 100 };
-  }).filter((f) => (f.area !== "other" && f.area !== "long-term") || f.objects || (f.area === "long-term" && active));
+  }).filter((f) => (f.area !== "other" && f.area !== "long-term" && f.area !== "content") || f.objects || (f.area === "long-term" && active));
   return { ...base, folders };
 }

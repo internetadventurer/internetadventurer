@@ -10,6 +10,7 @@ import { DEFAULT_DESCRIPTION, fullTitle, jsonLd, ldScript, PAGES, SITE_NAME, SIT
 import { sectionOf } from "~/lib/sections";
 import { get, serverOffline, setPreferSnapshot } from "~/lib/api";
 import { setBasemap } from "~/lib/basemap";
+import { setLogo } from "~/lib/branding";
 import { SearchButton, SearchOverlay } from "./SearchOverlay";
 import { HUBS, hubOf, pagesOf } from "~/lib/hubs";
 import { useConfig } from "~/lib/config";
@@ -150,6 +151,7 @@ export function Layout() {
   const cfg = useConfig();
   createEffect(() => cfg.data?.snapshots, (on) => setPreferSnapshot(Boolean(on)));
   createEffect(() => cfg.data?.map, (m) => { if (m || cfg.isError) setBasemap(m); });
+  createEffect(() => cfg.data?.logo, (l) => { setLogo(l ?? null); });   // a logo uploaded in Admin › Content
   const [online, setOnline] = createSignal(typeof navigator === "undefined" ? true : navigator.onLine);
   addEventListener("online", () => setOnline(true)); addEventListener("offline", () => setOnline(false));
   const loc = useLocation();

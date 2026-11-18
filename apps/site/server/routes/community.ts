@@ -10,6 +10,7 @@ import * as gmaps from "../features/gmaps.js";
 import * as costs from "../features/costs.js";
 import * as basemap from "../features/basemap.js";
 import * as search from "../features/search.js";
+import * as content from "../features/content.js";
 import * as analytics from "../features/analytics.js";
 import { isApproved } from "../auth.js";
 import { env, siteUrl } from "../env.js";
@@ -30,7 +31,7 @@ export function communityRoutes() {
   // them). Cached at the CDN for a few minutes at most, so a switch in Admin takes effect quickly.
   app.get("/robots.txt", async (c) => {
     cdn(c, 300, false);
-    return c.text(settings.robotsTxt(await settings.effectiveIndexing(), siteUrl()));
+    return c.text(settings.robotsTxt(await settings.effectiveIndexing(), siteUrl(), await content.text("robots")));
   });
   app.get("/sitemap.xml", async (c) => {
     cdn(c, 3600, false);
@@ -73,7 +74,7 @@ export function communityRoutes() {
     const fx = costs.EFFECTS[m.mode];
     return c.json({ google_client_id: env("GOOGLE_CLIENT_ID") ?? null, gmaps_exact: gmaps.enabled(), mode: m.mode, features: flags(),
       play: { rooms: fx.rooms, room_poll_ms: fx.roomPollMs, lobby_poll_ms: fx.lobbyPollMs }, snapshots: fx.snapshots,
-      map: await basemap.publicConfig() });
+      map: await basemap.publicConfig(), logo: await content.logoUrl() });
   });
 
   // the site in numbers (aggregates of public explorers only, plus reference data): for Built with

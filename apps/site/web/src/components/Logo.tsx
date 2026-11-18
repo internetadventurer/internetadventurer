@@ -1,4 +1,5 @@
 import { Show } from "solid-js";
+import { logo } from "~/lib/branding";
 
 const BRAND = "Internet Adventurer";
 const PRODUCT = "Open atlas";
@@ -8,6 +9,7 @@ export const AUTHOR = "Dustin Whittle";
 export function Logo(props: { class?: string; title?: string; plain?: boolean }) {
   const id = `ia-sun-${Math.random().toString(36).slice(2, 7)}`;
   return (
+    <Show when={!logo()} fallback={<img src={logo()!} class={`object-contain ${props.class ?? ""}`} alt={props.title ?? `${BRAND} · ${PRODUCT}`} data-testid="logo-override" />}>
     <svg viewBox="0 0 40 40" class={props.class} role="img" aria-label={props.title ?? `${BRAND} · ${PRODUCT}`}>
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ACE1AF" /><stop offset="1" stop-color="#6FBF8A" /></linearGradient>
@@ -20,6 +22,7 @@ export function Logo(props: { class?: string; title?: string; plain?: boolean })
       <path d="M23.4 5.2L25.4 11L23.4 9.6L21.4 11Z" fill={`url(#${id})`} />
       <path d="M19.8 23.6H27" stroke={`url(#${id})`} stroke-width="2.4" stroke-linecap="round" />
     </svg>
+    </Show>
   );
 }
 

@@ -117,13 +117,21 @@ async function main() {
   page("/legal", { body: `${nav}<h1>Where every byte comes from, and the terms behind it</h1><p>${esc(PAGES["/legal"].description)}</p>${flows}<p><a href="/data">Data reference</a> · <a href="/privacy-policy">Privacy Policy</a> · <a href="/terms-of-use">Terms of Use</a></p>` });
   page("/data", { body: `${nav}<h1>The canonical data and API reference</h1>${flows}<h2>Public API</h2><ul>${PUBLIC_API.map((a) => `<li><code>${esc(a.path)}</code>: ${esc(a.what)}</li>`).join("")}</ul>` });
   // the legal pages: their sections as a table of contents, read from the page source (the full text loads with the app)
-  const legal = (file: string, path: string, h1: string) => {
+  // (or, when Admin › Content has replaced a page, the headings of its Markdown)
+  const legal = async (file: string, path: string, h1: string, key: string) => {
+    const o = await Promise.resolve(app.request(`${SITE}/api/v1/public/content/page/${key}`, { headers: { "x-real-ip": "build" } }))
+      .then((r: Response) => (r.ok ? r.json() : null)).catch(() => null) as { markdown?: string | null } | null;
+    if (o?.markdown) {
+      const heads = [...o.markdown.matchAll(/^##\s+(.+?)\s*#*$/gm)].map((m) => m[1].replace(/[*_`]/g, ""));
+      page(path, { body: `${nav}<h1>${esc(h1)}</h1><p>${esc(PAGES[path].description)}</p><ol>${heads.map((h) => `<li>${esc(h)}</li>`).join("")}</ol>` });
+      return;
+    }
     const src = readFileSync(join(DIST, "..", "src", "routes", file), "utf8");
     const secs = [...src.matchAll(/\{ id: "([a-z0-9-]+)", h: "([^"]+)"/g)];
     page(path, { body: `${nav}<h1>${esc(h1)}</h1><p>${esc(PAGES[path].description)}</p><ol>${secs.map((m) => `<li><a href="${path}#${m[1]}">${esc(m[2])}</a></li>`).join("")}</ol>` });
   };
-  legal("Privacy.tsx", "/privacy-policy", "Privacy Policy");
-  legal("Terms.tsx", "/terms-of-use", "Terms of Use");
+  await legal("Privacy.tsx", "/privacy-policy", "Privacy Policy", "privacy");
+  await legal("Terms.tsx", "/terms-of-use", "Terms of Use", "terms");
   page("/games/guess", { body: `${nav}<h1>Guess where</h1><p>${esc(PAGES["/games/guess"].description)}</p><p><a href="/games">More games</a></p>` });
   page("/games/higher-lower", { body: `${nav}<h1>Higher or lower</h1><p>${esc(PAGES["/games/higher-lower"].description)}</p><p><a href="/games">More games</a></p>` });
   for (const [handle, p] of Object.entries(profiles)) {

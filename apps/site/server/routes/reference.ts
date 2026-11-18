@@ -86,7 +86,7 @@ export function referenceRoutes() {
     try { return c.json(await sources.purge(c.req.param("id"), u.name ?? u.id, String(b.reason ?? "purged"))); }
     catch (e: any) { throw new HTTPException(400, { message: e.message }); }
   });
-  app.get("/api/v1/admin/mappings", async (c) => { admin(c); const m = await import("../features/mapping.js"); return c.json({ domains: m.DOMAINS, mappings: await m.list() }); });
+  app.get("/api/v1/admin/mappings", async (c) => { admin(c); const m = await import("../features/mapping.js"); return c.json({ domains: await m.domains(), mappings: await m.list() }); });
   app.post("/api/v1/admin/mappings", async (c) => {
     const u = admin(c), b = await c.req.json().catch(() => ({}));
     const m = await import("../features/mapping.js");

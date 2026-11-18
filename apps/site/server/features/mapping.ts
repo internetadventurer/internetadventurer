@@ -1,29 +1,33 @@
 /**
  * The mapping table (value_map): every raw value a source gives us passes through here on its way to a claim, so the
  * same thing is always stored the same way. Like a translator's glossary kept next to the dictionary: reviewed defaults
- * ship in server/data/mappings.json, administrators add or override entries, and any word the translator hasn't seen is
+ * ship in server/data/mappings.json (Admin › Content can replace that file), administrators add or override entries, and any word the translator hasn't seen is
  * written down for review instead of being guessed.
  */
-import { readFileSync } from "node:fs";
 import { sql } from "drizzle-orm";
 import { db, queryRows } from "../db/client.js";
+import * as content from "./content.js";
 
 type Seed = { domains: Record<string, { what: string; source: string; map: Record<string, unknown> }> };
-const SEED: Seed = JSON.parse(readFileSync(new URL("../data/mappings.json", import.meta.url), "utf8"));
-export const DOMAINS = Object.fromEntries(Object.entries(SEED.domains).map(([d, v]) => [d, { what: v.what, source: v.source }]));
+/** The reviewed defaults: Admin › Content's version of mappings.json when there is one, else the file. */
+const seedData = async (): Promise<Seed> => JSON.parse(await content.text("mappings"));
+/** Each domain and what it's for. */
+export const domains = async () => Object.fromEntries(Object.entries((await seedData()).domains).map(([d, v]) => [d, { what: v.what, source: v.source }]));
 const nowS = () => Math.floor(Date.now() / 1000);
 
 let seeded = false;
 let cache: { at: number; rows: Map<string, unknown | null> } | null = null;
 const key = (domain: string, source: string, raw: string) => `${domain}|${source}|${raw}`;
 
-/** Write the reviewed defaults (never over an administrator's row). */
+/** Write the reviewed defaults (never over an administrator's row); defaults no longer listed are removed. */
 export async function seed() {
-  const rows = Object.entries(SEED.domains).flatMap(([domain, d]) => Object.entries(d.map).map(([raw, canonical]) => ({ domain, source_id: d.source, raw, canonical })));
+  const rows = Object.entries((await seedData()).domains).flatMap(([domain, d]) => Object.entries(d.map).map(([raw, canonical]) => ({ domain, source_id: d.source, raw, canonical })));
   await db().execute(sql`insert into value_map(domain, source_id, raw, canonical, origin, updated_at)
     select domain, source_id, raw, canonical, 'seed', ${nowS()} from json_to_recordset(${JSON.stringify(rows)}::json) as x(domain text, source_id text, raw text, canonical jsonb)
     on conflict (domain, source_id, raw) do update set canonical = excluded.canonical, updated_at = excluded.updated_at
       where value_map.origin in ('seed', 'seen')`);
+  await db().execute(sql`delete from value_map v where v.origin = 'seed' and not exists (select 1 from json_to_recordset(${JSON.stringify(rows)}::json)
+    as x(domain text, source_id text, raw text) where x.domain = v.domain and x.source_id = v.source_id and x.raw = v.raw)`);
   seeded = true; cache = null;
 }
 
@@ -69,7 +73,8 @@ export async function flushUnseen() {
 
 /** Set (or clear) a mapping by hand. */
 export async function set(domain: string, source: string, raw: string, canonical: unknown, by: string, note: string | null) {
-  if (!DOMAINS[domain]) throw new Error(`Unknown mapping domain "${domain}". Use one of: ${Object.keys(DOMAINS).join(", ")}.`);
+  const known = await domains();
+  if (!known[domain]) throw new Error(`Unknown mapping domain "${domain}". Use one of: ${Object.keys(known).join(", ")}.`);
   await db().execute(sql`insert into value_map(domain, source_id, raw, canonical, note, origin, updated_by, updated_at)
     values (${domain}, ${source}, ${raw}, ${canonical == null ? null : JSON.stringify(canonical)}::jsonb, ${note}, 'admin', ${by}, ${nowS()})
     on conflict (domain, source_id, raw) do update set canonical = excluded.canonical, note = excluded.note, origin = 'admin', updated_by = excluded.updated_by, updated_at = excluded.updated_at`);

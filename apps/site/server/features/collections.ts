@@ -1,12 +1,11 @@
 /**
  * Collections: US national parks, US state parks, UNESCO World Heritage, national parks worldwide, wonders of the
  * world, premier nature regions and the 50 greatest wonders. Reference places live in the shared `sites` table:
- * curated ones from server/data/collections.json, the rest from open data (Wikidata for UNESCO and national parks,
+ * curated ones from server/data/collections.json (or Admin › Content's version of it), the rest from open data (Wikidata for UNESCO and national parks,
  * OpenStreetMap Overpass for US state parks, one query per state), built by whichever member's sync gets there first.
  * A place counts as visited when one of your checkins is inside its radius (derived from its area where known).
  */
 import { sql } from "drizzle-orm";
-import { readFileSync } from "node:fs";
 import { queryOne, queryRows, type Tx } from "../db/client.js";
 import { nowInt } from "../db/kv.js";
 import { OVERPASS, WIKIDATA_SPARQL } from "../env.js";
@@ -15,11 +14,16 @@ import { US_CODES } from "../geo/admin1.js";
 import { countryName, km } from "../geo/taxonomy.js";
 import { TOUR_SOURCES } from "./tourdefs.js";
 import { labelsQ, lookupQ, setQuery, WD_SET, WD_SETS } from "./wdsets.js";
+import * as content from "./content.js";
 
 type Curated = { version: number; collections: { key: string; title: string; group: string; source: string; drill?: string;
   sites: { name: string; cc: string; state?: string; lat: number; lng: number; r: number; group?: string; rank?: number }[] }[] };
-let curatedData: Curated | undefined;
-const curated = (): Curated => (curatedData ??= JSON.parse(readFileSync(new URL("../data/collections.json", import.meta.url), "utf8")));
+/** The curated collections and the version they're loaded as: the file's own version, or Admin › Content's ("o" + its version). */
+async function curated(): Promise<{ data: Curated; version: string }> {
+  const row = await content.current("collections");
+  const data: Curated = JSON.parse(await content.text("collections"));
+  return { data, version: row ? `o${row.version}` : String(data.version) };
+}
 
 /** Every collection, in display order. `sources` are what build it (one per US state for state parks). */
 export const COLLECTIONS: { key: string; title: string; group: string; source: string; drill: "country" | "state"; remote?: string[];
@@ -49,11 +53,11 @@ const slug = (s: string) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerC
 // ------------------------------------------------------------------------------------------------ building ---
 /** Load the curated collections when the bundled file's version changes (cheap check; runs in any member's plan). */
 export async function ensureCurated(tx: Tx): Promise<void> {
-  const d = curated();
+  const { data: d, version } = await curated();
   const st = await queryOne(tx, sql`select detail from site_sources where source = 'curated'`);
-  if (st?.detail === String(d.version)) return;
+  if (st?.detail === version) return;
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext('collections:curated'))`);
-  if ((await queryOne(tx, sql`select detail from site_sources where source = 'curated'`))?.detail === String(d.version)) return;
+  if ((await queryOne(tx, sql`select detail from site_sources where source = 'curated'`))?.detail === version) return;
   await tx.execute(sql`delete from sites where source = 'curated'`);
   let n = 0;
   for (const c of d.collections) {
@@ -65,7 +69,7 @@ export async function ensureCurated(tx: Tx): Promise<void> {
         as x(collection text, id text, name text, cc text, state text, lat float8, lng float8, r float8, meta jsonb)
       on conflict (collection, id) do nothing`);
   }
-  await saveSource(tx, "curated", "ok", n, String(d.version));
+  await saveSource(tx, "curated", "ok", n, version);
 }
 
 const saveSource = (tx: Tx, source: string, status: string, count: number | null, detail: string | null) =>

@@ -733,3 +733,21 @@ export const placeShapes = pgTable("place_shapes", {
   placeId: text().primaryKey(), sourceId: text().notNull(), sourceRef: text(), geometry: jsonb(), license: text(), note: text(),
   w: doublePrecision(), s: doublePrecision(), e: doublePrecision(), n: doublePrecision(), points: integer(), retrievedAt: epoch().notNull(),
 }).enableRLS();
+// ------------------------------------------------------------------------------------------------- content ---
+/**
+ * Content overrides, edited in Admin › Content: the data files, the public text files, site pages, email templates and
+ * images. Every save is a new version (never updated in place), so any two can be compared and any one restored; the
+ * newest version of a key is what the site uses, and a "reset" version means "back to the file in the repository".
+ * Text lives here; images live in the primary bucket (content/…) and only their key is kept. Server-owned: no member policy.
+ */
+export const contentVersions = pgTable("content_versions", {
+  id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  key: text().notNull(), version: integer().notNull(),
+  action: text().notNull(),                          // save | upload | revert | reset
+  body: text(),                                      // text content (null for images and resets)
+  objectKey: text(),                                 // images: where the bytes are in the primary bucket
+  contentType: text().notNull(), bytes: integer().notNull().default(0), sha256: text(),
+  width: integer(), height: integer(),               // images
+  revertOf: integer(),                               // revert: the version it restored
+  authorId: text(), author: text(), reason: text().notNull(), createdAt: epoch().notNull(),
+}, (t) => [unique().on(t.key, t.version)]).enableRLS();

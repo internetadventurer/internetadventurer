@@ -12,6 +12,7 @@
  *   backups/   database/<backup id>/…, community/<date>…, latest.json
  *   cache/     offline/v1/<member or public>/…                the offline-mode cache (safe to delete; it rebuilds)
  *   tiles/     planet.pmtiles                                 self-hosted Protomaps map tiles
+ *   content/   <item>/<sha256>.<ext>                          images uploaded in Admin › Content (logo, icons, social preview)
  *
  * What lives where is split in two:
  *   - keys, only from the environment: S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY for the primary bucket and
@@ -30,8 +31,8 @@ import { env, key } from "../env.js";
 export type BucketId = "primary" | "backup";
 type Provider = "r2" | "s3";
 export type StorageClass = "STANDARD" | "STANDARD_IA";
-export type Area = "media" | "backups" | "cache" | "tiles" | "places" | "other";
-const AREAS = ["media", "backups", "cache", "tiles", "places"] as const;
+export type Area = "media" | "backups" | "cache" | "tiles" | "places" | "content" | "other";
+const AREAS = ["media", "backups", "cache", "tiles", "places", "content"] as const;
 export type BucketSettings = { provider: Provider; account: string | null; endpoint: string | null; region: string; bucket: string };
 export type Buckets = { primary: BucketSettings; backup: BucketSettings & { enabled: boolean } };
 type Layout = { backups: { class: StorageClass }; media: { class: StorageClass } };
