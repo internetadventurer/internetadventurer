@@ -322,8 +322,11 @@ export async function compute(tx: Tx) {
 }
 type TripsData = Awaited<ReturnType<typeof compute>>;
 
-/** Recomputed only when the data, the settings or the edits change (one kv read otherwise). */
-export async function cached(tx: Tx): Promise<TripsData> {
+/** Recomputed only when the data, the settings or the edits change (one kv read otherwise). Inside the community view
+ * (trust.forCommunity, held check-ins left out) trips are computed fresh and never saved, so the member's own trips,
+ * their ids and their edits always come from all their check-ins. */
+export async function cached(tx: Tx, opts: { community?: boolean } = {}): Promise<TripsData> {
+  if (opts.community) return compute(tx);
   const key = createHash("sha1").update(JSON.stringify([await kvGet(tx, "data_version", 0), await settings(tx), await edits(tx)])).digest("hex");
   const snap = await kvGet<any>(tx, "snap_trips");
   if (snap?.key === key) return snap.data;

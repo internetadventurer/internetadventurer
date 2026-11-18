@@ -171,7 +171,8 @@ export async function step(budgetMs = 40_000) {
 async function backupStep(j: Job): Promise<Job> {
   if (j.i >= j.steps.length) return finishBackup(j);
   const s = j.steps[j.i];
-  const read = async (tx: any) => (await tx.execute(sql`select ctid::text c, to_jsonb(t) r from ${sql.raw(ident(s.table))} t
+  // the alias must not match any column name (held_out has a column `t`: to_jsonb(t) dumped that column, not the row)
+  const read = async (tx: any) => (await tx.execute(sql`select ctid::text c, to_jsonb(ia_row__) r from ${sql.raw(ident(s.table))} ia_row__
     ${j.cursor ? sql`where ctid > ${j.cursor}::tid` : sql``} order by ctid limit ${PART_ROWS}`)).rows as any[];
   const rows = s.uid ? await withMember(s.uid, read) : await read(db());
   if (rows.length) {
@@ -239,9 +240,7 @@ async function restoreStep(j: Job): Promise<Job> {
     // accounts deleted after the backup was taken stay deleted (their shared rows go with them)
     const gone = await stateGet<string[]>("deleted_users", []);
     if (gone.length) await db().execute(sql`delete from "user" where id = any(${sql.param(gone)})`);
-    // bring back the sessions that were open when the restore started (their accounts permitting)
-    for (const s of j.sessions ?? []) await db().execute(sql`insert into session select * from jsonb_populate_record(null::session, ${JSON.stringify(s)}::jsonb)
-      where exists (select 1 from "user" u where u.id = ${s.user_id}) on conflict do nothing`).catch(() => {});
+    await reopenSessions(j);
     await db().execute(sql`select setval(pg_get_serial_sequence('security_events', 'id'), coalesce((select max(id) from security_events), 1))`).catch(() => {});
     await stateSet("backup_last_restore", { from: j.from, at: nowS(), rows: j.rows });
     return { ...j, done: nowS(), phase: "done", steps: [], sessions: [] };
@@ -263,7 +262,16 @@ async function restoreStep(j: Job): Promise<Job> {
     }
   };
   if (uid) await withMember(uid, load); else await load(db());
+  // the admin running the restore keeps their session: it comes back as soon as the accounts do, not only at the end,
+  // so a restore that takes several step requests isn't cut off half way
+  if (table === "user") await reopenSessions(j);
   return { ...j, i: j.i + 1, rows: j.rows + lines.length };
+}
+
+/** Bring back the sessions that were open when the restore started (their accounts permitting). Safe to repeat. */
+async function reopenSessions(j: Job) {
+  for (const s of j.sessions ?? []) await db().execute(sql`insert into session select * from jsonb_populate_record(null::session, ${JSON.stringify(s)}::jsonb)
+    where exists (select 1 from "user" u where u.id = ${s.user_id}) on conflict do nothing`).catch(() => {});
 }
 
 // ------------------------------------------------------------------------------------------ the catalogue ---

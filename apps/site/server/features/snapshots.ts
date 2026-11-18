@@ -95,7 +95,7 @@ export async function publishStats(uid: string, tx?: Tx): Promise<void> {
         (select count(*) from checkins where created_at >= ${yearStart})::int checkins_year,
         (select count(*) from (select venue_id from checkins group by venue_id having min(created_at) >= ${nowInt() - 30 * 86400}) f)::int new_places_month,
         (select count(distinct v.category_id) from venues v where v.is_private = 0 and v.id in (select venue_id from checkins))::int category_count`);
-    return { snap, extra, globe: held ? await globe(t) : (await kvGet<any>(t, "snap_globe"))?.data ?? [], trips: trips.publicCounts(await trips.cached(t)),
+    return { snap, extra, globe: held ? await globe(t) : (await kvGet<any>(t, "snap_globe"))?.data ?? [], trips: trips.publicCounts(await trips.cached(t, { community: held })),
       cities: await story.cityRows(t), sites: await collections.visits(t), stickers: await stickersF.usage(t), months: await seasons.cityMonthRows(t) };
   });
   const got = tx ? await read(tx) : await withMember(uid, read);
