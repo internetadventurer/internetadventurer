@@ -2,7 +2,9 @@
 
 Only **keys** (secrets, tokens, client ids) and a few **boot settings** live in the environment. Everything else is a
 setting in Admin › Settings, stored in the database. The admin's Settings tab shows the same list live. It shows each
-name as set or missing, and never a value.
+name as set or missing, and never a value. Content is neither: page text, email wording, `llms.txt` and the other public
+files, the logo and icons, and the bundled data files are edited in Admin › Content, versioned in the database (images in
+the primary bucket), with the repository's files as the default.
 
 **Naming:** `<SERVICE>_<THING>`, where the thing is `CLIENT_ID`, `CLIENT_SECRET`, `API_KEY`, `ACCESS_KEY_ID`,
 `SECRET_ACCESS_KEY`, `WEBHOOK_SECRET`, `PUBLIC_TOKEN`, `SECRET_TOKEN` or `TOKEN`. Names that platforms and libraries

@@ -5,6 +5,7 @@ import { External } from "~/components/Links";
 export default function Privacy() {
   return (
     <LegalPage
+      page="privacy"
       title="Privacy Policy"
       intro={<>
         <b>The short version:</b> we read your own Foursquare &amp; Swarm data, with your permission, <b>only</b> to show you personal

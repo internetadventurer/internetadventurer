@@ -1,99 +1,89 @@
 /** Transactional email (beta approvals / denials, email-change verification) through Resend. Plain messages, no tracking pixels.
+ * The wording of each is a template (email-templates.ts) the administrator can change in Admin › Content.
  * Without RESEND_API_KEY nothing is sent and callers get {sent: false, skipped} so the admin UI can say so. */
 import { Resend } from "resend";
 import { setting } from "../config.js";
 import { env, siteUrl } from "../env.js";
 import { count } from "./costs.js";
+import * as content from "./content.js";
+import { EMAIL_BY_KEY, fill, parseTemplate } from "./email-templates.js";
+import { escapeHtml, safeHref, toHtml } from "./markdown.js";
 
 export const sender = () => setting("email.from") || `Internet Adventurer <hello@${setting("email.domain")}>`;
 export const configured = () => Boolean(env("RESEND_API_KEY"));
 
 /** Tests capture mail here instead of calling Resend. @public (tests) */
-export const outbox: { to: string; subject: string; text: string }[] = [];
+export const outbox: { to: string; subject: string; text: string; html: string }[] = [];
 
-const html = (text: string) => `<div style="font-family:Inter,Arial,sans-serif;font-size:15px;line-height:1.55;color:#0B1F4D">`
-  + text.trim().split("\n\n").map((p) => `<p>${p.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>")}</p>`).join("")
-  + "</div>";
+const wrap = (inner: string) => `<div style="font-family:Inter,Arial,sans-serif;font-size:15px;line-height:1.55;color:#0B1F4D">${inner}</div>`;
+/** Plain text as HTML paragraphs (reports and anything not from a template). */
+const html = (text: string) => wrap(text.trim().split("\n\n").map((p) => `<p>${escapeHtml(p).replace(/\n/g, "<br>")}</p>`).join(""));
 
-async function send(to: string | null, subject: string, text: string) {
+async function send(to: string | null, subject: string, text: string, htmlBody = html(text)) {
   if (!to) return { sent: false, skipped: "no email address on file" };
-  if (env("MAIL_CAPTURE") === "1") { outbox.push({ to, subject, text }); return { sent: true, id: `test-${outbox.length}` }; }
+  if (env("MAIL_CAPTURE") === "1") { outbox.push({ to, subject, text, html: htmlBody }); return { sent: true, id: `test-${outbox.length}` }; }
   if (!configured()) return { sent: false, skipped: "email not configured (RESEND_API_KEY)" };
   count("emails");
   try {
     const { data, error } = await new Resend(env("RESEND_API_KEY")).emails.send({ from: sender(), to: [to], subject, text,
-      html: html(text), ...(setting("email.reply_to") ? { replyTo: setting("email.reply_to") } : {}) });
+      html: htmlBody, ...(setting("email.reply_to") ? { replyTo: setting("email.reply_to") } : {}) });
     return error ? { sent: false, error: `Resend: ${error.message}`.slice(0, 200) } : { sent: true, id: data?.id };
   } catch (e) { // never fail the admin action because email is down
     return { sent: false, error: String(e).slice(0, 200) };
   }
 }
 
+/**
+ * One email from its template (Admin › Content's version when there is one, else the default in email-templates.ts):
+ * the subject and text with the values filled in, and the Markdown rendered to HTML with the values filled in after,
+ * escaped (a link placeholder becomes a link). @public (Admin › Content's preview)
+ */
+export function render(key: string, source: string, vars: Record<string, string>) {
+  const t = EMAIL_BY_KEY.get(key)!;
+  const { subject, body } = parseTemplate(source);
+  const tokens: string[] = [];
+  const marked = body.replace(/\{\{\s*([a-z_]+)\s*\}\}/g, (_m, k: string) => { tokens.push(k); return `iavar${tokens.length - 1}x`; });
+  const value = (k: string) => {
+    const v = vars[k] ?? "";
+    return t.links?.includes(k) && /^https?:\/\//.test(v) ? `<a href="${escapeHtml(v)}">${escapeHtml(v)}</a>` : escapeHtml(v).replace(/\n/g, "<br>");
+  };
+  const href = (k: string) => { const v = vars[k] ?? ""; return safeHref(v) ? escapeHtml(v) : "#"; };
+  const htmlBody = toHtml(marked).replace(/href="iavar(\d+)x"/g, (_m, i: string) => `href="${href(tokens[Number(i)])}"`)
+    .replace(/iavar(\d+)x/g, (_m, i: string) => value(tokens[Number(i)])).replace(/<p>\s*<\/p>\n?/g, "");
+  return { subject: fill(subject, vars).replace(/\s+/g, " ").trim(), text: fill(body, vars).trim(), html: wrap(htmlBody) };
+}
+const template = async (key: string, to: string | null, vars: Record<string, string>) => {
+  const m = render(key, await content.text(key), vars);
+  return send(to, m.subject, m.text, m.html);
+};
+const firstName = (name: string | null) => (name || "there").split(" ")[0];
+
 /** A plain operations report to an administrator (clean-up, failover). */
 export const opsReport = (to: string, subject: string, text: string) => send(to, subject, text);
 
 export function decision(name: string | null, to: string | null, status: string, reason: string | null) {
-  const first = (name || "there").split(" ")[0], site = siteUrl();
-  if (status === "approved") {
-    return send(to, "You're in — welcome to Internet Adventurer", `Hi ${first},\n\nGood news: your Internet Adventurer beta access is approved.\n\n`
-      + `Sign in at ${site} with Foursquare and your travel history will start syncing into your atlas. `
-      + "A big history can take a few hours to finish; it carries on in the background.\n\n"
-      + (reason ? `A note from the admin: ${reason}\n\n` : "")
-      + `Your profile is public by default; you can make it private any time from your Account page.\n\nHappy exploring,\nInternet Adventurer\n${site}`);
-  }
-  return send(to, "About your Internet Adventurer beta request", `Hi ${first},\n\nThanks for your interest in Internet Adventurer. `
-    + `We're not able to approve your beta access right now.\n\nReason: ${reason || "not specified"}\n\n`
-    + "Your account data has not been synced. You can remove Internet Adventurer from your connected apps in "
-    + `your Foursquare settings at any time.\n\nInternet Adventurer\n${site}`);
+  const vars = { first: firstName(name), site: siteUrl() };
+  if (status === "approved") return template("email-approved", to, { ...vars, admin_note: reason ? `A note from the admin: ${reason}` : "" });
+  return template("email-denied", to, { ...vars, reason: reason || "not specified" });
 }
 
 /** Better Auth's change-email verification: the link goes to the new address and expires in an hour. */
-export function verifyEmail(name: string | null, to: string, url: string) {
-  const first = (name || "there").split(" ")[0];
-  return send(to, "Confirm your new Internet Adventurer email", `Hi ${first},\n\nConfirm this address for your Internet Adventurer `
-    + `account by opening the link below (it expires in an hour):\n\n${url}\n\nIf you didn't ask for this, ignore this email; `
-    + `nothing changes.\n\nInternet Adventurer\n${siteUrl()}`);
-}
+export const verifyEmail = (name: string | null, to: string, url: string) => template("email-verify", to, { first: firstName(name), site: siteUrl(), url });
 
 /** Confirm a new account's address (sent on sign-up). */
-export function confirmSignUp(name: string | null, to: string, url: string) {
-  const first = (name || "there").split(" ")[0];
-  return send(to, "Confirm your email for Internet Adventurer", `Hi ${first},\n\nWelcome to Internet Adventurer. Confirm your email by `
-    + `opening the link below (it expires in an hour), and you're in:\n\n${url}\n\nIf you didn't sign up, ignore this email; `
-    + `no account is created without it.\n\nInternet Adventurer\n${siteUrl()}`);
-}
+export const confirmSignUp = (name: string | null, to: string, url: string) => template("email-confirm", to, { first: firstName(name), site: siteUrl(), url });
 
 /** A password reset link. */
-export function resetPassword(name: string | null, to: string, url: string) {
-  const first = (name || "there").split(" ")[0];
-  return send(to, "Reset your Internet Adventurer password", `Hi ${first},\n\nOpen the link below to choose a new password `
-    + `(it expires in an hour and works once):\n\n${url}\n\nIf you didn't ask for this, ignore this email; your password `
-    + `stays the same.\n\nInternet Adventurer\n${siteUrl()}`);
-}
+export const resetPassword = (name: string | null, to: string, url: string) => template("email-reset", to, { first: firstName(name), site: siteUrl(), url });
 
 /** A one-time sign-in link, or the "your archive is ready" note that carries one. */
-export function magicLink(name: string | null, to: string, url: string, purpose?: string) {
-  const first = (name || "there").split(" ")[0];
-  if (purpose === "archive")
-    return send(to, "Your Internet Adventurer archive", `Hi ${first},\n\nYour complete Internet Adventurer record is ready for you to keep: `
-      + "every checkin, place, list, trip and photo index as tidy JSON files, a PDF of your life on Foursquare, and the community roll-up.\n\n"
-      + `Sign in with this link (it works for 24 hours, once) and choose "Download my archive" on your Account page:\n\n${url}\n\n`
-      + `You don't need Foursquare to sign in with it.\n\nInternet Adventurer\n${siteUrl()}`);
-  return send(to, "Sign in to Internet Adventurer", `Hi ${first},\n\nHere's your sign-in link. It works once and expires in 15 minutes:\n\n${url}\n\n`
-    + `If you didn't ask for it, ignore this email; nobody can sign in without the link.\n\nInternet Adventurer\n${siteUrl()}`);
-}
+export const magicLink = (name: string | null, to: string, url: string, purpose?: string) =>
+  template(purpose === "archive" ? "email-archive" : "email-signin", to, { first: firstName(name), site: siteUrl(), url });
 
 /** A safety alert to someone in a member's emergency circle: an SOS, or a plan they didn't mark safe in time. */
 export function safetyAlert(to: string | null, a: { from: string; to: string; reason: "sos" | "overdue"; plan: { what: string; place: string | null; backBy: number } | null;
   url: string; hours: number; note: string }) {
-  const first = (a.to || "there").split(" ")[0];
   const when = (t: number) => new Date(t * 1000).toUTCString().replace(":00 GMT", " UTC");
-  const subject = a.reason === "sos" ? `${a.from} sent an SOS` : `${a.from} hasn't checked in as safe`;
-  const plan = a.plan ? `Their plan: ${a.plan.what}${a.plan.place ? ` (${a.plan.place})` : ""}, back by ${when(a.plan.backBy)}.\n\n` : "";
-  return send(to, subject, `Hi ${first},\n\n`
-    + (a.reason === "sos" ? `${a.from} used SOS on Internet Adventurer and chose you as an emergency contact.\n\n`
-      : `${a.from} planned to be back by now and hasn't marked themselves safe. You're one of their emergency contacts.\n\n`)
-    + plan
-    + `Where they were last seen, with every signal we have and how old it is (the link works for ${a.hours} hours, and ${a.from} can see that it was opened):\n${a.url}\n\n`
-    + `${a.note}\n\nInternet Adventurer`);
+  const plan = a.plan ? `Their plan: ${a.plan.what}${a.plan.place ? ` (${a.plan.place})` : ""}, back by ${when(a.plan.backBy)}.` : "";
+  return template(a.reason === "sos" ? "email-sos" : "email-overdue", to, { first: firstName(a.to), from: a.from, plan, url: a.url, hours: String(a.hours), note: a.note });
 }

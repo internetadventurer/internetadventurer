@@ -140,6 +140,19 @@ providers with `External` and `PARTIES` (`web/src/lib/links.ts`).
 </details>
 
 <details>
+<summary><b>Content an administrator can change (pages, emails, public files, images, data files)</b></summary>
+
+Each is an item in `ITEMS` in `server/features/content.ts` (kind, label, the default file, where it's served, its
+check). The file in the repository stays the default: editing `web/public/llms.txt` or `server/data/rankings.json`
+changes what the site uses only while no override is set in Admin › Content (the item there says which). Read content
+with `content.text(key)` (or `content.image(key)`), never with `readFileSync`, so an override applies. A new file in
+`web/public/` that should be overridable also needs its path in `SERVED_BY_API` (`web/vite.config.ts`), in `FILES`
+(`server/routes/content.ts`), and in `vercel.json` (the rewrite and the function's `includeFiles`). A new email is a
+template in `server/features/email-templates.ts` with its placeholders; mark the ones it can't work without as required.
+A page becomes editable by wrapping its content in `<Overridable page="key">`.
+</details>
+
+<details>
 <summary><b>Costs and modes</b></summary>
 
 `server/features/costs.ts` meters requests and CPU, prices the month, and picks normal, low-cost or minimal mode; a

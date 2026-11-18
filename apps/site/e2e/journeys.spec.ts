@@ -814,7 +814,7 @@ test("admin overview: a jump-off point with quick approve, cost mode, alerts and
   await expect(page).toHaveURL(/\/administration$/);
   const ov = page.getByTestId("admin-overview");
   await expect(ov).toBeVisible();
-  await expect(page.getByTestId("subnav-admin").getByRole("link")).toHaveCount(11);
+  await expect(page.getByTestId("subnav-admin").getByRole("link")).toHaveCount(12);
   await expect(page.getByTestId("admin-alerts")).toBeVisible();
   const quick = page.getByTestId("quick-approve");
   const row = quick.locator('[data-testid^="quick-"]').first();
@@ -1096,4 +1096,84 @@ test("import a GPX file: preview what it holds, import it in batches, then remov
   await card.getByRole("button", { name: "Remove" }).click();
   await card.getByRole("button", { name: "Remove its 3 points?" }).click();
   await expect(card).toContainText("removing");
+});
+
+test("admin content: edit llms.txt and the privacy page with checks and a preview, compare versions, restore and reset", async ({ page, browser }) => {
+  await signIn(page, "owner");
+  await page.goto("/administration/settings");
+  await page.getByTestId("subnav-admin").getByRole("link", { name: "Content" }).click();
+  await expect(page).toHaveURL(/\/administration\/content$/);
+  const panel = page.getByTestId("admin-content");
+  await expect(panel.getByTestId("content-llms")).toContainText("default");
+  await expect(panel.getByTestId("content-llms")).toContainText("web/public/llms.txt");
+
+  // llms.txt: the editor opens on the repository's file; a save needs a reason and becomes version 1, served at once
+  await panel.getByTestId("content-llms").getByRole("button", { name: "Edit llms.txt" }).click();
+  const ed = page.getByTestId("content-editor");
+  const code = ed.getByRole("textbox", { name: "llms.txt text" });
+  await expect(code).toContainText("# Internet Adventurer");
+  await code.fill("");
+  await expect(ed.getByTestId("content-check")).toContainText("The file is empty");
+  await code.fill("# Internet Adventurer\n\nEdited from the admin.\n");
+  await expect(ed.getByTestId("content-check")).toContainText("Looks good");
+  const save = ed.getByRole("button", { name: "Save as a new version" });
+  await expect(save).toBeDisabled();                                            // no reason yet
+  await ed.getByLabel("Reason for the change").fill("shorter summary");
+  await save.click();
+  await expect(ed.getByTestId("content-note")).toContainText("Saved");
+  await expect(ed.getByTestId("content-version-1")).toContainText("shorter summary");
+  expect(await (await page.request.get("/llms.txt")).text()).toBe("# Internet Adventurer\n\nEdited from the admin.\n");
+  await expect(panel.getByTestId("content-llms")).toContainText("overridden · v1");
+
+  // a second version, the changes between them, then restore the first and reset to the default (two steps)
+  await code.fill("# Internet Adventurer\n\nEdited again.\n");
+  await ed.getByLabel("Reason for the change").fill("second pass");
+  await save.click();
+  await expect(ed.getByTestId("content-version-2")).toBeVisible();
+  await ed.getByTestId("content-version-1").getByRole("button", { name: "Compare with now" }).click();
+  const diff = ed.getByTestId("content-diff");
+  await expect(diff).toContainText("- Edited from the admin.");
+  await expect(diff).toContainText("+ Edited again.");
+  await ed.getByTestId("content-version-1").getByRole("button", { name: "Restore" }).click();
+  await ed.getByLabel("Reason to restore version 1").fill("the first read better");
+  await ed.getByRole("button", { name: "Restore v1 now" }).click();
+  await expect(ed.getByTestId("content-version-3")).toContainText("restored (v1)");
+  expect(await (await page.request.get("/llms.txt")).text()).toBe("# Internet Adventurer\n\nEdited from the admin.\n");
+  await ed.getByLabel("Reason for the change").fill("back to the repository");
+  await ed.getByRole("button", { name: "Reset to default" }).click();
+  await ed.getByRole("button", { name: "Reset to the default now?" }).click();
+  await expect(ed.getByTestId("content-version-4")).toContainText("reset to default");
+  expect(await (await page.request.get("/llms.txt")).text()).toBe(readFileSync("web/public/llms.txt", "utf8"));
+
+  // the privacy page: start from the built-in page, edit the Markdown with a live (sanitised) preview, and visitors see it
+  await page.goto("/administration/content#privacy");
+  await expect(ed.getByRole("button", { name: "Start from the built-in page" })).toBeVisible();
+  await ed.getByRole("button", { name: "Start from the built-in page" }).click();
+  const md = ed.getByRole("textbox", { name: "Privacy Policy text" });
+  await expect(md).toContainText("# Privacy Policy");
+  await expect(md).toContainText("## 1. Who we are");
+  await md.fill("# Privacy Policy\n\nWe keep **very little** about you.\n\n<img src=x onerror=alert(1)>\n");
+  const preview = ed.getByTestId("content-preview");
+  await expect(preview.locator("strong")).toHaveText("very little");
+  expect(await preview.innerHTML()).not.toContain("onerror");
+  await ed.getByLabel("Reason for the change").fill("plain-language rewrite");
+  await ed.getByRole("button", { name: "Save as a new version" }).click();
+  await expect(ed.getByTestId("content-note")).toContainText("Saved");
+  const visitor = await (await browser.newContext()).newPage();
+  await visitor.goto("/privacy-policy");
+  await expect(visitor.locator("[data-content-override=privacy]")).toContainText("We keep very little about you.");
+  await expect(visitor.getByRole("heading", { level: 1, name: "Privacy Policy" })).toBeVisible();
+  await ed.getByLabel("Reason for the change").fill("restore the full policy");
+  await ed.getByRole("button", { name: "Reset to default" }).click();
+  await ed.getByRole("button", { name: "Reset to the default now?" }).click();
+  await expect(ed.getByTestId("content-version-2")).toContainText("reset to default");
+  await visitor.close();
+
+  // emails: a required placeholder can't be removed, and the preview shows the message with sample values
+  await page.goto("/administration/content#email-signin");
+  const mail = ed.getByRole("textbox", { name: "Sign-in link text" });
+  await expect(mail).toContainText("Subject: Sign in to Internet Adventurer");
+  await expect(ed.getByTestId("email-preview-subject")).toHaveText("Sign in to Internet Adventurer");
+  await mail.fill("Subject: Your link\n\nHi {{first}}, no link here.\n");
+  await expect(ed.getByTestId("content-check")).toContainText("Keep {{url}}");
 });

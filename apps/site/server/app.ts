@@ -46,6 +46,7 @@ import { fedRoutes } from "./routes/federation.js";
 import { federation as fedMiddleware } from "@fedify/hono";
 import { federation, fedOn, isFedPath as fedPaths } from "./features/federation.js";
 import { assetRoutes } from "./routes/assets.js";
+import { contentRoutes } from "./routes/content.js";
 import type { Env } from "./routes/types.js";
 import { describe, problem } from "./errors.js";
 import * as config from "./config.js";
@@ -127,7 +128,10 @@ export function createApp(extra?: (app: Hono<Env>) => void) {
     }
   });
   // request bodies stay small (the largest legitimate one, a Foursquare push, is a few kB)
-  app.use("/api/*", bodyLimit({ maxSize: 512 * 1024, onError: (c) => c.json({ detail: "Request too large" }, 413) }));
+  // (images uploaded in Admin › Content are the exception, up to 2 MB)
+  const small = bodyLimit({ maxSize: 512 * 1024, onError: (c) => c.json({ detail: "Request too large" }, 413) });
+  const upload = bodyLimit({ maxSize: 2 * 1024 * 1024, onError: (c) => c.json({ detail: "That file is too large (2 MB at most)." }, 413) });
+  app.use("/api/*", (c, next) => (/^\/api\/v1\/admin\/content\/[a-z0-9-]+\/upload$/.test(c.req.path) ? upload : small)(c, next));
   // cross-site writes are refused outright (the session cookie is SameSite=Lax too; this is defence in depth).
   // Foursquare's push webhook is the one cross-site POST we accept, and it's signed.
   app.use("/api/*", async (c, next) => {
@@ -278,6 +282,7 @@ export function createApp(extra?: (app: Hono<Env>) => void) {
   app.route("/", circleRoutes());
   app.route("/", safetyRoutes());
   app.route("/", fedRoutes());
+  app.route("/", contentRoutes());
   extra?.(app);
   app.notFound((c) => problem(c, { title: "Not found", status: 404, code: "no_route", detail: `There is no ${c.req.method} ${c.req.path}.` }));
   return app;

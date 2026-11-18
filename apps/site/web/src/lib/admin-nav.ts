@@ -1,5 +1,5 @@
 /** The admin's sections, grouped by the job at hand. One list drives the sidebar's sub-menu, the mobile tabs and each page's header. */
-import { Activity, Archive, Cog, Coins, Database, Gauge, LayoutDashboard, Library, ListChecks, Shield, Users } from "@lucide/solid";
+import { Activity, Archive, Cog, Coins, Database, FilePen, Gauge, LayoutDashboard, Library, ListChecks, Shield, Users } from "@lucide/solid";
 
 export type AdminSection = { id: string; label: string; icon: typeof Activity; what: string };
 export const ADMIN_GROUPS: { label: string; sections: AdminSection[] }[] = [
@@ -18,6 +18,7 @@ export const ADMIN_GROUPS: { label: string; sections: AdminSection[] }[] = [
     { id: "security", label: "Security", icon: Shield, what: "Sign-in protection, rate limits and the Content-Security-Policy." },
     { id: "backups", label: "Backups", icon: Archive, what: "Backups, restore, the media archive and both storage buckets." }] },
   { label: "Configure", sections: [
+    { id: "content", label: "Content", icon: FilePen, what: "Pages, emails, public files, images and data files: edit, compare versions, restore or reset to the default." },
     { id: "settings", label: "Settings", icon: Cog, what: "Every setting, and the environment's keys by name." }] },
 ];
 export const ADMIN_SECTIONS = ADMIN_GROUPS.flatMap((g) => g.sections);

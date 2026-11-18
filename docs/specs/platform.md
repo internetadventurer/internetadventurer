@@ -41,7 +41,15 @@
 ## Administration
 - Members (approve, ban, retry sync), operations, security, backups (schedule, run, pause, resume, stop, restore,
   retention), costs and modes (budget, automatic low-cost/minimal), storage & budget (inventory, savings, clean-up),
-  map tiles (OpenFreeMap / Protomaps / Mapbox).
+  map tiles (OpenFreeMap / Protomaps / Mapbox; the tiles setting picks from the planet files in the bucket).
+- **Content** (Admin › Content): everything the admin used to see only as a file path is edited in place. Site pages
+  (Privacy, Terms, the Open pages) and email templates in Markdown with a live preview (pages sanitised as they will show;
+  emails with sample values); `llms.txt`, `humans.txt` and extra `robots.txt` rules; the logo, social preview image and
+  icons (uploaded, checked for format and size); the rankings, mappings and curated collections data files (JSON,
+  checked for the shape their loader reads). Each item shows whether the site uses the repository's default or an
+  override, and who last changed it, when and why. Every save is a version with a required reason: compare any two,
+  restore any one, or reset to the default (the repository file, which always stays the fallback). Admin › Data and
+  Search engines link straight to the matching item.
 
 ## Costs
 - **Hosting:** Vercel is the primary, Hetzner Cloud the cold standby (code, no servers, about an hour to stand up), and GKE a third

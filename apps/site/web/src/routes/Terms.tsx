@@ -4,6 +4,7 @@ import { CONTACT, LegalPage } from "~/components/Legal";
 export default function Terms() {
   return (
     <LegalPage
+      page="terms"
       title="Terms of Use"
       intro={<>
         <b>The short version:</b> Internet Adventurer is a free, <b>strictly non-commercial</b> hobby project by Dustin Whittle.

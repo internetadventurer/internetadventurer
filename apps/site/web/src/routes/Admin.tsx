@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
-import { createSignal, For, Show } from "solid-js";
+import { createSignal, For, lazy, onSettled, Show } from "solid-js";
 import { Link, useParams } from "@tanstack/solid-router";
 import { Activity, AlertTriangle, ArrowRight, Check, CheckCheck, ChevronDown, ExternalLink, Globe, Mail, MailWarning, Rocket, Search, ShieldCheck, Users, X } from "@lucide/solid";
 import { ListPublisher, member, SyncProgress } from "~/components/SyncPanel";
@@ -18,6 +18,8 @@ import { External } from "~/components/Links";
 import { billingOf, KEY_SOURCES, PARTIES } from "~/lib/links";
 import { SwitchesPanel } from "~/components/Switches";
 import { SourcesPanel } from "~/components/SourcesPanel";
+// Admin › Content and its code editor are their own chunk, loaded when the section opens
+const ContentPanel = lazy(() => import("~/components/ContentPanel"));
 
 
 type Filter = "pending" | "approved" | "rejected" | "all";
@@ -96,6 +98,7 @@ function AdminPanel(props: { tab: string }) {
       <Show when={props.tab === "backups"}><ArchivePanel /><StorageLayoutPanel /></Show>
       <Show when={props.tab === "setup"}><SetupPanel /></Show>
       <Show when={props.tab === "settings"}><SettingsPanel /></Show>
+      <Show when={props.tab === "content"}><ContentPanel /></Show>
       <Show when={note()}>{(n) => (
         <div role="status" class={`mb-4 rounded-xl px-4 py-2.5 text-sm ${n().ok ? "bg-ok/10 text-ok" : "bg-warn/10 text-warn"}`}>{n().text}</div>
       )}</Show>
@@ -199,7 +202,8 @@ function SearchEngines() {
         </div>
         <div>
           <div class="mb-1 flex items-center justify-between text-xs text-muted-foreground"><span>Live robots.txt</span>
-            <span class="flex gap-2"><a href="/robots.txt" target="_blank" rel="noopener" class="text-primary hover:underline">Open</a>
+            <span class="flex gap-2"><Link to={"/administration/content" as any} hash="robots" class="text-primary hover:underline">Add rules</Link>
+              <a href="/robots.txt" target="_blank" rel="noopener" class="text-primary hover:underline">Open</a>
               <a href="/sitemap.xml" target="_blank" rel="noopener" class="text-primary hover:underline">Sitemap</a></span></div>
           <pre data-testid="robots-preview" class="max-h-40 overflow-auto rounded-lg bg-muted p-2 text-[11px] leading-snug">{robots.data ?? "…"}</pre>
         </div>
@@ -475,6 +479,7 @@ function SettingsPanel() {
                   <span class="font-medium">{s.label} <span class="font-normal text-muted-foreground">· {s.source}</span></span>
                   {s.type === "bool"
                     ? <input type="checkbox" aria-label={s.label} checked={Boolean(val(s))} onChange={(e) => setDraft({ ...draft(), [s.key]: e.currentTarget.checked })} />
+                    : s.type === "path" ? <TilesPicker label={s.label} value={String(val(s) ?? "")} onChange={(v) => setDraft({ ...draft(), [s.key]: v })} />
                     : <input aria-label={s.label} class={field} type={s.type === "int" || s.type === "number" ? "number" : "text"} min={s.min} max={s.max}
                         step={s.type === "number" ? "any" : undefined} value={String(val(s) ?? "")} placeholder={String(s.default || "")}
                         onInput={(e) => setDraft({ ...draft(), [s.key]: e.currentTarget.value })} />}
@@ -499,6 +504,28 @@ function SettingsPanel() {
         <p class="text-xs text-muted-foreground">Set and change these in the <External href={`${PARTIES.vercel.console}/settings/environment-variables`}>Vercel project's environment variables</External>; a change takes effect on the next deploy.</p>
       </CardContent></Card>
   </>)}</Show>);
+}
+
+/** The map tiles setting as a picker: the planet files actually in the primary bucket's tiles/ folder (typing a path
+ * stays possible while the bucket can't be listed). */
+function TilesPicker(props: { label: string; value: string; onChange: (v: string) => void }) {
+  const [files, setFiles] = createSignal<{ path: string; bytes: number }[] | null>(null);
+  const [why, setWhy] = createSignal("");
+  onSettled(() => {
+    get("/api/v1/admin/content/tiles").then((r) => { setFiles(r.configured && !r.error ? r.files : null); setWhy(r.error ?? (r.configured ? "" : "object storage isn't set up")); })
+      .catch((e) => setWhy(errText(e)));
+  });
+  const gb = (n: number) => (n > 1e9 ? `${(n / 1e9).toFixed(1)} GB` : `${(n / 1e6).toFixed(0)} MB`);
+  return (
+    <Show when={files()} fallback={<>
+      <input aria-label={props.label} class="w-full rounded-full border bg-card px-3 py-1" value={props.value} placeholder="/tiles/planet.pmtiles" onInput={(e) => props.onChange(e.currentTarget.value)} />
+      <Show when={why()}><span class="text-muted-foreground">Can't list the bucket ({why()}): type the path.</span></Show></>}>{(fs) => (
+      <select aria-label={props.label} class="w-full rounded-full border bg-card px-3 py-1" value={props.value} onChange={(e) => props.onChange(e.currentTarget.value)} data-testid="tiles-picker">
+        <option value="">None (Protomaps isn't offered)</option>
+        <For each={fs()}>{(f) => <option value={f.path}>{f.path} · {gb(f.bytes)}</option>}</For>
+        <Show when={props.value && !fs().some((f) => f.path === props.value)}><option value={props.value}>{props.value} (not in the bucket)</option></Show>
+      </select>)}</Show>
+  );
 }
 
 /** Backups (R2), restore, the master copy, media archive and the emergency email sign-in. */
@@ -1071,7 +1098,8 @@ function DataPanel() {
                   <div class="min-w-0">
                     <div class="font-medium text-foreground">{i.name}</div>
                     <div class="text-muted-foreground">{i.source}{i.detail ? ` · ${i.detail}` : ""}{i.upstream_version ? ` · latest upstream ${i.upstream_version}` : ""}</div>
-                    <div class="text-muted-foreground"><code>{i.how}</code></div>
+                    <div class="text-muted-foreground"><code>{i.how}</code>
+                      <Show when={i.content}><Link to={"/administration/content" as any} hash={i.content} class="ml-2 text-primary hover:underline" data-testid={`data-edit-${i.id}`}>Edit in Content</Link></Show></div>
                     <div class="mt-0.5 flex flex-wrap gap-x-3 text-muted-foreground">
                       <Show when={USED_ON[i.id]}>{(u) => <span>Used on <Link to={u()[0] as any} class="text-primary hover:underline">{u()[1]}</Link></span>}</Show>
                       <Show when={PARTIES[SOURCE_OF[i.id]]}>{(pt) => <External href={pt().console ?? pt().site}>{pt().name}</External>}</Show></div>

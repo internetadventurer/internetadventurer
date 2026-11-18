@@ -35,11 +35,13 @@ export async function effectiveIndexing(): Promise<Indexing> {
   return setting<boolean>("site.disabled") ? { ...ix, site: false, people: false } : ix;
 }
 
-export function robotsTxt(ix: Indexing, origin: string): string {
+/** robots.txt: the site's own rules, then the administrator's additions (Admin › Content), which apply only while indexing is on. */
+export function robotsTxt(ix: Indexing, origin: string, extra = ""): string {
   if (!ix.site) return "# Search indexing is turned off for this site.\nUser-agent: *\nDisallow: /\n";
   const lines = ["User-agent: *", "Allow: /", ...PRIVATE_PATHS.map((p) => `Disallow: ${p}`)];
   if (!ix.people) lines.push(...PEOPLE_PATHS.map((p) => `Disallow: ${p}`));
-  return `${lines.join("\n")}\n\nSitemap: ${origin}/sitemap.xml\n`;
+  const more = extra.replace(/\r\n?/g, "\n").trim();
+  return `${lines.join("\n")}\n\nSitemap: ${origin}/sitemap.xml\n${more ? `\n# Added in Admin › Content\n${more}\n` : ""}`;
 }
 
 /** The public content pages, for the sitemap (and the prerender), with how often each changes. */
