@@ -1195,6 +1195,8 @@ test("photo libraries: link Immich with a key, sync, see today's photo on the ti
   await card.getByRole("button", { name: "Unlink" }).click();
   await card.getByRole("button", { name: "Unlink and remove?" }).click();
   await expect(card.getByRole("status")).toContainText("Unlinked");
+});
+
 test("plan: tours tick themselves off, a trip gets an agenda and a checklist, works offline, and a friend edits it with you", async ({ page, browser }) => {
   // a visitor browses the tours and opens Route 66
   const v = await (await browser.newContext({ serviceWorkers: "block" })).newPage();
@@ -1263,6 +1265,8 @@ test("plan: tours tick themselves off, a trip gets an agenda and a checklist, wo
   await page.reload();
   await expect(page.getByTestId("checklist")).toContainText("Bring snacks");
   await ctx.close();
+});
+
 test("admin content: edit llms.txt and the privacy page with checks and a preview, compare versions, restore and reset", async ({ page, browser }) => {
   await signIn(page, "owner");
   await page.goto("/administration/settings");
