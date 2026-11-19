@@ -76,7 +76,8 @@ export function communityRoutes() {
   app.post("/api/v1/public/event", async (c) => {
     const b = await c.req.json().catch(() => null);
     const dnt = c.req.header("dnt") === "1" || c.req.header("sec-gpc") === "1";
-    if (!dnt && b) analytics.event(b);
+    // one event, or a batch of up to 50 sent together by the browser
+    if (!dnt && b) for (const e of (Array.isArray(b.events) ? b.events.slice(0, 50) : [b])) analytics.event(e);
     return c.body(null, 204);
   });
   app.get("/api/v1/search", async (c) => {

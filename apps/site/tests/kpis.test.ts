@@ -36,8 +36,8 @@ describe("KPIs", () => {
     await v.post("/api/v1/public/event", { name: "returning", detail: "yes" });
     await v.post("/api/v1/public/event", { name: "returning", detail: "no" });
     await v.post("/api/v1/public/event", { name: "returning", detail: "maybe" });                 // ignored
-    await v.post("/api/v1/public/event", { name: "story_end", path: "/journey/some-slug" });
-    await v.post("/api/v1/public/event", { name: "pin_click", path: "/place/united-states" });
+    // the browser batches events into one request
+    expect((await v.post("/api/v1/public/event", { events: [{ name: "story_end", path: "/journey/some-slug" }, { name: "pin_click", path: "/place/united-states" }] })).status).toBe(204);
     await v.post("/api/v1/public/event", { name: "steal_cookies", path: "/" });                     // ignored
     await v.req("/api/v1/public/event", { method: "POST", json: { name: "referral", detail: "https://dnt.example/" }, headers: { dnt: "1" } });
     await v.req("/api/v1/public/event", { method: "POST", json: { name: "referral", detail: "https://gpc.example/" }, headers: { "sec-gpc": "1" } });

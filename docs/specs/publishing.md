@@ -44,8 +44,9 @@ optional AI labels (thumbnails only, under the AI cap), then the place's categor
 ## KPIs (`server/features/kpis.ts`, Admin › KPIs)
 
 - **Reader events** (`POST /api/v1/public/event`): a journey read to its end, a map opened, moved or a pin clicked, the
-  referring domain, and returning or new. Counted per day in `ui_daily` with no identifiers; nothing under Do Not
-  Track or Global Privacy Control. The returning measure is a date the visitor's own browser keeps for 30 days.
+  referring domain, and returning or new. The browser batches events from the same 10 s into one request with
+  `fetchLater()` (or a small stand-in where it's missing), so they arrive even if the reader leaves. Counted per day in
+  `ui_daily` with no identifiers; nothing under Do Not Track or Global Privacy Control. The returning measure is a date the visitor's own browser keeps for 30 days.
 - **The report** computes the 21 KPIs: archive and quality figures member by member under each member's row security
   (only totals leave), editorial figures from the review log, audience figures from the daily counts. It is cached for
   an hour; "Work out again" refreshes it.
