@@ -1648,3 +1648,37 @@ test("publishing: a trip becomes a journey, an editor asks for changes then appr
   await expect(reader.getByTestId("journey-gone")).toContainText("taken down by its author");
   await reader.close();
 });
+
+test("newsletter: a visitor subscribes and confirms from the email, an editor sends an issue, the reader unsubscribes in one click", async ({ page, browser }) => {
+  const reader = await browser.newPage();
+  await reader.goto("/newsletter");
+  await reader.getByLabel("Your email address").fill("pat@example.com");
+  await reader.getByRole("button", { name: "Subscribe" }).click();
+  await expect(reader.getByRole("status")).toContainText("Check your inbox");
+  const confirm = (await outbox(reader)).filter((m: any) => m.to.includes("pat@example.com")).at(-1);
+  const confirmUrl = /https?:\/\/\S+\/newsletter\?confirm=\S+/.exec(confirm.text)![0];
+  await reader.goto(new URL(confirmUrl).pathname + new URL(confirmUrl).search);   // the link only opens the page
+  await reader.getByRole("button", { name: "Confirm my subscription" }).click();
+  await expect(reader.getByRole("status")).toContainText("You're subscribed");
+  // the editor writes an issue and sends it after a second press
+  await signIn(page, "owner");
+  await page.goto("/editorial");
+  const desk = page.getByTestId("newsletter-desk");
+  await desk.getByRole("button", { name: "New issue" }).click();
+  const issue = desk.getByTestId("issue").first();
+  await issue.getByLabel("Subject").fill("Journeys this spring");
+  await issue.getByLabel(/Introduction/).fill("Hello from the road.");
+  await issue.getByRole("button", { name: "Save" }).click();
+  await expect(desk.getByRole("status")).toContainText("Issue saved.");
+  await issue.getByRole("button", { name: "Approve and send" }).click();
+  await desk.getByRole("button", { name: /^Send to \d+ now\?$/ }).click();
+  await expect(desk.getByRole("status")).toContainText(/Sent to \d+/);
+  const sent = (await outbox(reader)).filter((m: any) => m.to.includes("pat@example.com") && m.subject === "Journeys this spring").at(-1);
+  expect(sent.text).toContain("Hello from the road.");
+  // unsubscribe from the link in the issue
+  const unsub = /https?:\/\/\S+\/newsletter\?unsubscribe=\S+/.exec(sent.text)![0];
+  await reader.goto(new URL(unsub).pathname + new URL(unsub).search);
+  await reader.getByRole("button", { name: "Unsubscribe" }).click();
+  await expect(reader.getByRole("status")).toContainText("You're unsubscribed");
+  await reader.close();
+});

@@ -175,6 +175,24 @@ Where they were last seen, with every signal we have and how old it is (the link
 
 Internet Adventurer
 ` },
+  { key: "email-newsletter-confirm", label: "Newsletter: confirm your subscription", when: "Someone subscribes to the newsletter (nothing else is sent until they confirm).",
+    vars: { ...BASE, url: "The confirmation link" }, required: ["url"], links: ["url", "site"],
+    sample: { ...sample, url: `${site}/newsletter?confirm=…` },
+    text: `Subject: Confirm your Internet Adventurer newsletter
+
+Hi {{first}},
+
+Someone (we hope you) asked to get Internet Adventurer's newsletter at this address: new journeys from our explorers, now and then.
+
+Confirm here and you're in:
+
+{{url}}
+
+If it wasn't you, ignore this email: we won't write again.
+
+Internet Adventurer
+{{site}}
+` },
 ];
 export const EMAIL_BY_KEY = new Map(EMAIL_TEMPLATES.map((t) => [t.key, t]));
 

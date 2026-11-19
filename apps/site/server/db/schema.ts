@@ -856,3 +856,21 @@ export const publicationReports = pgTable("publication_reports", {
 export const editors = pgTable("editors", {
   userId: text().primaryKey().references(() => user.id, { onDelete: "cascade" }), addedAt: epoch().notNull(), addedBy: text(),
 }).enableRLS();
+
+/** Newsletter subscribers: double opt-in (pending until the emailed link is used), one-click unsubscribe. Only the
+ * address, how it joined and its state are kept; the token is stored as a hash. Server-owned. */
+export const newsletterSubscribers = pgTable("newsletter_subscribers", {
+  id: text().primaryKey(), email: text().notNull().unique(), userId: text().references(() => user.id, { onDelete: "set null" }),
+  state: text().notNull().default("pending"),                 // pending | confirmed | unsubscribed
+  tokenHash: text().notNull().unique(), source: text().notNull().default("public"),   // public | account
+  createdAt: epoch().notNull(), confirmedAt: epoch(), unsubscribedAt: epoch(),
+}, (t) => [index().on(t.state), index().on(t.userId)]).enableRLS();
+
+/** Newsletter issues: drafted by an editor from published journeys, sent only when an editor approves it. */
+export const newsletterIssues = pgTable("newsletter_issues", {
+  id: text().primaryKey(), subject: text().notNull(), intro: text().notNull().default(""),
+  items: jsonb().notNull().default([]),                       // [{ slug }] published journeys, in order
+  state: text().notNull().default("draft"),                   // draft | sent
+  createdBy: text(), createdAt: epoch().notNull(), updatedAt: epoch().notNull(),
+  sentBy: text(), sentAt: epoch(), sentCount: integer().notNull().default(0), failedCount: integer().notNull().default(0),
+}, (t) => [index().on(t.state)]).enableRLS();

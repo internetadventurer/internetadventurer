@@ -12,7 +12,7 @@ import { clearOffline } from "~/components/Layout";
 import { Activity, Camera, Download, Globe2, ListPlus, Lock, Mail, Monitor, ShieldCheck, Trash2, UserRound } from "@lucide/solid";
 import { AuthError, authApi } from "~/lib/auth";
 import { job, startJob } from "~/lib/jobs";
-import { get } from "~/lib/api";
+import { del, get, put } from "~/lib/api";
 import { LOGIN, useSession } from "~/lib/session";
 import { ListPublisher, SELF, SyncProgress } from "~/components/SyncPanel";
 import { Card, CardContent, CardHeader } from "~/components/ui/card";
@@ -65,6 +65,7 @@ export default function Account() {
           </CardContent></Card>
         <ConnectionsCard />
         <DevicesCard />
+        <NewsletterCard />
         <ImportsCard />
         <PhotoLibrariesCard />
         <SavedListsCard />
@@ -356,6 +357,29 @@ const SETUP: Record<string, { name: string; how: (url: string, token: string) =>
 
 /** Account › Devices: phones and GPS trackers that send your location, each with its own revocable token, and the
  * privacy zones (home, work) whose surroundings stay hidden everywhere. Raw points are never public. */
+/** The newsletter with the account's own address: subscribe (confirmed at once when the address is verified) or leave. */
+function NewsletterCard() {
+  const q = useQuery(() => ({ queryKey: ["newsletter-me"], queryFn: () => get<{ state: string; email: string | null }>("/api/v1/newsletter") }));
+  const [msg, setMsg] = createSignal("");
+  const change = async (on: boolean) => {
+    try { const r: any = on ? await put("/api/v1/newsletter") : await del("/api/v1/newsletter");
+      setMsg(on ? (r.sent_confirmation ? "Check your inbox to confirm." : "Subscribed.") : "Unsubscribed."); void q.refetch(); }
+    catch (e) { setMsg(errText(e)); }
+  };
+  return (
+    <Card data-testid="newsletter-account"><CardHeader title={<><Mail class="mr-1.5 inline h-4 w-4" />Newsletter</>} subtitle="New journeys from our explorers, now and then. Off unless you turn it on." />
+      <CardContent class="space-y-2 text-sm">
+        <Show when={q.data}>{(d) => <>
+          <p>{d().state === "confirmed" ? `Subscribed at ${d().email}.` : d().state === "pending" ? "Waiting for you to confirm from your inbox." : "Not subscribed."}</p>
+          <Show when={d().state === "confirmed" || d().state === "pending"} fallback={<Button size="sm" disabled={!d().email} onClick={() => change(true)}>Subscribe</Button>}>
+            <Button size="sm" variant="outline" onClick={() => change(false)}>Unsubscribe</Button></Show>
+          <Show when={!d().email}><p class="text-xs text-muted-foreground">Add an email address above first.</p></Show>
+        </>}</Show>
+        <Show when={msg()}><p role="status" class="text-xs">{msg()}</p></Show>
+      </CardContent></Card>
+  );
+}
+
 function DevicesCard() {
   const qc = useQueryClient();
   const devs = useQuery(() => ({ queryKey: ["devices"], queryFn: () => get("/api/v1/devices") }));

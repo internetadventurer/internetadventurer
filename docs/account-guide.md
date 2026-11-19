@@ -30,6 +30,23 @@ is the formal version; if the two ever disagree, the policy wins.
 - **Places you add or correct** are yours: corrections stay through every sync and nobody else sees them. "Suggest
   this fix" only opens OpenStreetMap or Foursquare; we send nothing.
 
+## Publishing a journey (only if you choose)
+- Turn one of your trips into a public journey from Trips › "Publish as a journey". You choose what it shows: the places
+  day by day, the route, your photos, your notes, and dates by day or only by month. Times, who you were with, your home
+  and anything inside your privacy zones are never shown.
+- The preview is exactly what readers will see. Nothing is public until an editor (the administrator, or a member they
+  named) approves it; they can ask for changes or decline, with a note to you.
+- "Suggest a story" (when AI is available) drafts your story from the journey's public copy and your own words only. It
+  changes nothing until you use it.
+- Published journeys appear on their country's and city's pages and may be featured on the homepage or in the newsletter.
+  Editors can correct a published journey's text, with a dated note readers see. Unpublish at any time: the page then says
+  it was taken down.
+
+## The newsletter (off unless you subscribe)
+- New journeys from our explorers, now and then, read by an editor before each issue goes out.
+- Subscribe on the newsletter page (and confirm from your inbox) or from your Account page. We keep only your address and
+  whether you confirmed. Every issue has a one-click unsubscribe.
+
 ## Signing in
 - **Sign in with Foursquare** is the usual way. We never see your Foursquare password.
 - **Magic link:** a one-time sign-in link to the email on your account; offered automatically if Foursquare is down.

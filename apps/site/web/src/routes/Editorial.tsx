@@ -6,8 +6,8 @@
 import { useQuery } from "@tanstack/solid-query";
 import { Link } from "@tanstack/solid-router";
 import { createSignal, For, Show } from "solid-js";
-import { Check, X } from "@lucide/solid";
-import { del, get, post, put } from "~/lib/api";
+import { Check, Mail, X } from "@lucide/solid";
+import { del, get, patch, post, put } from "~/lib/api";
 import { date } from "~/lib/utils";
 import { Card, CardContent, CardHeader } from "~/components/ui/card";
 import { Button } from "~/components/ui/button";
@@ -16,7 +16,7 @@ import { Skeleton } from "~/components/ui/skeleton";
 import { PageHeader } from "~/components/Stat";
 import { useSession } from "~/lib/session";
 import { act } from "~/features/social/api";
-import { Outcome, PersonName } from "~/features/social/people";
+import { Outcome, PersonName, Sure } from "~/features/social/people";
 import { JourneyView } from "~/features/publishing/JourneyView";
 
 const ACTION: Record<string, string> = { approve: "approved", changes: "asked for changes on", decline: "declined", correct: "corrected", fixed: "fixed a report on" };
@@ -85,6 +85,8 @@ export default function Editorial() {
                 </Show>
               </li>; }}</For></ul></Show></CardContent></Card>
 
+        <NewsletterDesk />
+
         <Card><CardHeader title="Recent decisions" />
           <CardContent class="text-sm"><Show when={d().recent.length} fallback={<p class="text-muted-foreground">None yet.</p>}>
             <ul class="space-y-1"><For each={d().recent}>{(e: any) => <li><span class="text-muted-foreground">{date(e.at)}</span> · {e.actor ?? "Someone"} {ACTION[e.action] ?? e.action} “{e.title}”
@@ -102,5 +104,43 @@ export default function Editorial() {
           </CardContent></Card>}</Show>
       </div>}</Show>
     </Show>
+  );
+}
+
+/** Newsletter issues: drafted from journeys published since the last issue, sent only when an editor presses send. */
+function NewsletterDesk() {
+  const q = useQuery(() => ({ queryKey: ["editorial-newsletter"], queryFn: () => get("/api/v1/editorial/newsletter") }));
+  const a = act("journeys");
+  const run = (fn: () => Promise<any>, ok: string | ((r: any) => string)) => a.run(async () => { const r = await fn(); await q.refetch(); return r; }, ok);
+  return (
+    <Card data-testid="newsletter-desk"><CardHeader title={<><Mail class="mr-1.5 inline h-4 w-4" />Newsletter</>}
+      subtitle={q.data ? `${q.data.subscribers.confirmed} confirmed subscriber${q.data.subscribers.confirmed === 1 ? "" : "s"} · ${q.data.subscribers.pending} waiting to confirm` : ""}
+      action={<Button size="sm" variant="outline" onClick={() => run(() => post("/api/v1/editorial/newsletter", {}), "Draft started from recent journeys.")}>New issue</Button>} />
+      <CardContent class="space-y-4 text-sm">
+        <Outcome note={a.note()} err={a.err()} />
+        <Show when={q.data?.issues.length} fallback={<p class="text-muted-foreground">No issues yet. A new issue starts with the journeys published since the last one.</p>}>
+          <For each={q.data.issues}>{(i: any) => {
+            const [subject, setSubject] = createSignal(i.subject), [intro, setIntro] = createSignal(i.intro);
+            return <div class="rounded-2xl border p-4" data-testid="issue">
+              <Show when={i.state === "draft"} fallback={<p><b>{i.subject}</b> <span class="text-muted-foreground">· sent {date(i.sent_at)} to {i.sent_count}{i.failed_count ? ` (${i.failed_count} failed)` : ""}</span></p>}>
+                <form class="space-y-2" onSubmit={(e) => { e.preventDefault(); run(() => patch(`/api/v1/editorial/newsletter/${i.id}`, { subject: subject(), intro: intro() }), "Issue saved."); }}>
+                  <div><label for={`is-${i.id}`} class="mb-1 block text-xs font-medium">Subject</label><Input id={`is-${i.id}`} value={subject()} maxlength={150} onInput={(e) => setSubject(e.currentTarget.value)} /></div>
+                  <div><label for={`ii-${i.id}`} class="mb-1 block text-xs font-medium">Introduction <span class="font-normal text-muted-foreground">(Markdown)</span></label>
+                    <textarea id={`ii-${i.id}`} rows="4" class="w-full rounded-2xl border bg-card px-3.5 py-2 text-sm" value={intro()} onInput={(e) => setIntro(e.currentTarget.value)} /></div>
+                  <p class="text-xs font-medium">Journeys in this issue</p>
+                  <ul class="space-y-1"><For each={i.items} fallback={<li class="text-xs text-muted-foreground">None: nothing published since the last issue.</li>}>{(it: any) =>
+                    <li class="flex items-center gap-2"><a href={it.url} target="_blank" rel="noopener" class="hover:underline">{it.title}</a>
+                      <button type="button" class="text-xs text-muted-foreground hover:underline" onClick={() => run(() => patch(`/api/v1/editorial/newsletter/${i.id}`, { slugs: i.items.filter((x: any) => x.slug !== it.slug).map((x: any) => x.slug) }), "Removed from the issue.")}>Remove</button></li>}</For></ul>
+                  <div class="flex flex-wrap gap-2">
+                    <Button type="submit" size="sm" variant="outline">Save</Button>
+                    <Sure label="Approve and send" sure={`Send to ${q.data.subscribers.confirmed} now?`} class="ml-auto"
+                      onDo={() => run(() => post(`/api/v1/editorial/newsletter/${i.id}/send`), (r: any) => `Sent to ${r.sent}${r.failed ? `; ${r.failed} failed` : ""}.`)} />
+                  </div>
+                </form>
+              </Show>
+            </div>;
+          }}</For>
+        </Show>
+      </CardContent></Card>
   );
 }

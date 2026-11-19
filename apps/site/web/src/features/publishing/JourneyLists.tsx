@@ -30,6 +30,7 @@ export function JourneysHere(props: { cc: string; city?: string; name: string })
     <section aria-labelledby="journeys-here" data-testid="journeys-here" class="space-y-3">
       <h2 id="journeys-here" class="text-xl font-semibold">Journeys through {props.name}</h2>
       <JourneyCards items={q.data!.journeys} />
+      <p class="text-sm"><Link to="/newsletter" class="text-primary hover:underline">Get new journeys by email</Link>: an editor reads every issue first, and every issue has a one-click unsubscribe.</p>
     </section>
   </Show>;
 }

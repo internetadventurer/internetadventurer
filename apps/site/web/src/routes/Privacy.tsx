@@ -66,7 +66,10 @@ export default function Privacy() {
               (internetadventurer.com/u/&lt;handle&gt;), the community leaderboards and the community globe (never your individual
               checkins, times or current location).</li>
             <li>To email you about your account: whether your beta access was approved or declined (with the reason), and
-              essential service notices. No newsletters or marketing.</li>
+              essential service notices.</li>
+            <li>Our newsletter, only if you subscribe and then confirm from your inbox: new journeys from our explorers, now and then.
+              We keep your email address, whether you confirmed and when, and nothing else; we never share the list. Every issue has a
+              one-click unsubscribe, and you can also leave from your Account page. No other marketing email.</li>
             <li>Games: your scores, streaks and race results. Public explorers appear by name on the game boards and in "live now";
               private explorers show as "An explorer". Players in a race room see each other's names. Anyone can play without an
               account; those plays aren't kept.</li>
@@ -87,6 +90,12 @@ export default function Privacy() {
           <p><b>Shared journals:</b> if you share a trip journal, anyone with its link can read it: the places, dates, your shouts,
             your photos from that trip and the <b>first names</b> of people you tagged. Your home is never shown. Stop sharing at any time
             and the link stops working immediately.</p>
+          <p><b>Published journeys:</b> if you submit one of your trips as a journey and an editor approves it, it is public: its title,
+            your summary and story, your first name, and the days, cities, places, notes and photos you chose to show, with dates by day
+            or by month as you chose. Never times, who you were with, your home, or anything inside your privacy zones. Editors (the
+            administrator and members they name) read it before it is published and may correct its text later, with a dated note
+            readers see. You can unpublish it at any time; its page then says it was taken down, and it leaves search engines' sitemap
+            within minutes.</p>
         </> },
         { id: "share", h: "Who we share it with", body: <>
           <p>We share data only with service providers that run the Service on our behalf, under their own security and privacy
@@ -95,7 +104,9 @@ export default function Privacy() {
             <li><b><External href="https://foursquare.com/legal/privacy">Foursquare</External></b>: the data source; we call its APIs on your behalf.</li>
             <li><b><External href="https://vercel.com/legal/privacy-policy">Vercel</External></b>: website hosting, compute, background job queues and caching, and anonymous performance metrics (Speed Insights).</li>
             <li><b><External href="https://neon.tech/privacy-policy">Neon</External></b>: the Postgres database where your data and stats are stored (United States).</li>
-            <li><b><External href="https://resend.com/legal/privacy-policy">Resend</External></b>: sends account emails and sign-in links (your name and email address, and the message).</li>
+            <li><b><External href="https://resend.com/legal/privacy-policy">Resend</External></b>: sends account emails, sign-in links and, if you subscribe, the newsletter (your name and email address, and the message).</li>
+            <li><b><External href="https://www.anthropic.com/legal/privacy">Anthropic</External></b>: only when you ask for an AI draft (a trip plan's first agenda, or a
+              journey's story): the stops or the journey's public copy and your own words for it are sent to write the draft. Nothing else of yours.</li>
             <li><b><External href="https://www.cloudflare.com/privacypolicy/">Cloudflare R2</External></b>: encrypted storage in two separate buckets, each with its own key: one for the media archive,
               offline copies and map tiles, and one for backups of the database.</li>
             <li><b><External href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy">Wikimedia Commons</External></b>: photos of famous places in the games load from Wikimedia, which sees your IP address.</li>

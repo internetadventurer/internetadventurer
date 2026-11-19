@@ -13,20 +13,20 @@ export const sender = () => setting("email.from") || `Internet Adventurer <hello
 export const configured = () => Boolean(env("RESEND_API_KEY"));
 
 /** Tests capture mail here instead of calling Resend. @public (tests) */
-export const outbox: { to: string; subject: string; text: string; html: string }[] = [];
+export const outbox: { to: string; subject: string; text: string; html: string; headers?: Record<string, string> }[] = [];
 
 const wrap = (inner: string) => `<div style="font-family:Inter,Arial,sans-serif;font-size:15px;line-height:1.55;color:#0B1F4D">${inner}</div>`;
 /** Plain text as HTML paragraphs (reports and anything not from a template). */
 const html = (text: string) => wrap(text.trim().split("\n\n").map((p) => `<p>${escapeHtml(p).replace(/\n/g, "<br>")}</p>`).join(""));
 
-async function send(to: string | null, subject: string, text: string, htmlBody = html(text)) {
+async function send(to: string | null, subject: string, text: string, htmlBody = html(text), headers?: Record<string, string>) {
   if (!to) return { sent: false, skipped: "no email address on file" };
-  if (env("MAIL_CAPTURE") === "1") { outbox.push({ to, subject, text, html: htmlBody }); return { sent: true, id: `test-${outbox.length}` }; }
+  if (env("MAIL_CAPTURE") === "1") { outbox.push({ to, subject, text, html: htmlBody, ...(headers ? { headers } : {}) }); return { sent: true, id: `test-${outbox.length}` }; }
   if (!configured()) return { sent: false, skipped: "email not configured (RESEND_API_KEY)" };
   count("emails");
   try {
     const { data, error } = await new Resend(env("RESEND_API_KEY")).emails.send({ from: sender(), to: [to], subject, text,
-      html: htmlBody, ...(setting("email.reply_to") ? { replyTo: setting("email.reply_to") } : {}) });
+      html: htmlBody, ...(headers ? { headers } : {}), ...(setting("email.reply_to") ? { replyTo: setting("email.reply_to") } : {}) });
     return error ? { sent: false, error: `Resend: ${error.message}`.slice(0, 200) } : { sent: true, id: data?.id };
   } catch (e) { // never fail the admin action because email is down
     return { sent: false, error: String(e).slice(0, 200) };
@@ -57,6 +57,22 @@ const template = async (key: string, to: string | null, vars: Record<string, str
   return send(to, m.subject, m.text, m.html);
 };
 const firstName = (name: string | null) => (name || "there").split(" ")[0];
+
+/** Confirm a newsletter subscription (double opt-in): nothing is sent to the address until this link is used. */
+export const newsletterConfirm = (to: string, url: string) => template("email-newsletter-confirm", to, { first: "there", site: siteUrl(), url });
+
+/**
+ * One newsletter issue to one subscriber, with one-click unsubscribe (RFC 8058): a link in the message and the
+ * List-Unsubscribe headers mail apps show as their own "Unsubscribe" button.
+ */
+export function newsletterIssue(to: string, subject: string, intro: string, items: { title: string; summary: string | null; url: string }[], unsubscribe: string, oneClick: string) {
+  const list = items.map((i) => `${i.title}\n${i.summary ? `${i.summary}\n` : ""}${i.url}`).join("\n\n");
+  const text = `${intro.trim()}\n\n${list}\n\n--\nYou subscribed to Internet Adventurer's newsletter. Unsubscribe in one click: ${unsubscribe}`;
+  const body = `${toHtml(intro)}${items.map((i) => `<h3 style="margin:20px 0 4px"><a href="${escapeHtml(i.url)}">${escapeHtml(i.title)}</a></h3>`
+    + (i.summary ? `<p style="margin:0">${escapeHtml(i.summary)}</p>` : "")).join("")}`
+    + `<p style="margin-top:28px;font-size:13px;color:#5b6b8c">You subscribed to Internet Adventurer's newsletter. <a href="${escapeHtml(unsubscribe)}">Unsubscribe</a> in one click.</p>`;
+  return send(to, subject, text, wrap(body), { "List-Unsubscribe": `<${oneClick}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" });
+}
 
 /** A plain operations report to an administrator (clean-up, failover). */
 export const opsReport = (to: string, subject: string, text: string) => send(to, subject, text);
