@@ -895,6 +895,8 @@ test("on this day: open a day, read its agenda in local time, replay it, and jum
   await expect(clock).not.toHaveText(end ?? "");
   await page.getByLabel("Previous day with checkins").click();
   await expect(page).toHaveURL(/\/day\?date=\d{4}-\d{2}-\d{2}/);
+  await page.getByTestId("day-random").click();                     // surprise me: a random day of your own
+  await expect(page.getByTestId("day-summary")).toBeVisible();
   await expect(page.getByTestId("day-summary")).toBeVisible();
   // from the time machine
   await page.goto("/time-machine");

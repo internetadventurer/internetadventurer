@@ -100,4 +100,14 @@ describe("on this day", () => {
     const end: any = await withMember("dayh", (tx) => day.day(tx, "2011-04-06"));
     expect(end.next).toBeNull();
   });
+
+  it("picks a random day from the member's own history, preferring days worth replaying", async () => {
+    const seen = new Set<string | null>();
+    for (let i = 0; i < 12; i++) seen.add(await withMember("daym", (tx) => day.random(tx)));
+    // both of daym's local dates have three check-ins (the 01:20 ramen counts on the 6th by calendar date)
+    expect([...seen].every((d) => d === "2023-04-05" || d === "2023-04-06")).toBe(true);
+    await (await import("../server/db/client.js")).db().insert((await import("../server/db/schema.js")).user)
+      .values({ id: "daynone", name: "n", email: "daynone@x.invalid", role: "member" }).onConflictDoNothing();
+    expect(await withMember("daynone", (tx) => day.random(tx))).toBeNull();
+  });
 });

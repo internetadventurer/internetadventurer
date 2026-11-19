@@ -5,7 +5,7 @@
 import { useNavigate, useSearch } from "@tanstack/solid-router";
 import { useQuery } from "@tanstack/solid-query";
 import { createEffect, createMemo, createSignal, For, onCleanup, Show } from "solid-js";
-import { CalendarClock, ChevronLeft, ChevronRight, Pause, Play, Users } from "@lucide/solid";
+import { CalendarClock, ChevronLeft, ChevronRight, Pause, Play, Shuffle, Users } from "@lucide/solid";
 import { PageHeader } from "~/components/Stat";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader } from "~/components/ui/card";
@@ -71,6 +71,8 @@ export default function DayPage() {
         <input type="date" aria-label="Day" data-testid="day-date" value={d()?.date ?? ""} onChange={(e) => go(e.currentTarget.value)}
           class="rounded-full border bg-card px-3 py-1.5 text-sm" />
         <Button variant="outline" size="sm" disabled={!d()?.next} onClick={() => go(d()?.next)} aria-label="Next day with checkins">Next<ChevronRight class="h-4 w-4" /></Button>
+        <Button variant="outline" size="sm" data-testid="day-random" onClick={async () => { const r = await get<{ date: string | null }>("/api/v1/day/random"); if (r.date) go(r.date); }}>
+          <Shuffle class="h-4 w-4" />Surprise me</Button>
         <Show when={(years.data?.years.length ?? 0) > 1}>
           <span class="ml-2 text-xs text-muted-foreground">On this day:</span>
           <For each={years.data!.years}>{(y) => (

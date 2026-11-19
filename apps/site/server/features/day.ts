@@ -118,6 +118,17 @@ export async function years(tx: Tx, md: string) {
     group by 1 order by 1 desc`)).rows as { date: string; checkins: number; cities: number; city: string | null }[];
 }
 
+/**
+ * "Surprise me": a random day from the member's own history, preferring days with a few check-ins (a day worth
+ * replaying), else any day at all. Only ever the member's own rows (called inside withMember).
+ */
+export async function random(tx: Tx): Promise<string | null> {
+  const pick = async (min: number) => ((await tx.execute(sql`select d from (
+      select to_char(to_timestamp(created_at + coalesce(tz_offset, 0) * 60) at time zone 'UTC', 'YYYY-MM-DD') d, count(*) n
+      from checkins group by 1) x where n >= ${min} order by random() limit 1`)).rows[0] as { d: string } | undefined)?.d ?? null;
+  return (await pick(3)) ?? (await pick(1));
+}
+
 /** The newest waking day with checkins, for opening the page somewhere real. */
 export async function latest(tx: Tx): Promise<string | null> {
   const r = await nearest(tx, Number.MAX_SAFE_INTEGER, "before");

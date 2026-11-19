@@ -21,6 +21,7 @@ export function funRoutes() {
     try { return c.json(await day.day(tx, date, Number(c.req.query("gap") ?? day.SLEEP_GAP_H))); }
     catch (e: any) { if (e.status) throw new HTTPException(e.status, { message: e.message }); throw e; }
   }));
+  app.get("/api/v1/day/random", (c) => member(c, async (tx) => { c.header("Cache-Control", "private, no-store"); return c.json({ date: await day.random(tx) }); }));
   app.get("/api/v1/day/years", (c) => member(c, async (tx) => {
     try { return c.json({ years: await day.years(tx, c.req.query("md") ?? "") }); }
     catch (e: any) { if (e.status) throw new HTTPException(e.status, { message: e.message }); throw e; }
