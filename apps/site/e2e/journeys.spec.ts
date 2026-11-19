@@ -1682,3 +1682,17 @@ test("newsletter: a visitor subscribes and confirms from the email, an editor se
   await expect(reader.getByRole("status")).toContainText("You're unsubscribed");
   await reader.close();
 });
+
+test("photo library: every photo with its place, date, kind and source, and a label of your own", async ({ page }) => {
+  await signIn(page, "owner");
+  if (!(await (await page.request.get("/api/v1/trips")).json()).trips?.length) {
+    await page.request.post("/api/v1/sync/restart", { data: {} }); await settled(page);
+  }
+  await page.goto("/photos");
+  await expect(page.getByTestId("library-summary")).toContainText("photos");
+  const first = page.getByTestId("library-grid").locator("li").first();
+  await expect(first).toContainText("Foursquare");
+  await first.getByLabel("Kind of scene").selectOption("culture");
+  await expect(page.getByRole("status")).toContainText("Labelled culture.");
+  await expect(first).toContainText("your label");
+});

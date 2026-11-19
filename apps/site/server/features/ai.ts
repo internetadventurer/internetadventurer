@@ -49,10 +49,13 @@ const priceCents = (inTok: number, outTok: number) =>
  * One message to the model, metered against the cap. `what` names the feature in errors ("The AI draft").
  * Returns the text and what it cost; throws a 409 with the reason when AI can't run, a 502 when the service fails.
  */
-export async function complete(prompt: string, maxOut: number, what = "The AI draft"): Promise<{ text: string; cents: number; model: string }> {
+export async function complete(prompt: string | any[], maxOut: number, what = "The AI draft"): Promise<{ text: string; cents: number; model: string }> {
   const why = await blocked();
   if (why) throw bad(`${what} isn't available: ${why}.`);
-  const reserved = priceCents(Math.ceil(prompt.length / 3) + 50, maxOut);
+  // the worst case to hold: text at ~3 characters a token, each image at most ~1,600 tokens
+  const textLen = typeof prompt === "string" ? prompt.length : prompt.filter((b) => b.type === "text").reduce((n, b) => n + String(b.text).length, 0);
+  const images = typeof prompt === "string" ? 0 : prompt.filter((b) => b.type === "image").length;
+  const reserved = priceCents(Math.ceil(textLen / 3) + 50 + images * 1_600, maxOut);
   if (!(await reserve(reserved))) throw bad(`${what} isn't available: this month's AI cap is reached.`);
   let used = reserved, body: any;
   try {

@@ -44,6 +44,7 @@ import { discoverRoutes } from "./routes/discover.js";
 import { circleRoutes } from "./routes/circles.js";
 import { publishingRoutes } from "./routes/publishing.js";
 import { newsletterRoutes } from "./routes/newsletter.js";
+import { libraryRoutes } from "./routes/library.js";
 import { isEditor } from "./features/publishing.js";
 import { planRoutes } from "./routes/plan.js";
 import { plan2Routes } from "./routes/plan2.js";
@@ -293,6 +294,7 @@ export function createApp(extra?: (app: Hono<Env>) => void) {
   app.route("/", circleRoutes());
   app.route("/", publishingRoutes());
   app.route("/", newsletterRoutes());
+  app.route("/", libraryRoutes());
   app.route("/", planRoutes());
   app.route("/", plan2Routes());
   app.route("/", safetyRoutes());

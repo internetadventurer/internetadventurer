@@ -16,7 +16,7 @@ import type { Env } from "./types.js";
 
 // everything synced from Foursquare is the member's own: all of it goes in their export and backup
 const EXPORT_TABLES = ["checkins", "venues", "categories", "lists", "list_items", "venue_areas", "managed_lists", "managed_items", "writes",
-  "fsq_items", "checkin_people", "checkin_stickers", "venue_edits"];
+  "fsq_items", "checkin_people", "checkin_stickers", "venue_edits", "photo_labels"];
 const STUCK_AFTER = 3600;
 
 function failedTasks(snap: any) {

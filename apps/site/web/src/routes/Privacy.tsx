@@ -106,7 +106,8 @@ export default function Privacy() {
             <li><b><External href="https://neon.tech/privacy-policy">Neon</External></b>: the Postgres database where your data and stats are stored (United States).</li>
             <li><b><External href="https://resend.com/legal/privacy-policy">Resend</External></b>: sends account emails, sign-in links and, if you subscribe, the newsletter (your name and email address, and the message).</li>
             <li><b><External href="https://www.anthropic.com/legal/privacy">Anthropic</External></b>: only when you ask for an AI draft (a trip plan's first agenda, or a
-              journey's story): the stops or the journey's public copy and your own words for it are sent to write the draft. Nothing else of yours.</li>
+              journey's story), or AI labels for your photos: the stops, or the journey's public copy and your own words for it, or the photos'
+              small thumbnails (nothing else: no names, places or dates) are sent to write the draft or label the scene. Nothing else of yours.</li>
             <li><b><External href="https://www.cloudflare.com/privacypolicy/">Cloudflare R2</External></b>: encrypted storage in two separate buckets, each with its own key: one for the media archive,
               offline copies and map tiles, and one for backups of the database.</li>
             <li><b><External href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy">Wikimedia Commons</External></b>: photos of famous places in the games load from Wikimedia, which sees your IP address.</li>

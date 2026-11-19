@@ -411,7 +411,7 @@ export const fsqItems = pgTable("fsq_items", {
 }, (t) => [primaryKey({ columns: [t.userId, t.kind, t.id] }), index().on(t.userId, t.kind, t.createdAt), memberRows]).enableRLS();
 
 export const MEMBER_TABLES = ["kv", "venues", "categories", "checkins", "lists", "list_items", "managed_lists",
-  "managed_items", "venue_areas", "writes", "tasks", "api_calls", "rate_state", "fsq_items", "checkin_people", "checkin_stickers", "venue_edits"] as const;
+  "managed_items", "venue_areas", "writes", "tasks", "api_calls", "rate_state", "fsq_items", "checkin_people", "checkin_stickers", "venue_edits", "photo_labels"] as const;
 
 // --------------------------------------------------------------------------------------- location layer ---
 /** A phone or GPS tracker that sends points (OwnTracks, Overland, GPSLogger, Traccar, Home Assistant). Each has its own
@@ -874,3 +874,10 @@ export const newsletterIssues = pgTable("newsletter_issues", {
   createdBy: text(), createdAt: epoch().notNull(), updatedAt: epoch().notNull(),
   sentBy: text(), sentAt: epoch(), sentCount: integer().notNull().default(0), failedCount: integer().notNull().default(0),
 }, (t) => [index().on(t.state)]).enableRLS();
+
+/** A member's photo labels that rules couldn't give: their own choice, or an AI label they asked for. Keyed by the
+ * photo ("fsq:<photo id>" or "lib:<source>/<remote id>"). */
+export const photoLabels = pgTable("photo_labels", {
+  ...owned(), photoKey: text().notNull(), kind: text().notNull(), method: text().notNull(),   // you | ai
+  updatedAt: epoch().notNull(),
+}, (t) => [primaryKey({ columns: [t.userId, t.photoKey] }), memberRows]).enableRLS();
