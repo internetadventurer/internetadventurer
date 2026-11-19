@@ -814,7 +814,7 @@ test("admin overview: a jump-off point with quick approve, cost mode, alerts and
   await expect(page).toHaveURL(/\/administration$/);
   const ov = page.getByTestId("admin-overview");
   await expect(ov).toBeVisible();
-  await expect(page.getByTestId("subnav-admin").getByRole("link")).toHaveCount(12);
+  await expect(page.getByTestId("subnav-admin").getByRole("link")).toHaveCount(13);
   await expect(page.getByTestId("admin-alerts")).toBeVisible();
   const quick = page.getByTestId("quick-approve");
   const row = quick.locator('[data-testid^="quick-"]').first();
