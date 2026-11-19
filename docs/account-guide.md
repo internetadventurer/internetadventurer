@@ -31,6 +31,9 @@ is the formal version; if the two ever disagree, the policy wins.
   in. Each member is asked first unless they chose to be added automatically; once they say yes it joins their history too,
   and your audience sees they were there. When someone adds you, answer in the privacy center, where you also choose, overall
   and per circle, to be asked, added automatically, or never added. "Remove me" takes it out of your history and your name off it.
+- **Apps that can read:** make an API key in the privacy center to let one of your own apps read your places. You choose
+  what it reads (places, visit dates, lists) and how precisely; it is read-only, never shows anything inside a privacy zone,
+  and stops the moment you revoke it.
 - **Places you add or correct** are yours: corrections stay through every sync and nobody else sees them. "Suggest
   this fix" only opens OpenStreetMap or Foursquare; we send nothing.
 

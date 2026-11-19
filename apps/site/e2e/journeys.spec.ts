@@ -1747,3 +1747,32 @@ test("contact: a visitor writes to us from the footer, a mistake is caught besid
   expect(m).toMatchObject({ to: ["help@internetadventurer.com"], replyTo: "ana@example.com", subject: "[Contact] A place or fact is wrong: Ana Lima" });
   await ctx.close();
 });
+
+test("api keys: make a key in the privacy center, read your places with it from outside, revoke it", async ({ page, playwright }) => {
+  await signIn(page, "owner");
+  if (!(await (await page.request.get("/api/v1/trips")).json()).trips?.length) {
+    await page.request.post("/api/v1/sync/restart", { data: {} }); await settled(page);
+  }
+  await page.goto("/privacy-center");
+  const card = page.getByTestId("privacy-api-keys");
+  await card.getByLabel("New key for").fill("My website");
+  await card.getByLabel("How often and when (dates only)").check();
+  await card.getByTestId("api-key-create").click();
+  const key = (await card.getByTestId("api-key-value").innerText()).trim();
+  expect(key).toMatch(/^ia_key_/);
+  await expect(card.getByTestId("api-key-list")).toContainText("My website");
+  // another app, with no cookies: only the key
+  const outside = await playwright.request.newContext({ baseURL: new URL(page.url()).origin, extraHTTPHeaders: { authorization: `Bearer ${key}` } });
+  const r = await outside.get("/api/external/v1/places?limit=5");
+  expect(r.status()).toBe(200);
+  const body = await r.json();
+  expect(body.places.length).toBeGreaterThan(0);
+  expect(body.places[0]).toMatchObject({ name: expect.any(String), visits: expect.any(Number) });
+  expect((await outside.get("/api/external/v1/lists")).status()).toBe(403);
+  // revoked: it stops at once
+  await card.getByRole("button", { name: "Revoke" }).click();
+  await card.getByRole("button", { name: "Revoke it?" }).click();
+  await expect(card).toContainText("No keys.");
+  expect((await outside.get("/api/external/v1/places")).status()).toBe(401);
+  await outside.dispose();
+});

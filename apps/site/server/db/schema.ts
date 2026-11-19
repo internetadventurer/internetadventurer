@@ -910,3 +910,16 @@ export const kpiAudits = pgTable("kpi_audits", {
   id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
   kind: text().notNull(), item: text().notNull(), correct: boolean().notNull(), at: epoch().notNull(), by: text(),   // duplicates | trips
 }, (t) => [unique().on(t.kind, t.item), index().on(t.kind, t.at)]).enableRLS();
+
+/**
+ * A member's API keys for the external API (/api/external/v1): read-only access to their own places for their other
+ * apps. Only the SHA-256 hash is kept; the key is shown once. Each key says what it may read and how precisely.
+ * Server-owned: RLS on with no member policy.
+ */
+export const apiKeys = pgTable("api_keys", {
+  id: text().primaryKey(), userId: text().notNull().references(() => user.id, { onDelete: "cascade" }), name: text().notNull(),
+  hash: text().notNull().unique(), hint: text().notNull(),                    // the key's last four characters, to tell keys apart
+  scopes: text().array().notNull(),                                           // places | visits | lists
+  precision: text().notNull().default("exact"),                               // exact | city (no coordinates or addresses)
+  createdAt: epoch().notNull(), lastUsedAt: epoch(), revokedAt: epoch(),
+}, (t) => [index().on(t.userId)]).enableRLS();

@@ -16,6 +16,7 @@ import { act, qk } from "~/features/social/api";
 import { describe, PRECISION } from "~/features/social/audience";
 import { Outcome, Sure } from "~/features/social/people";
 import { WithYou } from "~/features/social/Together";
+import { ApiKeys } from "~/features/social/ApiKeys";
 
 const go = "text-xs text-primary hover:underline";
 
@@ -88,6 +89,7 @@ export default function PrivacyCenter() {
 
         <Card data-testid="privacy-writes"><CardHeader title="Apps that can write" action={<Link to="/account" class={go}>Change in Account</Link>} />
           <CardContent class="text-sm"><p>Foursquare: {p().writes.foursquare ? "may save best-of places and publish the lists you choose." : "read only. Nothing is written to your Foursquare account."}</p></CardContent></Card>
+        <ApiKeys />
       </div>
       <FederationCard circles={p().circles} />
     </Show>
