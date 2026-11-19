@@ -59,6 +59,32 @@ describe("a member's journey", () => {
   });
 });
 
+describe("AI story drafts", () => {
+  it("draft from the journey's public copy only, with a key and under the cap, and are the member's to use or ignore", async () => {
+    expect((await h.client.json("/api/v1/publications/ai/status")).available).toBe(false);
+    const no = await h.client.post(`/api/v1/publications/${jid}/suggest`);
+    expect(no.status).toBe(409);
+    expect((await no.json()).detail).toBe("The story draft isn't available: no ANTHROPIC_API_KEY.");
+    process.env.ANTHROPIC_API_KEY = "sk-test";
+    try {
+      const calls = h.fake.aiCalls;
+      const p = await (await h.client.post(`/api/v1/publications/${jid}/suggest`)).json();
+      expect(h.fake.aiCalls).toBe(calls + 1);
+      const prompt = h.fake.aiPrompts.at(-1)!;
+      expect(prompt).toMatch(/travel story/);
+      expect(prompt).not.toMatch(/"ts"|"time"|"with"|"lat"|"lng"|"src"/);   // no times, companions, coordinates or photo addresses
+      const zoned = (await h.client.json(`/api/v1/publications/${jid}`)).preview;
+      expect(zoned.hidden).toBeGreaterThan(0);                              // the privacy-zone place stays out of the prompt too
+      expect(p.ai).toMatchObject({ title: "A few days away", check: ["How you got there"], sources: [expect.stringMatching(/places, cities and dates/)] });
+      expect(p.ai.cost_usd).toBeGreaterThan(0);
+      expect(p.title).toBe("Spring in the hills");                         // nothing changes until it's used
+      const used = await (await h.client.post(`/api/v1/publications/${jid}/use-draft`)).json();
+      expect(used).toMatchObject({ title: "A few days away", body: expect.stringContaining("### Day 1") });
+      await h.client.req(`/api/v1/publications/${jid}`, { method: "PATCH", json: { title: "Spring in the hills" } });
+    } finally { delete process.env.ANTHROPIC_API_KEY; }
+  });
+});
+
 describe("editorial review", () => {
   it("only editors see the queue; the administrator always is one and can name others", async () => {
     expect((await h.client.json("/api/v1/session")).user.is_editor).toBe(true);
@@ -91,7 +117,7 @@ describe("editorial review", () => {
     await eve.post(`/api/v1/editorial/${jid}/decide`, { decision: "approve" });
     p = await h.client.json(`/api/v1/publications/${jid}`);
     expect(p.state).toBe("approved");
-    expect(p.events.map((e: any) => e.action)).toEqual(["approve", "submit", "changes", "submit"]);
+    expect(p.events.map((e: any) => e.action)).toEqual(["approve", "submit", "changes", "submit", "ai_used", "ai_draft"]);
   });
 });
 

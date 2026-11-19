@@ -15,6 +15,7 @@ import { sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import { db, queryOne, queryRows, withMember } from "../db/client.js";
 import { listZones, hide } from "./points.js";
+import * as ai from "./ai.js";
 import * as trips from "./trips.js";
 
 const now = () => Math.floor(Date.now() / 1000);
@@ -200,6 +201,53 @@ export async function remove(uid: string, id: string) {
   await db().execute(sql`delete from publications where id = ${id}`);
   return { ok: true };
 }
+
+// ------------------------------------------------------------------------------------------------ AI drafts
+/**
+ * A first draft of the story from the journey's public copy only (the same snapshot readers would see: no times,
+ * companions, homes, privacy-zone places or raw points), plus the member's own words so far. The model is told to use
+ * nothing else and to list what the member should check. It's a suggestion: nothing changes until they use it, and an
+ * editor still reviews whatever is submitted.
+ */
+export async function suggest(uid: string, id: string) {
+  const p = await own(uid, id);
+  if (!EDITABLE.has(p.state)) throw bad("It's waiting for review or published: drafts are for journeys you're still writing.", 409);
+  const o = options(p.options), snap = await snapshot(uid, p.trip_id, o);
+  if (!snap.days.length) throw bad("Nothing to write about: every place on this trip is inside a privacy zone.", 409);
+  const input = { title: p.title, dates: { start: snap.start, end: snap.end, precision: snap.precision }, km: snap.km, countries: snap.countries,
+    days: snap.days.map((d) => ({ label: d.label, date: d.date, cities: d.cities,
+      places: (d.places ?? []).map((x) => ({ name: x.name, category: x.category, city: x.city, ...(x.note ? { note: x.note } : {}) })) })),
+    author_notes: [p.summary, p.body].filter(Boolean).join("\n\n").slice(0, 4000) || null };
+  const prompt = `You help a traveller write a short travel story from their own journey. Write a warm, plain first draft, in their voice ("we", "I").
+Use ONLY the facts in the journey below: its places, cities, dates, categories and the traveller's own notes. Do not add history, opening hours,
+prices, distances, weather, people or any other fact that is not in it. Where a sentence would need a fact you don't have, leave it out.
+Answer with JSON only, exactly: {"title":"...","summary":"one or two sentences","body":"Markdown: a short intro, then one paragraph per day under '### Day N' headings","check":["each thing the traveller should confirm or add"]}
+Journey: ${JSON.stringify(input)}`;
+  const r = await ai.complete(prompt, 2_500, "The story draft");
+  let j: any;
+  try { j = JSON.parse(r.text.slice(r.text.indexOf("{"), r.text.lastIndexOf("}") + 1)); } catch { throw bad("The AI's draft couldn't be read; try again.", 409); }
+  const draft = { title: str(j?.title, 120) ?? p.title, summary: str(j?.summary, 300), body: str(j?.body, 20_000),
+    check: (Array.isArray(j?.check) ? j.check : []).map((x: unknown) => str(x, 200)).filter(Boolean).slice(0, 12),
+    sources: ["Your journey's places, cities and dates", ...(o.notes ? ["Your notes on check-ins"] : []), ...(input.author_notes ? ["What you've written so far"] : [])],
+    model: r.model, cost_usd: r.cents / 100, at: now() };
+  if (!draft.body) throw bad("The AI's draft was empty; try again.", 409);
+  await db().execute(sql`update publications set ai = ${JSON.stringify(draft)}::jsonb, updated_at = ${now()} where id = ${id}`);
+  await log(id, uid, "ai_draft");
+  return get(uid, id);
+}
+
+/** Copy the AI draft into the journey's title, summary and story (still the member's to edit before submitting). */
+export async function useDraft(uid: string, id: string) {
+  const p = await own(uid, id);
+  if (!EDITABLE.has(p.state)) throw bad("It's waiting for review or published.", 409);
+  if (!p.ai?.body) throw bad("There's no draft yet: ask for one first.", 404);
+  await db().execute(sql`update publications set title = ${p.ai.title ?? p.title}, summary = ${p.ai.summary ?? p.summary}, body = ${p.ai.body},
+    updated_at = ${now()} where id = ${id}`);
+  await log(id, uid, "ai_used");
+  return get(uid, id);
+}
+
+export const aiStatus = ai.status;
 
 // ------------------------------------------------------------------------------------------------ editorial
 const withOwner = sql`select p.*, u.name owner_name, u.handle owner_handle from publications p join "user" u on u.id = p.owner_id`;

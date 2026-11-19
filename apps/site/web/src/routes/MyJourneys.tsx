@@ -6,7 +6,7 @@
 import { useQuery } from "@tanstack/solid-query";
 import { Link, useNavigate, useParams } from "@tanstack/solid-router";
 import { createSignal, For, Show } from "solid-js";
-import { BookOpen, ExternalLink, Send } from "@lucide/solid";
+import { BookOpen, ExternalLink, Send, Sparkles } from "@lucide/solid";
 import { del, get, patch, post } from "~/lib/api";
 import { date } from "~/lib/utils";
 import { Card, CardContent, CardHeader } from "~/components/ui/card";
@@ -21,7 +21,7 @@ import { JourneyView } from "~/features/publishing/JourneyView";
 
 const tone = (s: string) => (s === "approved" ? "ok" : s === "changes" || s === "declined" ? "warn" : undefined) as any;
 const ACTION: Record<string, string> = { submit: "Sent for review", approve: "Approved and published", changes: "Changes requested", decline: "Declined",
-  correct: "Corrected by an editor", unpublish: "Unpublished", report: "A reader reported an error", fixed: "Report fixed", dismissed: "Report dismissed" };
+  correct: "Corrected by an editor", ai_draft: "AI draft suggested", ai_used: "AI draft used", unpublish: "Unpublished", report: "A reader reported an error", fixed: "Report fixed", dismissed: "Report dismissed" };
 
 export default function MyJourneys() {
   const q = useQuery(() => ({ queryKey: ["my-journeys"], queryFn: () => get("/api/v1/publications") }));
@@ -56,6 +56,7 @@ export function MyJourney() {
   const refresh = () => { setDraft({}); void q.refetch(); };
   const save = (extra: any = {}) => a.run(async () => { await patch(`/api/v1/publications/${id()}`, { ...draft(), ...extra }); refresh(); }, "Saved.");
   const opt = (k: string, v: any) => save({ options: { [k]: v } });
+  const aiOk = useQuery(() => ({ queryKey: ["ai-status"], queryFn: () => get<{ available: boolean }>("/api/v1/publications/ai/status"), staleTime: 60_000 }));
 
   return (
     <Show when={p()} fallback={<Skeleton class="h-96" />}>
@@ -66,6 +67,21 @@ export function MyJourney() {
       <div class="mb-4"><Outcome note={a.note()} err={a.err()} /></div>
       <Show when={p().note && (p().state === "changes" || p().state === "declined")}>
         <p role="note" class="mb-4 rounded-xl bg-warn/10 px-3 py-2 text-sm" data-testid="editor-note"><b>From the editor:</b> {p().note}</p></Show>
+      <Show when={p().editable && (aiOk.data?.available || p().ai)}>
+        <Card class="mb-6" data-testid="ai-draft"><CardHeader title="A first draft with AI" subtitle="Written only from what readers would see (your places, cities and dates) and your own words. Nothing changes until you use it; an editor still reviews what you send." />
+          <CardContent class="space-y-3 text-sm">
+            <Show when={aiOk.data?.available}><Button variant="outline" disabled={a.pending()} onClick={() => a.run(async () => { await post(`/api/v1/publications/${id()}/suggest`); refresh(); }, "Draft ready below.")}>
+              <Sparkles class="h-4 w-4" />{p().ai ? "Suggest another draft" : "Suggest a story"}</Button></Show>
+            <Show when={p().ai}>{(d) => <div class="space-y-2 rounded-2xl border p-4">
+              <p class="font-semibold">{d().title}</p><Show when={d().summary}><p>{d().summary}</p></Show>
+              <p class="whitespace-pre-wrap text-muted-foreground">{d().body}</p>
+              <Show when={d().check?.length}><div><p class="text-xs font-medium">Check or add before you send it:</p>
+                <ul class="list-disc pl-5 text-xs"><For each={d().check}>{(c: string) => <li>{c}</li>}</For></ul></div></Show>
+              <p class="text-xs text-muted-foreground">From: {d().sources?.join("; ")} · {d().model}</p>
+              <Button size="sm" onClick={() => a.run(async () => { await post(`/api/v1/publications/${id()}/use-draft`); refresh(); }, "Draft copied into your story: edit it as you like.")}>Use this draft</Button>
+            </div>}</Show>
+          </CardContent></Card>
+      </Show>
       <div class="grid gap-6 lg:grid-cols-[1fr_1fr]">
         <Card><CardHeader title="Your words" subtitle={p().editable ? "Saved when you leave a field." : p().state === "approved" ? "Published: unpublish it to change it, or ask an editor for a correction." : "Waiting for an editor: you can change it once they've answered."} />
           <CardContent>

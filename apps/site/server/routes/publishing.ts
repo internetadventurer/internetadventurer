@@ -21,6 +21,9 @@ export function publishingRoutes() {
   app.patch("/api/v1/publications/:id", async (c) => c.json(await pub.edit(uid(c), c.req.param("id"), await body(c))));
   app.post("/api/v1/publications/:id/submit", async (c) => c.json(await pub.submit(uid(c), c.req.param("id"))));
   app.post("/api/v1/publications/:id/unpublish", async (c) => c.json(await pub.unpublish(uid(c), c.req.param("id"))));
+  app.get("/api/v1/publications/ai/status", async (c) => c.json(await pub.aiStatus()));
+  app.post("/api/v1/publications/:id/suggest", async (c) => c.json(await pub.suggest(uid(c), c.req.param("id"))));
+  app.post("/api/v1/publications/:id/use-draft", async (c) => c.json(await pub.useDraft(uid(c), c.req.param("id"))));
   app.delete("/api/v1/publications/:id", async (c) => c.json(await pub.remove(uid(c), c.req.param("id"))));
 
   // editors

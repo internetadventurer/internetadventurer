@@ -257,6 +257,12 @@ export class FakeFoursquare {
       this.aiCalls++;
       if (!c.req.header("x-api-key")) return c.json({ error: { type: "authentication_error" } }, 401);
       const b: any = await c.req.json(); this.aiPrompts.push(b.messages[0].content);
+      const prompt = String(b.messages[0].content);
+      if (/travel story/.test(prompt)) {   // a story draft: names the first place it was given, invents nothing
+        const place = /"places":\[\{"name":"([^"]+)"/.exec(prompt)?.[1] ?? "the first stop";
+        const story = { title: "A few days away", summary: `We started at ${place}.`, body: `We set off early.\n\n### Day 1\n\nWe started at ${place}.`, check: ["How you got there"] };
+        return c.json({ content: [{ type: "text", text: JSON.stringify(story) }], usage: { input_tokens: 1200, output_tokens: 400 } });
+      }
       const refs = [...String(b.messages[0].content).matchAll(/"ref":"(s\d+)"/g)].map((m) => m[1]);
       const days = [{ day: 1, items: refs.slice(0, 1).map((ref) => ({ ref, time: "09:30", why: "Start early here" })) },
         { day: 2, items: refs.slice(1).map((ref, i) => ({ ref, time: `1${i}:00`, why: "Close to the first" })) }];
