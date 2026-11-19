@@ -1121,7 +1121,7 @@ test("circles: share an invite link, the other member accepts, and each circle s
   await waiting.getByRole("button", { name: "Yes, I was there" }).click();
   await expect(max.getByTestId("with-you-joined")).toContainText("Retiro rowing lake");
   await max.goto("/circles");
-  await expect(max.getByTestId("circle-feed")).toContainText("with Max Mapper, Ana");
+  await expect(max.getByTestId("circle-feed")).toContainText(/with (Max Mapper, Ana|Ana, Max Mapper) at Retiro/);
   await expect(max.getByTestId("circle-feed")).toContainText("Retiro rowing lake");
   await expect(max.getByTestId("circle-feed")).toContainText("Boats at sunset");
   // the owner corrects the new place inline

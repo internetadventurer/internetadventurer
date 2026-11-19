@@ -4,7 +4,7 @@
  */
 const off = () => {
   const nav: any = navigator;
-  return nav.doNotTrack === "1" || Boolean(nav.globalPrivacyControl) || typeof fetch !== "function";
+  return nav.doNotTrack === "1" || Boolean(nav.globalPrivacyControl) || typeof nav.sendBeacon !== "function";
 };
 const once = new Set<string>();
 
@@ -15,7 +15,8 @@ const later: Later = (globalThis as any).fetchLater?.bind(globalThis) ?? ((url, 
   let timer: ReturnType<typeof setTimeout> | undefined, activated = false;
   const destroy = () => { document.removeEventListener("visibilitychange", now); clearTimeout(timer); };
   function now() {
-    if (!init.signal?.aborted) { fetch(url, { ...init, keepalive: true }).catch(() => {}); activated = true; }
+    // sendBeacon, like the page-view counts: it outlives the page and never holds a navigation open
+    if (!init.signal?.aborted) activated = navigator.sendBeacon(url, String(init.body ?? ""));
     destroy();
   }
   if (document.visibilityState === "hidden") queueMicrotask(now);
@@ -27,9 +28,11 @@ const WINDOW = 10_000, MAX = 50;
 const queue: { name: string; path: string; detail?: string }[] = [];
 let pending: { readonly activated: boolean } | null = null, ctl: AbortController | null = null;
 
-export function track(name: "story_end" | "map_open" | "map_pan" | "pin_click" | "referral" | "returning", detail?: string, opts?: { once?: string }) {
+export function track(name: "story_end" | "map_open" | "map_pan" | "pin_click" | "referral" | "returning", detail?: string, opts?: { once?: string; now?: boolean }) {
   if (off()) return;
   if (opts?.once) { if (once.has(opts.once)) return; once.add(opts.once); }
+  // the arrival (where a visit came from, returning or new) is known as the page loads: sent then, not held for the batch
+  if (opts?.now) { try { navigator.sendBeacon("/api/v1/public/event", JSON.stringify({ name, path: location.pathname, detail })); } catch { /* never in the way */ } return; }
   if (pending?.activated || queue.length >= MAX) { queue.length = 0; pending = null; ctl = null; }
   queue.push({ name, path: location.pathname, detail });
   ctl?.abort();
@@ -46,13 +49,13 @@ export function arrival(member: boolean) {
   if (off() || member) return;
   try {
     const r = document.referrer ? new URL(document.referrer) : null;
-    if (r && r.origin !== location.origin) track("referral", r.origin);
+    if (r && r.origin !== location.origin) track("referral", r.origin, { now: true });
   } catch { /* no referrer */ }
   try {
     const seen = Number(localStorage.getItem("ia-seen") ?? 0), now = Date.now();
     if (sessionStorage.getItem("ia-visit")) return;
     sessionStorage.setItem("ia-visit", "1");
-    track("returning", seen && now - seen < 30 * 86400_000 ? "yes" : "no");
+    track("returning", seen && now - seen < 30 * 86400_000 ? "yes" : "no", { now: true });
     localStorage.setItem("ia-seen", String(now));
   } catch { /* storage unavailable */ }
 }
