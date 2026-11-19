@@ -168,3 +168,9 @@ Answer with JSON only: {"kinds":["...", ...]} with ${got.length} entries.` }];
   });
   return { labelled, unavailable: items.length - got.length, cost_usd: r.cents / 100 };
 }
+
+/** For the KPI view: how much of a member's library is classified, and with known provenance. */
+export async function coverage(uid: string) {
+  const items = await all(uid);
+  return { total: items.length, classified: items.filter(classified).length, provenance: items.filter((p) => p.provenance.source).length };
+}

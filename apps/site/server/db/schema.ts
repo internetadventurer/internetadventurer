@@ -881,3 +881,16 @@ export const photoLabels = pgTable("photo_labels", {
   ...owned(), photoKey: text().notNull(), kind: text().notNull(), method: text().notNull(),   // you | ai
   updatedAt: epoch().notNull(),
 }, (t) => [primaryKey({ columns: [t.userId, t.photoKey] }), memberRows]).enableRLS();
+
+/** Public privacy incidents (anything shown beyond its audience or inside a privacy zone), kept by the administrator:
+ * what happened, when it was found and fixed, and why. Server-owned. */
+export const privacyIncidents = pgTable("privacy_incidents", {
+  id: text().primaryKey(), at: epoch().notNull(), what: text().notNull(), affected: integer(), cause: text(),
+  fixedAt: epoch(), createdBy: text(),
+}).enableRLS();
+
+/** Accuracy checks the administrator makes on their own data (duplicates merged, trips found): one row per item checked. */
+export const kpiAudits = pgTable("kpi_audits", {
+  id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  kind: text().notNull(), item: text().notNull(), correct: boolean().notNull(), at: epoch().notNull(), by: text(),   // duplicates | trips
+}, (t) => [unique().on(t.kind, t.item), index().on(t.kind, t.at)]).enableRLS();

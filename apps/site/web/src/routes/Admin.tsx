@@ -14,6 +14,7 @@ import { PageHeader } from "~/components/Stat";
 import { date } from "~/lib/utils";
 import { Toggle } from "./Account";
 import { ADMIN_GROUPS, ADMIN_SECTIONS, adminPath } from "~/lib/admin-nav";
+import { KpiPanel } from "~/features/admin/KpiPanel";
 import { External } from "~/components/Links";
 import { billingOf, PARTIES } from "~/lib/links";
 import { SwitchesPanel } from "~/components/Switches";
@@ -79,6 +80,7 @@ function AdminPanel(props: { tab: string }) {
           Email isn't configured, so decisions are saved but not emailed. Set <code>RESEND_API_KEY</code> in Vercel and verify the sending domain in Resend.</Card>
       </Show>
       <Show when={props.tab === "analytics"}><AnalyticsPanel /></Show>
+      <Show when={props.tab === "kpis"}><KpiPanel /></Show>
       <Show when={props.tab === "operations"}>
         <VercelPanel />
         <Card class="mb-6"><CardHeader title="Sync fleet" subtitle="Every member's sync: queue, Foursquare rate limits, calls and real-time pushes. Click a member to drill down." />

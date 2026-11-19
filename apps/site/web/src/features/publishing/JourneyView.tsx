@@ -3,10 +3,11 @@
  * author chose to show, and the route on a map. The same view is the author's preview and the editor's review copy,
  * so what is approved is exactly what is shown.
  */
-import { For, Show } from "solid-js";
+import { For, onCleanup, Show } from "solid-js";
 import { Flag } from "~/components/Flag";
 import { PlaceMap } from "~/components/PlaceMap";
 import { render } from "~/lib/markdown";
+import { track } from "~/lib/track";
 
 export type Journey = {
   start: string; end: string; precision: "day" | "month"; km: number; countries: string[]; hidden?: number; photos: number;
@@ -17,6 +18,13 @@ export type Journey = {
 
 export function JourneyView(props: { journey: Journey; summary?: string | null; body?: string | null; slug?: string; preview?: boolean }) {
   const j = () => props.journey;
+  // a published journey read to its end (the last line scrolled into view), counted once per page view
+  const end = (el: HTMLElement) => {
+    if (props.preview || !props.slug || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { track("story_end", undefined, { once: `end:${props.slug}` }); io.disconnect(); } });
+    io.observe(el);
+    onCleanup(() => io.disconnect());
+  };
   const pins = () => (j().route ?? []).map(([lat, lng], i) => ({ id: String(i), name: `Stop ${i + 1}`, lat, lng }));
   return (
     <article class="space-y-6" data-testid="journey-view">
@@ -46,6 +54,7 @@ export function JourneyView(props: { journey: Journey; summary?: string | null; 
             </Show>
           </li>)}</For>
       </ol>
+      <div ref={end} aria-hidden="true" />
       <Show when={props.preview && j().hidden}><p class="text-xs text-muted-foreground">{j().hidden} place{j().hidden === 1 ? "" : "s"} inside your privacy zones left out.</p></Show>
     </article>
   );

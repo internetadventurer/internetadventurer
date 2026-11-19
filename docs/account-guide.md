@@ -47,6 +47,12 @@ is the formal version; if the two ever disagree, the policy wins.
 - Subscribe on the newsletter page (and confirm from your inbox) or from your Account page. We keep only your address and
   whether you confirmed. Every issue has a one-click unsubscribe.
 
+## What we count on public pages
+- Per day and never who: page views, journeys read to the end, map use, the website a visit came from (domain only), and
+  whether a visitor's browser was here in the last 30 days (the browser keeps that date itself; only "returning" or "new" is sent).
+- Nothing is counted when your browser sends Do Not Track or Global Privacy Control, and signed-in members' visits aren't
+  counted as returning or new.
+
 ## Signing in
 - **Sign in with Foursquare** is the usual way. We never see your Foursquare password.
 - **Magic link:** a one-time sign-in link to the email on your account; offered automatically if Foursquare is down.

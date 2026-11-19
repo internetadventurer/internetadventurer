@@ -21,6 +21,7 @@ import { ADMIN_GROUPS, adminPath, adminSectionOf } from "~/lib/admin-nav";
 import { AdminLink } from "~/components/Links";
 import { offMap } from "~/components/ErrorScene";
 import { isKnownPath } from "~/lib/lost";
+import { arrival } from "~/lib/track";
 
 /** For administrators: where each part of the site is managed (section id, label). */
 const ADMIN_FOR: [RegExp, [string, string]][] = [
@@ -162,6 +163,8 @@ export function Layout() {
     const d = !dark(); setDark(d);
     document.documentElement.classList.toggle("dark", d);
   };
+  // a visitor's arrival (referring site, returning or not): once the session is known, members aren't counted
+  createEffect(() => (ses.status === "pending" ? null : Boolean(ses.data?.user)), (member) => { if (member !== null) arrival(member); });
   // anonymous page-view counts for the administrator (route + previous route, nothing else); off under Do Not Track / GPC
   let lastPath = "";
   createEffect(() => loc().pathname, (path) => {

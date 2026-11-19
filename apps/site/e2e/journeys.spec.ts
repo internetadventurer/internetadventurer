@@ -1638,6 +1638,18 @@ test("publishing: a trip becomes a journey, an editor asks for changes then appr
   await page.getByTestId("reports").getByRole("button", { name: "Fixed" }).click();
   await reader.reload();
   await expect(reader.getByTestId("correction")).toContainText("The ridge is to the north.");
+  // the KPIs count it, and the administrator records a privacy incident and marks it fixed
+  await page.goto("/administration/kpis");
+  await page.getByTestId("kpis-refresh").click();
+  const kpis = page.getByTestId("admin-kpis");
+  await expect(kpis.getByTestId("kpi").filter({ hasText: "Editorial correction rate" })).toContainText("1 corrections");
+  await expect(kpis.getByTestId("kpi").filter({ hasText: "Published destinations" })).toContainText(/\d+ countries/);
+  const incidents = page.getByTestId("incidents");
+  await incidents.getByTestId("incident-what").fill("A test incident");
+  await incidents.getByTestId("incident-add").click();
+  await expect(incidents).toContainText("A test incident");
+  await incidents.getByRole("button", { name: "Mark fixed" }).click();
+  await expect(incidents).toContainText(/fixed \d{4}-/);
   // the author takes it down
   await page.goto("/my-journeys");
   await page.getByRole("link", { name: "Hills in spring" }).click();

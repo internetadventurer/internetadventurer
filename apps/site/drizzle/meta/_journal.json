@@ -176,6 +176,13 @@
       "when": 1795078635143,
       "tag": "0024_photo_labels",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1795078985835,
+      "tag": "0025_kpis",
+      "breakpoints": true
     }
   ]
 }

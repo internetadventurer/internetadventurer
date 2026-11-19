@@ -10,7 +10,7 @@
 import { sql } from "drizzle-orm";
 import { db, queryRows } from "../db/client.js";
 
-type Kind = "view" | "step" | "error" | "slow";
+type Kind = "view" | "step" | "error" | "slow" | "reader";
 const pending = new Map<string, number>();
 const day = () => new Date().toISOString().slice(0, 10);
 
@@ -19,7 +19,8 @@ function route(path: unknown): string | null {
   if (typeof path !== "string" || !path.startsWith("/") || path.length > 200) return null;
   const p = path.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
   const rules: [RegExp, string][] = [
-    [/^\/u\/[^/]+$/, "/u/:handle"], [/^\/story\/compare\/[^/]+$/, "/story/compare/:handle"], [/^\/lists\/[^/]+$/, "/lists/:id"],
+    [/^\/u\/[^/]+$/, "/u/:handle"], [/^\/journey\/[^/]+$/, "/journey/:slug"], [/^\/place\/[^/]+$/, "/place/:slug"],
+    [/^\/my-journeys\/[^/]+$/, "/my-journeys/:id"], [/^\/my-places\/[^/]+$/, "/my-places/:id"], [/^\/circles\/[^/]+$/, "/circles/:id"], [/^\/story\/compare\/[^/]+$/, "/story/compare/:handle"], [/^\/lists\/[^/]+$/, "/lists/:id"],
     [/^\/j\/[^/]+$/, "/j/:token"], [/^\/games\/room\/[^/]+$/, "/games/room/:code"], [/^\/games\/challenge\/[^/]+$/, "/games/challenge/:id"],
     [/^\/(admin|administration)\/[a-z-]+$/, p], [/^\/api\/v1\/.*$/, apiRoute(p)],
   ];
@@ -47,6 +48,30 @@ export function view(body: { path?: unknown; from?: unknown; member?: unknown })
   if (from && from !== to && !from.startsWith("/api/")) bump("step", from, to);
   return true;
 }
+/**
+ * What readers do on public pages, counted like page views (per day, never who): a story read to its end, a map
+ * opened, moved or a pin clicked, the site a visit arrived from (its domain only), and whether this browser was here
+ * in the last 30 days (worked out in the browser; only yes or no is sent).
+ */
+const READER = new Set(["story_end", "map_open", "map_pan", "pin_click", "referral", "returning"]);
+export function event(body: { name?: unknown; path?: unknown; detail?: unknown }) {
+  const name = String(body?.name ?? "");
+  if (!READER.has(name)) return false;
+  let detail = "";
+  if (name === "referral") {
+    try { detail = new URL(String(body?.detail)).hostname.replace(/^www\./, "").toLowerCase().slice(0, 100); } catch { return false; }
+  } else if (name === "returning") {
+    if (body?.detail !== "yes" && body?.detail !== "no") return false;
+    detail = String(body.detail);
+  } else {
+    const r = route(body?.path);
+    if (!r || r.startsWith("/api/")) return false;
+    detail = r;
+  }
+  bump("reader", name, detail);
+  return true;
+}
+
 /** Server side: a 5xx, or a request slower than 2 s, on an API route. */
 export function request(path: string, status: number, ms: number) {
   if (!path.startsWith("/api/")) return;

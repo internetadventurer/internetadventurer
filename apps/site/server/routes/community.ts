@@ -72,6 +72,13 @@ export function communityRoutes() {
     if (!dnt && b) analytics.view({ path: b.path, from: b.from, member: Boolean(c.get("maybeUser")) });
     return c.body(null, 204);
   });
+  // what readers do on public pages (features/analytics.ts event): counts per day, never who
+  app.post("/api/v1/public/event", async (c) => {
+    const b = await c.req.json().catch(() => null);
+    const dnt = c.req.header("dnt") === "1" || c.req.header("sec-gpc") === "1";
+    if (!dnt && b) analytics.event(b);
+    return c.body(null, 204);
+  });
   app.get("/api/v1/search", async (c) => {
     const u = c.get("maybeUser");   // signed-in and approved: your own places and lists too
     const r = await search.search(c.req.query("q") ?? "", u && isApproved(u) ? u.id : null);

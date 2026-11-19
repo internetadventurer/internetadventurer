@@ -7,6 +7,7 @@ import type * as maplibregl from "maplibre-gl";
 import { whenNearView } from "~/lib/dom";
 import { basemapFallback, basemapStyle } from "~/lib/basemap";
 import { loadMapLibre, type MapLibre } from "~/lib/maplibre";
+import { track } from "~/lib/track";
 
 export type Pin = { id: string; name: string; lat: number; lng: number; slug?: string | null; visited?: boolean; label?: string | null };
 
@@ -44,7 +45,11 @@ export function PlaceMap(props: { outline?: any | null; pins: Pin[]; center?: { 
       map!.addSource("pins", { type: "geojson", data: pinsFc() as any });
       map!.addLayer({ id: "pin", type: "circle", source: "pins", paint: { "circle-color": ["case", ["==", ["get", "visited"], 1], "#12B76A", "#0A5CFF"],
         "circle-radius": 6, "circle-stroke-width": 1.5, "circle-stroke-color": "#fff" } });
+      track("map_open");
+      let panned = false;   // one "moved" per map: a reader exploring, not every frame of a drag
+      map!.on("dragend", () => { if (!panned) { panned = true; track("map_pan"); } });
       map!.on("click", "pin", (e: any) => {
+        track("pin_click");
         const p = e.features![0].properties;
         const box = document.createElement("div");
         const b = document.createElement("b"); b.textContent = p.name; box.append(b);

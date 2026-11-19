@@ -56,6 +56,11 @@ export default function Privacy() {
             page-to-page steps per day, by page type (for example "an explorer page", never which one) and whether the viewer was
             signed in. No IP address, account, cookie or device identifier is stored with these counts. They are off when your browser
             sends Do Not Track or Global Privacy Control.</p>
+          <p><b>Reader counts:</b> on public pages we also count, per day, how often a journey is read to its end, a map is opened,
+            moved or a pin clicked, and which website a visit came from (its domain only, such as "news.example"). For visitors who
+            aren't signed in, your browser keeps the date of your last visit (in its own storage, for 30 days) so we can count how many
+            visits are returning ones; only "returning" or "new" is sent, never the date or anything that identifies you. None of this
+            is sent when your browser sends Do Not Track or Global Privacy Control.</p>
         </> },
         { id: "use", h: "How we use it", body: <>
           <ul class="list-disc space-y-1 pl-5">
