@@ -1,13 +1,13 @@
 /**
- * /circles: your people. Requests waiting for you, your circles (each with how much it sees), everyone you're connected
- * with and which circles they're in, finding people by name, suggestions from Foursquare while that's on, and invite
- * links you share yourself.
+ * /circles: your people. Requests waiting for you, your circles (each opens its own page, where what it sees is set),
+ * check-ins shared with you, everyone you're connected with and which circles they're in, finding people by name,
+ * suggestions from Foursquare while that's on, and invite links you share yourself. Federation lives in /privacy-center.
  */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
+import { useQuery } from "@tanstack/solid-query";
 import { Link } from "@tanstack/solid-router";
 import { createSignal, For, Show } from "solid-js";
-import { Check, Copy, Link2, Plus, UserPlus, X } from "@lucide/solid";
-import { del, errText, get, patch, post, put } from "~/lib/api";
+import { Check, ChevronRight, Copy, Link2, MapPin, Plus, ShieldCheck, UserPlus } from "@lucide/solid";
+import { del, get, post, put } from "~/lib/api";
 import { date } from "~/lib/utils";
 import { Card, CardContent, CardHeader } from "~/components/ui/card";
 import { Button } from "~/components/ui/button";
@@ -15,41 +15,17 @@ import { Input } from "~/components/ui/input";
 import { Badge } from "~/components/ui/badge";
 import { Skeleton } from "~/components/ui/skeleton";
 import { PageHeader } from "~/components/Stat";
-import { CheckInCard, CircleFeed } from "~/components/CheckIn";
-import { FederationCard } from "~/components/Federation";
+import { CircleFeed } from "~/components/CheckIn";
+import { act, qk } from "~/features/social/api";
+import { PRECISION } from "~/features/social/audience";
+import { Avatar, PersonName, pill, Sure } from "~/features/social/people";
 
-const PRECISION: Record<string, string> = { none: "Nothing", country: "Countries", city: "Cities", place: "Exact places" };
-const HELP: Record<string, string> = {
-  none: "They're connected, but see none of your history.",
-  country: "The countries you've been to, and how often.",
-  city: "Countries and cities, never the exact places.",
-  place: "Every place, except inside your privacy zones.",
-};
-const pill = (on: boolean) => `rounded-full px-2.5 py-1 text-xs ring-1 transition ${on ? "bg-primary text-primary-foreground ring-primary" : "ring-border hover:bg-muted"}`;
-
-function Avatar(p: { who: any }) {
-  return <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-xs font-semibold">
-    <Show when={p.who?.photo} fallback={(p.who?.name ?? "?").slice(0, 1)}><img src={p.who.photo} alt="" class="h-full w-full object-cover" /></Show></span>;
-}
-/** A button that asks once more inline before doing something you can't take back. */
-function Sure(p: { label: string; sure: string; onDo: () => void; class?: string; aria?: string; children?: any }) {
-  const [armed, setArmed] = createSignal(false);
-  return <Button size="sm" variant={armed() ? "destructive" : "ghost"} class={p.class} aria-label={armed() ? p.sure : p.aria ?? p.label}
-    onClick={() => { if (armed()) { setArmed(false); p.onDo(); } else { setArmed(true); setTimeout(() => setArmed(false), 5000); } }}
-    onBlur={() => setArmed(false)}>{armed() ? p.sure : p.children ?? p.label}</Button>;
-}
-const nameOf = (w: any) => <span class="font-medium">{w?.name}{w?.handle ? <span class="ml-1 text-xs text-muted-foreground">@{w.handle}</span> : ""}</span>;
+const nameOf = (w: any) => <PersonName who={w} />;
 
 export default function Circles() {
-  const qc = useQueryClient();
-  const q = useQuery(() => ({ queryKey: ["circles"], queryFn: () => get("/api/v1/circles") }));
-  const [note, setNote] = createSignal(""), [err, setErr] = createSignal("");
-  const act = useMutation(() => ({
-    mutationFn: async (x: { run: () => Promise<any>; ok?: string | ((r: any) => string) }) => ({ r: await x.run(), ok: x.ok }),
-    onSuccess: ({ r, ok }) => { setErr(""); setNote(typeof ok === "function" ? ok(r) : ok ?? ""); qc.invalidateQueries({ queryKey: ["circles"] }); },
-    onError: (e) => { setNote(""); setErr(errText(e)); },
-  }));
-  const run = (fn: () => Promise<any>, ok?: string | ((r: any) => string)) => act.mutate({ run: fn, ok });
+  const q = useQuery(() => ({ queryKey: qk.circles, queryFn: () => get("/api/v1/circles") }));
+  const a = act("people");
+  const run = a.run, note = a.note, err = a.err;
   const d = () => q.data;
   const [handle, setHandle] = createSignal(""), [newName, setNewName] = createSignal("");
   const [linkCircle, setLinkCircle] = createSignal(""), [made, setMade] = createSignal("");
@@ -58,7 +34,11 @@ export default function Circles() {
   return (
     <Show when={d()} fallback={<Skeleton class="h-96" />}>
       <PageHeader title={<>Your <span class="vibrant-text">circles</span></>}
-        subtitle="People you choose, each seeing exactly as much as you decide. Nobody joins without saying yes, and nobody sees which circle they're in." />
+        subtitle="People you choose, each seeing exactly as much as you decide. Nobody joins without saying yes, and nobody sees which circle they're in."
+        actions={<>
+          <Link to="/check-in" class="aurora inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-sm font-semibold"><MapPin class="h-4 w-4" />Check in</Link>
+          <Link to="/privacy-center" class="inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-sm ring-1 ring-border hover:bg-muted"><ShieldCheck class="h-4 w-4" />Privacy center</Link>
+        </>} />
       <Show when={note()}><p role="status" class="mb-4 rounded-xl bg-muted px-3 py-2 text-sm">{note()}</p></Show>
       <Show when={err()}><p role="alert" class="mb-4 rounded-xl bg-bad/10 px-3 py-2 text-sm text-bad">{err()}</p></Show>
 
@@ -76,34 +56,20 @@ export default function Circles() {
             </li>; }}</For></ul></CardContent></Card>
       </Show>
 
-      <div class="mb-6 grid gap-6 lg:grid-cols-2">
-        <CheckInCard circles={d().circles} />
-        <CircleFeed />
-      </div>
+      <div class="mb-6"><CircleFeed /></div>
 
       <div class="grid gap-6 lg:grid-cols-2">
         <For each={d().circles}>{(c: any) => (
           <Card data-testid={`circle-${c.kind}-${c.name}`}>
-            <CardHeader title={c.name} subtitle={HELP[c.precision]}
-              action={<Show when={c.kind === "custom"}><Sure label="Delete" aria={`Delete ${c.name}`} sure="Delete circle? People stay connected"
-                onDo={() => run(() => del(`/api/v1/circles/${c.id}`), "Circle deleted.")}><X class="h-4 w-4" /></Sure></Show>} />
-            <CardContent class="space-y-3 text-sm">
-              <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label={`What ${c.name} sees`}>
-                <For each={d().precisions}>{(p: string) => <button type="button" class={pill(c.precision === p)} aria-pressed={c.precision === p ? "true" : "false"}
-                  onClick={() => run(() => patch(`/api/v1/circles/${c.id}`, { precision: p }), `${c.name} now sees: ${PRECISION[p].toLowerCase()}.`)}>{PRECISION[p]}</button>}</For>
-              </div>
-              <div class="flex flex-wrap gap-4 text-xs">
-                <label class="flex items-center gap-1.5"><input type="checkbox" checked={c.sees_lists} onChange={(e) => run(() => patch(`/api/v1/circles/${c.id}`, { sees_lists: e.currentTarget.checked }))} />Lists</label>
-                <label class="flex items-center gap-1.5"><input type="checkbox" checked={c.sees_trips} onChange={(e) => run(() => patch(`/api/v1/circles/${c.id}`, { sees_trips: e.currentTarget.checked }))} />Trips</label>
-                <label class="flex items-center gap-1.5"><input type="checkbox" checked={c.location === "latest"} onChange={(e) => run(() => patch(`/api/v1/circles/${c.id}`, { location: e.currentTarget.checked ? "latest" : "off" }))} />Latest check-in</label>
-              </div>
-              <Show when={c.members.length} fallback={<p class="text-xs text-muted-foreground">No one yet.</p>}>
-                <ul class="flex flex-wrap gap-2"><For each={c.members}>{(m: any) => (
-                  <li class="flex items-center gap-1.5 rounded-full bg-muted py-0.5 pl-0.5 pr-2 text-xs"><Avatar who={m} />{m.name}
-                    <button type="button" aria-label={`Remove ${m.name} from ${c.name}`} class="ml-0.5 text-muted-foreground hover:text-foreground"
-                      onClick={() => run(() => del(`/api/v1/circles/${c.id}/members/${m.id}`))}><X class="h-3 w-3" /></button></li>)}</For></ul>
-              </Show>
-            </CardContent>
+            <Link to="/circles/$id" params={{ id: c.id }} class="block rounded-[inherit] transition hover:bg-muted/40" aria-label={`${c.name}: open its page`}>
+              <CardHeader title={c.name} subtitle={`Sees ${PRECISION[c.precision]?.label.toLowerCase() ?? c.precision}${[c.sees_lists && "lists", c.sees_trips && "trips", c.location === "latest" && "your latest check-in"].filter(Boolean).map((x) => `, ${x}`).join("")}`}
+                action={<ChevronRight class="h-4 w-4 text-muted-foreground" />} />
+              <CardContent class="text-sm">
+                <Show when={c.members.length} fallback={<p class="text-xs text-muted-foreground">No one yet.</p>}>
+                  <ul class="flex flex-wrap gap-2"><For each={c.members}>{(m: any) => <li class="flex items-center gap-1.5 rounded-full bg-muted py-0.5 pl-0.5 pr-2 text-xs"><Avatar who={m} />{m.name}</li>}</For></ul>
+                </Show>
+              </CardContent>
+            </Link>
           </Card>)}</For>
         <Card><CardHeader title="New circle" subtitle="Hiking crew, colleagues, the reunion trip…" />
           <CardContent><form class="flex gap-2" onSubmit={(e) => { e.preventDefault(); run(() => post("/api/v1/circles", { name: newName() }), "Circle added."); setNewName(""); }}>
@@ -154,7 +120,7 @@ export default function Circles() {
             </div>
             <Show when={made()}>
               <div class="flex items-center gap-2"><Input readonly value={made()} aria-label="Invite link" onFocus={(e) => e.currentTarget.select()} />
-                <Button size="sm" variant="outline" onClick={() => navigator.clipboard?.writeText(made()).then(() => setNote("Copied."))}><Copy class="h-3.5 w-3.5" />Copy</Button></div>
+                <Button size="sm" variant="outline" onClick={() => navigator.clipboard?.writeText(made())}><Copy class="h-3.5 w-3.5" />Copy</Button></div>
               <p class="text-xs text-muted-foreground">Shown once. Only its fingerprint is kept, so we can't show it again.</p>
             </Show>
             <Show when={d().links.length}>
@@ -164,7 +130,8 @@ export default function Circles() {
           </CardContent></Card>
       </div>
 
-      <FederationCard circles={d().circles} />
+      <p class="mt-6 text-sm text-muted-foreground">People on Mastodon and other servers, and everything else about who sees what:{" "}
+        <Link to="/privacy-center" class="text-primary hover:underline">the privacy center</Link>.</p>
 
       <Show when={d().suggestions.foursquare}>{(f) => (
         <Card class="mt-6" data-testid="circle-foursquare"><CardHeader title="From your Foursquare friends"

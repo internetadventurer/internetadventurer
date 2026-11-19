@@ -60,6 +60,8 @@ function score(rating?: number | null, signals?: number | null): number | null {
 }
 
 const PRIVATE_CATEGORY_HINTS = ["home (private)", "private home"];
+/** The columns a member can correct (venue_edits): their correction is kept through every re-sync. */
+export const EDITABLE = new Set(["name", "lat", "lng", "address", "city", "postal_code", "cc", "category", "category_id", "url"]);
 
 export async function upsertVenue(tx: Tx, v: any): Promise<string | null> {
   if (!v?.id) return null;
@@ -85,6 +87,8 @@ export async function upsertVenue(tx: Tx, v: any): Promise<string | null> {
     if (keepNew.has(c)) return `${c} = excluded.${c}`;
     // a boundary-polygon region (atlas) beats the nearest-town guess on every re-sync
     if (c === "state") return `state = coalesce((select region from venue_areas where venue_id = venues.id), excluded.state, venues.state)`;
+    // the member's own corrections (venue_edits) win over every source, on every re-sync
+    if (EDITABLE.has(c)) return `${c} = coalesce((select e.${c} from venue_edits e where e.user_id = venues.user_id and e.venue_id = venues.id), excluded.${c}, venues.${c})`;
     return `${c} = coalesce(excluded.${c}, venues.${c})`;
   }).join(", ");
   await tx.execute(sql`insert into venues(${sql.raw(cols.join(", "))})

@@ -1072,25 +1072,51 @@ test("circles: share an invite link, the other member accepts, and each circle s
   await max.goto("/circles");
   await max.getByTestId("circle-people").getByRole("link").first().click();
   await expect(max.getByTestId("person-stats")).toContainText("Places");
-  // the owner narrows Family to cities: places disappear for Max
-  await page.getByTestId("circle-family-Family").getByRole("button", { name: "Cities" }).click();
+  // the owner opens Family's own page and narrows it to cities: the preview loses places, and so does Max
+  await page.getByTestId("circle-family-Family").getByRole("link").click();
+  await expect(page.getByTestId("what-they-see")).toContainText("Places");
+  await page.getByTestId("circle-settings").getByRole("button", { name: "Cities" }).click();
   await expect(page.getByRole("status")).toContainText("Family now sees: cities");
+  await expect(page.getByTestId("what-they-see")).not.toContainText("Places");
+  await expect(page.getByTestId("circle-members")).toContainText("Max");
   await max.reload();
   await expect(max.getByTestId("person-stats")).toContainText("Cities");
   await expect(max.getByTestId("person-stats")).not.toContainText("Places");
-  // the owner checks in somewhere new, shared with Family; Max sees it in his feed
+  // the owner checks in from the header at somewhere new, shared with Family; Max sees it in his feed
   await page.context().grantPermissions(["geolocation"]);
   await page.context().setGeolocation({ latitude: 40.4153, longitude: -3.6845 });
-  await page.getByTestId("checkin").getByRole("button", { name: "Places near me" }).click();
-  await page.getByLabel("New place name").fill("Retiro rowing lake");
-  await page.getByLabel("Note").fill("Boats at sunset");
-  await page.getByTestId("checkin").getByRole("group", { name: "Who sees it" }).getByRole("button", { name: "Family" }).click();
-  await page.getByTestId("checkin").getByRole("button", { name: "Check in", exact: true }).click();
-  await expect(page.getByTestId("checkin").getByRole("status")).toContainText("Checked in at Retiro rowing lake, shared with one circle");
+  await page.getByTestId("checkin-button").click();
+  const ci = page.getByTestId("checkin");
+  await ci.getByRole("button", { name: "Places near me" }).click();
+  await ci.getByLabel("Find a place").fill("Retiro rowing lake");
+  await ci.getByRole("button", { name: /^Add a new place/ }).click();
+  const ed = ci.getByTestId("place-editor");
+  await expect(ed.getByLabel("Name")).toHaveValue("Retiro rowing lake");
+  await ed.getByLabel("Website").fill("not a site");
+  await ed.getByRole("button", { name: "Add place and continue" }).click();
+  await expect(ed).toContainText("The website isn't a web address.");    // said beside the field, and focus goes there
+  await expect(ed.getByLabel("Website")).toBeFocused();
+  await ed.getByLabel("Website").fill("");
+  await ed.getByRole("button", { name: "Add place and continue" }).click();
+  await ci.getByLabel("Note").fill("Boats at sunset");
+  await ci.getByRole("button", { name: "Next" }).click();
+  await ci.getByRole("group", { name: "Who sees it" }).getByRole("button", { name: /^Family/ }).click();
+  await expect(ci.getByTestId("audience-summary")).toHaveText("Family");
+  await ci.getByRole("button", { name: "Check in", exact: true }).click();
+  await expect(ci.getByRole("status")).toContainText("Checked in at Retiro rowing lake, shared with Family");
   await max.goto("/circles");
   await expect(max.getByTestId("circle-feed")).toContainText("Retiro rowing lake");
   await expect(max.getByTestId("circle-feed")).toContainText("Boats at sunset");
-  // federation is off until the owner turns it on; then their address shows
+  // the owner corrects the new place inline
+  await ci.getByRole("link", { name: "See or edit the place" }).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await page.getByTestId("place-editor").getByLabel("Category").fill("Lake");
+  await page.getByTestId("place-editor").getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByTestId("my-place")).toContainText("Lake");
+  await expect(page.getByTestId("suggest-fix")).toContainText("OpenStreetMap");
+  // federation is off until the owner turns it on in the privacy center; then their address shows
+  await page.goto("/privacy-center");
+  await expect(page.getByTestId("privacy-circles")).toContainText("Family");
   await page.getByTestId("federation").getByRole("button", { name: "Turn on" }).click();
   await expect(page.getByTestId("fed-address")).toContainText("@");
   // the link is used up

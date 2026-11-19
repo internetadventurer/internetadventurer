@@ -1,31 +1,26 @@
 /**
- * Circles › On other servers: switch federation on (your public name becomes your address), approve people who follow
+ * Privacy center › On other servers: switch federation on (your public name becomes your address), approve people who follow
  * you from Mastodon and other servers and choose their circles, and follow people elsewhere.
  */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
 import { createSignal, For, Show } from "solid-js";
 import { Globe2 } from "@lucide/solid";
-import { del, errText, get, post, put } from "~/lib/api";
+import { del, post, put } from "~/lib/api";
 import { Card, CardContent, CardHeader } from "~/components/ui/card";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Badge } from "~/components/ui/badge";
 
-const pill = (on: boolean) => `rounded-full px-2.5 py-1 text-xs ring-1 transition ${on ? "bg-primary text-primary-foreground ring-primary" : "ring-border hover:bg-muted"}`;
+import { act } from "~/features/social/api";
+import { useFederation } from "~/features/social/federation";
+import { pill } from "~/features/social/people";
 const who = (a: any) => <span class="font-medium">{a.name ?? a.handle}{a.handle ? <span class="ml-1 text-xs text-muted-foreground">{a.handle}</span> : ""}</span>;
 
 export function FederationCard(props: { circles: { id: string; name: string; kind: string }[] }) {
-  const qc = useQueryClient();
-  const q = useQuery(() => ({ queryKey: ["federation"], queryFn: () => get("/api/v1/federation") }));
-  const [msg, setMsg] = createSignal(""), [addr, setAddr] = createSignal("");
-  const act = useMutation(() => ({
-    mutationFn: async (x: { run: () => Promise<any>; ok?: string }) => ({ r: await x.run(), ok: x.ok }),
-    onSuccess: ({ ok }) => { setMsg(ok ?? ""); qc.invalidateQueries({ queryKey: ["federation"] }); },
-    onError: (e) => setMsg(errText(e)),
-  }));
-  const run = (fn: () => Promise<any>, ok?: string) => act.mutate({ run: fn, ok });
+  const f = useFederation(), a = act("federation");
+  const [addr, setAddr] = createSignal("");
+  const run = a.run, msg = () => a.note() || a.err();
   const circles = () => props.circles.filter((c) => c.kind !== "safety");
-  const d = () => q.data;
+  const d = () => f.data() as any;
   return (
     <Card class="mt-6" data-testid="federation"><CardHeader title="On other servers"
       subtitle="Mastodon and other ActivityPub apps. Off by default. Followers need your yes; public check-ins go to all of them, circle check-ins only to the ones you put in that circle. Nothing else leaves." />

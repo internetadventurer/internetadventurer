@@ -46,6 +46,7 @@ export class FakeFoursquare {
   castleLookups = 0;
   climateCalls = 0; holidayCalls = 0; schoolCalls = 0; aiCalls = 0; aiPrompts: string[] = [];
   gplacesCalls: { q: string; mask?: string; key?: string }[] = [];
+  osmCalls: string[] = [];
   lists: Record<string, string[]>;
   meta: Record<string, [string, string]> = { L1: ["followed", "Great bars"], L2: ["followed", "Best beaches"] };
   calls = 0; failEvery = 0; rateLimit = 100000; nextList = 0;
@@ -141,6 +142,15 @@ export class FakeFoursquare {
       { boundaryType: "ADM1", admUnitCount: "19", simplifiedGeometryGeoJSON: `${this.url}/gbfiles/ESP-ADM1.geojson`, boundarySource: "mock", boundaryLicense: "CC BY 4.0" },
       { boundaryType: "ADM2", admUnitCount: "50", simplifiedGeometryGeoJSON: `${this.url}/gbfiles/ESP-ADM2.geojson` }]));
     // OpenStreetMap Nominatim: a box over Italy for any Italian division, nothing elsewhere
+    // …and as a place search (jsonv2), for adding a place: one café named after the query, near the viewbox; nothing for "Nowhere"
+    app.get("/osm/search", (c, next) => {
+      if (c.req.query("format") !== "jsonv2") return next();
+      this.osmCalls.push(String(c.req.query("q")));
+      return c.json(/Nowhere/.test(String(c.req.query("q"))) ? [] : [{ osm_type: "node", osm_id: 4242, lat: "40.0200", lon: "-2.9800", type: "cafe",
+        name: String(c.req.query("q")), display_name: `${c.req.query("q")}, Main St, Testville`,
+        address: { house_number: "1", road: "Main St", city: "Testville", postcode: "12345", country_code: "es" } }]);
+    });
+    app.get("/osm/reverse", (c) => c.json({ address: { house_number: "9", road: "Pin Lane", town: "Pinville", postcode: "54321", country_code: "es" } }));
     app.get("/osm/search", (c) => c.req.query("countrycodes") !== "it" ? c.json({ type: "FeatureCollection", features: [] })
       : c.json({ type: "FeatureCollection", features: [{ type: "Feature", properties: {}, geometry: { type: "Polygon",
         coordinates: [[[6.5, 36.5], [18.6, 36.5], [18.6, 47.1], [6.5, 47.1], [6.5, 36.5]]] } }] }));
@@ -320,7 +330,10 @@ export class FakeFoursquare {
       const b = await c.req.json(), key = c.req.header("x-goog-api-key"), mask = c.req.header("x-goog-fieldmask");
       this.gplacesCalls.push({ q: b.textQuery, mask, key });
       if (key !== "G-KEY") return c.json({ error: { code: 403 } }, 403);
-      return c.json(/Nowhere/.test(b.textQuery) ? {} : { places: [{ id: `ChIJ-${String(b.textQuery).split(",")[0].replace(/\W+/g, "")}` }] });
+      const id = `ChIJ-${String(b.textQuery).split(",")[0].replace(/\W+/g, "")}`;
+      // names and places only when the field mask asks for them (the paid Pro fields)
+      const pro = /displayName/.test(mask ?? "") ? { displayName: { text: String(b.textQuery) }, formattedAddress: "1 Google Way, Testville", location: { latitude: 40.03, longitude: -2.97 } } : {};
+      return c.json(/Nowhere/.test(b.textQuery) ? {} : { places: [{ id, ...pro }] });
     });
     // Firecrawl (weekly research)
     app.post("/firecrawl/v2/search", async (c) => {

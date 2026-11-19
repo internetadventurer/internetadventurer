@@ -323,6 +323,17 @@ export const venues = pgTable("venues", {
 }, (t) => [primaryKey({ columns: [t.userId, t.id] }), index().on(t.userId, t.cc), index().on(t.userId, t.rating),
   memberRows]).enableRLS();
 
+/**
+ * A member's own corrections to one of their places. Each column that's set wins over what Foursquare (or any source)
+ * sends on every re-sync; deleting the row restores the source's version. Nothing here leaves the member's account:
+ * "suggest this fix" only links out to OpenStreetMap or Foursquare.
+ */
+export const venueEdits = pgTable("venue_edits", {
+  ...owned(),
+  venueId: text().notNull(), name: text(), lat: doublePrecision(), lng: doublePrecision(), address: text(), city: text(),
+  postalCode: text(), cc: text(), category: text(), categoryId: text(), url: text(), updatedAt: epoch().notNull(),
+}, (t) => [primaryKey({ columns: [t.userId, t.venueId] }), memberRows]).enableRLS();
+
 export const categories = pgTable("categories", {
   ...owned(), id: text().notNull(), name: text(), parentId: text(), topName: text(),
 }, (t) => [primaryKey({ columns: [t.userId, t.id] }), memberRows]).enableRLS();
@@ -400,7 +411,7 @@ export const fsqItems = pgTable("fsq_items", {
 }, (t) => [primaryKey({ columns: [t.userId, t.kind, t.id] }), index().on(t.userId, t.kind, t.createdAt), memberRows]).enableRLS();
 
 export const MEMBER_TABLES = ["kv", "venues", "categories", "checkins", "lists", "list_items", "managed_lists",
-  "managed_items", "venue_areas", "writes", "tasks", "api_calls", "rate_state", "fsq_items", "checkin_people", "checkin_stickers"] as const;
+  "managed_items", "venue_areas", "writes", "tasks", "api_calls", "rate_state", "fsq_items", "checkin_people", "checkin_stickers", "venue_edits"] as const;
 
 // --------------------------------------------------------------------------------------- location layer ---
 /** A phone or GPS tracker that sends points (OwnTracks, Overland, GPSLogger, Traccar, Home Assistant). Each has its own

@@ -20,11 +20,11 @@ import { fsq } from "../env.js";
 import * as costs from "./costs.js";
 import { stateGet, stateSet } from "./settings.js";
 
-export type Feature = "discovery" | "site_search" | "details_fallback";
+export type Feature = "discovery" | "site_search" | "details_fallback" | "place_search";
 export type Tier = "pro" | "premium";
 export type PaidSettings = { enabled: boolean; cap_usd: number } & Record<Feature, boolean>;
 const KEY = "paid_places";
-const DEFAULTS: PaidSettings = { enabled: false, cap_usd: 40, discovery: true, site_search: true, details_fallback: true };
+const DEFAULTS: PaidSettings = { enabled: false, cap_usd: 40, discovery: true, site_search: true, details_fallback: true, place_search: true };
 
 /**
  * Foursquare's published Places API prices, per 1,000 calls in a calendar month (foursquare.com/products/pricing):
@@ -52,7 +52,7 @@ async function settings(): Promise<PaidSettings> {
 
 export async function saveSettings(b: Partial<Record<keyof PaidSettings, unknown>>) {
   const s = await settings();
-  for (const k of ["enabled", "discovery", "site_search", "details_fallback"] as const) if (typeof b[k] === "boolean") s[k] = b[k] as boolean;
+  for (const k of ["enabled", "discovery", "site_search", "details_fallback", "place_search"] as const) if (typeof b[k] === "boolean") s[k] = b[k] as boolean;
   if (b.cap_usd != null) s.cap_usd = costs.monthlyCap(b.cap_usd);
   await stateSet(KEY, s);
   return s;

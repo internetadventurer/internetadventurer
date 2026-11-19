@@ -21,6 +21,15 @@ is the formal version; if the two ever disagree, the policy wins.
 - Switch either off at any time; you disappear from public pages, boards and levels within minutes.
 - Sharing one trip journal makes an unlisted link anyone with it can read; stop sharing and it stops working at once.
 
+## Who sees what: the privacy center
+- **Privacy center** (Community › Privacy center) shows everything that decides who sees what of yours on one page:
+  your public page, each circle and what it sees, who new check-ins go to, privacy zones, links you've shared (revoke
+  any of them there), and other servers.
+- **Check-ins you make here** go to nobody unless you choose circles. "Use this for my next check-ins too" remembers
+  the choice; forget it from the privacy center.
+- **Places you add or correct** are yours: corrections stay through every sync and nobody else sees them. "Suggest
+  this fix" only opens OpenStreetMap or Foursquare; we send nothing.
+
 ## Signing in
 - **Sign in with Foursquare** is the usual way. We never see your Foursquare password.
 - **Magic link:** a one-time sign-in link to the email on your account; offered automatically if Foursquare is down.

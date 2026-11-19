@@ -273,9 +273,15 @@ export async function view(viewer: string, handle: string) {
   const [owner] = await db().select().from(user).where(and(or(eq(user.handle, handle), eq(user.id, handle)), APPROVED)).limit(1);
   if (!owner || !(await connected(owner.id, viewer))) throw bad("You're not connected with that member.", 404);
   const g = await grantFor(owner.id, viewer);
-  const zones = rank(g.precision) >= rank("place") || g.location ? await listZones(owner.id) : [];
-  const out: any = { member: { ...person(owner), home_city: rank(g.precision) >= rank("city") ? owner.homeCity : null }, grant: g };
-  await withMember(owner.id, async (tx) => {
+  return { member: { ...person(owner), home_city: rank(g.precision) >= rank("city") ? owner.homeCity : null }, grant: g, ...(await seen(owner.id, g)) };
+}
+
+type Grant = Awaited<ReturnType<typeof grantFor>>;
+/** Exactly what a grant shows of `owner`: the same code serves a connection's page and the owner's own preview. */
+async function seen(ownerId: string, g: Grant) {
+  const zones = rank(g.precision) >= rank("place") || g.location ? await listZones(ownerId) : [];
+  const out: any = {};
+  await withMember(ownerId, async (tx) => {
     if (rank(g.precision) >= rank("country")) {
       out.countries = await queryRows(tx, sql`select v.cc, max(v.country) country, count(*)::int checkins, max(k.created_at) last
         from checkins k join venues v on v.id = k.venue_id where v.cc is not null group by v.cc order by checkins desc`);
@@ -307,3 +313,66 @@ export async function view(viewer: string, handle: string) {
   });
   return out;
 }
+
+/**
+ * One of your circles, for its own page: who's in it, who you could add, what it sees (a live preview, exactly what
+ * someone only in this circle would see), invite links into it and your recent check-ins shared with it.
+ */
+export async function detail(uid: string, id: string) {
+  const c = await ownCircle(uid, id);
+  if (!c) throw bad("That circle isn't one of yours.", 404);
+  const members = await queryRows(db(), sql`select u.id, u.handle, u.name, u.image, m.added_at from circle_members m join "user" u on u.id = m.member_id
+    where m.circle_id = ${id} and m.owner_id = ${uid} order by u.name`);
+  const inIt = new Set(members.map((m: any) => m.id));
+  const people = await queryRows(db(), sql`select u.id, u.handle, u.name, u.image from connections c
+    join "user" u on u.id = case when c.from_id = ${uid} then c.to_id else c.from_id end
+    where c.state = 'accepted' and (c.from_id = ${uid} or c.to_id = ${uid}) order by u.name`);
+  const links = await queryRows(db(), sql`select id, label, created_at, expires_at, max_uses, uses from invite_links
+    where owner_id = ${uid} and circle_id = ${id} and revoked_at is null and expires_at > ${now()} and uses < max_uses order by created_at desc`);
+  const pending = await queryRows(db(), sql`select c.id, c.created_at, u.id uid, u.handle, u.name, u.image from connections c join "user" u on u.id = c.to_id
+    where c.from_id = ${uid} and c.circle_id = ${id} and c.state = 'pending' order by c.created_at desc`);
+  const checkins = await queryRows(db(), sql`select id, t at, name, city, cc, note from shared_checkins
+    where owner_id = ${uid} and ${id} = any(circle_ids) order by t desc limit 10`);
+  // with federation on, approved followers from other servers can sit in a circle like anyone else
+  const fedOn = Boolean((await queryOne<{ enabled: boolean }>(db(), sql`select enabled from fed_accounts where user_id = ${uid}`))?.enabled);
+  const followers = fedOn ? await queryRows<any>(db(), sql`select f.id, a.handle, a.name, a.icon, a.url,
+      exists(select 1 from circle_remote_members m where m.circle_id = ${id} and m.owner_id = ${uid} and m.actor_id = a.id) in_it
+    from fed_follows f join remote_actors a on a.id = f.remote_id
+    where f.local_id = ${uid} and f.direction = 'in' and f.state = 'accepted' order by coalesce(a.name, a.handle)`) : [];
+  const follower = (f: any) => ({ id: f.id, handle: f.handle, name: f.name ?? f.handle, photo: f.icon ?? null, url: f.url ?? null });
+  const g: Grant = { precision: c.precision as Precision, lists: c.seesLists, trips: c.seesTrips, location: c.location === "latest" };
+  const s = await seen(uid, g);
+  const all = await queryRows<{ id: string; name: string }>(db(), sql`select id, name from circles where owner_id = ${uid} order by position, created_at`);
+  return {
+    circle: { id: c.id, name: c.name, kind: c.kind, precision: c.precision, sees_lists: c.seesLists, sees_trips: c.seesTrips, location: c.location,
+      position: all.findIndex((x) => x.id === c.id), of: all.length },
+    precisions: PRECISIONS,
+    members: members.map((m: any) => ({ ...person(m), added: m.added_at })),
+    addable: people.filter((p: any) => !inIt.has(p.id)).map(person),
+    pending: pending.map((r: any) => ({ id: r.id, at: r.created_at, to: person({ ...r, id: r.uid }) })),
+    links, checkins,
+    remote: fedOn ? { members: followers.filter((f) => f.in_it).map(follower), addable: followers.filter((f) => !f.in_it).map(follower) } : null,
+    // counts and a few examples: what someone in only this circle sees (in several circles, they see the widest)
+    preview: {
+      countries: s.countries?.length ?? null, cities: s.cities?.length ?? null, places: s.places?.length ?? null,
+      lists: s.lists?.length ?? null, trips: s.trips?.length ?? null,
+      latest: g.location ? s.latest ?? null : undefined,
+      examples: { countries: (s.countries ?? []).slice(0, 5).map((x: any) => x.country ?? x.cc), cities: (s.cities ?? []).slice(0, 5).map((x: any) => x.city),
+        places: (s.places ?? []).slice(0, 5).map((x: any) => x.name), lists: (s.lists ?? []).slice(0, 5).map((x: any) => x.name),
+        trips: (s.trips ?? []).slice(0, 5).map((x: any) => x.name) },
+    },
+  };
+}
+
+/** Put your circles in this order (the order they're listed everywhere, the check-in page included). */
+export async function reorder(uid: string, ids: unknown) {
+  if (!Array.isArray(ids) || !ids.length) throw bad("Give the circles' ids in order.");
+  const mine = await queryRows<{ id: string }>(db(), sql`select id from circles where owner_id = ${uid}`);
+  const own = new Set(mine.map((c) => c.id)), order = [...new Set(ids.map(String))];
+  if (order.length !== own.size || !order.every((i) => own.has(i))) throw bad("List every one of your circles, once each.");
+  await db().transaction(async (tx) => {
+    for (const [i, cid] of order.entries()) await tx.update(circles).set({ position: i }).where(and(eq(circles.id, cid), eq(circles.ownerId, uid)));
+  });
+  return { ok: true };
+}
+

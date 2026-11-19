@@ -20,22 +20,29 @@ Status: **Next** in the coming phases · **Later** with the apps.
 - **Foursquare is a suggestion, never a dependency.** While the friend graph is on, Foursquare friends who are members
   can be invited and the rest get a link the member sends. Turning the graph off stops reading friend lists; purging
   deletes them. Connections and circles stay.
-- **Code:** `server/features/circles.ts`, `server/routes/circles.ts`, `/circles`, `/people/<name>`, `/invite/<token>`.
+- **Each circle has its own page** (`/circles/<id>`): rename, order, what it sees with a live preview, members (and
+  followers from other servers, with federation on), invitations straight into it, and its check-ins.
+- **The privacy center** (`/privacy-center`) shows who can see what in one place, and revokes shared links.
+- **Code:** `server/features/circles.ts`, `server/features/privacy.ts`, `server/routes/circles.ts`, `/circles`,
+  `/circles/<id>`, `/privacy-center`, `/people/<name>`, `/invite/<token>`.
 - **Still to come here:** live location from the phone for a set time, and tours.
 
 ## Our own check-ins · Built (web)
-- **How:** check in from the web (Circles › Check in): a place of yours near you or by name, a notable place from the
-  place reference, or a new place named where you are (filed under the nearest city we know). It becomes an ordinary
+- **How:** check in from the web (**Check in**, in the sidebar and the phone header, opens `/check-in`): a place of
+  yours near you or by name, Foursquare's open places around you, a notable place from the place reference, a result
+  from OpenStreetMap (or Foursquare and Google when Admin allows paid searches), or a new place, edited inline first if
+  you like. Your places can be corrected at `/my-places/<id>`; corrections are yours and survive every sync. The
+  interface: [Check-ins, circles, federation and privacy: the frontend](frontend-social.md). It becomes an ordinary
   check-in in your own history (`ia_…`), so the atlas, trips and stats count it.
 - **Who sees it:** nobody by default. Choosing circles copies it, and only it, to `shared_checkins` for exactly those
   people, who see it in "From your circles" for two months. Removing it removes both.
-- **Code:** `server/features/checkin.ts`, `web/src/components/CheckIn.tsx`. Our own pages may ask for the browser's
+- **Code:** `server/features/checkin.ts`, `server/features/myplaces.ts`, `web/src/routes/CheckIn.tsx`, `web/src/features/places/`. Our own pages may ask for the browser's
   location (`Permissions-Policy: geolocation=(self)`); nothing else can.
 - **Federated (built):** each check-in is sent as a `Note` with its `Place` as the location, addressed to the circles
   you chose (public ones to all followers). `Note` rather than `Arrive`, because Mastodon and most apps only show posts.
 
 ## Federation · Built
-- **Opt-in per member** (Circles › On other servers), only with a public name, which becomes `@name@internetadventurer.com`.
+- **Opt-in per member** (Privacy center › On other servers), only with a public name, which becomes `@name@internetadventurer.com`.
   Off: the member's actor, WebFinger and inbox answer 404.
 - **Followers need a yes.** Approved remote followers can be placed in circles. Public check-ins go to all followers;
   a circle check-in goes only to the approved remote followers in that circle, addressed to them alone (never public,

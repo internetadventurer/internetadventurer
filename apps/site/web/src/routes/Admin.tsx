@@ -833,6 +833,7 @@ function PaidPlacesPanel() {
   const FEATURES: [string, string, string][] = [
     ["discovery", "Top-rated city lists", "One search per city, ever, shared by every member (Pro, $15 per 1,000)."],
     ["site_search", "Match collection sites", "One search per UNESCO site, park or wonder, ever (Pro, $15 per 1,000)."],
+    ["place_search", "Members' place search", "When a member searches Foursquare while checking in or adding a place: one search per name and area, shared by everyone (Pro, $15 per 1,000)."],
     ["details_fallback", "Details when a member's quota runs out", "Rating and price for a place, once ever (Premium, $18.75 per 1,000). Members' own Foursquare login is tried first and is free."],
   ];
   const SCOPES: [string, string][] = [["discovery", "City lists"], ["sites", "Site matches"], ["details", "Place details"], ["all", "Everything"]];

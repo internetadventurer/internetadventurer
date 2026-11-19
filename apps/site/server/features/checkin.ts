@@ -18,7 +18,7 @@ const okCoord = (lat: unknown, lng: unknown) => typeof lat === "number" && typeo
 const near = (lat: number, lng: number) => sql`(111.2 * sqrt(power(lat - ${lat}, 2) + power((lng - ${lng}) * cos(radians(${lat})), 2)))`;
 
 /** The nearest city we know (from the place reference), so a new place gets its city and country. */
-async function cityAt(lat: number, lng: number) {
+export async function cityAt(lat: number, lng: number) {
   return queryOne<{ name: string; cc: string } | undefined>(db(), sql`select name, cc from places where kind = 'city' and lat is not null
     and lat between ${lat - 0.6} and ${lat + 0.6} order by ${near(lat, lng)} limit 1`);
 }
@@ -85,7 +85,28 @@ export async function checkIn(uid: string, b: In) {
     // to followers on other servers: everyone (public) or the approved ones in those circles; never fails the check-in
     federated = (await import("./federation.js").then((f) => f.deliverCheckin(uid, id)).catch(() => ({ sent: 0 }))).sent;
   }
-  return { id, place: { name: place.name, city: place.city, cc: place.cc }, shared_with: own.length, public: isPublic, federated };
+  return { id, place: { id: place.id, name: place.name, city: place.city, cc: place.cc }, shared_with: own.length, public: isPublic, federated };
+}
+
+/**
+ * Who new check-ins go to unless you choose otherwise: nobody, until you ask the check-in page to remember a choice.
+ * Circles that no longer exist drop out on read.
+ */
+export async function audience(uid: string) {
+  const raw = await withMember(uid, (tx) => queryOne<{ v: string } | undefined>(tx, sql`select v from kv where k = 'checkin_audience'`));
+  let a: { circles: string[]; public: boolean } = { circles: [], public: false };
+  try { const j = JSON.parse(raw?.v ?? "null"); if (j) a = { circles: Array.isArray(j.circles) ? j.circles.map(String) : [], public: j.public === true }; } catch { /* default */ }
+  const own = a.circles.length ? (await db().select({ id: circles.id }).from(circles).where(and(eq(circles.ownerId, uid), inArray(circles.id, a.circles)))).map((c) => c.id) : [];
+  return { circles: a.circles.filter((c) => own.includes(c)), public: a.public, remembered: Boolean(raw) };
+}
+export async function setAudience(uid: string, b: { circles?: string[]; public?: boolean; forget?: boolean }) {
+  if (b.forget) { await withMember(uid, (tx) => tx.execute(sql`delete from kv where k = 'checkin_audience'`)); return audience(uid); }
+  const wanted = [...new Set((b.circles ?? []).map(String))].slice(0, 30);
+  const own = wanted.length ? (await db().select({ id: circles.id }).from(circles).where(and(eq(circles.ownerId, uid), inArray(circles.id, wanted)))).map((c) => c.id) : [];
+  if (own.length !== wanted.length) throw bad("Share only with your own circles.");
+  const v = JSON.stringify({ circles: own, public: b.public === true });
+  await withMember(uid, (tx) => tx.execute(sql`insert into kv(k, v) values ('checkin_audience', ${v}) on conflict (user_id, k) do update set v = excluded.v`));
+  return audience(uid);
 }
 
 /** Remove one of your own check-ins made here (synced Foursquare ones stay as they are). */

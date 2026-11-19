@@ -4,7 +4,7 @@ import { cancelJob, dismissJob, job } from "~/lib/jobs";
 import { useQuery, useQueryClient } from "@tanstack/solid-query";
 import { createEffect, createSignal, For, Show } from "solid-js";
 import { PoweredByFoursquare } from "~/components/Legal";
-import { LogIn, LogOut, Moon, Settings, ShieldCheck, Sun } from "@lucide/solid";
+import { LogIn, LogOut, MapPin, Moon, Settings, ShieldCheck, Sun } from "@lucide/solid";
 import { approved, LOGIN, useSession } from "~/lib/session";
 import { DEFAULT_DESCRIPTION, fullTitle, jsonLd, ldScript, PAGES, SITE_NAME, SITE_ORIGIN } from "~/lib/seo";
 import { sectionOf } from "~/lib/sections";
@@ -185,6 +185,9 @@ export function Layout() {
       <aside class="topo sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r bg-card/60 px-3 py-5 backdrop-blur md:flex">
         <Link to="/" class="mb-6 px-2"><Wordmark /></Link>
         <SearchButton label class="mb-3" />
+        <Show when={ses.data?.user}>
+          <Link to="/check-in" data-testid="checkin-button" class="aurora mb-3 inline-flex h-10 items-center justify-center gap-2 rounded-full text-sm font-semibold"><MapPin class="h-4 w-4" />Check in</Link>
+        </Show>
         <nav class="flex flex-col gap-0.5" aria-label="Main">
           <For each={HUBS}>{(h) => {
             const on = () => !offMap() && hub().id === h.id;   // a 404 belongs to no hub
@@ -270,6 +273,7 @@ export function Layout() {
           <Link to="/" aria-label="Home"><Logo class="h-8 w-8 shrink-0 rounded-lg" /></Link>
           <span class="min-w-0 flex-1 truncate font-display text-base font-semibold">{hub().label}</span>
           <SearchButton class="h-10 w-10 shrink-0" />
+          <Show when={ses.data?.user}><Link to="/check-in" aria-label="Check in" class="aurora grid h-10 w-10 shrink-0 place-items-center rounded-full"><MapPin class="h-[18px] w-[18px]" /></Link></Show>
           <Show when={ses.data && !ses.data.user} fallback={
             <Show when={ses.data?.user}><Link to="/account" aria-label="Account" class="grid h-10 w-10 place-items-center rounded-full text-muted-foreground hover:bg-muted"><Settings class="h-[18px] w-[18px]" /></Link></Show>}>
             <a href={LOGIN} class="aurora whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-semibold">Sign in</a></Show>

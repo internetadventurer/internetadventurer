@@ -506,7 +506,9 @@ the same city, and only with at least 3 peers.
 
 ## 14b. Circles
 
-Our own social graph (`server/features/circles.ts`, spec in [Circles](specs/circles.md)). Tables `circles`,
+Our own social graph (`server/features/circles.ts`, spec in [Circles](specs/circles.md); the interface, with one
+audience model shared by check-ins, circles, federation and the privacy center, in
+[the frontend spec](specs/frontend-social.md)). Tables `circles`,
 `circle_members`, `connections` and `invite_links` are server-owned: RLS is on with no member policy, so only the
 server touches them, and every call checks both people (connected, approved, the circle is the caller's own).
 
