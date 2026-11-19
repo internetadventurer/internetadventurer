@@ -1717,9 +1717,9 @@ test("photo library: every photo with its place, date, kind and source, and a la
   }
   await page.goto("/photos");
   await expect(page.getByTestId("library-summary")).toContainText("photos");
-  // earlier journeys may have uploaded photos too: take the first Foursquare one
-  const first = page.getByTestId("library-grid").locator("li").filter({ hasText: "Foursquare" }).first();
-  await expect(first).toBeVisible();
+  // the newest year opens first; earlier journeys may have uploaded photos, so the first one is from either source
+  const first = page.getByTestId("library-grid").locator("li").first();
+  await expect(first).toContainText(/Foursquare|Uploaded/);
   await first.getByLabel("Kind of scene").selectOption("culture");
   await expect(page.getByRole("status")).toContainText("Labelled culture.");
   await expect(first).toContainText("your label");
