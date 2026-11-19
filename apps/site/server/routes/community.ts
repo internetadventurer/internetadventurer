@@ -12,6 +12,8 @@ import * as basemap from "../features/basemap.js";
 import * as search from "../features/search.js";
 import * as content from "../features/content.js";
 import * as analytics from "../features/analytics.js";
+import * as contact from "../features/contact.js";
+import * as security from "../features/security.js";
 import { isApproved } from "../auth.js";
 import { env, siteUrl } from "../env.js";
 import { setting } from "../config.js";
@@ -71,6 +73,13 @@ export function communityRoutes() {
     const dnt = c.req.header("dnt") === "1" || c.req.header("sec-gpc") === "1";
     if (!dnt && b) analytics.view({ path: b.path, from: b.from, member: Boolean(c.get("maybeUser")) });
     return c.body(null, 204);
+  });
+  // the contact page (features/contact.ts): mailed to the contact address, nothing stored
+  app.get("/api/v1/public/contact", (c) => c.json({ topics: contact.TOPICS }));
+  app.post("/api/v1/public/contact", async (c) => {
+    const b = await c.req.json().catch(() => ({}));
+    const ip = security.ipOf((n) => c.req.header(n)) || "unknown";
+    return c.json(await contact.send(b ?? {}, { ip, handle: (c.get("maybeUser") as any)?.handle ?? null }), 201);
   });
   // what readers do on public pages (features/analytics.ts event): counts per day, never who
   app.post("/api/v1/public/event", async (c) => {

@@ -1724,3 +1724,26 @@ test("photo library: every photo with its place, date, kind and source, and a la
   await expect(page.getByRole("status")).toContainText("Labelled culture.");
   await expect(first).toContainText("your label");
 });
+
+test("contact: a visitor writes to us from the footer, a mistake is caught beside its field, and the message reaches help@", async ({ browser }) => {
+  const ctx = await browser.newContext({ serviceWorkers: "block" });
+  const v = await ctx.newPage();
+  await v.goto("/privacy-policy");
+  await v.getByRole("link", { name: "Contact", exact: true }).click();
+  await expect(v).toHaveURL(/\/contact$/);
+  const form = v.getByTestId("contact");
+  await form.getByLabel("Your name").fill("Ana Lima");
+  await form.getByLabel("Email address to answer").fill("ana@example");
+  await form.getByLabel("What it's about").selectOption("A place or fact is wrong");
+  await form.getByLabel("Message").fill("Lisbon's population on its page looks out of date.");
+  await form.getByRole("button", { name: "Send" }).click();
+  await expect(form).toContainText("An email address we can answer");
+  await expect(form.getByLabel("Email address to answer")).toBeFocused();
+  await form.getByLabel("Email address to answer").fill("ana@example.com");
+  await form.getByRole("button", { name: "Send" }).click();
+  await expect(form.getByRole("status")).toContainText("We'll answer at ana@example.com");
+  const { messages } = await (await v.request.get("/_fake/outbox")).json();
+  const m = messages.findLast((x: any) => x.subject.startsWith("[Contact]"));
+  expect(m).toMatchObject({ to: ["help@internetadventurer.com"], replyTo: "ana@example.com", subject: "[Contact] A place or fact is wrong: Ana Lima" });
+  await ctx.close();
+});

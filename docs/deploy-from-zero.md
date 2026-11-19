@@ -115,7 +115,7 @@ end of this step.
    - add the destination inboxes of at least two people, and verify each one;
    - create the custom address `platforms@internetadventurer.com`, routed to them;
    - **Settings**: turn on **Subaddressing**, so `platforms+anything@` reaches `platforms@`;
-   - add `privacy@`, `hello@` and any plain aliases (like `platforms-strava@`) the same way.
+   - add `privacy@`, `help@` and any plain aliases (like `platforms-strava@`) the same way.
 5. Send a test to `platforms+test@internetadventurer.com` and check that both people get it.
 6. **Manage account › Members**: invite each person with their own email. Then change the account's own login email to
    `platforms+cloudflare@internetadventurer.com` (**My Profile › Email**), and put its login, passkey and recovery codes
@@ -209,8 +209,9 @@ printf 'platforms@internetadventurer.com' | vercel env add OWNER_EMAIL productio
    Cloudflare receives.
 3. Add a DMARC record in Cloudflare: `TXT _dmarc` = `v=DMARC1; p=none; rua=mailto:platforms+dmarc@internetadventurer.com`.
    Once reports show only Resend and Cloudflare sending as you, tighten it to `p=quarantine`.
-4. The site sends from `hello@internetadventurer.com` unless you choose another sender in Settings › Email. Replies go to
-   the sender unless you set a reply-to; make it an Email Routing address, like `hello@`.
+4. The site sends from `help@internetadventurer.com` unless you choose another sender in Settings › Email. Replies go to
+   the sender unless you set a reply-to, and the contact page's messages go to `help@` unless you set another address
+   there; make each an Email Routing address.
 
 ## 10. Sign-in (Foursquare)
 

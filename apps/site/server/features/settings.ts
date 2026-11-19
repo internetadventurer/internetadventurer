@@ -60,6 +60,7 @@ const CONTENT_PAGES: { path: string; changefreq: "daily" | "weekly" | "monthly";
   { path: "/community", changefreq: "daily", priority: 0.7, people: true },
   { path: "/privacy-policy", changefreq: "monthly", priority: 0.3 },
   { path: "/terms-of-use", changefreq: "monthly", priority: 0.3 },
+  { path: "/contact", changefreq: "monthly", priority: 0.3 },
 ];
 
 /** sitemap.xml: the content pages and (when people pages may be indexed) every public explorer, nothing while indexing is off. */

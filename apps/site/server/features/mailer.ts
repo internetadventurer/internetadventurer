@@ -9,24 +9,26 @@ import * as content from "./content.js";
 import { EMAIL_BY_KEY, fill, parseTemplate } from "./email-templates.js";
 import { escapeHtml, safeHref, toHtml } from "./markdown.js";
 
-export const sender = () => setting("email.from") || `Internet Adventurer <hello@${setting("email.domain")}>`;
+export const sender = () => setting("email.from") || `Internet Adventurer <help@${setting("email.domain")}>`;
+/** Where the contact page's messages go. */
+export const contactTo = () => setting("email.contact") || `help@${setting("email.domain")}`;
 export const configured = () => Boolean(env("RESEND_API_KEY"));
 
 /** Tests capture mail here instead of calling Resend. @public (tests) */
-export const outbox: { to: string; subject: string; text: string; html: string; headers?: Record<string, string> }[] = [];
+export const outbox: { to: string; subject: string; text: string; html: string; headers?: Record<string, string>; replyTo?: string }[] = [];
 
 const wrap = (inner: string) => `<div style="font-family:Inter,Arial,sans-serif;font-size:15px;line-height:1.55;color:#0B1F4D">${inner}</div>`;
 /** Plain text as HTML paragraphs (reports and anything not from a template). */
 const html = (text: string) => wrap(text.trim().split("\n\n").map((p) => `<p>${escapeHtml(p).replace(/\n/g, "<br>")}</p>`).join(""));
 
-async function send(to: string | null, subject: string, text: string, htmlBody = html(text), headers?: Record<string, string>) {
+async function send(to: string | null, subject: string, text: string, htmlBody = html(text), headers?: Record<string, string>, replyTo?: string) {
   if (!to) return { sent: false, skipped: "no email address on file" };
-  if (env("MAIL_CAPTURE") === "1") { outbox.push({ to, subject, text, html: htmlBody, ...(headers ? { headers } : {}) }); return { sent: true, id: `test-${outbox.length}` }; }
+  if (env("MAIL_CAPTURE") === "1") { outbox.push({ to, subject, text, html: htmlBody, ...(headers ? { headers } : {}), ...(replyTo ? { replyTo } : {}) }); return { sent: true, id: `test-${outbox.length}` }; }
   if (!configured()) return { sent: false, skipped: "email not configured (RESEND_API_KEY)" };
   count("emails");
   try {
     const { data, error } = await new Resend(env("RESEND_API_KEY")).emails.send({ from: sender(), to: [to], subject, text,
-      html: htmlBody, ...(headers ? { headers } : {}), ...(setting("email.reply_to") ? { replyTo: setting("email.reply_to") } : {}) });
+      html: htmlBody, ...(headers ? { headers } : {}), ...((replyTo || setting("email.reply_to")) ? { replyTo: replyTo || setting("email.reply_to") } : {}) });
     return error ? { sent: false, error: `Resend: ${error.message}`.slice(0, 200) } : { sent: true, id: data?.id };
   } catch (e) { // never fail the admin action because email is down
     return { sent: false, error: String(e).slice(0, 200) };
@@ -102,4 +104,10 @@ export function safetyAlert(to: string | null, a: { from: string; to: string; re
   const when = (t: number) => new Date(t * 1000).toUTCString().replace(":00 GMT", " UTC");
   const plan = a.plan ? `Their plan: ${a.plan.what}${a.plan.place ? ` (${a.plan.place})` : ""}, back by ${when(a.plan.backBy)}.` : "";
   return template(a.reason === "sos" ? "email-sos" : "email-overdue", to, { first: firstName(a.to), from: a.from, plan, url: a.url, hours: String(a.hours), note: a.note });
+}
+
+/** A message from the contact page, to the contact address, with the sender as reply-to so answering just works. */
+export function contactMessage(m: { name: string; email: string; topic: string; message: string; member: string | null }) {
+  const text = `${m.message}\n\nFrom: ${m.name} <${m.email}>${m.member ? `\nSigned in as: @${m.member}` : ""}\nTopic: ${m.topic}\nSent from the contact page at ${siteUrl()}/contact`;
+  return send(contactTo(), `[Contact] ${m.topic}: ${m.name}`.slice(0, 150), text, html(text), undefined, m.email);
 }

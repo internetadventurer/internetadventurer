@@ -56,6 +56,9 @@ export default function Privacy() {
             page-to-page steps per day, by page type (for example "an explorer page", never which one) and whether the viewer was
             signed in. No IP address, account, cookie or device identifier is stored with these counts. They are off when your browser
             sends Do Not Track or Global Privacy Control.</p>
+          <p><b>Messages you send us:</b> the contact page emails your name, the address you give, the topic and your message to
+            our inbox (help@internetadventurer.com) through Resend, with your address as the reply-to so we can answer. The site
+            itself keeps none of it; to limit abuse it counts messages per hour against a one-way hash of your network address.</p>
           <p><b>Reader counts:</b> on public pages we also count, per day, how often a journey is read to its end, a map is opened,
             moved or a pin clicked, and which website a visit came from (its domain only, such as "news.example"). For visitors who
             aren't signed in, your browser keeps the date of your last visit (in its own storage, for 30 days) so we can count how many

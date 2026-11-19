@@ -69,7 +69,7 @@ app.post("/_fake/sync-error", async (c) => {
   const b = await c.req.json();
   return c.json({ message: await recordSyncError(b.uid, "step", new Error(b.message ?? "boom")) });
 });
-app.get("/_fake/outbox", (c) => c.json({ messages: outbox.map((m) => ({ ...m, to: [m.to], from: "Internet Adventurer <hello@internetadventurer.com>" })) }));
+app.get("/_fake/outbox", (c) => c.json({ messages: outbox.map((m) => ({ ...m, to: [m.to], from: "Internet Adventurer <help@internetadventurer.com>" })) }));
 // a stand-in Strava (sign-in and API)
 const { FakeStrava } = await import("../tests/fake-strava.js");
 override("services.strava_oauth", `${base}/_fake/strava/oauth`);
