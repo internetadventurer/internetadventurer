@@ -6,32 +6,33 @@ PRD: [checkins-circles-privacy.md](checkins-circles-privacy.md).
 
 ## Summary
 
-Of the 13 MVP items, 6 are built, 4 are partly built and 3 are not started. All three missing items are about
-publishing: AI story suggestions, editorial review and the newsletter. The archive side is largely in place; the
-readers' side is not.
+All 13 MVP items are built (status as of 19 Nov 2026). The publishing pipeline went in as a series of slices:
+journeys published from trips under editorial review, AI story drafts, journeys on destination pages and the homepage,
+a random day for members and readers, the newsletter, and the photo library. All 21 KPIs are measured in
+Admin › KPIs; one, historical source quality, only partly, because stories don't cite sources yet.
 
-Internet Adventurer today is a private-first archive: members import their Foursquare and Swarm history (plus GPS
+Internet Adventurer started as a private-first archive: members import their Foursquare and Swarm history (plus GPS
 files, Strava and photo libraries) and get a map, a timeline, trips, stats and games. The MVP and KPI notes describe
 the next step, a travel publication built on that archive. Journeys and destinations get published, stories are
 drafted with AI and approved by an editor, and readers return through maps and a newsletter.
 
 ## MVP scope and status
 
-| MVP item | Status | What exists | What's missing |
-| --- | --- | --- | --- |
-| Public homepage | Built | prerendered public home, community, features and use-case pages served from the CDN | an editorial front page (latest journeys, stories, destinations); the public site switch is currently off |
-| Random travel day | Partly built | "On this day" (`/day`) replays any date of a member's life, city by city, with playback | a random pick, and a public version built from published journeys |
-| Travel archive import | Built | Foursquare/Swarm sync with push, GPS file imports, Strava, Immich and PhotoPrism | — |
-| Photo library | Partly built | Foursquare photos on check-ins and journals, a nightly media archive, linked Immich and PhotoPrism libraries | a library view, classification, provenance per photo |
-| Geographic metadata | Built | countries, regions and cities per place; open place facts (OSM, Overture, Foursquare open places); the place reference | — |
-| Travel timeline | Built | `/timeline`, `/day`, `/time-machine` | — |
-| Journey creation | Partly built | trips inferred from check-ins (rename, merge, split, hide), trip journals shareable by unlisted link, the planner | publishing a journey publicly, with editing beyond the inferred trip |
-| AI story suggestions | Not started | only an AI first draft of a planner agenda, behind `ANTHROPIC_API_KEY` and a monthly cap | story drafting from a journey |
-| Editorial review | Not started | versioned content overrides in Admin › Content | a review queue: draft, review, approve, publish, correct |
-| Interactive maps | Built | explore map, location map, atlas, place maps (MapLibre, self-hosted tiles) | — |
-| Destination pages | Partly built | the place reference at every level (country to street) with sourced facts and rankings | editorial content and published journeys on each destination |
-| Newsletter | Not started | transactional email only (Resend); the privacy policy says "No newsletters or marketing" | subscriptions, consent, issues, unsubscribe; a policy change |
-| Admin dashboard | Built | Admin: overview, members, analytics, data, costs, security, backups, settings | editorial and KPI views |
+| MVP item | Status | What exists |
+| --- | --- | --- |
+| Public homepage | Built | prerendered public pages from the CDN, plus the latest published journeys and a random published day; the public site switch is still off |
+| Random travel day | Built | "On this day" (`/day`) with "Surprise me" for members; a random day from published journeys on the homepage for readers |
+| Travel archive import | Built | Foursquare/Swarm sync with push, GPS file imports, Strava, Immich and PhotoPrism |
+| Photo library | Built | `/photos`: every photo by year with its place, date, kind (from the place's category, the member's own label, or optional AI labels) and provenance |
+| Geographic metadata | Built | countries, regions and cities per place; open place facts (OSM, Overture, Foursquare open places); the place reference |
+| Travel timeline | Built | `/timeline`, `/day`, `/time-machine` |
+| Journey creation | Built | trips inferred from check-ins; "Publish as a journey" with a frozen, privacy-checked snapshot, a title, summary and story, at day or month precision (`/my-journeys`) |
+| AI story suggestions | Built | "Suggest a story" drafts a title, summary and story from the journey's own places and the member's notes, with what to check; behind `ANTHROPIC_API_KEY`, the cost mode and the monthly AI cap |
+| Editorial review | Built | `/editorial` for the administrator and named editors: approve, ask for changes or decline with a note, corrections with a note, reader reports, every decision logged |
+| Interactive maps | Built | explore map, location map, atlas, place maps (MapLibre, self-hosted tiles) |
+| Destination pages | Built | the place reference at every level, now with the published journeys that pass through each country and city |
+| Newsletter | Built | double opt-in subscription (public page and Account), issues assembled from published journeys, reviewed and sent by an editor through Resend, one-click unsubscribe |
+| Admin dashboard | Built | Admin's sections plus Admin › KPIs; editors' work lives in `/editorial` |
 
 ## Requirements for what's missing
 
@@ -93,46 +94,48 @@ editor's approval. The AI draft is optional; corrections loop back through an ed
 
 ## KPIs
 
-Of the 21 KPIs, 3 can be measured today, 7 partly and 11 not yet. Targets wait for a month of baseline data, except
-public privacy incidents, which must stay at 0.
+All 21 KPIs are worked out in Admin › KPIs, each with its value, a line on how it was counted and its source. Historical
+source quality is only partly measured. Targets wait for a month of baseline data, except public privacy incidents,
+which must stay at 0.
 
-| Group | KPI | Definition | Source | Measurable today |
+| Group | KPI | Definition | Source | Measurable |
 | --- | --- | --- | --- | --- |
-| Archive | Imported media classified | share of imported photos with a place, a date and a kind | photo library (L2) | No |
-| Archive | Location verification rate | share of check-ins at a place with a provider id or coordinates confirmed by the member | `venues` ids, `venue_edits` | Yes |
-| Archive | Duplicate detection accuracy | share of duplicates merged correctly, in a sampled audit | imports, photos, points; a monthly sample | Partly |
-| Archive | Journey reconstruction accuracy | share of inferred trips kept without merging, splitting or hiding | trip edits | Partly |
-| Archive | Archive completeness | check-ins synced against Foursquare's own count, per member | sync totals | Yes |
-| Editorial | Published journeys | approved journeys live on the site | publishing pipeline | No |
-| Editorial | Published destinations | destination pages with at least one approved journey or story | publishing pipeline | No |
-| Editorial | Stories generated and approved | AI drafts created, and the share approved | story drafts, review log | No |
-| Editorial | Editorial correction rate | corrections per published item | review log | No |
-| Editorial | Time to produce a travel story | median time from "Suggest a story" to published | review log | No |
-| Audience | Returning readers | share of readers back within 30 days | reader analytics | No |
-| Audience | Travel story completion | share of story views that reach the end | reader analytics | No |
-| Audience | Map interactions | map opens, pans and pin clicks per visit | page counts today; interaction events needed | Partly |
-| Audience | Newsletter subscriptions | confirmed subscribers, net of unsubscribes | newsletter | No |
-| Audience | Destination discovery | visits to destination pages reached from another page on the site | page-to-page step counts | Yes |
-| Audience | Referral traffic | visits from other sites, by referring domain | reader analytics | No |
-| Quality | Geographic accuracy | share of places inside their stated city and country, plus location corrections | place reference boundaries, `venue_edits` | Partly |
-| Quality | Historical source quality | share of published facts with a cited primary or reputable source | place facts' sources; story citations | Partly |
-| Quality | Media provenance coverage | share of published photos with known source and owner | photo library (L3) | No |
-| Quality | User corrections | place corrections per active member, and error reports per published page | `venue_edits`; reports (E3) | Partly |
-| Quality | Public privacy incidents | anything shown beyond its audience or inside a privacy zone | an incident log (to be kept) | Partly |
+| Archive | Imported media classified | share of imported photos with a place, a date and a kind | photo library (L2) | Yes |
+| Archive | Location verification rate | share of check-ins at a place with a provider id | `venues` ids | Yes |
+| Archive | Duplicate detection accuracy | share of duplicates merged correctly, in a sampled audit | Admin › KPIs audit of the administrator's own photos | Yes, once audited |
+| Archive | Journey reconstruction accuracy | share of inferred trips kept without merging, splitting or hiding; plus a sampled audit | trip edits; Admin › KPIs audit | Yes |
+| Archive | Archive completeness | check-ins synced against Foursquare's own count | sync totals | Yes |
+| Editorial | Published journeys | approved journeys live on the site | publications | Yes |
+| Editorial | Published destinations | countries and cities with at least one approved journey | publications | Yes |
+| Editorial | Stories generated and approved | AI drafts created, and how many of those journeys were published | review log | Yes |
+| Editorial | Editorial correction rate | corrections per published item | review log | Yes |
+| Editorial | Time to produce a travel story | median time from starting a journey to published | publications | Yes |
+| Audience | Returning readers | share of visitor visits from browsers seen in the last 30 days | reader counts | Yes |
+| Audience | Travel story completion | share of journey views read to the end | reader counts | Yes |
+| Audience | Map interactions | map opens, moves and pin clicks per page view | reader counts | Yes |
+| Audience | Newsletter subscriptions | confirmed subscribers | newsletter | Yes |
+| Audience | Destination discovery | place pages reached from another page on the site | page-to-page step counts | Yes |
+| Audience | Referral traffic | visits from other sites, by referring domain | reader counts | Yes |
+| Quality | Geographic accuracy | share of sampled places in the country of their nearest reference city | place reference | Yes |
+| Quality | Historical source quality | share of published facts with a cited source | place facts' sources; story citations | Partly: stories don't cite sources yet |
+| Quality | Media provenance coverage | share of photos with known source and owner | photo library (L3) | Yes |
+| Quality | User corrections | place corrections per active member, and reports on published pages | `venue_edits`, reader reports | Yes |
+| Quality | Public privacy incidents | anything shown beyond its audience or inside a privacy zone | incident log in Admin › KPIs | Yes |
 
-## Measurement plan
+## Measurement plan (as built)
 
 No third-party analytics, nothing per person, Do Not Track and Global Privacy Control honoured.
 
-1. **A review log** feeds every editorial KPI.
-2. **Reader events** on public pages only (story read to the end, map opened, panned or a pin clicked, referring
-   domain), counted per day and page with no identifiers.
-3. **Returning readers** from a per-browser random value kept in local storage for 30 days, sent only as "seen
-   before: yes/no"; needs a privacy policy line first.
-4. **Audits** of merged duplicates and inferred trips each month (sample size to agree).
-5. **An incident log** in Admin › Security for public privacy incidents.
-
-Admin gets one KPI view with the 21 KPIs, each with its last value, trend and source.
+1. **The review log** (`publication_events`) feeds the editorial KPIs.
+2. **Reader events** on public pages (journey read to the end, map opened, moved or a pin clicked, referring domain),
+   counted per day in `ui_daily` with no identifiers, through `POST /api/v1/public/event`.
+3. **Returning readers:** a visitor's browser keeps the date of its last visit in local storage for 30 days and sends only
+   "returning" or "new", once per visit. Signed-in members aren't counted. The privacy policy and account guide say so.
+4. **Audits:** Admin › KPIs offers samples of the administrator's own merged duplicates and found trips to mark right or
+   wrong; the last 90 days of answers count.
+5. **The incident log** is in Admin › KPIs.
+6. Archive and quality figures are read member by member under each member's own row security; only totals leave. The
+   report is kept for an hour, and "Work out again" refreshes it.
 
 ## Risks and open questions
 
@@ -145,9 +148,9 @@ Admin gets one KPI view with the 21 KPIs, each with its last value, trend and so
 | Foursquare's terms limit publishing their data | publish the member's own words, photos and our open place facts; link to Foursquare rather than copying venue data |
 | Reader analytics drift toward tracking | aggregate counts only, no identifiers, the returning-reader measure kept in the browser |
 
-- [ ] Who are the editors at launch: the administrator only, or named members?
+- [x] Who are the editors at launch? The administrator, plus members the administrator names.
 - [ ] Does a published journey need the consent of people who appear in its photos?
-- [ ] Which provider sends the newsletter: Resend broadcasts, or a separate list tool?
+- [x] Which provider sends the newsletter? Resend, one message per subscriber with List-Unsubscribe headers.
 - [ ] Is the public site switch turned on for the MVP launch, and when?
 - [ ] Should stories be per journey only, or also per destination?
 - [ ] Targets for each KPI after the first month of data.
