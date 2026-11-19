@@ -65,7 +65,8 @@ export default function Account() {
           </CardContent></Card>
         <ConnectionsCard />
         <DevicesCard />
-        <NewsletterCard />
+        {/* members only (the API answers pending accounts 403); anyone can still subscribe on the newsletter page */}
+        <Show when={u().status === "approved"}><NewsletterCard /></Show>
         <ImportsCard />
         <PhotoLibrariesCard />
         <SavedListsCard />
