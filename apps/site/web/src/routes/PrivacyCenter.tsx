@@ -15,6 +15,7 @@ import { FederationCard } from "~/components/Federation";
 import { act, qk } from "~/features/social/api";
 import { describe, PRECISION } from "~/features/social/audience";
 import { Outcome, Sure } from "~/features/social/people";
+import { WithYou } from "~/features/social/Together";
 
 const go = "text-xs text-primary hover:underline";
 
@@ -59,6 +60,7 @@ export default function PrivacyCenter() {
             </table>
           </CardContent></Card>
 
+        <WithYou />
         <Card data-testid="privacy-zones"><CardHeader title="Privacy zones" action={<Link to="/account" class={go}>Change in Account</Link>} />
           <CardContent class="text-sm"><p>{p().zones.count ? `${p().zones.count} zone${p().zones.count === 1 ? "" : "s"}: nothing inside them is shown as an exact place, to anyone.` : "None yet. Add home or work so exact places around them never show."}</p>
             <Show when={p().devices}><p class="mt-1 text-xs text-muted-foreground">{p().devices} device{p().devices === 1 ? "" : "s"} recording your location. Your trail is never shown to anyone.</p></Show>

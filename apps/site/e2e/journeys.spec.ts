@@ -1101,12 +1101,27 @@ test("circles: share an invite link, the other member accepts, and each circle s
   await ed.getByLabel("Website").fill("");
   await ed.getByRole("button", { name: "Add place and continue" }).click();
   await ci.getByLabel("Note").fill("Boats at sunset");
+  // with Max (from a circle: he's asked first) and Ana (a plain name)
+  const company = ci.getByTestId("checkin-with");
+  await company.getByLabel(/Find someone in your circles/).fill("Max");
+  await company.getByRole("button", { name: "+ Max Mapper" }).click();
+  await company.getByLabel(/Find someone in your circles/).fill("Ana");
+  await company.getByRole("button", { name: "+ “Ana” as a name" }).click();
+  await expect(company.getByRole("list", { name: "With you" })).toContainText("Max Mapper · asked first");
   await ci.getByRole("button", { name: "Next" }).click();
   await ci.getByRole("group", { name: "Who sees it" }).getByRole("button", { name: /^Family/ }).click();
   await expect(ci.getByTestId("audience-summary")).toHaveText("Family");
   await ci.getByRole("button", { name: "Check in", exact: true }).click();
   await expect(ci.getByRole("status")).toContainText("Checked in at Retiro rowing lake, shared with Family");
+  await expect(ci.getByRole("status")).toContainText("1 person was asked to confirm");
+  // Max says he was there, in his privacy center; his feed then shows both names
+  await max.goto("/privacy-center");
+  const waiting = max.getByTestId("with-you-waiting");
+  await expect(waiting).toContainText("Retiro rowing lake");
+  await waiting.getByRole("button", { name: "Yes, I was there" }).click();
+  await expect(max.getByTestId("with-you-joined")).toContainText("Retiro rowing lake");
   await max.goto("/circles");
+  await expect(max.getByTestId("circle-feed")).toContainText("with Max Mapper, Ana");
   await expect(max.getByTestId("circle-feed")).toContainText("Retiro rowing lake");
   await expect(max.getByTestId("circle-feed")).toContainText("Boats at sunset");
   // the owner corrects the new place inline

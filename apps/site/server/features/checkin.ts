@@ -10,6 +10,7 @@ import { HTTPException } from "hono/http-exception";
 import { db, queryOne, queryRows, withMember } from "../db/client.js";
 import { circles, sharedCheckins } from "../db/schema.js";
 import { storeCheckin } from "../sync/venues.js";
+import * as together from "./together.js";
 
 const now = () => Math.floor(Date.now() / 1000);
 const bad = (m: string, s: 400 | 404 = 400) => new HTTPException(s, { message: m });
@@ -40,7 +41,7 @@ export async function nearby(uid: string, q: { lat?: number; lng?: number; q?: s
   return { yours, reference, city: hasCoord ? (await cityAt(q.lat!, q.lng!)) ?? null : null };
 }
 
-type In = { venue_id?: string; place_id?: string; name?: string; lat?: number; lng?: number; note?: string; circles?: string[]; tz?: number; public?: boolean };
+type In = { venue_id?: string; place_id?: string; name?: string; lat?: number; lng?: number; note?: string; circles?: string[]; tz?: number; public?: boolean; with?: unknown };
 
 export async function checkIn(uid: string, b: In) {
   const note = b.note ? String(b.note).trim().slice(0, 280) || null : null;
@@ -50,6 +51,8 @@ export async function checkIn(uid: string, b: In) {
   const wanted = [...new Set((b.circles ?? []).map(String))];
   const own = wanted.length ? (await db().select({ id: circles.id }).from(circles).where(and(eq(circles.ownerId, uid), inArray(circles.id, wanted)))).map((c) => c.id) : [];
   if (own.length !== wanted.length) throw bad("Share only with your own circles.");
+  // who you were with: checked before anything is stored (features/together.ts)
+  const company = await together.validate(uid, b.with);
 
   const place = await withMember(uid, async (tx) => {
     let v: any;
@@ -83,9 +86,12 @@ export async function checkIn(uid: string, b: In) {
     await db().insert(sharedCheckins).values({ id, ownerId: uid, t, tz, venueId: place.id, name: place.name, lat: place.lat, lng: place.lng,
       city: place.city, cc: place.cc, note, circleIds: own, public: isPublic, createdAt: t });
     // to followers on other servers: everyone (public) or the approved ones in those circles; never fails the check-in
-    federated = (await import("./federation.js").then((f) => f.deliverCheckin(uid, id)).catch(() => ({ sent: 0 }))).sent;
   }
-  return { id, place: { id: place.id, name: place.name, city: place.city, cc: place.cc }, shared_with: own.length, public: isPublic, federated };
+  const withWhom = await together.attach(uid, id, t, tz, place, company);
+  if (own.length || isPublic)   // after the names of anyone who accepts automatically are on it
+    federated = (await import("./federation.js").then((f) => f.deliverCheckin(uid, id)).catch(() => ({ sent: 0 }))).sent;
+  return { id, place: { id: place.id, name: place.name, city: place.city, cc: place.cc }, shared_with: own.length, public: isPublic, federated,
+    with: withWhom };
 }
 
 /**
@@ -116,28 +122,39 @@ export async function remove(uid: string, id: string) {
   const [s] = await queryRows(db(), sql`select id, public, circle_ids, ap_id from shared_checkins where id = ${id} and owner_id = ${uid}`);
   if (s) await import("./federation.js").then((f) => f.retractCheckin(uid, s as any)).catch(() => null);
   await db().delete(sharedCheckins).where(and(eq(sharedCheckins.id, id), eq(sharedCheckins.ownerId, uid)));
+  await together.dropFor(uid, id);
+  await together.copyGone(uid, id);
   return { ok: true };
 }
 
 /** Check-ins from your connections, shared with a circle of theirs that you're in, newest first. */
 export async function feed(viewer: string, days = 60) {
-  const rows = await queryRows(db(), sql`select s.id, s.t, s.tz, s.name, s.city, s.cc, s.lat, s.lng, s.note, u.id uid, u.handle, u.name who, u.image
+  const rows = await queryRows(db(), sql`select s.id, s.t, s.tz, s.name, s.city, s.cc, s.lat, s.lng, s.note, s.with_names, u.id uid, u.handle, u.name who, u.image
     from shared_checkins s join "user" u on u.id = s.owner_id
     where s.t > ${now() - days * 86400} and s.owner_id <> ${viewer}
       and (s.public or exists (select 1 from circle_members m where m.owner_id = s.owner_id and m.member_id = ${viewer} and m.circle_id = any(s.circle_ids)))
       and exists (select 1 from connections c where c.state = 'accepted'
         and ((c.from_id = s.owner_id and c.to_id = ${viewer}) or (c.from_id = ${viewer} and c.to_id = s.owner_id)))
     order by s.t desc limit 100`);
-  const local = rows.map((r) => ({ id: r.id, at: r.t, tz: r.tz, name: r.name, city: r.city, cc: r.cc, lat: r.lat, lng: r.lng, note: r.note,
+  const local = rows.map((r) => ({ id: r.id, at: r.t, tz: r.tz, name: r.name, city: r.city, cc: r.cc, lat: r.lat, lng: r.lng, note: r.note, with: r.with_names ?? [],
     by: { id: r.uid, handle: r.handle, name: r.who, photo: r.image } }));
   // and posts from people you follow on other servers
   const remote = await import("./federation.js").then((f) => f.inbound(viewer, days)).catch(() => []);
   return { checkins: [...local, ...remote].sort((a: any, b: any) => b.at - a.at).slice(0, 100) };
 }
 
-/** Your own recent check-ins made here, with who they went to. */
+/** Your own recent check-ins made here, with who they went to and who you were with (and where each stands). */
 export async function mine(uid: string) {
-  return queryRows(db(), sql`select s.id, s.t at, s.name, s.city, s.cc, s.note, s.public,
+  const shared = await queryRows<any>(db(), sql`select s.id, s.t at, s.name, s.city, s.cc, s.note, s.public,
     (select coalesce(array_agg(c.name order by c.position), '{}') from circles c where c.id = any(s.circle_ids)) circles
     from shared_checkins s where s.owner_id = ${uid} order by s.t desc limit 20`);
+  // check-ins shared with nobody but made with someone are yours to see too
+  const known = new Set(shared.map((s) => s.id));
+  const extra = (await queryRows<{ checkin_id: string }>(db(), sql`select distinct checkin_id from checkin_tags where owner_id = ${uid}
+    and state <> 'removed' order by checkin_id desc limit 20`)).map((r) => r.checkin_id).filter((i) => !known.has(i));
+  const own = extra.length ? await withMember(uid, (tx) => queryRows<any>(tx, sql`select k.id, k.created_at at, v.name, v.city, v.cc, k.shout note
+    from checkins k left join venues v on v.id = k.venue_id where k.id in (${sql.join(extra.map((i) => sql`${i}`), sql`, `)})`)) : [];
+  const all = [...shared, ...own.map((r) => ({ ...r, public: false, circles: [] }))].sort((a, b) => Number(b.at) - Number(a.at)).slice(0, 20);
+  const tags = await together.onCheckins(uid, all.map((r) => r.id));
+  return all.map((r) => ({ ...r, with: tags.get(r.id) ?? [] }));
 }

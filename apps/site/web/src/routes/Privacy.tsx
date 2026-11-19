@@ -95,6 +95,12 @@ export default function Privacy() {
           <p><b>Shared journals:</b> if you share a trip journal, anyone with its link can read it: the places, dates, your shouts,
             your photos from that trip and the <b>first names</b> of people you tagged. Your home is never shown. Stop sharing at any time
             and the link stops working immediately.</p>
+          <p><b>Check-ins with friends:</b> a member can add you to a check-in they make here only if you're connected and in one of
+            their circles. By default you're asked first; you can choose to be added automatically, or not at all, overall or for each of
+            your circles, in the privacy center. Until you say yes nothing changes for you and nobody sees your name on it. Once you do,
+            the check-in (place, time and who added you) is copied into your own history, and the people that check-in was shared with
+            see your name on it. Remove yourself at any time: the copy leaves your history and your name comes off. A name typed for
+            someone without an account is shown as typed to the check-in's audience.</p>
           <p><b>Published journeys:</b> if you submit one of your trips as a journey and an editor approves it, it is public: its title,
             your summary and story, your first name, and the days, cities, places, notes and photos you chose to show, with dates by day
             or by month as you chose. Never times, who you were with, your home, or anything inside your privacy zones. Editors (the

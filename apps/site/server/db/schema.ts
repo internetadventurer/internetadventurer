@@ -34,6 +34,7 @@ export const user = pgTable("user", {
   isPublic: boolean().notNull().default(false),       // private by default; opt in on the Account page
   showLevel: boolean().notNull().default(false),      // opt in: explorer level and badges in the community
   allowWrites: boolean().notNull().default(false),    // opt in: auto-save + publish chosen "Best of" lists
+  tagApproval: text().notNull().default("ask"),       // when someone adds you to a check-in: ask | auto | never (circles can override)
   // Better Auth admin plugin
   role: text().notNull().default("pending"),           // admin | member | pending
   banned: boolean().notNull().default(false),          // declined beta applicants
@@ -519,6 +520,7 @@ export const circles = pgTable("circles", {
   precision: text().notNull().default("city"),                                // none | country | city | place
   seesLists: boolean().notNull().default(false), seesTrips: boolean().notNull().default(false),
   location: text().notNull().default("off"),                                  // off | latest (latest check-in)
+  tagApproval: text().notNull().default("default"),   // when someone in this circle adds you to a check-in: default | ask | auto | never
   position: integer().notNull().default(0), createdAt: epoch().notNull(),
 }, (t) => [index().on(t.ownerId)]).enableRLS();
 
@@ -556,7 +558,21 @@ export const sharedCheckins = pgTable("shared_checkins", {
   city: text(), cc: text(), note: text(), circleIds: text().array().notNull().default(sql`'{}'::text[]`),
   public: boolean().notNull().default(false), createdAt: epoch().notNull(),
   apId: text(),                                       // its ActivityPub id, once federated
+  withNames: text().array().notNull().default(sql`'{}'::text[]`),   // who was there, as the audience sees it: approved members and plain names
 }, (t) => [index().on(t.ownerId, t.t)]).enableRLS();
+
+/**
+ * Check-ins with friends: who an author added to a check-in made here. A member is asked first unless their settings
+ * (overall, or a circle of theirs the author is in) accept automatically; once approved, the check-in is copied into
+ * their own history (copy_id) and their name shows to the check-in's audience. A plain name (someone without an
+ * account) has no member and is shown as typed. Server-owned: RLS on with no member policy.
+ */
+export const checkinTags = pgTable("checkin_tags", {
+  id: text().primaryKey(), checkinId: text().notNull(), ownerId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
+  memberId: text().references(() => user.id, { onDelete: "cascade" }), name: text(),
+  state: text().notNull(),                            // pending | approved | declined | removed
+  auto: boolean().notNull().default(false), createdAt: epoch().notNull(), decidedAt: epoch(), copyId: text(),
+}, (t) => [index().on(t.ownerId, t.checkinId), index().on(t.memberId, t.state)]).enableRLS();
 
 // -------------------------------------------------------------------------------------------------- safety ---
 /**

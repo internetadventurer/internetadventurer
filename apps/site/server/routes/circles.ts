@@ -2,6 +2,7 @@
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import * as checkin from "../features/checkin.js";
+import * as together from "../features/together.js";
 import * as circles from "../features/circles.js";
 import * as myplaces from "../features/myplaces.js";
 import * as privacy from "../features/privacy.js";
@@ -46,6 +47,13 @@ export function circleRoutes() {
     return c.json(await checkin.nearby(uid(c), { lat: num("lat"), lng: num("lng"), q: c.req.query("q") }));
   });
   app.post("/api/v1/checkin", async (c) => c.json(await checkin.checkIn(uid(c), await body(c)), 201));
+  // check-ins with friends (features/together.ts): who you can add, what waits for you, your answers and settings
+  app.get("/api/v1/checkin/with", async (c) => c.json(await together.candidates(uid(c), c.req.query("q") ?? "")));
+  app.get("/api/v1/checkin/with-you", async (c) => { c.header("Cache-Control", "private, no-store"); return c.json(await together.inbox(uid(c))); });
+  app.put("/api/v1/checkin/with-you/settings", async (c) => c.json(await together.setSettings(uid(c), await body(c))));
+  app.post("/api/v1/checkin/with-you/:id/approve", async (c) => c.json(await together.decide(uid(c), c.req.param("id"), true)));
+  app.post("/api/v1/checkin/with-you/:id/decline", async (c) => c.json(await together.decide(uid(c), c.req.param("id"), false)));
+  app.delete("/api/v1/checkin/with-you/:id", async (c) => c.json(await together.untag(uid(c), c.req.param("id"))));
   app.delete("/api/v1/checkin/:id", async (c) => c.json(await checkin.remove(uid(c), c.req.param("id"))));
   app.get("/api/v1/checkin/mine", async (c) => c.json({ checkins: await checkin.mine(uid(c)) }));
   app.get("/api/v1/circles/feed", async (c) => { c.header("Cache-Control", "private, no-store"); return c.json(await checkin.feed(uid(c))); });

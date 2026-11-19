@@ -94,7 +94,7 @@ export async function overview(uid: string) {
   };
 }
 
-type CircleInput = { name?: string; kind?: string; precision?: string; sees_lists?: boolean; sees_trips?: boolean; location?: string };
+type CircleInput = { name?: string; kind?: string; precision?: string; sees_lists?: boolean; sees_trips?: boolean; location?: string; tag_approval?: string };
 function clean(b: CircleInput) {
   const out: Partial<typeof circles.$inferInsert> = {};
   if (b.name != null) { const n = String(b.name).trim().slice(0, 40); if (!n) throw bad("Give the circle a name."); out.name = n; }
@@ -107,6 +107,10 @@ function clean(b: CircleInput) {
   if (b.sees_lists != null) out.seesLists = Boolean(b.sees_lists);
   if (b.sees_trips != null) out.seesTrips = Boolean(b.sees_trips);
   if (b.location != null) { if (!["off", "latest"].includes(b.location)) throw bad("Location is off or latest."); out.location = b.location; }
+  if (b.tag_approval != null) {   // when someone in this circle adds you to a check-in (features/together.ts)
+    if (!["default", "ask", "auto", "never"].includes(b.tag_approval)) throw bad("When they add you: default, ask, auto or never.");
+    out.tagApproval = b.tag_approval;
+  }
   return out;
 }
 export async function createCircle(uid: string, b: CircleInput) {
@@ -345,6 +349,7 @@ export async function detail(uid: string, id: string) {
   const all = await queryRows<{ id: string; name: string }>(db(), sql`select id, name from circles where owner_id = ${uid} order by position, created_at`);
   return {
     circle: { id: c.id, name: c.name, kind: c.kind, precision: c.precision, sees_lists: c.seesLists, sees_trips: c.seesTrips, location: c.location,
+      tag_approval: c.tagApproval,
       position: all.findIndex((x) => x.id === c.id), of: all.length },
     precisions: PRECISIONS,
     members: members.map((m: any) => ({ ...person(m), added: m.added_at })),

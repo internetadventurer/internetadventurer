@@ -27,6 +27,10 @@ is the formal version; if the two ever disagree, the policy wins.
   any of them there), and other servers.
 - **Check-ins you make here** go to nobody unless you choose circles. "Use this for my next check-ins too" remembers
   the choice; forget it from the privacy center.
+- **Check-ins with friends:** add people from your circles (or type a name for someone without an account) when you check
+  in. Each member is asked first unless they chose to be added automatically; once they say yes it joins their history too,
+  and your audience sees they were there. When someone adds you, answer in the privacy center, where you also choose, overall
+  and per circle, to be asked, added automatically, or never added. "Remove me" takes it out of your history and your name off it.
 - **Places you add or correct** are yours: corrections stay through every sync and nobody else sees them. "Suggest
   this fix" only opens OpenStreetMap or Foursquare; we send nothing.
 

@@ -15,6 +15,7 @@ import { Input } from "~/components/ui/input";
 import { Skeleton } from "~/components/ui/skeleton";
 import { PageHeader } from "~/components/Stat";
 import { act, qk } from "~/features/social/api";
+import { CHOICE } from "~/features/social/Together";
 import { PRECISION } from "~/features/social/audience";
 import { Avatar, Outcome, PersonName, pill, Sure } from "~/features/social/people";
 import { WhatTheySee } from "~/features/social/WhatTheySee";
@@ -77,6 +78,11 @@ export default function CirclePage() {
               <label class="flex items-center gap-1.5"><input type="checkbox" checked={c().sees_trips} onChange={(e) => a.run(() => patch(`/api/v1/circles/${id()}`, { sees_trips: e.currentTarget.checked }))} />Trips</label>
               <label class="flex items-center gap-1.5"><input type="checkbox" checked={c().location === "latest"} onChange={(e) => a.run(() => patch(`/api/v1/circles/${id()}`, { location: e.currentTarget.checked ? "latest" : "off" }))} />Latest check-in</label>
             </fieldset>
+            <label class="flex flex-wrap items-center gap-2 text-xs"><span class="font-medium">When they add you to a check-in</span>
+              <select class="rounded-lg border bg-background px-2 py-1" value={c().tag_approval ?? "default"} data-testid="circle-tag-approval"
+                onChange={(e) => a.run(() => patch(`/api/v1/circles/${id()}`, { tag_approval: e.currentTarget.value }), "Saved.")}>
+                <For each={["default", "ask", "auto", "never"]}>{(v) => <option value={v}>{CHOICE[v]}</option>}</For>
+              </select></label>
             <WhatTheySee preview={d().preview} name={c().name} />
           </CardContent></Card>
 
