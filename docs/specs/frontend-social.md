@@ -122,7 +122,7 @@ stateDiagram-v2
 - **Done.** A status line ("Checked in at Corner Café, shared with Close friends"), a link to the place, and
   **Check in again**.
 
-Each step is a `<fieldset>` with its heading focused on arrival; inactive steps are `hidden`; the step list marks the
+Each step is its own section (a `<form>` where it has a button that moves on), with its heading focused on arrival; inactive steps are `hidden`; the step list marks the
 current one with `aria-current="step"`.
 
 ## 6. Places
@@ -141,8 +141,8 @@ What each provider may leave behind (the provider's terms decide):
   never disables Save to block validation (only while saving). Leaving a field for Save doesn't check it on blur (the
   message appearing would move Save from under the pointer); Save checks everything. The address is a `<textarea>`;
   autofill is off on every field, because the browser would offer the member's own home address for a place. The
-  postcode is optional; the category is a text field with suggestions from the open category tree. Dropping or
-  dragging the pin offers to fill the address from OpenStreetMap ("Use this address").
+  postcode is optional; the category is a text field with suggestions from the open category tree. After the pin
+  is placed, **Fill in the address from the pin** asks OpenStreetMap once (not for places started from Google).
 - **`/my-places/$id`** shows the place, what you changed (with the original beside it), your visits, links to
   Foursquare, Google and OpenStreetMap, **Suggest this fix** (opens OSM's editor or Foursquare's flag page), **Go back
   to the original**, and **Delete** for places you added and never checked in at.
@@ -188,6 +188,6 @@ the existing endpoints.
 - **Vitest** (`tests/checkin-places.test.ts`, `tests/privacy-center.test.ts`): finding, providers and their gates,
   adding, correcting and resetting places, the remembered audience, a circle's page, ordering, remote members, the
   privacy summary.
-- **Playwright** (`e2e/journeys.spec.ts`): check in from the header at a new place shared with a circle and see it in
-  the other person's feed; correct a place and go back; open a circle, rename it, narrow it and watch the preview;
-  turn federation on from the privacy center.
+- **Playwright** (`e2e/journeys.spec.ts`): open a circle's page, narrow it and watch the preview and the other person's
+  view change; check in from the header at a new place (a bad website is caught and focused first) shared with that
+  circle, and see it in their feed; correct the place; turn federation on from the privacy center.
