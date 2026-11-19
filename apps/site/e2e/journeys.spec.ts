@@ -1572,3 +1572,74 @@ test("the world's lists: UNESCO by category, park systems by country, trails and
   await page.goto("/places/trails");
   await expect(page.getByTestId("world-progress")).toContainText("You've been on 1 of 3");
 });
+
+test("publishing: a trip becomes a journey, an editor asks for changes then approves, readers report, the author takes it down", async ({ page, browser }) => {
+  await signIn(page, "owner");
+  if (!(await (await page.request.get("/api/v1/trips")).json()).trips?.length) {   // stands alone: sync first when run by itself
+    await page.request.post("/api/v1/sync/restart", { data: {} }); await settled(page);
+  }
+  await page.goto("/trips");
+  await page.locator("[data-testid^='trip-2']").first().click();
+  const detail = page.getByTestId("trip-detail");
+  await detail.getByTestId("trip-publish").click();
+  await expect(page).toHaveURL(/\/my-journeys\//);
+  const preview = page.getByTestId("journey-preview");
+  await expect(preview.getByTestId("journey-view")).toContainText("Day 1");
+  await page.getByLabel("Title").fill("Hills in spring");
+  await page.getByLabel("Title").blur();
+  await expect(page.getByRole("status")).toContainText("Saved.");
+  await page.getByLabel("Dates", { exact: true }).selectOption("month");
+  await expect(preview).not.toContainText(/\d{4}-\d{2}-\d{2}/);       // month precision: no day dates
+  await page.getByRole("button", { name: "Send for review" }).click();
+  await expect(page.getByText("Waiting for review").first()).toBeVisible();
+  // the editor (the administrator) asks for changes, then approves
+  await page.goto("/editorial");
+  const item = page.getByTestId("review-item").first();
+  await expect(item).toContainText("Hills in spring");
+  await item.getByLabel(/Note to the author/).fill("Add a sentence about the walk.");
+  await item.getByRole("button", { name: "Ask for changes" }).click();
+  await expect(page.getByRole("status")).toContainText("Sent back");
+  await page.goto("/my-journeys");
+  await page.getByRole("link", { name: "Hills in spring" }).click();
+  await expect(page.getByTestId("editor-note")).toContainText("Add a sentence about the walk.");
+  await page.getByLabel(/Your story/).fill("We walked the ridge at dawn.");
+  await page.getByLabel(/Your story/).blur();
+  await expect(page.getByRole("status")).toContainText("Saved.");
+  await page.getByRole("button", { name: "Send for review" }).click();
+  await page.goto("/editorial");
+  await page.getByTestId("review-item").first().getByRole("button", { name: "Approve and publish" }).click();
+  await expect(page.getByRole("status")).toContainText("Published");
+  // a reader opens it and reports an error
+  await page.goto("/my-journeys");
+  await page.getByRole("link", { name: "View it" }).first().click();
+  const url = page.url();
+  const reader = await browser.newPage();
+  await reader.goto(url);
+  await expect(reader.getByRole("heading", { name: "Hills in spring" })).toBeVisible();
+  await expect(reader.getByTestId("journey-view")).toContainText("We walked the ridge at dawn.");
+  await reader.getByRole("button", { name: "Report an error" }).click();
+  await reader.getByLabel("What's wrong?").fill("The ridge is to the north.");
+  await reader.getByRole("button", { name: "Send to the editors" }).click();
+  await expect(reader.getByRole("status")).toContainText("an editor will look at it");
+  // the editor corrects it with a note, and readers see it
+  await page.goto("/editorial");
+  await expect(page.getByTestId("reports")).toContainText("The ridge is to the north.");
+  const pub = page.getByTestId("published");
+  await pub.getByRole("button", { name: "Correct" }).first().click();
+  await pub.getByLabel("Story").fill("We walked the north ridge at dawn.");
+  await pub.getByLabel(/What was corrected/).fill("The ridge is to the north.");
+  await pub.getByRole("button", { name: "Save correction" }).click();
+  await expect(page.getByRole("status")).toContainText("Corrected.");
+  await page.getByTestId("reports").getByRole("button", { name: "Fixed" }).click();
+  await reader.reload();
+  await expect(reader.getByTestId("correction")).toContainText("The ridge is to the north.");
+  // the author takes it down
+  await page.goto("/my-journeys");
+  await page.getByRole("link", { name: "Hills in spring" }).click();
+  await page.getByRole("button", { name: "Unpublish" }).click();
+  await page.getByRole("button", { name: "Take it down now?" }).click();
+  await expect(page.getByText("Unpublished").first()).toBeVisible();
+  await reader.reload();
+  await expect(reader.getByTestId("journey-gone")).toContainText("taken down by its author");
+  await reader.close();
+});

@@ -4,7 +4,7 @@ import { cancelJob, dismissJob, job } from "~/lib/jobs";
 import { useQuery, useQueryClient } from "@tanstack/solid-query";
 import { createEffect, createSignal, For, Show } from "solid-js";
 import { PoweredByFoursquare } from "~/components/Legal";
-import { LogIn, LogOut, MapPin, Moon, Settings, ShieldCheck, Sun } from "@lucide/solid";
+import { BookOpen, LogIn, LogOut, MapPin, Moon, Settings, ShieldCheck, Sun } from "@lucide/solid";
 import { approved, LOGIN, useSession } from "~/lib/session";
 import { DEFAULT_DESCRIPTION, fullTitle, jsonLd, ldScript, PAGES, SITE_NAME, SITE_ORIGIN } from "~/lib/seo";
 import { sectionOf } from "~/lib/sections";
@@ -32,6 +32,7 @@ const adminFor = (path: string) => ADMIN_FOR.find(([re]) => re.test(path))?.[1] 
 /** Member navigation, grouped: your story, places to go, and your data. Section is the label shown above a group. */
 const ACCOUNT = { to: "/account", label: "Account", icon: Settings };
 const ADMIN = { to: "/administration", label: "Admin", icon: ShieldCheck };
+const EDITORIAL = { to: "/editorial", label: "Editorial", icon: BookOpen };
 
 /** The member's sync status. Only read .data behind approved(): a disabled query suspends whatever reads it. */
 function useStatus() {
@@ -42,7 +43,7 @@ function useStatus() {
 
 const PUBLIC_PATHS = new Set(["/", "/places", "/you", "/play", "/features", "/use-cases", "/community", "/games", "/games/guess", "/games/higher-lower", "/privacy-policy", "/terms-of-use", "/built-with", "/authentication/login", "/authentication/signup", "/authentication/reset",
   "/open", "/open/philosophy", "/open/community", "/open/data", "/open/platform", "/open/source", "/open/federated", "/open/impact", "/places/world", "/places/lists", "/places/streets", "/places/compare", "/legal", "/data"]);  // plus /u/<handle>; the rest needs an approved account
-const isPublic = (path: string) => PUBLIC_PATHS.has(path) || path.startsWith("/u/") || path.startsWith("/place/") || path.startsWith("/places/world/") || /^\/places\/(heritage|parks|trails)(\/|$)/.test(path) || path === "/tours" || path.startsWith("/tours/") || path.startsWith("/j/") || path.startsWith("/games/") || path.startsWith("/invite/") || path.startsWith("/seen/") || path.startsWith("/t/") || path === "/seasons";
+const isPublic = (path: string) => PUBLIC_PATHS.has(path) || path.startsWith("/u/") || path.startsWith("/journey/") || path.startsWith("/place/") || path.startsWith("/places/world/") || /^\/places\/(heritage|parks|trails)(\/|$)/.test(path) || path === "/tours" || path.startsWith("/tours/") || path.startsWith("/j/") || path.startsWith("/games/") || path.startsWith("/invite/") || path.startsWith("/seen/") || path.startsWith("/t/") || path === "/seasons";
 
 function SignInCard(props: { pending: boolean }) {
   return (
@@ -139,7 +140,7 @@ export function Layout() {
   useSyncRefresh();
   useRobotsMeta();
   useHeadMeta();
-  const extras = () => [...(ses.data?.user ? [ACCOUNT] : []), ...(ses.data?.user?.is_owner ? [ADMIN] : [])];
+  const extras = () => [...(ses.data?.user ? [ACCOUNT] : []), ...((ses.data?.user as any)?.is_editor ? [EDITORIAL] : []), ...(ses.data?.user?.is_owner ? [ADMIN] : [])];
   const hub = () => hubOf(loc().pathname);
   const logout = async () => { await authApi.signOut().catch(() => {}); await clearOffline(); location.href = "/"; };
   // your saved offline copy belongs to you: a different account on this device starts clean

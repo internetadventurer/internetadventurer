@@ -822,3 +822,37 @@ export const designations = pgTable("designations", {
   year: integer(), danger: boolean().notNull().default(false), notability: integer(), meta: jsonb(),
   updatedAt: epoch().notNull(),
 }, (t) => [primaryKey({ columns: [t.kind, t.placeId] }), index().on(t.kind, t.category), index().on(t.cc)]).enableRLS();
+
+/** Publishing: a member's journey (one of their trips, as a frozen public snapshot) with its story, reviewed by an
+ * editor before anyone else sees it. Server-owned (RLS on, no member policy): every call checks the owner or editor. */
+export const publications = pgTable("publications", {
+  id: text().primaryKey(), ownerId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
+  tripId: text().notNull(), slug: text().notNull().unique(),
+  title: text().notNull(), summary: text(), body: text(),                    // the member's own words (Markdown)
+  options: jsonb().notNull().default({}),                                    // { route, places, photos, precision: day | month }
+  snapshot: jsonb(),                                                         // the public content, frozen at submission
+  ai: jsonb(),                                                               // the last AI draft and its sources
+  state: text().notNull().default("draft"),                                  // draft | submitted | changes | approved | declined | unpublished
+  note: text(),                                                              // the editor's last note to the member
+  createdAt: epoch().notNull(), updatedAt: epoch().notNull(), submittedAt: epoch(), publishedAt: epoch(),
+  unpublishedAt: epoch(), correctedAt: epoch(), correction: text(),
+}, (t) => [index().on(t.ownerId), index().on(t.state), unique().on(t.ownerId, t.tripId)]).enableRLS();
+
+/** The review log: every submission, decision, correction and unpublish, with who and when (the editorial KPIs). */
+export const publicationEvents = pgTable("publication_events", {
+  id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  publicationId: text().notNull().references(() => publications.id, { onDelete: "cascade" }),
+  at: epoch().notNull(), actorId: text(), action: text().notNull(), note: text(),   // submit | approve | changes | decline | correct | unpublish | report | fixed
+}, (t) => [index().on(t.publicationId), index().on(t.at)]).enableRLS();
+
+/** Errors readers report on a published page, until an editor closes them. */
+export const publicationReports = pgTable("publication_reports", {
+  id: text().primaryKey(), publicationId: text().notNull().references(() => publications.id, { onDelete: "cascade" }),
+  at: epoch().notNull(), text: text().notNull(), state: text().notNull().default("open"),   // open | fixed | dismissed
+  closedAt: epoch(), closedBy: text(), note: text(),
+}, (t) => [index().on(t.publicationId), index().on(t.state)]).enableRLS();
+
+/** Members the administrator named as editors (the administrator always is one). */
+export const editors = pgTable("editors", {
+  userId: text().primaryKey().references(() => user.id, { onDelete: "cascade" }), addedAt: epoch().notNull(), addedBy: text(),
+}).enableRLS();

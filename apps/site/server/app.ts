@@ -42,6 +42,8 @@ import { pointRoutes } from "./routes/points.js";
 import { referenceRoutes } from "./routes/reference.js";
 import { discoverRoutes } from "./routes/discover.js";
 import { circleRoutes } from "./routes/circles.js";
+import { publishingRoutes } from "./routes/publishing.js";
+import { isEditor } from "./features/publishing.js";
 import { planRoutes } from "./routes/plan.js";
 import { plan2Routes } from "./routes/plan2.js";
 import { safetyRoutes } from "./routes/safety.js";
@@ -261,9 +263,11 @@ export function createApp(extra?: (app: Hono<Env>) => void) {
     catch (e) { if (offline.isDbError(e)) offline.markDown(); return c.json({ ok: false, db: "down", ...offline.status(), offline: true }, 503); }
   });
 
-  app.get("/api/v1/session", (c) => {
+  app.get("/api/v1/session", async (c) => {
     const u = c.get("maybeUser");
-    return c.json({ user: u ? (c.get("offline") ? u : withEmail(u)) : null, offline: c.get("offline") ? offline.status() : null,
+    // editors review journeys before they're published (the administrator always is one)
+    const editor = u && !c.get("offline") && isApproved(u) ? await isEditor(u.id).catch(() => isAdmin(u)) : false;
+    return c.json({ user: u ? (c.get("offline") ? u : { ...withEmail(u), is_editor: editor }) : null, offline: c.get("offline") ? offline.status() : null,
       configured: Boolean(fsq.clientId() && fsq.clientSecret()) });
   });
 
@@ -286,6 +290,7 @@ export function createApp(extra?: (app: Hono<Env>) => void) {
   app.route("/", referenceRoutes());
   app.route("/", discoverRoutes());
   app.route("/", circleRoutes());
+  app.route("/", publishingRoutes());
   app.route("/", planRoutes());
   app.route("/", plan2Routes());
   app.route("/", safetyRoutes());

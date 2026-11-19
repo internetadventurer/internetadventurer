@@ -8,7 +8,7 @@ import { exploreUrl } from "~/lib/fsq";
 import { StoryTeaser } from "~/components/StoryTeaser";
 import { Link, useNavigate, useSearch } from "@tanstack/solid-router";
 import { createMemo, createSignal, For, Show } from "solid-js";
-import { Camera, ChevronLeft, Compass, ChevronRight, Download, EyeOff, Eye, Home, Link2, Merge, Pencil, Plane, Scissors, Search, SlidersHorizontal, X } from "@lucide/solid";
+import { BookOpen, Camera, ChevronLeft, Compass, ChevronRight, Download, EyeOff, Eye, Home, Link2, Merge, Pencil, Plane, Scissors, Search, SlidersHorizontal, X } from "@lucide/solid";
 import { get, post, errText } from "~/lib/api";
 import { n } from "~/lib/utils";
 import { startJob } from "~/lib/jobs";
@@ -172,6 +172,8 @@ function Settings(props: { data: any }) {
 }
 
 function TripDetail(props: { id: string; onGone: () => void }) {
+  const nav = useNavigate();
+  const [pubErr, setPubErr] = createSignal("");
   const qc = useQueryClient();
   const q = useQuery(() => ({ queryKey: ["trip", props.id], queryFn: () => get(`/api/v1/trips/${encodeURIComponent(props.id)}`), retry: false }));
   const [tab, setTab] = createSignal<"journal" | "map">("journal");
@@ -240,6 +242,10 @@ function TripDetail(props: { id: string; onGone: () => void }) {
                 onClick={() => edit.mutate({ action: "reset" })}>Back to what we found</Button></Show>
               <Button size="sm" variant="outline" onClick={() => edit.mutate({ action: "share", body: { shared: !d().share } })}>
                 <Link2 class="h-4 w-4" />{d().share ? "Stop sharing" : "Share journal"}</Button>
+              <Button size="sm" variant="outline" data-testid="trip-publish" onClick={async () => {
+                try { const j = await post("/api/v1/publications", { trip_id: props.id }); void nav({ to: "/my-journeys/$id", params: { id: j.id } }); }
+                catch (e) { setPubErr(errText(e)); } }}><BookOpen class="h-4 w-4" />Publish as a journey</Button>
+              <Show when={pubErr()}><span role="alert" class="text-xs text-bad">{pubErr()}</span></Show>
               <ExportLinks href={(f) => f === "kml" ? `/trips/export.kml?id=${encodeURIComponent(props.id)}` : `/tripplaces/export.${f}?id=${encodeURIComponent(props.id)}`}
                 name={`${d().trip.name} (${d().trip.start})`} view={viewOf(d().trip.stops ?? [])} />
               <GoogleMapsShare name={d().trip.name} kmlUrl={`/trips/export.kml?id=${encodeURIComponent(props.id)}`}

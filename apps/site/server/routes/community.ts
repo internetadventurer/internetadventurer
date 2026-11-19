@@ -48,7 +48,10 @@ export function communityRoutes() {
       return [...w.HERITAGE.map((h) => `/places/heritage/${h.key}`), ...w.TRAIL_TYPES.map((t) => `/places/trails?type=${t.slug}`),
         ...systems.map((s) => `/places/parks/system/${encodeURIComponent(s.k)}`), ...[...new Set(systems.map((s) => s.cc))].map((cc) => `/places/parks/country/${cc}`)];
     }, 3600) : [];
-    return c.body(settings.sitemapXml(ix, siteUrl(), explorers, placePages, worldPages), 200, { "Content-Type": "application/xml; charset=utf-8" });
+    // published journeys (an unpublished one leaves within ten minutes)
+    const journeyPages = ix.site ? await communityCached("sitemap:journeys", async () => ((await db().execute(sql`select slug from publications
+      where state = 'approved' order by published_at desc limit 20000`)).rows as { slug: string }[]).map((r) => `/journey/${r.slug}`), 600) : [];
+    return c.body(settings.sitemapXml(ix, siteUrl(), explorers, placePages, [...worldPages, ...journeyPages]), 200, { "Content-Type": "application/xml; charset=utf-8" });
   });
   app.get("/api/v1/public/indexing", async (c) => {
     cdn(c, 60, false);

@@ -38,6 +38,7 @@ export const HUBS: Hub[] = [
     { to: "/progress", label: "Progress", icon: Medal, blurb: "Your explorer level, milestones and badges, and what's next." },
     { to: "/story", label: "Your story", icon: BookOpen, blurb: "Your travel personality, milestones and collections." },
     { to: "/trips", label: "Trips", icon: Plane, blurb: "Trips found in your history, each with a journal, photos and route." },
+    { to: "/my-journeys", label: "Your journeys", icon: BookOpen, blurb: "Trips you're publishing as stories, reviewed by an editor before anyone sees them." },
     { to: "/passport", label: "Passport", icon: Stamp, blurb: "A stamp for every country, ready to share." },
     { to: "/year", label: "Year in review", icon: CalendarHeart, blurb: "Wrapped for any year you travelled." },
     { to: "/timeline", label: "Timeline", icon: CalendarDays, blurb: "Every day you've been somewhere, with visits found in your location history." },

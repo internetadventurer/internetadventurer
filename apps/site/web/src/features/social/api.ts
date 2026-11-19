@@ -27,6 +27,7 @@ const INVALIDATES = {
   federation: [qk.federation, qk.circles, ["circle"], qk.privacy],
   place: [["my-place"], qk.mine],
   privacy: [qk.privacy],
+  journeys: [["my-journeys"], ["my-journey"], ["editorial"]],
 } as const;
 export type Touches = keyof typeof INVALIDATES;
 
