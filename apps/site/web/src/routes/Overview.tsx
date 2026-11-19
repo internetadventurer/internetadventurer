@@ -1,5 +1,6 @@
 import { GmapsLink } from "~/components/GmapsLink";
 import { Flag } from "~/components/Flag";
+import { LatestJourneys } from "~/features/publishing/JourneyLists";
 import { useQuery } from "@tanstack/solid-query";
 import { venueUrl } from "~/lib/fsq";
 import { StoryTeaser } from "~/components/StoryTeaser";
@@ -50,6 +51,7 @@ function PublicHome() {
         </div>
       </Show>
       <Welcome />
+      <LatestJourneys />
       <PlayStrip />
     </>
   );

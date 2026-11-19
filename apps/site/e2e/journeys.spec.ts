@@ -1617,6 +1617,11 @@ test("publishing: a trip becomes a journey, an editor asks for changes then appr
   await reader.goto(url);
   await expect(reader.getByRole("heading", { name: "Hills in spring" })).toBeVisible();
   await expect(reader.getByTestId("journey-view")).toContainText("We walked the ridge at dawn.");
+  // it's on the homepage too, with a random day from it
+  await reader.goto("/");
+  await expect(reader.getByTestId("latest-journeys")).toContainText("Hills in spring");
+  await expect(reader.getByTestId("random-day")).toContainText("From “Hills in spring”");
+  await reader.goto(url);
   await reader.getByRole("button", { name: "Report an error" }).click();
   await reader.getByLabel("What's wrong?").fill("The ridge is to the north.");
   await reader.getByRole("button", { name: "Send to the editors" }).click();

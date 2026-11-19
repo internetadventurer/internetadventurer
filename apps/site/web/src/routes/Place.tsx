@@ -4,6 +4,7 @@
  * missing or stale is listed with where to fix it.
  */
 import { Link, useParams } from "@tanstack/solid-router";
+import { JourneysHere } from "~/features/publishing/JourneyLists";
 import { useQuery } from "@tanstack/solid-query";
 import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import { ArrowUpRight, BadgeCheck, BookOpen, ChevronRight, Globe2, Info, Link2, Sparkles, Trophy, Users } from "@lucide/solid";
@@ -165,6 +166,9 @@ export default function PlacePage() {
           <PlaceLocal d={d()} slug={params().slug} />
           <Show when={ses.data?.user && d().place.lat != null && ["place", "neighbourhood", "street", "city"].includes(d().place.kind)}>
             <YourPhotos lat={d().place.lat} lng={d().place.lng} radius={d().place.kind === "city" ? 8000 : d().place.kind === "neighbourhood" ? 1500 : 300} />
+          </Show>
+          <Show when={d().place.cc && (d().place.kind === "country" || d().place.kind === "city")}>
+            <JourneysHere cc={d().place.cc} city={d().place.kind === "city" ? d().place.name : undefined} name={d().place.name} />
           </Show>
           <PlaceWorld slug={params().slug} kind={d().place.kind} />
           <Show when={ranks().length}>
