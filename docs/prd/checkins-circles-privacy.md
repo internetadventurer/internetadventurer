@@ -87,6 +87,20 @@ and *Destination pages*; see the [product PRD](product.md) for the full list.
 | C11 | Draft survives | Place, note and audience survive a reload or a detour to add a place (session storage); cleared after a successful check-in. |
 | C12 | Joins your history | The check-in is an ordinary check-in (`ia_…`); a shared copy goes only to the chosen circles and, with federation on, to the matching followers. |
 
+### Check-ins with friends (added 19 Nov 2026)
+
+The note step also asks who you were with: people from your circles, or a plain name for someone without an account.
+Each member added decides how they take it. Code: `server/features/together.ts`, `web/src/features/social/Together.tsx`.
+
+| ID | Requirement | Acceptance criteria |
+| --- | --- | --- |
+| W1 | Who can be added | Members you're connected with who are in one of your circles, up to 10 a check-in, plus plain names; anyone else is refused (403). |
+| W2 | Ask first by default | A member added is asked in their privacy center; until they say yes nothing joins their history and nobody sees their name. |
+| W3 | Their settings | Overall: ask me first, add me automatically, or don't let anyone add me. Each of their circles can override it; when the author sits in several, "don't" wins, then "automatically", then "ask". "Don't" hides them from the picker and refuses the check-in (409). |
+| W4 | Approved | The check-in is copied into their history (`ia_w…`) with the author as company; the author's audience sees their name on it; Friends stats count it both ways. |
+| W5 | Decline and remove | Declining changes nothing; the author sees "not added", never "declined". "Remove me" deletes their copy and takes their name off; deleting the copy does the same. The author can take anyone off; the member's copy stays theirs. |
+| W6 | Settings live | Privacy center (overall and every circle) and each circle's page (that circle's override). |
+
 ## Places
 
 | Started from | Cost | Searched when | Kept | Id kept |
