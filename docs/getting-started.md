@@ -48,14 +48,14 @@ flowchart LR
 | see everything that decides who sees what, in one place | [Privacy center](https://internetadventurer.com/privacy-center) |
 | browse all your photos by place, date and kind | [Photo library](https://internetadventurer.com/photos) |
 | publish a trip as a journey (an editor reviews it first) | [Your journeys](https://internetadventurer.com/my-journeys) |
-| read your places from your own app, or connect an AI assistant | [Developers](https://internetadventurer.com/developers) |
+| read your places from your own app, or connect an AI assistant | [Developers](https://internetadventurer.com/platform/developers) |
 | ask us something | [Contact](https://internetadventurer.com/contact) |
 | download everything, or delete it | [Account](https://internetadventurer.com/account) |
 
 ## Good to know
 
-- **Your data stays yours.** You start private. If you turn on your public page, only totals show, and one switch on
-  Account turns it off again. See
+- **Your data stays yours.** You start private. Your profile page (`/u/<username>`) shows each part only to the
+  audience you pick for it (public, members, chosen circles or only you), and you can preview it as each one. See
   [Accounts & privacy](account-guide.md) and the [Privacy Policy](https://internetadventurer.com/privacy-policy).
 - **It keeps working when things break.** If an import source or the database has a bad day, the site shows a saved copy
   and says plainly what's wrong; changes wait until it's back.

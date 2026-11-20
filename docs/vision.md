@@ -127,7 +127,7 @@ bring, which use cases they reach for, and which API scopes apps ask for.
   that takes effect in seconds, and a separate purge.
 - **Private first.** Nothing public until a member opts in; community data is published only as aggregates above a minimum
   group size.
-- **AI in the open.** Open models where possible (the Mac ops app with MLX, or a member's own key), labelled, cited, and never
+- **AI in the open.** Open models where possible (the Mac ops app with MLX), labelled, cited, and never
   trained on member data.
 
 ## Layers
