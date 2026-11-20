@@ -8,7 +8,7 @@ import { useQuery } from "@tanstack/solid-query";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/solid-router";
 import { createEffect, For, Show } from "solid-js";
 import { ArrowLeft, Eye, MapPin, Pencil } from "@lucide/solid";
-import { errText, get } from "~/lib/api";
+import { get } from "~/lib/api";
 import { approved, LOGIN, useSession } from "~/lib/session";
 import { Globe } from "~/components/Globe";
 import { compact, date, n } from "~/lib/utils";
@@ -24,12 +24,14 @@ export default function Profile() {
   const ses = useSession();
   const q = useQuery(() => ({ queryKey: ["profile", params().handle, search().as ?? ""], retry: false,
     queryFn: () => get<any>(`/api/v1/public/profiles/${encodeURIComponent(params().handle)}`, search().as ? { as: search().as } : undefined) }));
+  // an error reads as "nothing to see", never the error screen: q.data throws once the query has failed
+  const data = () => (q.isError ? undefined : q.data);
   // an old username: go to the new one
-  createEffect(() => q.data?.redirect, (to) => { if (to) nav({ to: "/u/$handle", params: { handle: to }, replace: true } as any); });
-  const self = () => Boolean(q.data?.viewer?.self);
+  createEffect(() => data()?.redirect, (to) => { if (to) nav({ to: "/u/$handle", params: { handle: to }, replace: true } as any); });
+  const self = () => Boolean(data()?.viewer?.self);
   const mine = useQuery(() => ({ queryKey: ["profile-settings"], enabled: self(), queryFn: () => get<any>("/api/v1/profile") }));
-  const b = () => q.data?.blocks ?? {};
-  const p = () => q.data?.profile ?? {};
+  const b = () => data()?.blocks ?? {};
+  const p = () => data()?.profile ?? {};
   const setAs = (as: string) => nav({ to: "/u/$handle", params: { handle: params().handle }, search: (as === "me" ? {} : { as }) as any, replace: true } as any);
   return (
     <div class="space-y-6" data-testid="profile">
@@ -40,7 +42,7 @@ export default function Profile() {
           <p class="mt-2 text-sm text-muted-foreground">This profile doesn't exist, or its owner hasn't shared anything with you.</p>
           <Show when={!ses.data?.user}><a href={LOGIN} class="mt-4 inline-block text-sm text-primary hover:underline">Sign in</a></Show>
         </div>}>
-        <Show when={q.data && !q.data.redirect} fallback={<div class="h-[300px] animate-pulse rounded-[28px] night opacity-60" />}>
+        <Show when={data() && !data().redirect} fallback={<div class="h-[300px] animate-pulse rounded-[28px] night opacity-60" />}>
           <Show when={self()}>
             <div class="flex flex-wrap items-center gap-2 rounded-2xl border bg-muted/40 px-4 py-2 text-sm" data-testid="profile-view-as">
               <Eye class="h-4 w-4" aria-hidden="true" />
@@ -134,7 +136,7 @@ export default function Profile() {
           </Show>
           <ProfileProgress p={b().badges} />
 
-          <Show when={approved(ses.data) && !self() && q.data.blocks.stats}>
+          <Show when={approved(ses.data) && !self() && b().stats}>
             <Link to="/story/compare/$handle" params={{ handle: p().handle }} class="flex items-center justify-between gap-3 rounded-[24px] border bg-card p-5 transition hover:border-primary/40">
               <div><div class="font-semibold">Compare with {p().name ?? p().handle}</div>
                 <div class="text-sm text-muted-foreground">Countries and cities in common, and your stats side by side.</div></div>
@@ -150,7 +152,6 @@ export default function Profile() {
           </Show>
         </Show>
       </Show>
-      <Show when={q.error && self()}><p role="alert" class="text-sm text-bad">{errText(q.error)}</p></Show>
     </div>
   );
 }
