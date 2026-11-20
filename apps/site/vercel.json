@@ -39,6 +39,10 @@
       "destination": "/api/index"
     },
     {
+      "source": "/.well-known/:doc(oauth-authorization-server|oauth-protected-resource)(.*)",
+      "destination": "/api/index"
+    },
+    {
       "source": "/ap/(.*)",
       "destination": "/api/index"
     },

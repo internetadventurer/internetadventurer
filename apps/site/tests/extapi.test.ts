@@ -93,7 +93,7 @@ describe("external API", () => {
     expect((await v.get("/api/external/v1/open/search?q=zz")).status).toBe(200);
     const spec = await v.json("/api/external/v1/openapi.json");
     expect(spec.openapi).toBe("3.1.0");
-    expect(spec.paths["/checkins"].post.security).toEqual([{ bearer: ["checkin"] }]);
+    expect(spec.paths["/checkins"].post.security).toEqual([{ bearer: ["checkin"] }, { oauth: ["checkin"] }]);
     expect(spec.paths["/open/search"].get.security).toEqual([]);
     const rpc = async (m: any, headers: Record<string, string> = {}) => (await v.req("/api/external/mcp", { method: "POST", json: { jsonrpc: "2.0", id: 1, ...m }, headers })).json();
     expect((await rpc({ method: "initialize", params: { protocolVersion: "2025-06-18" } })).result.serverInfo.name).toBe("internetadventurer");

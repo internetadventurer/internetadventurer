@@ -55,6 +55,9 @@ export function systemRoutes() {
     const a = left(25_000) > 5_000 ? await archive.tick(left(25_000)).catch((e) => ({ error: String(e?.message ?? e).slice(0, 200) })) : skipped;
     // the place reference: countries, regions and cities from open data, a slice a tick
     const refx = left(20_000) > 6_000 ? await import("../features/reference.js").then((m) => m.tick(left(20_000))).catch((e) => ({ error: String(e?.message ?? e).slice(0, 200) })) : skipped;
+    // the developer platform: webhook retries that are due, and old request logs, codes and tokens
+    const hooks = left(10_000) > 4_000 ? await import("../features/webhooks.js").then((m) => m.sweep(left(10_000))).catch((e) => ({ error: String(e?.message ?? e).slice(0, 200) })) : skipped;
+    await import("../features/extapi.js").then((m) => m.sweep()).catch(() => {});
     await costs.flush().catch(() => {});
     // weekly safe clean-up (logs, counters, expired tokens) and the 30-day backup scrub of deleted accounts
     const clean = left(15_000) > 5_000 ? await import("../features/storage-audit.js").then((m) => m.weekly(left(15_000))).catch(() => null) : skipped;
@@ -66,7 +69,7 @@ export function systemRoutes() {
     const ops = left(15_000) > 5_000 ? await import("../cleanup/index.js").then((x) => x.tick(left(15_000))).then((x) => x && { id: x.id, finished: x.finished })
       .catch((e) => ({ error: String(e?.message ?? e).slice(0, 200) })) : skipped;
     const m = await costs.mode().catch(() => null);
-    return c.json({ ...woke, research: r, archive: a, reference: refx, safety: safe, mode: m, cleanup: clean, ops_cleanup: ops, storage: moved });
+    return c.json({ ...woke, research: r, archive: a, reference: refx, safety: safe, mode: m, cleanup: clean, ops_cleanup: ops, storage: moved, webhooks: hooks });
   });
 
   /** The shared trip behind a token, read as its owner (row-level security). */

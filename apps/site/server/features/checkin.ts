@@ -90,6 +90,7 @@ export async function checkIn(uid: string, b: In) {
   const withWhom = await together.attach(uid, id, t, tz, place, company);
   if (own.length || isPublic)   // after the names of anyone who accepts automatically are on it
     federated = (await import("./federation.js").then((f) => f.deliverCheckin(uid, id)).catch(() => ({ sent: 0 }))).sent;
+  await import("./webhooks.js").then((w) => w.emit(uid, "checkin.created", { id, at: t, place_id: place.id })).catch(() => 0);
   return { id, place: { id: place.id, name: place.name, city: place.city, cc: place.cc }, shared_with: own.length, public: isPublic, federated,
     with: withWhom };
 }
@@ -124,6 +125,7 @@ export async function remove(uid: string, id: string) {
   await db().delete(sharedCheckins).where(and(eq(sharedCheckins.id, id), eq(sharedCheckins.ownerId, uid)));
   await together.dropFor(uid, id);
   await together.copyGone(uid, id);
+  await import("./webhooks.js").then((w) => w.emit(uid, "checkin.deleted", { id })).catch(() => 0);
   return { ok: true };
 }
 

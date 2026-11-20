@@ -100,6 +100,8 @@ export async function pass(uid: string, budget = 240): Promise<PassResult> {
   const token = await fsqToken(uid);
   if (!token) return { state: "auth_error", message: "Sign in with Foursquare again.", processed: 0, pending: 0, nextAt: null, seconds: 0 };
   const client = new FsqClient(token, uid);
+  // what the member had before this pass, so connected apps can be told about check-ins it brought in (features/webhooks.ts)
+  const before = await withMember(uid, (tx) => queryOne<{ n: number; last: number | null }>(tx, sql`select count(*)::int n, max(created_at) last from checkins`));
   await withMember(uid, async (tx) => {
     // a pass killed mid-task (timeout, deploy) leaves its task "running": hand it back
     await tx.execute(sql`update tasks set status = 'pending' where status = 'running' and updated_at < ${now() - ORPHAN_AFTER}`);
@@ -135,6 +137,10 @@ export async function pass(uid: string, budget = 240): Promise<PassResult> {
     processed++;
   }
   await client.limiter.prune();
+  const after = await withMember(uid, (tx) => queryOne<{ n: number; last: number | null }>(tx, sql`select count(*)::int n, max(created_at) last from checkins`));
+  if (Number(after?.n ?? 0) > Number(before?.n ?? 0))
+    await import("../features/webhooks.js").then((w) => w.emit(uid, "checkins.synced",
+      { added: Number(after!.n) - Number(before!.n), newest: after!.last == null ? null : Number(after!.last), previous_newest: before?.last == null ? null : Number(before.last) })).catch(() => 0);
   return withMember(uid, async (tx) => {
     const pending = (await queryOne(tx, sql`select count(*) n from tasks where status in ('pending', 'running')`)).n as number;
     const due = (await queryOne(tx, sql`select min(next_at) m from tasks where status = 'pending'`)).m as number | null;

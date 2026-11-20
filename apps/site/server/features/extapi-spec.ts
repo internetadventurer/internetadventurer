@@ -11,9 +11,11 @@ import * as pub from "./publishing.js";
 
 type Param = { name: string; in: "query" | "path" | "body"; type: "string" | "number" | "integer" | "array"; description: string; required?: boolean; example?: unknown };
 export type Op = {
-  id: string; method: "GET" | "POST" | "DELETE"; path: string; tag: "Open data" | "Your account" | "Places" | "Check-ins" | "Lists" | "Trips and stats";
+  id: string; method: "GET" | "POST" | "DELETE"; path: string; tag: "Open data" | "Your account" | "Places" | "Check-ins" | "Lists" | "Trips and stats" | "Location" | "Export";
   summary: string; description?: string; scope: (typeof ext.SCOPES)[number] | "any" | null;   // null: no credential needed
   params: Param[]; example: unknown; status?: number;
+  /** Streams NDJSON (one JSON object a line) instead of one JSON body; not offered as an MCP tool. */
+  stream?: boolean;
   run: (c: ext.Caller | null, a: Record<string, any>) => Promise<unknown> | unknown;
 };
 const KINDS = ["country", "region", "city", "neighbourhood", "street", "place"];
@@ -93,12 +95,33 @@ export const OPS: Op[] = [
   // ---- trips and stats
   { id: "listTrips", method: "GET", path: "/trips", tag: "Trips and stats", scope: "trips", summary: "Trips found in your history", params: [],
     example: { trips: [{ id: "t_2025_10_lisbon", name: "Lisbon", start: "2025-10-09", end: "2025-10-13", days: 5, countries: ["PT"] }] }, run: (c) => ext.myTrips(c!) },
+  // ---- location
+  { id: "listTrail", method: "GET", path: "/location/points", tag: "Location", scope: "location", summary: "Your GPS trail",
+    description: "Recent points between from and to (Unix times, up to 31 days apart), outside your privacy zones; exact precision only. Follow next_from for more.",
+    params: [{ name: "from", in: "query", type: "integer", description: "Start (Unix time; default a day ago).", example: 1794900000 },
+      { name: "to", in: "query", type: "integer", description: "End (Unix time; default now)." }, { name: "limit", in: "query", type: "integer", description: "Up to 5,000 (default 1,000).", example: 1000 }],
+    example: { points: [{ t: 1794900042, lat: 27.6386, lng: -80.3973, acc: 8, alt: 3, speed: 0, source: "app:dustinwhittle.com" }], next_from: null },
+    run: (c, a) => ext.trail(c!, a) },
+  { id: "addTrail", method: "POST", path: "/location/points", tag: "Location", scope: "location.write", summary: "Add points to your trail", status: 201,
+    description: "Up to 5,000 points a request, from a phone, a satellite messenger or any tracker. Points with the same time are ignored, so retries are safe.",
+    params: [{ name: "points", in: "body", type: "array", description: "[{ t (Unix seconds or ISO 8601), lat, lng, acc?, alt?, speed? }]", required: true },
+      { name: "source", in: "body", type: "string", description: "A short name for where they came from (default: your app's name).", example: "garmin" }],
+    example: { received: 2, added: 2, flagged: 0 }, run: (c, a) => ext.addTrail(c!, a) },
+  // ---- export
+  { id: "exportCheckins", method: "GET", path: "/export/checkins.ndjson", tag: "Export", scope: "checkins", summary: "Every check-in, as NDJSON", stream: true,
+    description: "Your whole history in one streamed response, newest first, one check-in a line: the same objects as GET /checkins. Pipe it into a file, jq or DuckDB.",
+    params: [], example: { id: "ia_k3J9", at: 1795000000, at_iso: "2026-11-18T14:13:20.000Z", note: "Lunch", with: [], source: "internetadventurer", place: { name: PLACE.name, cc: "PT" } },
+    run: (c) => ext.exportAll(c!, "checkins") },
+  { id: "exportPlaces", method: "GET", path: "/export/places.ndjson", tag: "Export", scope: "places", summary: "Every place, as NDJSON", stream: true,
+    description: "Every place you've checked in at, one a line: the same objects as GET /places.", params: [], example: PLACE,
+    run: (c) => ext.exportAll(c!, "places") },
   { id: "getStats", method: "GET", path: "/stats", tag: "Trips and stats", scope: "stats", summary: "Your totals", params: [],
     example: { stats: { countries: 42, regions: 120, continents: 5, cities: 310, checkins: 18234, places: 7410, trips: 96 } }, run: (c) => ext.stats(c!) },
 ];
 
 const SCOPE_HELP: Record<string, string> = { places: "Places you've checked in at", visits: "How often and on which days you visited each place", lists: "Your lists and saved places",
-  checkins: "Your check-in history, with times, notes and who you were with", trips: "Trips found in your history", stats: "Your totals", checkin: "Check in, and remove check-ins made here" };
+  checkins: "Your check-in history, with times, notes and who you were with", trips: "Trips found in your history", stats: "Your totals",
+  location: "Your GPS trail (exact precision only)", checkin: "Check in, and remove check-ins made here", "location.write": "Add points to your GPS trail" };
 export const scopeHelp = () => SCOPE_HELP;
 const schema = (p: Param) => ({ type: p.type, ...(p.type === "array" ? { items: { type: "string" } } : {}), ...(p.example !== undefined ? { example: p.example } : {}) });
 
@@ -109,18 +132,21 @@ export function openapi(origin: string) {
     const body = o.params.filter((p) => p.in === "body");
     (paths[o.path] ??= {})[o.method.toLowerCase()] = {
       operationId: o.id, tags: [o.tag], summary: o.summary, ...(o.description ? { description: o.description } : {}),
-      security: o.scope ? [{ bearer: o.scope === "any" ? [] : [o.scope] }] : [],
+      security: o.scope ? [{ bearer: o.scope === "any" ? [] : [o.scope] }, { oauth: o.scope === "any" ? [] : [o.scope] }] : [],
       ...(o.scope && o.scope !== "any" ? { "x-scope": o.scope } : {}),
       parameters: o.params.filter((p) => p.in !== "body").map((p) => ({ name: p.name, in: p.in, required: Boolean(p.required), description: p.description, schema: schema(p) })),
       ...(body.length ? { requestBody: { required: true, content: { "application/json": { schema: { type: "object", properties: Object.fromEntries(body.map((p) => [p.name, { ...schema(p), description: p.description }])) } } } } } : {}),
-      responses: { [String(o.status ?? 200)]: { description: "OK", content: { "application/json": { example: o.example } } },
+      responses: { [String(o.status ?? 200)]: { description: "OK", content: { [o.stream ? "application/x-ndjson" : "application/json"]: { example: o.example } } },
         ...(o.scope ? { "401": { $ref: "#/components/responses/Problem" }, "403": { $ref: "#/components/responses/Problem" }, "429": { $ref: "#/components/responses/Problem" } } : {}) },
     };
   }
   return { openapi: "3.1.0",
-    info: { title: "Internet Adventurer API", version: "1.0.0", description: "Open place data for everyone, and each member's own places, check-ins, lists and trips for the apps they authorize. Read docs at /developers." },
+    info: { title: "Internet Adventurer API", version: "1.1.0", description: "Open place data for everyone, and each member's own places, check-ins, lists, trips and trail for the apps they authorize. Guides at /platform/developers." },
     servers: [{ url: `${origin}/api/external/v1` }], tags: [...new Set(OPS.map((o) => o.tag))].map((name) => ({ name })), paths,
-    components: { securitySchemes: { bearer: { type: "http", scheme: "bearer", description: "A credential from the developer portal: Authorization: Bearer ia_key_…" } },
+    components: { securitySchemes: {
+        bearer: { type: "http", scheme: "bearer", description: "A key from the developer dashboard (ia_key_…) or an OAuth access token (ia_at_…)." },
+        oauth: { type: "oauth2", flows: { authorizationCode: { authorizationUrl: `${origin}/oauth/authorize`, tokenUrl: `${origin}/api/oauth/token`,
+          refreshUrl: `${origin}/api/oauth/token`, scopes: SCOPE_HELP } } } },
       responses: { Problem: { description: "An error", content: { "application/json": { schema: { type: "object", properties: { detail: { type: "string" } } }, example: { detail: "This key can't read lists." } } } } } },
     "x-scopes": SCOPE_HELP, "x-rate-limit": { requests_per_hour_per_credential: 600 } };
 }
@@ -129,7 +155,7 @@ export function openapi(origin: string) {
 /** Model Context Protocol over HTTP (stateless JSON-RPC): each operation is a tool, so an AI assistant holding a member's
  * credential can read their places or check in, and anyone can search the open place reference. */
 const snake = (s: string) => s.replace(/[A-Z]/g, (m) => `_${m.toLowerCase()}`);
-const tools = () => OPS.map((o) => ({ name: snake(o.id), description: [o.summary, o.description, o.scope && o.scope !== "any" ? `Needs the ${o.scope} scope.` : o.scope ? "" : "No credential needed."].filter(Boolean).join(" "),
+const tools = () => OPS.filter((o) => !o.stream).map((o) => ({ name: snake(o.id), description: [o.summary, o.description, o.scope && o.scope !== "any" ? `Needs the ${o.scope} scope.` : o.scope ? "" : "No credential needed."].filter(Boolean).join(" "),
   inputSchema: { type: "object", properties: Object.fromEntries(o.params.map((p) => [p.name, { ...schema(p), description: p.description }])), required: o.params.filter((p) => p.required).map((p) => p.name) },
   annotations: { readOnlyHint: o.method === "GET", destructiveHint: o.method === "DELETE" } }));
 
@@ -145,7 +171,7 @@ export async function mcp(msg: any, authorization: string | undefined): Promise<
     case "ping": return reply({});
     case "tools/list": return reply({ tools: tools() });
     case "tools/call": {
-      const op = OPS.find((o) => snake(o.id) === msg.params?.name);
+      const op = OPS.find((o) => !o.stream && snake(o.id) === msg.params?.name);
       if (!op) return fail(-32602, "No such tool.");
       try {
         const c = op.scope ? await ext.caller(authorization) : null;

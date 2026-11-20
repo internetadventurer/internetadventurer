@@ -157,6 +157,10 @@ export async function ingest(uid: string, src: string, device: string | null, ps
     if (device) await tx.update(devices).set({ lastSeenAt: nowS(), points: sql`coalesce(${devices.points}, 0) + ${added}` })
       .where(and(eq(devices.userId, uid), eq(devices.id, device)));
     return { added, flagged: rows.filter((r) => r.flag).length };
+  }).then(async (r) => {
+    if (r.added) await import("./webhooks.js").then((w) => w.emit(uid, "location.added",
+      { added: r.added, from: Math.min(...ps.map((p) => p.t)), to: Math.max(...ps.map((p) => p.t)), source: src })).catch(() => 0);
+    return r;
   });
 }
 

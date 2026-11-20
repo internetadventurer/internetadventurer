@@ -1,77 +1,136 @@
 /**
- * The external API: a member's own places, read-only, for their other apps (a personal site, a script, a dashboard).
+ * The external API: a member's own data for the apps they authorize, and open place data for everyone.
  *
- * Like a library card rather than a house key: a key reads only what its scopes name (places, visits, lists), at the
- * precision the member chose (exact, or city only with no coordinates or addresses), and never anything inside a
- * privacy zone or a private home. Keys are made in the privacy center, shown once, kept only as a SHA-256 hash, and
- * stop working the moment they are revoked. 600 requests an hour per key.
+ * Like a library card rather than a house key: a credential does only what its scopes name, at the precision the member
+ * chose (exact, or city only with no coordinates or addresses), and never shows anything inside a privacy zone or a
+ * private home. Credentials are either keys a member makes for their own app (shown once, kept as a SHA-256 hash) or
+ * OAuth access tokens (features/oauth.ts, an hour each). Both stop the moment they are revoked, the app is suspended,
+ * or the member's consent is withdrawn. Apps still in development reach only their owner's own data.
  */
 import { createHash, randomBytes } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import { db, queryOne, queryRows, withMember } from "../db/client.js";
 import { hide, listZones } from "./points.js";
+import * as points from "./points.js";
 import * as checkin from "./checkin.js";
 import * as trips from "./trips.js";
 
 /** What a credential may do. Reading: places, visits (counts and dates of visits), lists, checkins (your check-in history,
- * with times and notes), trips, stats. Writing: checkin (check in, and remove check-ins made through the API or the site). */
-export const SCOPES = ["places", "visits", "lists", "checkins", "trips", "stats", "checkin"] as const;
-const PRECISIONS = ["exact", "city"];
-const HOURLY = 600, MAX_KEYS = 10;
+ * with times and notes), trips, stats, location (your GPS trail). Writing: checkin (check in, and remove check-ins made
+ * here), location.write (add points to your trail). */
+export const SCOPES = ["places", "visits", "lists", "checkins", "trips", "stats", "location", "checkin", "location.write"] as const;
+export const PRECISIONS = ["exact", "city"];
+export const HOURLY = 600;
+const MAX_KEYS = 10, MAX_APPS = 10;
 const now = () => Math.floor(Date.now() / 1000);
-const bad = (m: string, s: 400 | 401 | 403 | 404 | 429 = 400) => new HTTPException(s, { message: m });
-const hash = (t: string) => createHash("sha256").update(t).digest("hex");
+const bad = (m: string, s: 400 | 401 | 403 | 404 | 409 | 429 = 400) => new HTTPException(s, { message: m });
+export const hash = (t: string) => createHash("sha256").update(t).digest("hex");
 const day = (t: number | null) => (t ? new Date(Number(t) * 1000).toISOString().slice(0, 10) : null);
+export const cleanScopes = (v: unknown) => [...new Set(Array.isArray(v) ? v.map(String) : String(v ?? "").split(/[\s,]+/))]
+  .filter((s) => (SCOPES as readonly string[]).includes(s));
 
 // ------------------------------------------------------------------------------------------ apps and their credentials
-const MAX_APPS = 10;
-const url = (v: unknown) => { const t = String(v ?? "").trim().slice(0, 200); if (!t) return null; try { const u = new URL(t); return ["https:", "http:"].includes(u.protocol) ? u.href : null; } catch { return null; } };
+const url = (v: unknown, httpOk = true) => {
+  const t = String(v ?? "").trim().slice(0, 300); if (!t) return null;
+  try { const u = new URL(t); return u.protocol === "https:" || (httpOk && u.protocol === "http:") ? u.href : null; } catch { return null; }
+};
+/** A redirect URI: https, or http only on this machine (localhost, 127.0.0.1), as OAuth 2.1 asks. */
+const redirect = (v: unknown) => {
+  try { const u = new URL(String(v ?? "").trim()); return u.protocol === "https:" || (u.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname)) ? u.href : null; }
+  catch { return null; }
+};
+const VIEW = sql`id, name, description, website, created_at, client_id, secret_hash is not null has_secret, redirect_uris, state, verified, gallery,
+  tagline, category, logo_url, case_study, rate_limit, review_note, requested_at, reviewed_at`;
 
-/** A member's apps, each with its live credentials (never the keys themselves). */
+/** A member's apps, each with its live credentials (never the keys themselves) and how many members connected it. */
 export async function apps(uid: string) {
-  const rows = await queryRows<any>(db(), sql`select id, name, description, website, created_at from apps where owner_id = ${uid} order by created_at`);
+  const rows = await queryRows<any>(db(), sql`select ${VIEW},
+      (select count(*)::int from oauth_grants g where g.app_id = apps.id and g.revoked_at is null) members
+    from apps where owner_id = ${uid} order by created_at`);
   const ks = await queryRows<any>(db(), sql`select id, app_id, name, hint, scopes, precision, created_at, last_used_at from api_keys
-    where user_id = ${uid} and revoked_at is null order by created_at desc`);
+    where user_id = ${uid} and kind = 'key' and revoked_at is null order by created_at desc`);
   const hour = new Date().toISOString().slice(0, 13);
   const used = new Map((await queryRows<any>(db(), sql`select name, used from service_quota where period = ${hour} and name like 'extapi:%'`)).map((r) => [r.name.slice(7), Number(r.used)]));
-  return { apps: rows.map((a) => ({ ...a, keys: ks.filter((k) => k.app_id === a.id).map(({ app_id: _a, ...k }) => ({ ...k, used_this_hour: used.get(k.id) ?? 0 })) })),
+  return { apps: rows.map(({ has_secret, ...a }) => ({ ...a, has_secret, limit: a.rate_limit ?? HOURLY,
+      keys: ks.filter((k) => k.app_id === a.id).map(({ app_id: _a, ...k }) => ({ ...k, used_this_hour: used.get(k.id) ?? 0 })) })),
     scopes: SCOPES, limits: { requests_per_hour: HOURLY } };
 }
-export async function createApp(uid: string, b: { name?: unknown; description?: unknown; website?: unknown }) {
+async function mine(uid: string, id: string) {
+  const a = await queryOne<any>(db(), sql`select * from apps where id = ${id} and owner_id = ${uid}`);
+  if (!a) throw bad("No such app.", 404);
+  return a;
+}
+export async function createApp(uid: string, b: Record<string, unknown>) {
   const name = String(b.name ?? "").trim().slice(0, 60);
   if (!name) throw bad("Name your app.");
   if (b.website && !url(b.website)) throw bad("The website isn't a web address.");
   const n = await queryOne<{ n: number }>(db(), sql`select count(*)::int n from apps where owner_id = ${uid}`);
   if (Number(n?.n ?? 0) >= MAX_APPS) throw bad(`Up to ${MAX_APPS} apps.`);
-  await db().execute(sql`insert into apps(id, owner_id, name, description, website, created_at)
-    values (${randomBytes(8).toString("hex")}, ${uid}, ${name}, ${String(b.description ?? "").trim().slice(0, 300) || null}, ${url(b.website)}, ${now()})`);
-  return apps(uid);
+  const id = randomBytes(8).toString("hex");
+  await db().execute(sql`insert into apps(id, owner_id, name, description, website, created_at, client_id)
+    values (${id}, ${uid}, ${name}, ${String(b.description ?? "").trim().slice(0, 600) || null}, ${url(b.website)}, ${now()}, ${`ia_app_${randomBytes(9).toString("base64url")}`})`);
+  return { id, ...(await apps(uid)) };
 }
-export async function updateApp(uid: string, id: string, b: { name?: unknown; description?: unknown; website?: unknown }) {
-  const name = String(b.name ?? "").trim().slice(0, 60);
+/** Edit an app's details and listing. Redirect URIs must be https (or http on localhost). */
+export async function updateApp(uid: string, id: string, b: Record<string, unknown>) {
+  const a = await mine(uid, id);
+  const name = b.name !== undefined ? String(b.name ?? "").trim().slice(0, 60) : a.name;
   if (!name) throw bad("Name your app.");
   if (b.website && !url(b.website)) throw bad("The website isn't a web address.");
-  const r = await queryOne(db(), sql`update apps set name = ${name}, description = ${String(b.description ?? "").trim().slice(0, 300) || null}, website = ${url(b.website)}
-    where id = ${id} and owner_id = ${uid} returning id`);
-  if (!r) throw bad("No such app.", 404);
+  if (b.logo_url && !url(b.logo_url, false)) throw bad("The logo must be an https address.");
+  let uris: string[] = a.redirect_uris ?? [];
+  if (b.redirect_uris !== undefined) {
+    const raw = (Array.isArray(b.redirect_uris) ? b.redirect_uris : String(b.redirect_uris ?? "").split(/\s+/)).map(String).filter(Boolean).slice(0, 10);
+    const bads = raw.filter((u) => !redirect(u));
+    if (bads.length) throw bad(`A redirect URI must be https, or http on localhost: ${bads[0].slice(0, 80)}`);
+    uris = raw.map((u) => redirect(u)!);
+  }
+  const pick = (k: string, n: number) => (b[k] !== undefined ? String(b[k] ?? "").trim().slice(0, n) || null : a[k]);
+  await db().execute(sql`update apps set name = ${name}, description = ${pick("description", 600)}, website = ${b.website !== undefined ? url(b.website) : a.website},
+    tagline = ${pick("tagline", 140)}, category = ${pick("category", 40)}, logo_url = ${b.logo_url !== undefined ? url(b.logo_url, false) : a.logo_url},
+    redirect_uris = array(select jsonb_array_elements_text(${JSON.stringify(uris)}::jsonb)),
+    gallery = ${b.gallery !== undefined ? Boolean(b.gallery) && a.state === "approved" : a.gallery}
+    where id = ${id}`);
   return apps(uid);
 }
-/** Deleting an app ends every credential it had. */
+/** Ask for review (development or rejected → review), or withdraw it. Review needs the details members will see. */
+export async function requestReview(uid: string, id: string, withdraw = false) {
+  const a = await mine(uid, id);
+  if (withdraw) {
+    if (a.state !== "review") throw bad("It isn't waiting for review.", 409);
+    await db().execute(sql`update apps set state = 'development' where id = ${id}`);
+    return apps(uid);
+  }
+  if (!["development", "rejected"].includes(a.state)) throw bad(a.state === "suspended" ? "A suspended app can't ask for review." : "It's already in review or approved.", 409);
+  const missing = [!a.description && "a description", !a.website && "a website", !(a.redirect_uris?.length) && "a redirect URI"].filter(Boolean);
+  if (missing.length) throw bad(`Add ${missing.join(", ")} first.`);
+  await db().execute(sql`update apps set state = 'review', requested_at = ${now()}, review_note = null where id = ${id}`);
+  return apps(uid);
+}
+/** A new client secret for an app with a server (shown once). Apps that run in a browser or on a device use PKCE alone. */
+export async function rotateSecret(uid: string, id: string) {
+  await mine(uid, id);
+  const secret = `ia_cs_${randomBytes(30).toString("base64url")}`;
+  await db().execute(sql`update apps set secret_hash = ${hash(secret)} where id = ${id}`);
+  return { client_secret: secret, ...(await apps(uid)) };
+}
+/** Deleting an app ends every credential, consent and webhook it had. */
 export async function removeApp(uid: string, id: string) {
-  const r = await queryOne(db(), sql`delete from apps where id = ${id} and owner_id = ${uid} returning id`);
-  if (!r) throw bad("No such app.", 404);
+  await mine(uid, id);
+  await db().execute(sql`delete from api_keys where app_id = ${id}`);
+  await db().execute(sql`delete from apps where id = ${id}`);
   return apps(uid);
 }
 
 export async function createKey(uid: string, appId: string, b: { name?: unknown; scopes?: unknown; precision?: unknown }) {
-  const app = await queryOne<{ name: string }>(db(), sql`select name from apps where id = ${appId} and owner_id = ${uid}`);
-  if (!app) throw bad("No such app.", 404);
+  const a = await mine(uid, appId);
+  if (a.state === "suspended") throw bad("This app is suspended.", 403);
   const name = String(b.name ?? "").trim().slice(0, 60) || "Credential";
-  const scopes = [...new Set(Array.isArray(b.scopes) ? b.scopes.map(String) : [])].filter((s) => (SCOPES as readonly string[]).includes(s));
+  const scopes = cleanScopes(b.scopes);
   if (!scopes.length) throw bad(`Choose what it may do: ${SCOPES.join(", ")}.`);
   const precision = PRECISIONS.includes(String(b.precision)) ? String(b.precision) : "exact";
-  const n = await queryOne<{ n: number }>(db(), sql`select count(*)::int n from api_keys where app_id = ${appId} and revoked_at is null`);
+  const n = await queryOne<{ n: number }>(db(), sql`select count(*)::int n from api_keys where app_id = ${appId} and kind = 'key' and revoked_at is null`);
   if (Number(n?.n ?? 0) >= MAX_KEYS) throw bad(`Up to ${MAX_KEYS} credentials an app. Revoke one first.`);
   const key = `ia_key_${randomBytes(30).toString("base64url")}`;
   await db().execute(sql`insert into api_keys(id, user_id, app_id, name, hash, hint, scopes, precision, created_at)
@@ -86,22 +145,70 @@ export async function revokeKey(uid: string, id: string) {
 }
 
 // ------------------------------------------------------------------------------------------------- a request's key
-export type Caller = { id: string; uid: string; scopes: string[]; precision: string; handle: string | null; name: string; app: string | null };
+export type Caller = { id: string; uid: string; scopes: string[]; precision: string; handle: string | null; name: string; app: string | null; appId: string | null };
+/** The credential behind a request: a member's key (ia_key_) or an OAuth access token (ia_at_). Counts the hour's use. */
 export async function caller(authorization: string | undefined): Promise<Caller> {
-  const m = /^Bearer\s+(ia_key_[A-Za-z0-9_-]{20,80})$/.exec(authorization ?? "");
-  if (!m) throw bad("Send your key as: Authorization: Bearer ia_key_…", 401);
-  const r = await queryOne<any>(db(), sql`select k.id, k.user_id uid, k.scopes, k.precision, u.handle, u.name, (select a.name from apps a where a.id = k.app_id) app
-    from api_keys k join "user" u on u.id = k.user_id
+  const m = /^Bearer\s+(ia_(?:key|at)_[A-Za-z0-9_-]{20,80})$/.exec(authorization ?? "");
+  if (!m) throw bad("Send a credential as: Authorization: Bearer ia_key_… (or an OAuth access token).", 401);
+  const r = await queryOne<any>(db(), sql`select k.id, k.user_id uid, k.scopes, k.precision, k.kind, k.expires_at, k.grant_id, u.handle, u.name,
+      a.id app_id, a.name app, a.state, a.owner_id, a.rate_limit
+    from api_keys k join "user" u on u.id = k.user_id left join apps a on a.id = k.app_id
     where k.hash = ${hash(m[1])} and k.revoked_at is null and u.banned is not true and u.role in ('member', 'admin')`);
-  if (!r) throw bad("That key isn't valid, or was revoked.", 401);
+  if (!r) throw bad("That credential isn't valid, or was revoked.", 401);
+  if (r.expires_at && Number(r.expires_at) < now()) throw bad("That access token has expired. Use the refresh token for a new one.", 401);
+  if (r.state === "suspended") throw bad("This app is suspended.", 403);
+  if (r.state !== "approved" && r.owner_id && r.owner_id !== r.uid) throw bad("This app isn't approved yet, so it can reach only its developer's own data.", 403);
+  if (r.grant_id) {
+    const g = await queryOne(db(), sql`select 1 from oauth_grants where id = ${r.grant_id} and revoked_at is null`);
+    if (!g) throw bad("The member disconnected this app.", 401);
+  }
+  const limit = Number(r.rate_limit ?? HOURLY);
   const hour = new Date().toISOString().slice(0, 13);
   const q = (await db().execute(sql`insert into service_quota(name, period, used) values (${`extapi:${r.id}`}, ${hour}, 1)
     on conflict (name, period) do update set used = service_quota.used + 1 returning used`)).rows[0] as any;
-  if (Number(q.used) > HOURLY) throw bad(`This key has made ${HOURLY} requests this hour. Try again next hour.`, 429);
+  if (Number(q.used) > limit) throw Object.assign(bad(`This credential has made ${limit} requests this hour. Try again next hour.`, 429), { caller: r });
   if (Number(q.used) === 1) await db().execute(sql`update api_keys set last_used_at = ${now()} where id = ${r.id}`);
-  return r;
+  return { id: r.id, uid: r.uid, scopes: r.scopes, precision: r.precision, handle: r.handle, name: r.name, app: r.app ?? null, appId: r.app_id ?? null };
 }
-const need = (c: Caller, scope: string) => { if (!c.scopes.includes(scope)) throw bad(`This key can't read ${scope}.`, 403); };
+const need = (c: Caller, scope: string) => { if (!c.scopes.includes(scope)) throw bad(`This credential can't use ${scope}.`, 403); };
+
+// ------------------------------------------------------------------------------------------------------ usage records
+/** One request, counted by day, app, operation and status, and kept in the app's request log for 7 days. Never fails a request. */
+export async function record(r: { appId: string | null; keyId: string | null; op: string; method: string; path: string; status: number; ms: number; error?: string }) {
+  try {
+    const d = new Date().toISOString().slice(0, 10), app = r.appId ?? "";
+    await db().execute(sql`insert into api_usage(day, app_id, op, status, n, ms) values (${d}, ${app}, ${r.op}, ${r.status}, 1, ${Math.round(r.ms)})
+      on conflict (day, app_id, op, status) do update set n = api_usage.n + 1, ms = api_usage.ms + excluded.ms`);
+    if (r.appId) await db().execute(sql`insert into api_requests(app_id, key_id, at, method, path, op, status, ms, error)
+      values (${r.appId}, ${r.keyId}, ${now()}, ${r.method}, ${r.path.slice(0, 200)}, ${r.op}, ${r.status}, ${Math.round(r.ms)}, ${r.error?.slice(0, 300) ?? null})`);
+  } catch { /* analytics never break the API */ }
+}
+/** Usage for some apps over the last `days`: totals by day, by operation and by status, and the request log. */
+export async function usage(appIds: string[] | null, days = 30, log = true) {
+  const from = new Date(Date.now() - (days - 1) * 86400_000).toISOString().slice(0, 10);
+  const scope = appIds ? sql`app_id in (${sql.join((appIds.length ? appIds : ["-"]).map((a) => sql`${a}`), sql`, `)})` : sql`true`;
+  const byDay = await queryRows<any>(db(), sql`select day, sum(n)::int requests, sum(n) filter (where status >= 400)::int errors,
+      sum(n) filter (where status = 429)::int limited, round(sum(ms)::numeric / nullif(sum(n), 0))::int avg_ms
+    from api_usage where day >= ${from} and ${scope} group by day order by day`);
+  const byOp = await queryRows<any>(db(), sql`select op, sum(n)::int requests, sum(n) filter (where status >= 400)::int errors,
+      round(sum(ms)::numeric / nullif(sum(n), 0))::int avg_ms from api_usage where day >= ${from} and ${scope} group by op order by 2 desc`);
+  const byStatus = await queryRows<any>(db(), sql`select status, sum(n)::int requests from api_usage where day >= ${from} and ${scope} group by status order by status`);
+  const recent = log && appIds?.length ? await queryRows<any>(db(), sql`select id, app_id, key_id, at, method, path, op, status, ms, error
+    from api_requests where ${scope} order by at desc, id desc limit 100`) : [];
+  const total = byDay.reduce((n, d) => n + Number(d.requests), 0), errors = byDay.reduce((n, d) => n + Number(d.errors ?? 0), 0);
+  return { days, total, errors, error_rate: total ? Math.round((1000 * errors) / total) / 10 : 0, by_day: byDay, by_op: byOp, by_status: byStatus, recent };
+}
+export async function appUsage(uid: string, id: string, days = 30) {
+  await mine(uid, id);
+  return usage([id], Math.min(90, Math.max(1, days)));
+}
+/** Old request logs and webhook deliveries go after 7 and 30 days. */
+export async function sweep() {
+  await db().execute(sql`delete from api_requests where at < ${now() - 7 * 86400}`);
+  await db().execute(sql`delete from oauth_codes where expires_at < ${now() - 86400}`);
+  await db().execute(sql`delete from api_keys where kind = 'oauth' and expires_at < ${now() - 86400}`);
+  await db().execute(sql`delete from webhook_deliveries where created_at < ${now() - 30 * 86400}`);
+}
 
 // ---------------------------------------------------------------------------------------------------- what it reads
 type Row = { id: string; name: string | null; lat: number | null; lng: number | null; address: string | null; city: string | null; state: string | null;
@@ -228,4 +335,52 @@ export async function stats(c: Caller) {
   const s = await queryOne<any>(db(), sql`select countries, regions, continents, cities, checkins, places, km, streak, years, trips, us_parks, world_parks, unesco, wonders
     from user_stats where user_id = ${c.uid}`);
   return { stats: s ?? {} };
+}
+
+// ------------------------------------------------------------------------------------------------- location trail
+const okT = (v: unknown) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.floor(n) : null; };
+/** Your recent GPS trail (exact precision only): points between `from` and `to` (Unix times, up to 31 days apart), outside
+ * your privacy zones. Months already archived are in your full export. */
+export async function trail(c: Caller, q: { from?: string; to?: string; limit?: string }) {
+  need(c, "location");
+  if (c.precision !== "exact") throw bad("This credential reads cities only, so it has no trail.", 403);
+  const to = okT(q.to) ?? now(), from = okT(q.from) ?? to - 86400;
+  if (to - from > 31 * 86400 || to < from) throw bad("Ask for up to 31 days at a time (from and to are Unix times).");
+  const limit = Math.min(5000, Math.max(1, Number(q.limit) || 1000));
+  const rows = await points.recent(c.uid, from, to, limit + 1);
+  const shown = hide(rows.filter((p) => !p.flag), await listZones(c.uid) as any[]);
+  return { points: shown.slice(0, limit).map((p) => ({ t: Number(p.t), lat: p.lat, lng: p.lng, acc: p.acc ?? null, alt: p.alt ?? null, speed: p.speed ?? null, source: p.src })),
+    next_from: rows.length > limit ? Number(rows[limit - 1].t) + 1 : null };
+}
+/** Add points to your trail from an app (a phone shortcut, a satellite messenger). Duplicates by time are ignored. */
+export async function addTrail(c: Caller, b: Record<string, unknown>) {
+  need(c, "location.write");
+  const list = Array.isArray(b.points) ? b.points : [];
+  if (!list.length) throw bad("Send points: [{ t, lat, lng, acc?, alt?, speed? }].");
+  if (list.length > 5000) throw bad("Up to 5,000 points a request.");
+  const ps = points.parse("points", {}, { points: list });
+  if (!ps.length) throw bad("None of those points were valid (t in Unix seconds or ISO 8601, lat and lng in degrees).");
+  const src = `app:${String(b.source ?? c.app ?? "api").toLowerCase().replace(/[^a-z0-9._-]+/g, "-").slice(0, 40)}`;
+  const r = await points.ingest(c.uid, src, null, ps);
+  return { received: list.length, added: r.added, flagged: r.flagged };
+}
+
+// ------------------------------------------------------------------------------------------------------------ export
+/** Everything a credential may read, one JSON object a line (NDJSON): every check-in or every place, outside privacy zones. */
+export async function* exportAll(c: Caller, what: "checkins" | "places") {
+  if (what === "checkins") {
+    let before: string | undefined;
+    do {
+      const page = await checkins(c, { limit: "500", before });
+      for (const x of page.checkins) yield x;
+      before = page.next_before ? String(page.next_before) : undefined;
+    } while (before);
+  } else {
+    let cursor: string | undefined;
+    do {
+      const page = await places(c, { limit: "500", cursor });
+      for (const x of page.places) yield x;
+      cursor = page.next_cursor ?? undefined;
+    } while (cursor);
+  }
 }

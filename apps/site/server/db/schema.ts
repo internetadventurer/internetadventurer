@@ -916,15 +916,79 @@ export const kpiAudits = pgTable("kpi_audits", {
  * apps. Only the SHA-256 hash is kept; the key is shown once. Each key says what it may read and how precisely.
  * Server-owned: RLS on with no member policy.
  */
-/** A developer's app on the external API: what its credentials belong to. Server-owned. */
+/**
+ * A developer's app on the external API: what its credentials belong to, and how it signs members in (OAuth 2.1 with
+ * PKCE). Its life: development (only its owner's own data) → review (asked to be approved) → approved (any member may
+ * connect it), or rejected (back to development, with a note) and suspended (every credential stops). Verified apps are
+ * on the administrator's allowlist and say so on the consent screen and in the gallery. Server-owned.
+ */
 export const apps = pgTable("apps", {
   id: text().primaryKey(), ownerId: text().notNull().references(() => user.id, { onDelete: "cascade" }), name: text().notNull(),
   description: text(), website: text(), createdAt: epoch().notNull(),
-}, (t) => [index().on(t.ownerId)]).enableRLS();
+  clientId: text().unique(), secretHash: text(),                                  // OAuth: public id; secret only for apps with a server
+  redirectUris: text().array().notNull().default(sql`'{}'::text[]`),
+  state: text().notNull().default("development"),                                 // development | review | approved | rejected | suspended
+  verified: boolean().notNull().default(false),                                   // on the administrator's allowlist
+  gallery: boolean().notNull().default(false),                                    // listed in the app gallery (approved apps only)
+  tagline: text(), category: text(), logoUrl: text(), caseStudy: text(),         // gallery listing; caseStudy: a page slug
+  rateLimit: integer(),                                                           // requests an hour per credential; null: the default
+  reviewNote: text(), requestedAt: epoch(), reviewedAt: epoch(), reviewedBy: text(),
+}, (t) => [index().on(t.ownerId), index().on(t.state)]).enableRLS();
+
+/** A member's consent to an app (OAuth): its scopes and precision, and the refresh token's hash. Revoking it ends the
+ * app's access to that member at once. Server-owned. */
+export const oauthGrants = pgTable("oauth_grants", {
+  id: text().primaryKey(), appId: text().notNull().references(() => apps.id, { onDelete: "cascade" }),
+  userId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
+  scopes: text().array().notNull(), precision: text().notNull().default("exact"),
+  refreshHash: text().notNull().unique(), createdAt: epoch().notNull(), lastUsedAt: epoch(), revokedAt: epoch(),
+}, (t) => [index().on(t.userId), index().on(t.appId)]).enableRLS();
+
+/** Refresh tokens already swapped: one presented again means it was copied, and its grant ends. Server-owned. */
+export const oauthRefreshUsed = pgTable("oauth_refresh_used", {
+  hash: text().primaryKey(), grantId: text().notNull(), at: epoch().notNull(),
+}).enableRLS();
+
+/** One-time authorization codes (10 minutes, PKCE S256). Server-owned. */
+export const oauthCodes = pgTable("oauth_codes", {
+  hash: text().primaryKey(), appId: text().notNull().references(() => apps.id, { onDelete: "cascade" }),
+  userId: text().notNull().references(() => user.id, { onDelete: "cascade" }), redirectUri: text().notNull(), challenge: text().notNull(),
+  scopes: text().array().notNull(), precision: text().notNull(), expiresAt: epoch().notNull(), usedAt: epoch(),
+}).enableRLS();
+
+/** API usage per day, app, operation and status: what the analytics read. `app_id` '' is the open API. Server-owned. */
+export const apiUsage = pgTable("api_usage", {
+  day: text().notNull(), appId: text().notNull(), op: text().notNull(), status: integer().notNull(),
+  n: integer().notNull(), ms: bigint({ mode: "number" }).notNull(),
+}, (t) => [primaryKey({ columns: [t.day, t.appId, t.op, t.status] })]).enableRLS();
+
+/** The last requests per app, for the dashboard's request log (kept 7 days). No bodies, no query values. Server-owned. */
+export const apiRequests = pgTable("api_requests", {
+  id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity(), appId: text().notNull(), keyId: text(),
+  at: epoch().notNull(), method: text().notNull(), path: text().notNull(), op: text().notNull(), status: integer().notNull(),
+  ms: integer().notNull(), error: text(),
+}, (t) => [index().on(t.appId, t.at)]).enableRLS();
+
+/** An app's webhook endpoints: signed deliveries (Standard Webhooks) of the events it subscribes to. Server-owned. */
+export const webhooks = pgTable("webhooks", {
+  id: text().primaryKey(), appId: text().notNull().references(() => apps.id, { onDelete: "cascade" }), url: text().notNull(),
+  secret: text().notNull(),                                                       // sealed (features/seal.ts)
+  events: text().array().notNull(), active: boolean().notNull().default(true), createdAt: epoch().notNull(),
+  lastStatus: integer(), lastAt: epoch(), failures: integer().notNull().default(0),
+}, (t) => [index().on(t.appId)]).enableRLS();
+
+export const webhookDeliveries = pgTable("webhook_deliveries", {
+  id: text().primaryKey(), webhookId: text().notNull().references(() => webhooks.id, { onDelete: "cascade" }), appId: text().notNull(),
+  userId: text(), event: text().notNull(), payload: jsonb().notNull(), attempts: integer().notNull().default(0),
+  state: text().notNull().default("pending"),                                     // pending | delivered | failed
+  responseCode: integer(), responseBody: text(), ms: integer(), nextAt: epoch(), createdAt: epoch().notNull(), deliveredAt: epoch(),
+}, (t) => [index().on(t.state, t.nextAt), index().on(t.webhookId, t.createdAt)]).enableRLS();
 
 export const apiKeys = pgTable("api_keys", {
   id: text().primaryKey(), userId: text().notNull().references(() => user.id, { onDelete: "cascade" }), name: text().notNull(),
   appId: text().references(() => apps.id, { onDelete: "cascade" }),
+  kind: text().notNull().default("key"),                                      // key (made by the member) | oauth (an access token, an hour)
+  grantId: text(), expiresAt: epoch(),
   hash: text().notNull().unique(), hint: text().notNull(),                    // the key's last four characters, to tell keys apart
   scopes: text().array().notNull(),                                           // see SCOPES in features/extapi.ts
   precision: text().notNull().default("exact"),                               // exact | city (no coordinates or addresses)

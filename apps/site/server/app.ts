@@ -63,7 +63,7 @@ import { describe, problem } from "./errors.js";
 import * as config from "./config.js";
 import * as switches from "./features/switches.js";
 
-const PUBLIC_API = ["/api/v1/session", "/api/v1/security/csp", "/api/v1/public/", "/api/v1/community", "/api/v1/vercel/cron/", "/api/v1/system/places/", "/api/v1/search", "/api/v1/health", "/api/authentication/", "/api/v1/ingest/", "/api/v1/points/compact", "/api/external/", SWARM_PATH + "/"];
+const PUBLIC_API = ["/api/v1/session", "/api/v1/security/csp", "/api/v1/public/", "/api/v1/community", "/api/v1/vercel/cron/", "/api/v1/system/places/", "/api/v1/search", "/api/v1/health", "/api/authentication/", "/api/v1/ingest/", "/api/v1/points/compact", "/api/external/", "/api/oauth/", "/.well-known/oauth-", SWARM_PATH + "/"];
 const PROTECTED = ["/api/", "/checkins/export", "/top/export", "/best/export", "/atlas/export", "/trips/export", "/lists/export", "/collections/export", "/journeys/export", "/story/export", "/tripplaces/export", "/tastes/export", "/plans/export"];
 const SELF_SERVICE = ["/api/v1/account", "/api/v1/devices", "/api/v1/privacy-zones", "/api/v1/imports", "/api/v1/photo-libraries", "/api/v1/saved-lists", "/api/v1/strava"];   // your own account (export, devices, zones, file imports), even while pending
 const starts = (p: string, xs: string[]) => xs.some((x) => p.startsWith(x));

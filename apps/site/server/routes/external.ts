@@ -1,14 +1,26 @@
-/** The external API (/api/external/v1) and its MCP endpoint (/api/external/mcp), both built from features/extapi-spec.ts.
- * No cookies are read here, so any origin may call it; a credential is the only way in to a member's data. Apps and
- * credentials are managed, signed in, under /api/v1/developer. */
+/**
+ * The platform's routes.
+ * - The external API (/api/external/v1) and its MCP endpoint (/api/external/mcp), built from features/extapi-spec.ts. No
+ *   cookies are read there, so any origin may call it; a credential is the only way in to a member's data. Every request
+ *   is counted for the developer's analytics (features/extapi.ts record).
+ * - OAuth 2.1 (features/oauth.ts): /api/oauth/token and /revoke for apps, /api/v1/oauth/* for the consent screen, and the
+ *   discovery documents under /.well-known.
+ * - The developer dashboard (/api/v1/developer, signed in), Admin › Developers (/api/v1/admin/developers) and the public
+ *   gallery (/api/v1/public/apps).
+ */
 import { Hono } from "hono";
+import { HTTPException } from "hono/http-exception";
 import * as ext from "../features/extapi.js";
+import * as oauth from "../features/oauth.js";
+import * as hooks from "../features/webhooks.js";
+import * as devadmin from "../features/devadmin.js";
 import { mcp, openapi, OPS, scopeHelp } from "../features/extapi-spec.js";
 import type { Env } from "./types.js";
 
 export function externalRoutes() {
   const app = new Hono<Env>();
-  app.use("/api/external/*", async (c, next) => {
+  const origin = (c: any) => { const u = new URL(c.req.url); return `${c.req.header("x-forwarded-proto") ?? u.protocol.replace(":", "")}://${c.req.header("x-forwarded-host") ?? c.req.header("host") ?? u.host}`; };
+  const cors = async (c: any, next: any) => {
     c.header("Access-Control-Allow-Origin", "*");
     c.header("Access-Control-Allow-Headers", "authorization, content-type, mcp-protocol-version");
     c.header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
@@ -16,16 +28,48 @@ export function externalRoutes() {
     if (c.req.method === "OPTIONS") return c.body(null, 204);
     await next();
     if (!c.res.headers.get("Cache-Control")) c.header("Cache-Control", "private, no-store");
-  });
-  const origin = (c: any) => { const u = new URL(c.req.url); return `${c.req.header("x-forwarded-proto") ?? u.protocol.replace(":", "")}://${c.req.header("x-forwarded-host") ?? c.req.header("host") ?? u.host}`; };
+  };
+  app.use("/api/external/*", cors);
+  app.use("/api/oauth/*", cors);
+  app.use("/.well-known/oauth-*", cors);
+
   app.get("/api/external/v1/openapi.json", (c) => { c.header("Cache-Control", "public, max-age=300"); return c.json(openapi(origin(c))); });
   for (const op of OPS) {
     const path = `/api/external/v1${op.path.replace(/\{(\w+)\}/g, ":$1")}`;
     const handler = async (c: any) => {
-      const who = op.scope ? await ext.caller(c.req.header("authorization")) : null;
-      const args = { ...c.req.query(), ...c.req.param(), ...(op.method === "POST" ? await c.req.json().catch(() => ({})) : {}) };
-      if (!op.scope) c.header("Cache-Control", "public, max-age=300");
-      return c.json(await op.run(who, args), (op.status ?? 200) as any);
+      const started = performance.now();
+      let who: ext.Caller | null = null, status = op.status ?? 200, error: string | undefined;
+      try {
+        // the MCP server and API share one resource; RFC 9728 points clients that lack a token at our authorization server
+        if (op.scope) {
+          try { who = await ext.caller(c.req.header("authorization")); }
+          catch (e: any) {
+            if (e instanceof HTTPException && e.status === 401) c.header("WWW-Authenticate", `Bearer resource_metadata="${origin(c)}/.well-known/oauth-protected-resource"`);
+            if (e?.caller) who = { id: e.caller.id, appId: e.caller.app_id } as any;
+            throw e;
+          }
+        }
+        const args = { ...c.req.query(), ...c.req.param(), ...(op.method === "POST" ? await c.req.json().catch(() => ({})) : {}) };
+        if (!op.scope) c.header("Cache-Control", "public, max-age=300");
+        const out = await op.run(who, args);
+        if (op.stream) {
+          const iter = out as AsyncIterable<unknown>, enc = new TextEncoder();
+          const body = new ReadableStream({ async start(ctl) {
+            try { for await (const x of iter) ctl.enqueue(enc.encode(`${JSON.stringify(x)}\n`)); } catch (e: any) { ctl.enqueue(enc.encode(`${JSON.stringify({ error: String(e?.message ?? e) })}\n`)); }
+            ctl.close();
+          } });
+          return new Response(body, { status: 200, headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "private, no-store",
+            "content-disposition": `attachment; filename="${op.path.split("/").pop()}"`, "access-control-allow-origin": "*" } });
+        }
+        return c.json(out, status as any);
+      } catch (e: any) {
+        status = e instanceof HTTPException ? e.status : 500;
+        error = e?.message;
+        throw e;
+      } finally {
+        void ext.record({ appId: who?.appId ?? null, keyId: who?.id ?? null, op: op.id, method: op.method, path: new URL(c.req.url).pathname,
+          status, ms: performance.now() - started, error: status >= 400 ? error : undefined });
+      }
     };
     if (op.method === "GET") app.get(path, handler); else if (op.method === "POST") app.post(path, handler); else app.delete(path, handler);
   }
@@ -39,14 +83,57 @@ export function externalRoutes() {
   });
   app.get("/api/external/mcp", (c) => c.json({ detail: "This MCP server answers POST only (no event stream)." }, 405));
 
-  // the developer portal's own calls (signed in)
+  // ---- OAuth 2.1
+  app.get("/.well-known/oauth-authorization-server", (c) => { c.header("Cache-Control", "public, max-age=3600"); return c.json(oauth.metadata(origin(c))); });
+  app.get("/.well-known/oauth-protected-resource", (c) => { c.header("Cache-Control", "public, max-age=3600"); return c.json(oauth.resource(origin(c))); });
+  app.get("/.well-known/oauth-protected-resource/*", (c) => { c.header("Cache-Control", "public, max-age=3600"); return c.json(oauth.resource(origin(c))); });
+  const form = async (c: any): Promise<Record<string, string>> => {
+    const type = c.req.header("content-type") ?? "";
+    if (type.includes("application/json")) return (await c.req.json().catch(() => ({}))) ?? {};
+    return Object.fromEntries(Object.entries(await c.req.parseBody().catch(() => ({}))).map(([k, v]) => [k, String(v)]));
+  };
+  const oauthErr = (c: any, e: any) => {
+    if (e instanceof oauth.OAuthError) return c.json({ error: e.error, error_description: e.description }, e.status);
+    throw e;
+  };
+  app.post("/api/oauth/token", async (c) => {
+    c.header("Cache-Control", "no-store");
+    try { return c.json(await oauth.token(await form(c), c.req.header("authorization"))); } catch (e) { return oauthErr(c, e); }
+  });
+  app.post("/api/oauth/revoke", async (c) => {
+    try { return c.json(await oauth.revoke(await form(c), c.req.header("authorization"))); } catch (e) { return oauthErr(c, e); }
+  });
   const uid = (c: any) => c.get("user").id as string;
   const body = (c: any) => c.req.json().catch(() => ({}));
-  app.get("/api/v1/developer/apps", async (c) => { c.header("Cache-Control", "private, no-store"); return c.json({ ...(await ext.apps(uid(c))), scope_help: scopeHelp() }); });
+  // the consent screen (signed in; same-site writes only, like the rest of /api/v1)
+  app.get("/api/v1/oauth/authorize", async (c) => { c.header("Cache-Control", "private, no-store"); return c.json(await oauth.describe(uid(c), c.req.query())); });
+  app.post("/api/v1/oauth/authorize", async (c) => c.json(await oauth.decide(uid(c), c.req.query(), await body(c))));
+  app.get("/api/v1/oauth/connected", async (c) => { c.header("Cache-Control", "private, no-store"); return c.json(await oauth.connected(uid(c))); });
+  app.delete("/api/v1/oauth/connected/:id", async (c) => c.json(await oauth.disconnect(uid(c), c.req.param("id"))));
+
+  // ---- the developer dashboard (signed in)
+  app.get("/api/v1/developer/apps", async (c) => { c.header("Cache-Control", "private, no-store"); return c.json({ ...(await ext.apps(uid(c))), scope_help: scopeHelp(), events: hooks.EVENTS }); });
   app.post("/api/v1/developer/apps", async (c) => c.json(await ext.createApp(uid(c), await body(c)), 201));
   app.put("/api/v1/developer/apps/:id", async (c) => c.json(await ext.updateApp(uid(c), c.req.param("id"), await body(c))));
   app.delete("/api/v1/developer/apps/:id", async (c) => c.json(await ext.removeApp(uid(c), c.req.param("id"))));
+  app.post("/api/v1/developer/apps/:id/review", async (c) => c.json(await ext.requestReview(uid(c), c.req.param("id"))));
+  app.delete("/api/v1/developer/apps/:id/review", async (c) => c.json(await ext.requestReview(uid(c), c.req.param("id"), true)));
+  app.post("/api/v1/developer/apps/:id/secret", async (c) => c.json(await ext.rotateSecret(uid(c), c.req.param("id"))));
+  app.get("/api/v1/developer/apps/:id/usage", async (c) => c.json(await ext.appUsage(uid(c), c.req.param("id"), Number(c.req.query("days") ?? 30))));
   app.post("/api/v1/developer/apps/:id/keys", async (c) => c.json(await ext.createKey(uid(c), c.req.param("id"), await body(c)), 201));
   app.delete("/api/v1/developer/keys/:id", async (c) => c.json(await ext.revokeKey(uid(c), c.req.param("id"))));
+  app.get("/api/v1/developer/apps/:id/webhooks", async (c) => c.json(await hooks.list(uid(c), c.req.param("id"))));
+  app.post("/api/v1/developer/apps/:id/webhooks", async (c) => c.json(await hooks.create(uid(c), c.req.param("id"), await body(c)), 201));
+  app.put("/api/v1/developer/webhooks/:id", async (c) => c.json(await hooks.update(uid(c), c.req.param("id"), await body(c))));
+  app.delete("/api/v1/developer/webhooks/:id", async (c) => c.json(await hooks.remove(uid(c), c.req.param("id"))));
+  app.post("/api/v1/developer/webhooks/:id/secret", async (c) => c.json(await hooks.rotate(uid(c), c.req.param("id"))));
+  app.post("/api/v1/developer/webhooks/:id/test", async (c) => c.json(await hooks.test(uid(c), c.req.param("id"))));
+  app.get("/api/v1/developer/webhooks/:id/deliveries", async (c) => c.json(await hooks.deliveries(uid(c), c.req.param("id"))));
+  app.post("/api/v1/developer/deliveries/:id/redeliver", async (c) => c.json(await hooks.redeliver(uid(c), c.req.param("id"))));
+
+  // ---- Admin › Developers, and the public gallery
+  app.get("/api/v1/admin/developers", async (c) => c.json(await devadmin.overview()));
+  app.post("/api/v1/admin/developers/:id", async (c) => c.json(await devadmin.act(uid(c), c.req.param("id"), await body(c))));
+  app.get("/api/v1/public/apps", async (c) => { c.header("Cache-Control", "public, max-age=0, s-maxage=300"); return c.json(await devadmin.gallery()); });
   return app;
 }
