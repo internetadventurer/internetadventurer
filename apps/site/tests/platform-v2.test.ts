@@ -112,6 +112,13 @@ describe("external API, everything the site can do", () => {
     expect(Array.isArray((await json("/circles")).circles)).toBe(true);
   });
 
+  it("lets a native app register an app-scheme redirect, and refuses unsafe ones", async () => {
+    const app = await (await h.client.post("/api/v1/developer/apps", { name: "Phone" })).json();
+    const put = (uris: string[]) => h.client.req(`/api/v1/developer/apps/${app.id}`, { method: "PUT", json: { redirect_uris: uris } });
+    expect((await put(["com.internetadventurer.app:/oauth", "exp://192.168.1.20:8081/--/oauth"])).status).toBe(200);
+    for (const bad of ["javascript:alert(1)", "myapp://oauth", "exp://evil.example/--/oauth", "http://evil.example/cb"]) expect((await put([bad])).status).toBe(400);
+  });
+
   it("documents every new operation in the OpenAPI document", async () => {
     const spec = await h.newClient().json("/api/external/v1/openapi.json");
     for (const p of ["/checkins/{id}", "/places/{id}/proposals", "/proposals", "/lists/{id}/places", "/privacy-zones", "/stats/countries"]) expect(spec.paths[p]).toBeTruthy();

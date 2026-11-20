@@ -1,0 +1,25 @@
+# Internet Adventurer for iOS and Android
+
+An Expo (SDK 58, React Native, Expo Router) app on the public API: sign in, check in where you are, and look back at
+your check-ins. It is an ordinary API client, so everything it does is open to any app (`docs/api.md`).
+
+| Screen | What it does | API |
+| --- | --- | --- |
+| Sign in | OAuth 2.1 with PKCE in the system browser; tokens in the keychain/keystore, refreshed before they expire, revoked on sign-out | `/oauth/authorize`, `/api/oauth/token`, `/api/oauth/revoke` |
+| Check-ins | Newest first; search notes and place names; Made here / Foursquare / this year; pull to refresh; older pages as you scroll | `GET /checkins?q=&source=&from=&before=` |
+| Check in | Your position (only while the app is open), your places nearby then the open reference, a note; or name a new place | `GET /checkins/places`, `POST /checkins` |
+| A check-in | Where and when (in its own local time), with whom; edit the note or remove one made here | `GET`, `PATCH`, `DELETE /checkins/{id}` |
+| Account | Who you are and what the app may do; sign out | `GET /me` |
+
+## Run it
+
+1. Register the app at `/platform/dashboard` (no client secret: a native app is a public client) with the redirect
+   URI `com.internetadventurer.app:/oauth`, and for Expo Go also the `exp://…/--/oauth` address `npx expo start`
+   prints (local network only).
+2. `cp .env.example .env` and set `EXPO_PUBLIC_IA_CLIENT_ID` to its client id.
+3. `npm install`, then `npx expo start` (Expo Go or a development build).
+
+Checks: `npm run typecheck`, `npx expo export --platform ios` (bundles without a device). Builds and store
+submissions go through EAS (`npx eas-cli@latest build`); the bundle id and package are `com.internetadventurer.app`.
+
+The app asks for `checkins`, `checkin` and `places`; the member can untick any of them on the consent screen.

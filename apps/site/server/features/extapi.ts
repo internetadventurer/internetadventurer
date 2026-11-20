@@ -42,10 +42,19 @@ const url = (v: unknown, httpOk = true) => {
   const t = String(v ?? "").trim().slice(0, 300); if (!t) return null;
   try { const u = new URL(t); return u.protocol === "https:" || (httpOk && u.protocol === "http:") ? u.href : null; } catch { return null; }
 };
-/** A redirect URI: https, or http only on this machine (localhost, 127.0.0.1), as OAuth 2.1 asks. */
+/** A redirect URI, as OAuth 2.1 and RFC 8252 (native apps) allow: https; http only on this machine (localhost,
+ * 127.0.0.1); a private-use scheme in reverse-domain form for an installed app (com.example.app:/oauth); or, while
+ * developing in Expo Go, exp:// on this machine or the local network. */
+const LOCAL = ["localhost", "127.0.0.1", "[::1]"];
+const PRIVATE_NET = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/;
 const redirect = (v: unknown) => {
-  try { const u = new URL(String(v ?? "").trim()); return u.protocol === "https:" || (u.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname)) ? u.href : null; }
-  catch { return null; }
+  try {
+    const u = new URL(String(v ?? "").trim());
+    const ok = u.protocol === "https:" || (u.protocol === "http:" && LOCAL.includes(u.hostname))
+      || (u.protocol === "exp:" && (LOCAL.includes(u.hostname) || PRIVATE_NET.test(u.hostname)))
+      || (/^[a-z][a-z0-9-]*(\.[a-z0-9-]+)+:$/.test(u.protocol) && !["javascript:", "data:", "file:"].includes(u.protocol));
+    return ok ? u.href : null;
+  } catch { return null; }
 };
 const VIEW = sql`id, name, description, website, created_at, client_id, secret_hash is not null has_secret, redirect_uris, state, verified, gallery,
   tagline, category, logo_url, case_study, rate_limit, review_note, requested_at, reviewed_at, privacy_url, terms_url, guidelines_accepted_at, guidelines_version`;
@@ -95,7 +104,7 @@ export async function updateApp(uid: string, id: string, b: Record<string, unkno
   if (b.redirect_uris !== undefined) {
     const raw = (Array.isArray(b.redirect_uris) ? b.redirect_uris : String(b.redirect_uris ?? "").split(/\s+/)).map(String).filter(Boolean).slice(0, 10);
     const bads = raw.filter((u) => !redirect(u));
-    if (bads.length) throw bad(`A redirect URI must be https, or http on localhost: ${bads[0].slice(0, 80)}`);
+    if (bads.length) throw bad(`A redirect URI must be https, http on localhost, or an app scheme like com.example.app:/oauth: ${bads[0].slice(0, 80)}`);
     uris = raw.map((u) => redirect(u)!);
   }
   const pick = (k: string, n: number) => (b[k] !== undefined ? String(b[k] ?? "").trim().slice(0, n) || null : a[k]);

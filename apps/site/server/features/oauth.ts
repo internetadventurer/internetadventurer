@@ -41,7 +41,7 @@ export async function describe(uid: string, q: Record<string, string | undefined
   const existing = await queryOne<any>(db(), sql`select scopes, precision from oauth_grants where app_id = ${app.id} and user_id = ${uid} and revoked_at is null order by created_at desc limit 1`);
   return { app: { name: app.name, description: app.description, website: app.website, logo_url: app.logo_url, verified: app.verified,
       privacy_url: app.privacy_url, terms_url: app.terms_url, category: app.category, in_development: app.state !== "approved", owner: app.owner, owner_handle: app.owner_handle },
-    scopes, precision: PRECISIONS.includes(String(q.precision)) ? q.precision : "exact", redirect_host: new URL(q.redirect_uri).host,
+    scopes, precision: PRECISIONS.includes(String(q.precision)) ? q.precision : "exact", redirect_host: ((u) => u.host || `${u.protocol}/`)(new URL(q.redirect_uri)),
     already: existing ? { scopes: existing.scopes, precision: existing.precision } : null };
 }
 

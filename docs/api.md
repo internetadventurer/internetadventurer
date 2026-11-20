@@ -81,7 +81,9 @@ developer sees.
   it's copied. Webhook signing secrets are sealed rather than hashed (we sign with them), so the developer can show
   one again from the Webhooks tab.
 - **OAuth 2.1 access tokens** (`ia_at_…`, one hour) for members who connect an app on the consent screen. PKCE with
-  S256 is required for every app. Refresh tokens (`ia_rt_…`) rotate on every use; presenting an old one again ends the
+  S256 is required for every app. Redirect URIs are https, http on localhost, a reverse-domain app scheme for native
+  apps (`com.example.app:/oauth`, RFC 8252) or, for Expo Go while developing, `exp://` on the local network; an app
+  without a client secret is a public client (our own phone app, `mobile/`, is one). Refresh tokens (`ia_rt_…`) rotate on every use; presenting an old one again ends the
   grant. Codes last ten minutes and work once. A member can give less than an app asks for, never more, and
   disconnects apps from Account (or the privacy center), which sends the app an `app.disconnected` webhook.
   Discovery: `/.well-known/oauth-authorization-server` (RFC 8414) and `/.well-known/oauth-protected-resource` (RFC 9728); a 401 from the API carries `WWW-Authenticate` pointing at the

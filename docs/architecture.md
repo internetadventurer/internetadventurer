@@ -94,7 +94,9 @@ flowchart LR
 | `web/src/routes/` | one file per page, lazy-loaded |
 | `web/src/lib/` | `api.ts` (one `get`/`post`, snapshot fallback for public pages, `ApiError` and `errText`), `hubs.ts` (the five hubs: sidebar, tab bar, search and "More in…" all follow it), `admin-nav.ts` (the admin's sections), `links.ts` (every third party: site, console, keys, billing), `basemap.ts` (one place decides the map tiles, falling back to OpenFreeMap), `maplibre.ts` (the map library, loaded only when a map nears the screen) |
 | `web/src/components/` | shared UI: maps, charts, `Safe` error boundaries, `External`/`AdminLink`, the layout |
-| `web/src/features/platform/` | the developer platform section: its frame and sub-navigation (`shell.tsx`), highlighted code (`code.tsx`), the one-time secret dialog (`secret.tsx`), app logo and usage (`parts.tsx`), case studies |
+| `web/src/features/platform/` | the developer platform section: its frame and sub-navigation (`shell.tsx`), highlighted code (`code.tsx`), each operation's example in seven languages (`snippets.ts`), the one-time secret dialog (`secret.tsx`), app logo and usage (`parts.tsx`), case studies |
+| `web/public/sdk/` | the client libraries, curl examples and Postman collection, generated from the OpenAPI document by `scripts/sdks.ts` |
+| `mobile/` | the iOS and Android app (Expo, React Native): sign in, check in, check-ins; a client of the public API ([its README](../mobile/README.md)) |
 | `web/src/index.css`, `web/src/components/ui/` | the [design system](design-system.md): tokens (colour by job, type, radius, focus) and the shared `Button`, `Badge`, `Card` and `Audience`, used by the public pages and the admin alike |
 | `server/app.ts` | the middleware chain: request ids, settings load, cost meter, body limits, origin checks, sessions, offline mode, the problem-response error handler |
 | `server/routes/` | thin HTTP handlers |
