@@ -1,12 +1,14 @@
 /**
- * Location file parsers: Google Takeout Records.json, the phone's Timeline.json export, Google's older monthly
- * Semantic Location History, GPX, KML, GeoJSON, CSV and Arc. Pure functions with no DOM, so they run in a worker and in
+ * Location file parsers: every shape Google Timeline has exported (Takeout Records.json, the Android Timeline.json
+ * export, the iPhone's location-history.json, Timeline Edits.json, and the older monthly Semantic Location History),
+ * GPX, KML, GeoJSON, CSV and Arc. Detection reads the first bytes, never the file name alone. Pure functions with no DOM, so they run in a worker and in
  * tests. Every parser returns points as [t (seconds), lat, lng, accuracy m, altitude m, speed m/s].
  */
 export type P = [number, number, number, number | null, number | null, number | null];
-export type Kind = "google_records" | "google_timeline" | "google_semantic" | "gpx" | "kml" | "geojson" | "csv" | "arc";
+export type Kind = "google_records" | "google_timeline" | "google_ios" | "google_edits" | "google_semantic" | "gpx" | "kml" | "geojson" | "csv" | "arc";
 export const KIND_LABEL: Record<Kind, string> = {
   google_records: "Google Takeout (Records.json)", google_timeline: "Google Timeline from your phone (Timeline.json)",
+  google_ios: "Google Timeline from an iPhone (location-history.json)", google_edits: "Google Timeline Edits (Timeline Edits.json)",
   google_semantic: "Google Semantic Location History", gpx: "GPX", kml: "KML", geojson: "GeoJSON", csv: "CSV", arc: "Arc",
 };
 
@@ -33,6 +35,8 @@ export function detect(name: string, text: string): Kind | null {
   if (ext === "kml" || head.includes("<kml")) return "kml";
   if (ext === "csv" || (!head.startsWith("{") && !head.startsWith("[") && !head.startsWith("<") && /lat/i.test(head.split("\n")[0]))) return "csv";
   if (head.includes('"semanticSegments"') || head.includes('"rawSignals"')) return "google_timeline";
+  if (head.includes('"timelineEdits"')) return "google_edits";
+  if (head.startsWith("[") && head.includes('"startTime"') && (head.includes('"geo:') || head.includes('"visit"') || head.includes('"activity"') || head.includes('"timelinePath"'))) return "google_ios";
   if (head.includes('"timelineObjects"')) return "google_semantic";
   if (head.includes('"locations"') && head.includes("latitudeE7")) return "google_records";
   if (head.includes('"timelineItems"') || (head.startsWith("[") && head.includes('"samples"'))) return "arc";
@@ -51,7 +55,8 @@ export function parse(kind: Kind, text: string): P[] {
       const j = JSON.parse(text), out: (P | null)[] = [];
       for (const s of j.semanticSegments ?? []) {
         for (const p of s.timelinePath ?? []) { const ll = latLngText(p.point); if (ll) out.push(pt(toSec(p.time), ll[0], ll[1])); }
-        const v = latLngText(s.visit?.topCandidate?.placeLocation?.latLng);
+        const pl = s.visit?.topCandidate?.placeLocation;
+        const v = latLngText(typeof pl === "string" ? pl : pl?.latLng);
         if (v) { out.push(pt(toSec(s.startTime), v[0], v[1])); out.push(pt(toSec(s.endTime), v[0], v[1])); }
         const a = latLngText(s.activity?.start?.latLng), b = latLngText(s.activity?.end?.latLng);
         if (a) out.push(pt(toSec(s.startTime), a[0], a[1]));
@@ -59,6 +64,32 @@ export function parse(kind: Kind, text: string): P[] {
       }
       for (const r of j.rawSignals ?? []) { const p = r.position, ll = latLngText(p?.LatLng ?? p?.latLng); if (ll) out.push(pt(toSec(p.timestamp), ll[0], ll[1], p.accuracyMeters, p.altitudeMeters, p.speedMetersPerSecond)); }
       return keep(out);
+    }
+    case "google_ios": {
+      // an array of segments: visits ("geo:lat,lng" places), activities (start and end) and paths (points with minute offsets)
+      const out: (P | null)[] = [];
+      for (const s of JSON.parse(text) as any[]) {
+        const t0 = toSec(s.startTime), t1 = toSec(s.endTime);
+        const v = latLngText(s.visit?.topCandidate?.placeLocation);
+        if (v) { out.push(pt(t0, v[0], v[1])); out.push(pt(t1, v[0], v[1])); }
+        const a = latLngText(s.activity?.start), b = latLngText(s.activity?.end);
+        if (a) out.push(pt(t0, a[0], a[1]));
+        if (b) out.push(pt(t1, b[0], b[1]));
+        for (const p of s.timelinePath ?? []) {
+          const ll = latLngText(p.point), off = num(p.durationMinutesOffsetFromStartTime);
+          if (ll && t0 != null) out.push(pt(t0 + Math.round((off ?? 0) * 60), ll[0], ll[1]));
+        }
+      }
+      return keep(out).sort((x, y) => x[0] - y[0]);
+    }
+    case "google_edits": {
+      // raw signals the phone kept for Timeline: positions with E7 coordinates and an accuracy
+      const out: (P | null)[] = [];
+      for (const e of JSON.parse(text).timelineEdits ?? []) {
+        const p = e.rawSignal?.signal?.position;
+        if (p) out.push(pt(toSec(p.timestamp ?? e.rawSignal?.signal?.timestamp), e7(p.point?.latE7), e7(p.point?.lngE7), num(p.accuracyMm) != null ? num(p.accuracyMm)! / 1000 : p.accuracyMeters, num(p.altitudeMeters), num(p.speedMetersPerSecond)));
+      }
+      return keep(out).sort((x, y) => x[0] - y[0]);
     }
     case "google_semantic": {
       const j = JSON.parse(text), out: (P | null)[] = [];

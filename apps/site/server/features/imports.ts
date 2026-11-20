@@ -11,7 +11,7 @@ import { queryRows, withMember } from "../db/client.js";
 import { imports } from "../db/schema.js";
 import { ingest, type Point } from "./points.js";
 
-export const IMPORT_KINDS = ["google_records", "google_timeline", "google_semantic", "gpx", "kml", "geojson", "csv", "arc"] as const;
+export const IMPORT_KINDS = ["google_records", "google_timeline", "google_ios", "google_edits", "google_semantic", "gpx", "kml", "geojson", "csv", "arc"] as const;
 const MAX_BATCH = 5000;
 const now = () => Math.floor(Date.now() / 1000);
 const bad = (m: string, s: 400 | 404 | 409 = 400) => new HTTPException(s, { message: m });

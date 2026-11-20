@@ -23,6 +23,7 @@ import type { Env } from "./types.js";
 import * as tastes from "../features/tastes.js";
 import { member, visitsFor } from "./helpers.js";
 import { download, exportRoute, fmtOf } from "./downloads.js";
+import * as countrydays from "../features/countrydays.js";
 import { discoveryOn, friendsOn, unrate } from "../features/switches.js";
 
 const tally = <T>(xs: T[]) => { const m = new Map<T, number>(); for (const x of xs) m.set(x, (m.get(x) ?? 0) + 1); return [...m].sort((a, b) => b[1] - a[1]); };
@@ -325,6 +326,7 @@ export function dataRoutes() {
       .sort((a, b) => (b.checkins ?? 0) - (a.checkins ?? 0) || (b.best_total ?? 0) - (a.best_total ?? 0) || String(a.name).localeCompare(String(b.name)));
 
   app.get("/api/v1/atlas", (c) => member(c, async (tx) => c.json({ countries: await atlas.world(tx) })));
+  app.get("/api/v1/stats/country-days", (c) => member(c, async (tx) => c.json(await versioned(c, tx, "country-days", () => countrydays.byYear(tx)))));
   app.get("/api/v1/atlas/:cc", (c) => member(c, async (tx) => {
     const cc = c.req.param("cc").toUpperCase(), { macro = "", region = "" } = c.req.query();
     const st = await atlas.status(tx, cc);

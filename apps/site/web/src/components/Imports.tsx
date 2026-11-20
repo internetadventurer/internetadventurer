@@ -1,5 +1,5 @@
 /**
- * Import location files: Google Timeline (Takeout or the phone's export), GPX, KML, GeoJSON, CSV, Arc. The file is read
+ * Import location files: Google Timeline in every shape Google has exported, GPX, KML, GeoJSON, CSV, Arc. The file is read
  * in your browser; you see what it holds before anything is sent; points go up in batches, and an interrupted import
  * picks up where it stopped when you choose the same file again. Each import can be removed on its own.
  */
@@ -51,7 +51,7 @@ export function ImportsCard() {
 
   return (
     <Card data-testid="imports"><CardHeader title="Import location files"
-      subtitle="Google Timeline (Takeout or your phone's export), GPX, KML, GeoJSON, CSV or Arc. The file is read in your browser; you'll see what it holds before anything is sent." />
+      subtitle="Google Timeline in any shape (Takeout, the Android or iPhone export, Timeline Edits, monthly history), GPX, KML, GeoJSON, CSV or Arc. The file is read in your browser; you'll see what it holds before anything is sent." />
       <CardContent class="space-y-3 text-sm">
         <label class="inline-flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 hover:bg-muted">
           <Upload class="h-4 w-4" />Choose a file

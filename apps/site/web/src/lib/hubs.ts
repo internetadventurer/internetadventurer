@@ -41,6 +41,7 @@ export const HUBS: Hub[] = [
     { to: "/photos", label: "Photo library", icon: Camera, blurb: "Every photo of yours by year, kind and source, with where and when it was taken." },
     { to: "/my-journeys", label: "Your journeys", icon: BookOpen, blurb: "Trips you're publishing as stories, reviewed by an editor before anyone sees them." },
     { to: "/passport", label: "Passport", icon: Stamp, blurb: "A stamp for every country, ready to share." },
+    { to: "/days-per-country", label: "Days per country", icon: Flag, blurb: "How many days you spent in each country, every year, from check-ins and location history." },
     { to: "/year", label: "Year in review", icon: CalendarHeart, blurb: "Wrapped for any year you travelled." },
     { to: "/timeline", label: "Timeline", icon: CalendarDays, blurb: "Every day you've been somewhere, with visits found in your location history." },
     { to: "/day", label: "On this day", icon: CalendarClock, blurb: "Replay any day: the cities and every place you went, in local time." },

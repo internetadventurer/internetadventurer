@@ -83,6 +83,7 @@ const WebhooksDoc = page(() => import("./routes/PlatformDocs"), "WebhooksDoc");
 const PlatformGuidelines = page(() => import("./routes/PlatformGuidelines"));
 const NewApp = page(() => import("./routes/DevDashboard"), "NewApp");
 const AppDetail = page(() => import("./routes/DevDashboard"), "AppDetail");
+const CountryDays = page(() => import("./routes/CountryDays"), "CountryDays");
 const DevDashboard = page(() => import("./routes/DevDashboard"), "Dashboard");
 const OAuthConsent = page(() => import("./routes/OAuthConsent"));
 const Platform = page(() => import("./routes/Platform"), "Platform");
@@ -195,6 +196,7 @@ const routes = {
   appGalleryOld: createRoute({ getParentRoute: () => root, path: "/platform/developers/apps", beforeLoad: () => { throw redirect({ to: "/platform/gallery" as any }); } }),
   caseStudyOld: createRoute({ getParentRoute: () => root, path: "/platform/developers/case-studies/$slug",
     beforeLoad: ({ params }) => { throw redirect({ to: "/platform/case-studies/$slug" as any, params: params as any }); } }),
+  countryDays: r("/days-per-country", CountryDays),
   platform: r("/platform", Platform),
   docsHome: r("/platform/documentation", DocsHome),
   quickstart: r("/platform/documentation/quickstart", Quickstart),
@@ -249,7 +251,7 @@ const routes = {
   trails: r("/places/trails", Trails, true),
 };
 
-const routeTree = root.addChildren([routes.timeline, routes.circles, routes.circle, routes.checkIn, routes.myPlace, routes.privacyCenter, routes.myJourneys, routes.myJourney, routes.editorial, routes.journey, routes.newsletter, routes.contact, routes.developersOld, routes.developersOld2, routes.devDashboardOld, routes.appGalleryOld, routes.caseStudyOld, routes.platform, routes.docsHome, routes.quickstart, routes.reference, routes.examples, routes.webhooksDoc, routes.guidelines, routes.devDashboard, routes.newApp, routes.appDetail, routes.appGallery, routes.caseStudy, routes.oauthConsent, routes.photoLibrary, routes.person, routes.invite, routes.safety, routes.safetyPerson, routes.seen, routes.overview, routes.you, routes.play, routes.features, routes.useCases, routes.explore, routes.checkins, routes.places, routes.atlas, routes.best, routes.top, routes.lists,
+const routeTree = root.addChildren([routes.timeline, routes.circles, routes.circle, routes.checkIn, routes.myPlace, routes.privacyCenter, routes.myJourneys, routes.myJourney, routes.editorial, routes.journey, routes.newsletter, routes.contact, routes.countryDays, routes.developersOld, routes.developersOld2, routes.devDashboardOld, routes.appGalleryOld, routes.caseStudyOld, routes.platform, routes.docsHome, routes.quickstart, routes.reference, routes.examples, routes.webhooksDoc, routes.guidelines, routes.devDashboard, routes.newApp, routes.appDetail, routes.appGallery, routes.caseStudy, routes.oauthConsent, routes.photoLibrary, routes.person, routes.invite, routes.safety, routes.safetyPerson, routes.seen, routes.overview, routes.you, routes.play, routes.features, routes.useCases, routes.explore, routes.checkins, routes.places, routes.atlas, routes.best, routes.top, routes.lists,
   routes.list, routes.account, routes.privacy, routes.terms, routes.builtWith, routes.open, routes.openPhilosophy, routes.openCommunity, routes.openData, routes.openPlatform, routes.openSource, routes.openFederated, routes.openImpact, routes.openVision, routes.openResearch, routes.world, routes.place, routes.legal, routes.dataRef, routes.progress, routes.community, routes.explorer, routes.profileSettings, routes.admin, routes.adminTab, routes.adminOld, routes.adminOldTab, routes.login, routes.signup, routes.reset, routes.trips, routes.journal, routes.friends, routes.habits, routes.story, routes.storyCompare, routes.wonders, routes.tastes, routes.journeys, routes.tours, routes.tour, routes.plans, routes.plan, routes.continent, routes.bestLists, routes.streets, routes.compare, routes.weekend,
   routes.games, routes.guess, routes.room, routes.challenge, routes.higherLower,
   routes.passport, routes.year, routes.timeMachine, routes.day, routes.bingo, routes.labs, routes.location,
