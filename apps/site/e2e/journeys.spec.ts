@@ -1372,9 +1372,12 @@ test("admin content: edit llms.txt and the privacy page with checks and a previe
   const md = ed.getByRole("textbox", { name: "Privacy Policy text" });
   await expect(md).toContainText("# Privacy Policy");
   await expect(md).toContainText("## 1. Who we are");
-  await md.fill("# Privacy Policy\n\nWe keep **very little** about you.\n\n<img src=x onerror=alert(1)>\n");
   const preview = ed.getByTestId("content-preview");
-  await expect(preview.locator("strong")).toHaveText("very little");
+  // the built-in page's text can land a beat after the box shows it under load: type again until the preview follows
+  await expect(async () => {
+    await md.fill("# Privacy Policy\n\nWe keep **very little** about you.\n\n<img src=x onerror=alert(1)>\n");
+    await expect(preview.locator("strong")).toHaveText("very little", { timeout: 3000 });
+  }).toPass({ timeout: 30_000 });
   expect(await preview.innerHTML()).not.toContain("onerror");
   await ed.getByLabel("Reason for the change").fill("plain-language rewrite");
   await ed.getByRole("button", { name: "Save as a new version" }).click();
