@@ -8,6 +8,7 @@
  * - The developer dashboard (/api/v1/developer, signed in), Admin › Developers (/api/v1/admin/developers) and the public
  *   gallery (/api/v1/public/apps).
  */
+import { createHash } from "node:crypto";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import * as ext from "../features/extapi.js";
@@ -22,7 +23,8 @@ export function externalRoutes() {
   const origin = (c: any) => { const u = new URL(c.req.url); return `${c.req.header("x-forwarded-proto") ?? u.protocol.replace(":", "")}://${c.req.header("x-forwarded-host") ?? c.req.header("host") ?? u.host}`; };
   const cors = async (c: any, next: any) => {
     c.header("Access-Control-Allow-Origin", "*");
-    c.header("Access-Control-Allow-Headers", "authorization, content-type, mcp-protocol-version");
+    c.header("Access-Control-Allow-Headers", "authorization, content-type, idempotency-key, mcp-protocol-version");
+    c.header("Access-Control-Expose-Headers", "ratelimit, ratelimit-policy, retry-after, x-request-id, idempotent-replayed, www-authenticate");
     c.header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
     c.header("Access-Control-Max-Age", "86400");
     if (c.req.method === "OPTIONS") return c.body(null, 204);
@@ -41,17 +43,32 @@ export function externalRoutes() {
       let who: ext.Caller | null = null, status = op.status ?? 200, error: string | undefined;
       try {
         // the MCP server and API share one resource; RFC 9728 points clients that lack a token at our authorization server
+        // this hour's budget on every answer, the IETF RateLimit headers way, so clients can slow down before a 429
+        const limits = (r?: ext.Rate) => { if (!r) return;
+          c.header("RateLimit-Policy", `"hourly";q=${r.limit};w=3600`); c.header("RateLimit", `"hourly";r=${r.remaining};t=${r.reset}`);
+          if (!r.remaining) c.header("Retry-After", String(r.reset)); };
         if (op.scope) {
-          try { who = await ext.caller(c.req.header("authorization")); }
+          try { who = await ext.caller(c.req.header("authorization")); limits(who.rate); }
           catch (e: any) {
             if (e instanceof HTTPException && e.status === 401) c.header("WWW-Authenticate", `Bearer resource_metadata="${origin(c)}/.well-known/oauth-protected-resource"`);
             if (e?.caller) who = { id: e.caller.id, appId: e.caller.app_id } as any;
+            limits(e?.rate);
             throw e;
           }
         }
-        const args = { ...c.req.query(), ...c.req.param(), ...(op.method === "POST" ? await c.req.json().catch(() => ({})) : {}) };
+        const sent = op.method === "POST" ? await c.req.json().catch(() => ({})) : {};
+        const args = { ...c.req.query(), ...c.req.param(), ...sent };
         if (!op.scope) c.header("Cache-Control", "public, max-age=300");
+        // a write retried with the same Idempotency-Key answers as the first one did, instead of acting twice
+        const ikey = op.method === "POST" && who ? c.req.header("idempotency-key") : undefined;
+        if (ikey !== undefined && !/^[\x21-\x7e]{1,255}$/.test(ikey)) throw new HTTPException(400, { message: "An Idempotency-Key is 1 to 255 visible ASCII characters (a UUID is ideal)." });
+        const print = ikey ? createHash("sha256").update(`${op.id} ${JSON.stringify(args)}`).digest("hex") : "";
+        if (ikey) {
+          const seen = await ext.replay(who!.id, ikey, print);
+          if (seen) { c.header("Idempotent-Replayed", "true"); status = seen.status; return c.json(seen.body, seen.status as any); }
+        }
         const out = await op.run(who, args);
+        if (ikey) await ext.remember(who!.id, ikey, print, status, out);
         if (op.stream) {
           const iter = out as AsyncIterable<unknown>, enc = new TextEncoder();
           const body = new ReadableStream({ async start(ctl) {
@@ -116,7 +133,7 @@ export function externalRoutes() {
   app.post("/api/v1/developer/apps", async (c) => c.json(await ext.createApp(uid(c), await body(c)), 201));
   app.put("/api/v1/developer/apps/:id", async (c) => c.json(await ext.updateApp(uid(c), c.req.param("id"), await body(c))));
   app.delete("/api/v1/developer/apps/:id", async (c) => c.json(await ext.removeApp(uid(c), c.req.param("id"))));
-  app.post("/api/v1/developer/apps/:id/review", async (c) => c.json(await ext.requestReview(uid(c), c.req.param("id"))));
+  app.post("/api/v1/developer/apps/:id/review", async (c) => c.json(await ext.requestReview(uid(c), c.req.param("id"), false, await body(c))));
   app.delete("/api/v1/developer/apps/:id/review", async (c) => c.json(await ext.requestReview(uid(c), c.req.param("id"), true)));
   app.post("/api/v1/developer/apps/:id/secret", async (c) => c.json(await ext.rotateSecret(uid(c), c.req.param("id"))));
   app.get("/api/v1/developer/apps/:id/usage", async (c) => c.json(await ext.appUsage(uid(c), c.req.param("id"), Number(c.req.query("days") ?? 30))));
@@ -127,12 +144,14 @@ export function externalRoutes() {
   app.put("/api/v1/developer/webhooks/:id", async (c) => c.json(await hooks.update(uid(c), c.req.param("id"), await body(c))));
   app.delete("/api/v1/developer/webhooks/:id", async (c) => c.json(await hooks.remove(uid(c), c.req.param("id"))));
   app.post("/api/v1/developer/webhooks/:id/secret", async (c) => c.json(await hooks.rotate(uid(c), c.req.param("id"))));
+  app.get("/api/v1/developer/webhooks/:id/secret", async (c) => { c.header("Cache-Control", "private, no-store"); return c.json(await hooks.reveal(uid(c), c.req.param("id"))); });
   app.post("/api/v1/developer/webhooks/:id/test", async (c) => c.json(await hooks.test(uid(c), c.req.param("id"))));
   app.get("/api/v1/developer/webhooks/:id/deliveries", async (c) => c.json(await hooks.deliveries(uid(c), c.req.param("id"))));
   app.post("/api/v1/developer/deliveries/:id/redeliver", async (c) => c.json(await hooks.redeliver(uid(c), c.req.param("id"))));
 
   // ---- Admin › Developers, and the public gallery
   app.get("/api/v1/admin/developers", async (c) => c.json(await devadmin.overview()));
+  app.get("/api/v1/admin/queue", async (c) => { c.header("Cache-Control", "private, no-store"); return c.json(await devadmin.queue()); });
   app.post("/api/v1/admin/developers/:id", async (c) => c.json(await devadmin.act(uid(c), c.req.param("id"), await body(c))));
   app.get("/api/v1/public/apps", async (c) => { c.header("Cache-Control", "public, max-age=0, s-maxage=300"); return c.json(await devadmin.gallery()); });
   return app;

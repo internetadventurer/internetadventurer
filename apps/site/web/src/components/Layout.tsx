@@ -17,7 +17,7 @@ import { useConfig } from "~/lib/config";
 import { AUTHOR, Logo, Wordmark } from "~/components/Logo";
 import { cn } from "~/lib/utils";
 import { activePause, resumes } from "~/lib/sync-pause";
-import { ADMIN_GROUPS, adminPath, adminSectionOf } from "~/lib/admin-nav";
+import { ADMIN_GROUPS, adminPath, adminSectionOf, useAdminQueue } from "~/lib/admin-nav";
 import { AdminLink } from "~/components/Links";
 import { offMap } from "~/components/ErrorScene";
 import { isKnownPath } from "~/lib/lost";
@@ -44,7 +44,7 @@ function useStatus() {
 
 const PUBLIC_PATHS = new Set(["/", "/places", "/you", "/play", "/features", "/use-cases", "/community", "/games", "/games/guess", "/games/higher-lower", "/privacy-policy", "/terms-of-use", "/built-with", "/authentication/login", "/authentication/signup", "/authentication/reset",
   "/open", "/open/philosophy", "/open/community", "/open/data", "/open/platform", "/open/source", "/open/federated", "/open/impact", "/open/vision", "/open/research", "/places/world", "/places/lists", "/places/streets", "/places/compare", "/legal", "/data"]);  // plus /u/<handle>; the rest needs an approved account
-const isPublic = (path: string) => PUBLIC_PATHS.has(path) || path.startsWith("/u/") || path.startsWith("/journey/") || path === "/newsletter" || path === "/contact" || path === "/developers" || path === "/platform" || path.startsWith("/platform/developers") || path === "/oauth/authorize" || path.startsWith("/place/") || path.startsWith("/places/world/") || /^\/places\/(heritage|parks|trails)(\/|$)/.test(path) || path === "/tours" || path.startsWith("/tours/") || path.startsWith("/j/") || path.startsWith("/games/") || path.startsWith("/invite/") || path.startsWith("/seen/") || path.startsWith("/t/") || path === "/seasons";
+const isPublic = (path: string) => PUBLIC_PATHS.has(path) || path.startsWith("/u/") || path.startsWith("/journey/") || path === "/newsletter" || path === "/contact" || path === "/developers" || path === "/platform" || path.startsWith("/platform/documentation") || path === "/platform/gallery" || path === "/platform/guidelines" || path.startsWith("/platform/case-studies/") || path.startsWith("/platform/developers") || path === "/oauth/authorize" || path.startsWith("/place/") || path.startsWith("/places/world/") || /^\/places\/(heritage|parks|trails)(\/|$)/.test(path) || path === "/tours" || path.startsWith("/tours/") || path.startsWith("/j/") || path.startsWith("/games/") || path.startsWith("/invite/") || path.startsWith("/seen/") || path.startsWith("/t/") || path === "/seasons";
 
 function SignInCard(props: { pending: boolean }) {
   return (
@@ -141,6 +141,7 @@ export function Layout() {
   useSyncRefresh();
   useRobotsMeta();
   useHeadMeta();
+  const queue = useAdminQueue(() => !!ses.data?.user?.is_owner);
   const extras = () => [...(ses.data?.user ? [ACCOUNT] : []), ...((ses.data?.user as any)?.is_editor ? [EDITORIAL] : []), ...(ses.data?.user?.is_owner ? [ADMIN] : [])];
   const hub = () => hubOf(loc().pathname);
   const logout = async () => { await authApi.signOut().catch(() => {}); await clearOffline(); location.href = "/"; };
@@ -222,7 +223,8 @@ export function Layout() {
                   <For each={g.sections}>{(s) => (
                     <Link to={adminPath(s.id) as any} aria-current={cur().id === s.id ? "page" : undefined} title={s.what}
                       class={cn("flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] transition", cur().id === s.id ? "bg-muted font-semibold text-foreground" : "text-muted-foreground hover:text-foreground")}>
-                      <s.icon class="h-3.5 w-3.5" />{s.label}</Link>)}</For>
+                      <s.icon class="h-3.5 w-3.5" />{s.label}
+                      <Show when={queue.data?.[s.id]}><span class="ml-auto rounded-full bg-warn px-1.5 text-[10px] font-semibold text-primary-foreground" aria-label={`${queue.data![s.id]} waiting`} data-testid={`admin-badge-${s.id}`}>{queue.data![s.id]}</span></Show></Link>)}</For>
                 </>)}</For>
               </div>)}</Show>
           </>)}</For>
@@ -323,7 +325,7 @@ export function Layout() {
           <Link to="/terms-of-use" class="hover:text-foreground">Terms of Use</Link>
           <Link to="/contact" class="hover:text-foreground">Contact</Link>
           <Link to="/platform" class="hover:text-foreground">Platform</Link>
-          <Link to="/platform/developers" class="hover:text-foreground">Developers</Link>
+          <Link to="/platform" class="hover:text-foreground">Developers</Link>
           <Link to="/built-with" class="hover:text-foreground">Built with</Link>
           <Link to="/open" class="hover:text-foreground">Open</Link>
           <Link to="/legal" class="hover:text-foreground">Legal &amp; data</Link>

@@ -41,19 +41,34 @@ describe("developer platform", () => {
     ids.app = made.id;
     const a = made.apps.find((x: any) => x.id === ids.app);
     ids.client = a.client_id;
-    expect(a).toMatchObject({ state: "development", client_id: expect.stringMatching(/^ia_app_/) });
-    expect((await h.client.post(`/api/v1/developer/apps/${ids.app}/review`, {})).status).toBe(400);   // missing details
+    // a client id is 128 random bits: nothing in it comes from the app or its owner
+    expect(a).toMatchObject({ state: "development", client_id: expect.stringMatching(/^ia_app_[0-9a-f]{32}$/) });
+    expect(a.client_id).not.toContain(ids.app);
+    const ACCEPT = { accept_guidelines: made.guidelines_version };
+    expect((await h.client.post(`/api/v1/developer/apps/${ids.app}/review`, ACCEPT)).status).toBe(400);   // missing details
     expect((await h.client.req(`/api/v1/developer/apps/${ids.app}`, { method: "PUT", json: { redirect_uris: ["http://evil.example/cb"] } })).status).toBe(400);
-    await h.client.req(`/api/v1/developer/apps/${ids.app}`, { method: "PUT", json: { description: "Turns trips into a diary.", website: "https://diary.example", redirect_uris: [REDIRECT], tagline: "Your trips as a diary" } });
-    expect((await (await h.client.post(`/api/v1/developer/apps/${ids.app}/review`, {})).json()).apps.find((x: any) => x.id === ids.app).state).toBe("review");
+    expect((await h.client.req(`/api/v1/developer/apps/${ids.app}`, { method: "PUT", json: { category: "Not a category" } })).status).toBe(400);
+    expect((await h.client.req(`/api/v1/developer/apps/${ids.app}`, { method: "PUT", json: { privacy_url: "http://diary.example/privacy" } })).status).toBe(400);
+    await h.client.req(`/api/v1/developer/apps/${ids.app}`, { method: "PUT", json: { description: "Turns trips into a diary.", website: "https://diary.example", redirect_uris: [REDIRECT],
+      tagline: "Your trips as a diary", category: "Travel journals", logo_url: "https://diary.example/logo.png" } });
+    // review needs a privacy policy, terms, and the guidelines accepted (this version)
+    expect(await (await h.client.post(`/api/v1/developer/apps/${ids.app}/review`, ACCEPT)).json()).toMatchObject({ detail: expect.stringMatching(/privacy policy, terms of service/) });
+    await h.client.req(`/api/v1/developer/apps/${ids.app}`, { method: "PUT", json: { privacy_url: "https://diary.example/privacy", terms_url: "https://diary.example/terms" } });
+    expect((await h.client.post(`/api/v1/developer/apps/${ids.app}/review`, {})).status).toBe(400);
+    expect((await h.client.post(`/api/v1/developer/apps/${ids.app}/review`, { accept_guidelines: "1999-01-01" })).status).toBe(400);
+    const asked = (await (await h.client.post(`/api/v1/developer/apps/${ids.app}/review`, ACCEPT)).json()).apps.find((x: any) => x.id === ids.app);
+    expect(asked).toMatchObject({ state: "review", guidelines_version: made.guidelines_version, privacy_url: "https://diary.example/privacy" });
     const admin = await h.client.json("/api/v1/admin/developers");
     expect(admin.waiting).toBe(1);
+    expect(await h.client.json("/api/v1/admin/queue")).toMatchObject({ developers: 1 });
+    expect(admin.apps.find((x: any) => x.id === ids.app)).toMatchObject({ terms_url: "https://diary.example/terms", guidelines_version: made.guidelines_version });
     expect((await h.client.post(`/api/v1/admin/developers/${ids.app}`, { action: "reject" })).status).toBe(400);   // a note is required
     await h.client.post(`/api/v1/admin/developers/${ids.app}`, { action: "reject", note: "Add a privacy policy link." });
     let mine = (await h.client.json("/api/v1/developer/apps")).apps.find((x: any) => x.id === ids.app);
     expect(mine).toMatchObject({ state: "rejected", review_note: "Add a privacy policy link." });
-    await h.client.post(`/api/v1/developer/apps/${ids.app}/review`, {});
+    await h.client.post(`/api/v1/developer/apps/${ids.app}/review`, ACCEPT);
     await h.client.post(`/api/v1/admin/developers/${ids.app}`, { action: "approve" });
+    expect(await h.client.json("/api/v1/admin/queue")).toMatchObject({ developers: 0 });
     await h.client.post(`/api/v1/admin/developers/${ids.app}`, { action: "verify", verified: true });
     mine = (await h.client.json("/api/v1/developer/apps")).apps.find((x: any) => x.id === ids.app);
     expect(mine).toMatchObject({ state: "approved", verified: true });
@@ -109,7 +124,7 @@ describe("developer platform", () => {
       json: { points: [{ t: Math.floor(Date.now() / 1000) - 120, lat: 27.64, lng: -80.39 }, { t: Math.floor(Date.now() / 1000) - 60, lat: 27.641, lng: -80.391 }], source: "shortcuts" } });
     expect(await add.json()).toEqual({ received: 2, added: 2, flagged: 0 });
     for (let i = 0; i < 20 && got.length === n; i++) await new Promise((ok) => setTimeout(ok, 50));
-    expect(JSON.parse(got.at(-1)!.body)).toMatchObject({ type: "location.added", data: { added: 2, source: "app:shortcuts" } });
+    expect(JSON.parse(got.at(-1)!.body)).toMatchObject({ type: "location.added", member: { handle: expect.any(String) }, data: { added: 2, source: "app:shortcuts" } });
     const trail = await h.newClient().json(`/api/external/v1/location/points?from=${Math.floor(Date.now() / 1000) - 3600}`, { headers: { authorization: `Bearer ${ids.at}` } });
     expect(trail.points).toHaveLength(2);
     // a failing endpoint is retried later; redelivery tries again now
@@ -122,6 +137,9 @@ describe("developer platform", () => {
     const log = await h.client.json(`/api/v1/developer/webhooks/${ids.hook}/deliveries`);
     expect(log.deliveries.length).toBeGreaterThanOrEqual(3);
     expect((await h.client.post(`/api/v1/developer/apps/${ids.app}/webhooks`, { url: "ftp://x", events: ["ping"] })).status).toBe(400);
+    // the developer can show the signing secret again (it's sealed, not hashed); nobody else can
+    expect(await h.client.json(`/api/v1/developer/webhooks/${ids.hook}/secret`)).toEqual({ secret: made.secret });
+    expect((await eve.req(`/api/v1/developer/webhooks/${ids.hook}/secret`)).status).toBe(404);
   });
 
   it("streams an export, counts usage by endpoint, and stops a suspended app", async () => {
@@ -140,6 +158,35 @@ describe("developer platform", () => {
     expect((await h.newClient().req("/api/external/v1/me", { headers: { authorization: `Bearer ${ids.at}` } })).status).toBe(403);
     expect((await eve.req(`/api/v1/oauth/authorize?${authQs(ids.client)}`)).status).toBe(403);
     await h.client.post(`/api/v1/admin/developers/${ids.app}`, { action: "restore" });
+  });
+
+  it("answers with RateLimit headers, replays an Idempotency-Key, and tells the app when a member disconnects", async () => {
+    const own = await (await h.client.post(`/api/v1/developer/apps/${ids.app}/keys`, { scopes: ["checkins", "checkin"] })).json();
+    const auth = { authorization: `Bearer ${own.key}` };
+    const me = await h.newClient().req("/api/external/v1/me", { headers: auth });
+    expect(me.headers.get("ratelimit-policy")).toMatch(/^"hourly";q=\d+;w=3600$/);
+    expect(me.headers.get("ratelimit")).toMatch(/^"hourly";r=\d+;t=\d+$/);
+    expect(me.headers.get("access-control-expose-headers")).toContain("ratelimit");
+    // a write retried with the same key acts once
+    const page = await h.newClient().json("/api/external/v1/checkins?limit=1", { headers: auth });
+    const body = { venue_id: page.checkins[0].place.id, note: "Once only" };
+    const first = await h.newClient().req("/api/external/v1/checkins", { method: "POST", headers: { ...auth, "idempotency-key": "k-1" }, json: body });
+    const again = await h.newClient().req("/api/external/v1/checkins", { method: "POST", headers: { ...auth, "idempotency-key": "k-1" }, json: body });
+    expect(first.status).toBe(201);
+    expect(again.status).toBe(201);
+    expect(again.headers.get("idempotent-replayed")).toBe("true");
+    expect((await again.json()).id).toBe((await first.json()).id);
+    expect((await h.newClient().req("/api/external/v1/checkins", { method: "POST", headers: { ...auth, "idempotency-key": "k-1" }, json: { ...body, note: "Different" } })).status).toBe(422);
+    // the member disconnects: the app's endpoint hears app.disconnected, whatever its scopes
+    await h.client.req(`/api/v1/developer/webhooks/${ids.hook}`, { method: "PUT", json: { events: ["location.added", "app.disconnected"], active: true } });
+    const n = got.length;
+    const conn = (await eve.json("/api/v1/oauth/connected")).apps[0];
+    await eve.req(`/api/v1/oauth/connected/${conn.id}`, { method: "DELETE" });
+    for (let i = 0; i < 40 && got.length === n; i++) await new Promise((ok) => setTimeout(ok, 50));
+    expect(JSON.parse(got.at(-1)!.body)).toMatchObject({ type: "app.disconnected", member: { handle: expect.any(String) }, data: { connection_id: conn.id, by: "member" } });
+    expect((await h.newClient().req("/api/external/v1/me", { headers: { authorization: `Bearer ${ids.at}` } })).status).toBe(401);
+    const spec = await h.newClient().json("/api/external/v1/openapi.json");
+    expect(Object.keys(spec.webhooks)).toContain("app.disconnected");
   });
 
   it("lists only approved apps that chose the gallery; a development app reaches only its owner", async () => {

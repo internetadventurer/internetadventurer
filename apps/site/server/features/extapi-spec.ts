@@ -7,6 +7,7 @@ import { HTTPException } from "hono/http-exception";
 import * as ext from "./extapi.js";
 import * as discover from "./discover.js";
 import * as ref from "./reference.js";
+import { EVENTS } from "./webhooks.js";
 import * as pub from "./publishing.js";
 
 type Param = { name: string; in: "query" | "path" | "body"; type: "string" | "number" | "integer" | "array"; description: string; required?: boolean; example?: unknown };
@@ -126,6 +127,12 @@ export const scopeHelp = () => SCOPE_HELP;
 const schema = (p: Param) => ({ type: p.type, ...(p.type === "array" ? { items: { type: "string" } } : {}), ...(p.example !== undefined ? { example: p.example } : {}) });
 
 /** The OpenAPI 3.1 document. */
+/** The IETF RateLimit headers every credentialed answer carries: this hour's quota, what's left and seconds until it resets. */
+const RATE_HEADERS = {
+  "RateLimit-Policy": { description: "The quota: \"hourly\";q=<requests>;w=3600", schema: { type: "string" } },
+  "RateLimit": { description: "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>", schema: { type: "string" } },
+  "X-Request-Id": { description: "Quote it when you ask for help.", schema: { type: "string" } },
+};
 export function openapi(origin: string) {
   const paths: Record<string, any> = {};
   for (const o of OPS) {
@@ -135,20 +142,30 @@ export function openapi(origin: string) {
       security: o.scope ? [{ bearer: o.scope === "any" ? [] : [o.scope] }, { oauth: o.scope === "any" ? [] : [o.scope] }] : [],
       ...(o.scope && o.scope !== "any" ? { "x-scope": o.scope } : {}),
       ...(o.stream ? { "x-stream": true } : {}),
-      parameters: o.params.filter((p) => p.in !== "body").map((p) => ({ name: p.name, in: p.in, required: Boolean(p.required), description: p.description, schema: schema(p) })),
+      parameters: [...o.params.filter((p) => p.in !== "body").map((p) => ({ name: p.name, in: p.in, required: Boolean(p.required), description: p.description, schema: schema(p) })),
+        ...(o.method === "POST" && o.scope ? [{ $ref: "#/components/parameters/IdempotencyKey" }] : [])],
       ...(body.length ? { requestBody: { required: true, content: { "application/json": { schema: { type: "object", properties: Object.fromEntries(body.map((p) => [p.name, { ...schema(p), description: p.description }])) } } } } } : {}),
-      responses: { [String(o.status ?? 200)]: { description: "OK", content: { [o.stream ? "application/x-ndjson" : "application/json"]: { example: o.example } } },
+      responses: { [String(o.status ?? 200)]: { description: "OK", ...(o.scope ? { headers: RATE_HEADERS } : {}), content: { [o.stream ? "application/x-ndjson" : "application/json"]: { example: o.example } } },
         ...(o.scope ? { "401": { $ref: "#/components/responses/Problem" }, "403": { $ref: "#/components/responses/Problem" }, "429": { $ref: "#/components/responses/Problem" } } : {}) },
     };
   }
   return { openapi: "3.1.0",
-    info: { title: "Internet Adventurer API", version: "1.1.0", description: "Open place data for everyone, and each member's own places, check-ins, lists, trips and trail for the apps they authorize. Guides at /platform/developers." },
+    info: { title: "Internet Adventurer API", version: "1.2.0", description: "Open place data for everyone, and each member's own places, check-ins, lists, trips and trail for the apps they authorize. Guides at /platform/documentation.",
+      termsOfService: `${origin}/platform/guidelines`, contact: { name: "Internet Adventurer platform", url: `${origin}/platform` } },
     servers: [{ url: `${origin}/api/external/v1` }], tags: [...new Set(OPS.map((o) => o.tag))].map((name) => ({ name })), paths,
     components: { securitySchemes: {
         bearer: { type: "http", scheme: "bearer", description: "A key from the developer dashboard (ia_key_…) or an OAuth access token (ia_at_…)." },
         oauth: { type: "oauth2", flows: { authorizationCode: { authorizationUrl: `${origin}/oauth/authorize`, tokenUrl: `${origin}/api/oauth/token`,
           refreshUrl: `${origin}/api/oauth/token`, scopes: SCOPE_HELP } } } },
-      responses: { Problem: { description: "An error", content: { "application/json": { schema: { type: "object", properties: { detail: { type: "string" } } }, example: { detail: "This key can't read lists." } } } } } },
+      parameters: { IdempotencyKey: { name: "Idempotency-Key", in: "header", required: false, schema: { type: "string", maxLength: 255 },
+        description: "Any unique string (a UUID is ideal). Sending the same request again with the same key within 24 hours returns the first answer, marked Idempotent-Replayed: true, instead of acting twice." } },
+      responses: { Problem: { description: "A problem (RFC 9457)", headers: RATE_HEADERS, content: { "application/problem+json": { schema: { type: "object",
+        properties: { type: { type: "string" }, title: { type: "string" }, status: { type: "integer" }, detail: { type: "string" }, hint: { type: "string" }, request_id: { type: "string" } } },
+        example: { title: "Forbidden", status: 403, detail: "This credential can't use lists." } } } } } },
+    webhooks: Object.fromEntries(Object.entries(EVENTS).map(([name, e]) => [name, { post: { summary: e.about, description: e.scope ? `Sent for members who gave your app the ${e.scope} scope.` : "Sent to the app it concerns.",
+      parameters: ["webhook-id", "webhook-timestamp", "webhook-signature"].map((h) => ({ name: h, in: "header", required: true, schema: { type: "string" } })),
+      requestBody: { content: { "application/json": { example: { type: name, timestamp: "2026-11-20T12:00:00.000Z", member: { handle: "max" }, data: {} } } } },
+      responses: { "2XX": { description: "Received. Answer within 10 seconds; anything else is retried." } } } }])),
     "x-scopes": SCOPE_HELP, "x-rate-limit": { requests_per_hour_per_credential: 600 } };
 }
 

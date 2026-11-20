@@ -22,6 +22,7 @@ export const EVENTS: Record<string, { scope: string; about: string }> = {
   "checkin.deleted": { scope: "checkins", about: "A check-in made here was removed." },
   "checkins.synced": { scope: "checkins", about: "A sync brought in check-ins from Foursquare; read GET /checkins?after= for them." },
   "location.added": { scope: "location", about: "Points were added to the member's trail (a device or an app)." },
+  "app.disconnected": { scope: "", about: "The member disconnected your app: its tokens no longer work. Delete what you keep for them." },
 };
 const RETRY = [60, 300, 1800, 7200, 21600, 86400];
 const now = () => Math.floor(Date.now() / 1000);
@@ -89,6 +90,11 @@ export async function rotate(uid: string, id: string) {
   await db().execute(sql`update webhooks set secret = ${seal(purpose, secret)} where id = ${id}`);
   return { secret, ...(await list(uid, h.app_id)) };
 }
+/** The endpoint's signing secret, for its developer to copy into their server (it's kept sealed, not hashed, because we sign with it). */
+export async function reveal(uid: string, id: string) {
+  const h = await ownHook(uid, id);
+  return { secret: unseal(purpose, h.secret) };
+}
 export async function deliveries(uid: string, id: string) {
   await ownHook(uid, id);
   return { deliveries: await queryRows(db(), sql`select id, event, payload, attempts, state, response_code, response_body, ms, next_at, created_at, delivered_at
@@ -111,7 +117,9 @@ export async function redeliver(uid: string, deliveryId: string) {
 // -------------------------------------------------------------------------------------------------- delivering
 async function enqueue(h: { id: string; app_id: string }, userId: string | null, event: string, data: unknown) {
   const id = `msg_${randomBytes(12).toString("base64url")}`;
-  const payload = { type: event, timestamp: new Date().toISOString(), data };
+  // who it's about: the member's handle, the same one GET /me answers, so an app serving many members can tell them apart
+  const who = userId ? await queryOne<{ handle: string | null }>(db(), sql`select handle from "user" where id = ${userId}`) : null;
+  const payload = { type: event, timestamp: new Date().toISOString(), ...(userId ? { member: { handle: who?.handle ?? null } } : {}), data };
   await db().execute(sql`insert into webhook_deliveries(id, webhook_id, app_id, user_id, event, payload, created_at, next_at)
     values (${id}, ${h.id}, ${h.app_id}, ${userId}, ${event}, ${JSON.stringify(payload)}::jsonb, ${now()}, ${now()})`);
   return id;
@@ -159,6 +167,21 @@ export async function emit(userId: string, event: string, data: Record<string, u
     }
     return ids.length;
   } catch { return 0; }   // telling apps never breaks what the member did
+}
+
+/** Something happened between a member and one app (it was disconnected): tell that app's endpoints that listen for it,
+ * whatever scopes the connection had. */
+export async function emitApp(appId: string, userId: string, event: string, data: Record<string, unknown>) {
+  if (!(event in EVENTS)) return 0;
+  try {
+    const hooks = await queryRows<any>(db(), sql`select w.id, w.app_id from webhooks w join apps a on a.id = w.app_id
+      where w.app_id = ${appId} and w.active and ${event} = any(w.events) and a.state <> 'suspended'`);
+    const ids: string[] = [];
+    for (const h of hooks) ids.push(await enqueue(h, userId, event, data));
+    const send = Promise.all(ids.map((i) => attempt(i).catch(() => null)));
+    try { (await import("@vercel/functions")).waitUntil(send); } catch { /* not on Vercel: it simply runs */ }
+    return ids.length;
+  } catch { return 0; }
 }
 
 /** The cron's share: retries that are due, within a time budget. */

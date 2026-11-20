@@ -6,7 +6,7 @@
         print(place["name"], place.get("visits"))
     ia.check_in(venue_id=place["id"], note="Back again")
 
-Reference: https://internetadventurer.com/developers
+Reference: https://internetadventurer.com/platform/documentation/reference
 """
 from __future__ import annotations
 

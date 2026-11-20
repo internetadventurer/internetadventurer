@@ -48,7 +48,7 @@ flowchart LR
 | see everything that decides who sees what, in one place | [Privacy center](https://internetadventurer.com/privacy-center) |
 | browse all your photos by place, date and kind | [Photo library](https://internetadventurer.com/photos) |
 | publish a trip as a journey (an editor reviews it first) | [Your journeys](https://internetadventurer.com/my-journeys) |
-| read your places from your own app, or connect an AI assistant | [Developers](https://internetadventurer.com/platform/developers) |
+| read your places from your own app, or connect an AI assistant | [Developers](https://internetadventurer.com/platform) |
 | ask us something | [Contact](https://internetadventurer.com/contact) |
 | download everything, or delete it | [Account](https://internetadventurer.com/account) |
 

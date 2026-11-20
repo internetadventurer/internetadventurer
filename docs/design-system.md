@@ -49,6 +49,9 @@ Text on a coloured fill uses `primary-foreground`, never `text-white`. In dark m
 | `Card`, `CardHeader` | `ui/card.tsx` | the panel for web pages and every Admin section |
 | `Audience`, `AudienceRings` | `ui/audience.tsx` | who sees something: a dot for only me, then a ring each for circles, members and public, always with the words |
 | Source chip | `Place.tsx` facts | ochre `provenance` on `provenance-soft`, beside every sourced fact |
+| `Input`, `Textarea`, `Field` | `ui/input.tsx` | every form field: 40px high, 12px corners, a 3:1 edge; `Field` gives each a label, help and an error the same way |
+| `Code`, `CodeTabs`, `CopyButton` | `features/platform/code.tsx` | code in the developer docs: Shiki highlighting in both themes, a copy button on every block, tabs for curl, Python and TypeScript |
+| `SecretDialog` | `features/platform/secret.tsx` | a new secret: a modal with one-click copy and the warning that it's shown once |
 | `.md-content` | `index.css` | Markdown in Admin › Docs and Content, site pages and journeys (add `paper-prose` for serif reading) |
 
 ## Web, docs and Admin

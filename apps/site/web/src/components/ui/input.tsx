@@ -2,7 +2,8 @@ import { omit, For } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { cn } from "~/lib/utils";
 
-const field = "h-9 w-full rounded-full border bg-card px-3.5 text-sm outline-none transition focus:ring-4 focus:ring-ring focus:border-primary/50";
+/** One look for every form field (design system: 12px corners, a 3:1 edge, the atlas focus ring from index.css). */
+const field = "h-10 w-full rounded-xl border border-muted-foreground/40 bg-card px-3.5 text-sm transition focus:border-primary";
 export function Input(props: JSX.InputHTMLAttributes<HTMLInputElement>) {
   const l = props; const rest = omit(props, "class");
   return <input class={cn(field, l.class)} {...rest} />;
@@ -20,5 +21,21 @@ export function Select(props: { label?: string; value: string; options: Option[]
         <For each={props.options}>{(o) => <option value={o.value}>{o.label}</option>}</For>
       </select>
     </label>
+  );
+}
+
+export function Textarea(props: JSX.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const l = props; const rest = omit(props, "class");
+  return <textarea class={cn(field, "h-auto py-2.5 leading-relaxed", l.class)} {...rest} />;
+}
+/** A labelled field with optional help and an error, the same in every form. */
+export function Field(props: { id: string; label: string; help?: JSX.Element; error?: string; required?: boolean; children: JSX.Element; class?: string }) {
+  return (
+    <div class={cn("space-y-1.5", props.class)}>
+      <label for={props.id} class="block text-sm font-medium">{props.label}{props.required ? <span class="text-bad" aria-hidden="true"> *</span> : null}</label>
+      {props.children}
+      {props.help ? <p id={`${props.id}-help`} class="text-xs text-muted-foreground">{props.help}</p> : null}
+      {props.error ? <p class="text-xs text-bad" role="alert">{props.error}</p> : null}
+    </div>
   );
 }

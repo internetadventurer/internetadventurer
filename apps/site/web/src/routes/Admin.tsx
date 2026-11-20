@@ -13,7 +13,7 @@ import { Badge } from "~/components/ui/badge";
 import { PageHeader } from "~/components/Stat";
 import { date } from "~/lib/utils";
 import { Toggle } from "./Account";
-import { ADMIN_GROUPS, ADMIN_SECTIONS, adminPath } from "~/lib/admin-nav";
+import { ADMIN_GROUPS, ADMIN_SECTIONS, adminPath, useAdminQueue } from "~/lib/admin-nav";
 import { KpiPanel } from "~/features/admin/KpiPanel";
 import { DevelopersPanel } from "~/features/admin/DevelopersPanel";
 import { DocsPanel, GuideLink } from "~/features/admin/DocsPanel";
@@ -40,6 +40,7 @@ export default function Admin() {
 
 function AdminPanel(props: { tab: string }) {
   const qc = useQueryClient();
+  const queue = useAdminQueue(() => true);
   const section = () => ADMIN_SECTIONS.find((s) => s.id === props.tab) ?? ADMIN_SECTIONS[0];
   const q = useQuery(() => ({ queryKey: ["admin-users"], queryFn: () => get("/api/v1/admin/users"), refetchInterval: 60_000 }));
   const [filter, setFilter] = createSignal<Filter>("pending");
@@ -57,7 +58,7 @@ function AdminPanel(props: { tab: string }) {
       setDenying(null); setReason("");
     },
     onError: (e: Error) => setNote({ ok: false, text: errText(e) }),
-    onSettled: () => qc.invalidateQueries({ queryKey: ["admin-users"] }),
+    onSettled: () => { qc.invalidateQueries({ queryKey: ["admin-users"] }); qc.invalidateQueries({ queryKey: ["admin-queue"] }); },
   }));
   const all = () => q.data?.users ?? [];
   const count = (s: Filter) => (s === "all" ? all().length : all().filter((u: any) => u.status === s).length);
@@ -74,7 +75,7 @@ function AdminPanel(props: { tab: string }) {
           <For each={g.sections}>{(s) => (
             <Link to={adminPath(s.id) as any} aria-current={props.tab === s.id ? "page" : undefined}
               class={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm ring-1 ring-border transition ${props.tab === s.id ? "bg-primary text-primary-foreground ring-primary" : "hover:bg-muted"}`}>
-              {s.label}{s.id === "members" && count("pending") ? <span class="ml-1.5 rounded-full bg-warn px-1.5 text-[11px] text-primary-foreground">{count("pending")}</span> : null}</Link>)}</For>
+              {s.label}{queue.data?.[s.id] ? <span class="ml-1.5 rounded-full bg-warn px-1.5 text-[11px] text-primary-foreground">{queue.data[s.id]}</span> : null}</Link>)}</For>
         </>)}</For>
       </nav>
       <Show when={props.tab === "overview"}><Overview users={all()} decide={(id, status) => decide.mutate({ id, status })} busy={decide.isPending} mail={q.data?.mail} /></Show>

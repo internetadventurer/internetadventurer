@@ -6,7 +6,7 @@
  *   for await (const place of ia.places({ cc: "PT" })) console.log(place.name, place.visits);
  *   await ia.checkIn({ venue_id: "…", note: "Back again" });
  *
- * Reference: https://internetadventurer.com/developers
+ * Reference: https://internetadventurer.com/platform/documentation/reference
  */
 export type Place = { id: string; name: string | null; category: string | null; city: string | null; region: string | null; country: string | null; cc: string | null;
   lat?: number | null; lng?: number | null; address?: string | null; visits?: number; first_visit?: string | null; last_visit?: string | null };

@@ -106,10 +106,10 @@ test("sign up with email: confirm, sign out, wrong then right password, and a fa
   await page.goto("/authentication/login");
   await page.getByLabel("Email").fill("nia@example.com");
   await page.getByLabel("Password").fill("not-the-password");
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("don't match");
   await page.getByLabel("Password").fill("a-long-pass-123");
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect.poll(async () => (await session(page))?.email).toBe("nia@example.com");
 
   const v = await browser.newContext();
@@ -1772,66 +1772,99 @@ test("contact: a visitor writes to us from the footer, a mistake is caught besid
   await ctx.close();
 });
 
-test("developers: read the docs signed out, make an app and a key, use it from outside, connect over OAuth, get it approved, and revoke", async ({ page, browser, playwright }) => {
-  // a visitor reads the platform and the portal, and calls the open API with no credential
+test("developers: read the docs signed out, create an app in the wizard, copy a key once, use it from outside, connect over OAuth, accept the guidelines, get approved, and disconnect", async ({ page, browser, playwright }) => {
+  // a visitor reads the platform section and calls the open API with no credential
   const ctx = await browser.newContext({ serviceWorkers: "block" });
   const v = await ctx.newPage();
   await v.goto("/developers");
-  await expect(v).toHaveURL(/\/platform\/developers$/);
-  await expect(v.getByRole("heading", { name: "Reference" })).toBeVisible();
+  await expect(v).toHaveURL(/\/platform\/documentation$/);
+  await expect(v.getByRole("heading", { name: "Getting started", level: 1 })).toBeVisible();
+  await expect(v.getByTestId("platform-nav")).toBeVisible();
+  await expect(v.getByTestId("open-dashboard")).toBeVisible();
+  await v.getByTestId("platform-nav").getByRole("link", { name: "API reference" }).click();
+  await expect(v).toHaveURL(/\/platform\/documentation\/reference$/);
   await expect(v.getByTestId("api-op").filter({ hasText: "/checkins" }).first()).toBeVisible();
-  await v.getByRole("button", { name: "Python" }).click();
-  await v.getByTestId("api-op").filter({ hasText: "Check in" }).first().locator("summary").click();
-  await expect(v.getByTestId("api-op").filter({ hasText: "Check in" }).first()).toContainText("httpx.post(");
+  const op = v.getByTestId("api-op").filter({ hasText: "Check in" }).first();
+  await op.locator("summary").click();
+  await op.getByRole("tab", { name: "Python" }).click();
+  await expect(op.getByTestId("code").first()).toContainText("httpx.post(");
+  await v.goto("/platform/documentation/examples");
+  await expect(v.getByRole("heading", { name: "Verify a webhook" })).toBeVisible();
+  await v.goto("/platform/documentation/webhooks");
+  await expect(v.locator("#app-disconnected")).toContainText("disconnected");
   expect((await v.request.get("/api/external/v1/open/search?q=lis")).status()).toBe(200);
   expect((await v.request.get("/sdk/internetadventurer.py")).status()).toBe(200);
   await v.goto("/platform");
-  await expect(v.getByRole("heading", { name: "Everything we offer" })).toBeVisible();
+  await expect(v.getByRole("heading", { name: "What people build" })).toBeVisible();
+  await expect(v.getByRole("heading", { name: "Get started" })).toBeVisible();
   await v.goto("/platform/developers/case-studies/dustinwhittle-com");
+  await expect(v).toHaveURL(/\/platform\/case-studies\/dustinwhittle-com$/);
   await expect(v.getByTestId("case-study")).toContainText("left Foursquare");
+  await v.goto("/platform/guidelines");
+  await expect(v.getByTestId("guidelines")).toContainText("Treat members' data as theirs");
   await ctx.close();
-  // a member makes an app and a key in the dashboard
+  // a member creates an app in the wizard, then a key, copied from the one-time dialog
   await signIn(page, "owner");
   if (!(await (await page.request.get("/api/v1/trips")).json()).trips?.length) {
     await page.request.post("/api/v1/sync/restart", { data: {} }); await settled(page);
   }
   await page.goto("/platform/developers/dashboard");
-  const dash = page.getByTestId("developer-apps");
-  await dash.getByLabel("Name", { exact: true }).last().fill("My website");
-  await dash.getByTestId("app-create").click();
-  await expect(dash.getByTestId("developer-app")).toContainText("My website");
-  await expect(dash.getByTestId("app-state")).toHaveText("In development");
-  await dash.getByTestId("key-new").click();
-  await dash.getByLabel("Key name").fill("Production");
-  await dash.getByRole("checkbox", { name: /^visits/ }).first().check();
-  await dash.getByRole("checkbox", { name: /^checkin /, exact: false }).first().check();
-  await dash.getByTestId("key-create").click();
-  const key = (await dash.getByTestId("secret-value").innerText()).trim();
+  await expect(page).toHaveURL(/\/platform\/dashboard$/);
+  await page.getByTestId("app-new").click();
+  const wiz = page.getByTestId("app-wizard");
+  await wiz.getByLabel("App name").fill("My website");
+  await wiz.getByTestId("wizard-next").click();
+  await wiz.getByTestId("app-category").selectOption("Personal sites and blogs");
+  await wiz.getByLabel(/What it does/).fill("Shows my places on my website.");
+  await wiz.getByLabel("Website", { exact: true }).fill("https://example.com");
+  await wiz.getByLabel("Logo").fill("https://example.com/logo.png");
+  await wiz.getByTestId("wizard-next").click();
+  await wiz.getByLabel("Privacy policy").fill("https://example.com/privacy");
+  await wiz.getByLabel("Terms of service").fill("https://example.com/terms");
+  await wiz.getByTestId("wizard-next").click();
+  await wiz.getByLabel("Redirect URIs").fill("http://localhost:5555/callback");
+  await wiz.getByTestId("app-create").click();
+  const app = page.getByTestId("developer-app");
+  await expect(app.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Dashboard");
+  await expect(app.getByTestId("app-state")).toHaveText("In development");
+  await app.getByTestId("key-new").click();
+  await app.getByLabel("Name", { exact: true }).fill("Production");
+  await app.getByRole("checkbox", { name: /^visits/ }).first().check();
+  await app.getByRole("checkbox", { name: /^checkin /, exact: false }).first().check();
+  await app.getByTestId("key-create").click();
+  const dialog = page.getByTestId("secret-made");
+  await expect(dialog).toContainText("only time you'll see it");
+  const key = (await dialog.getByTestId("secret-value").innerText()).trim();
   expect(key).toMatch(/^ia_key_/);
-  await dash.getByRole("button", { name: "Done" }).click();
-  // another app, with no cookies: only the key
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await dialog.getByTestId("secret-copy").click();
+  await expect(dialog.getByTestId("secret-copy")).toContainText("Copied");
+  await dialog.getByTestId("secret-done").click();
+  await expect(dialog).toBeHidden();
+  // another app, with no cookies: only the key, with this hour's budget in the headers
   const outside = await playwright.request.newContext({ baseURL: new URL(page.url()).origin, extraHTTPHeaders: { authorization: `Bearer ${key}` } });
-  const body = await (await outside.get("/api/external/v1/places?limit=5")).json();
+  const res = await outside.get("/api/external/v1/places?limit=5");
+  expect(res.headers()["ratelimit"]).toMatch(/r=\d+/);
+  const body = await res.json();
   expect(body.places[0]).toMatchObject({ name: expect.any(String), visits: expect.any(Number) });
   expect((await outside.get("/api/external/v1/lists")).status()).toBe(403);
   const made = await outside.post("/api/external/v1/checkins", { data: { venue_id: body.places[0].id, note: "From my app" } });
   expect(made.status()).toBe(201);
   // usage shows up by endpoint
-  await page.reload();
+  await app.getByTestId("app-tabs").getByRole("link", { name: "Usage" }).click();
   await expect(page.getByTestId("usage-op").filter({ hasText: "listPlaces" })).toBeVisible();
   // the developer connects their own app through the consent screen, unticking one scope
-  await dash.getByLabel(/Redirect addresses/).fill("http://localhost:5555/callback");
-  await dash.getByLabel(/What it does/).fill("Shows my places on my website.");
-  await dash.getByLabel("Website", { exact: true }).fill("https://example.com");
-  await dash.getByTestId("app-save").click();
-  await expect(dash.getByRole("status").first()).toContainText("Saved.");
-  const clientId = (await dash.getByTestId("client-id").innerText()).trim();
+  await app.getByTestId("app-tabs").getByRole("link", { name: "Credentials" }).click();
+  const clientId = (await app.getByTestId("client-id").innerText()).trim();
+  expect(clientId).toMatch(/^ia_app_[0-9a-f]{32}$/);
+  const appUrl = page.url();
   const verifier = "v".repeat(50);
   const challenge = Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))).toString("base64url");
   let back = "";
   await page.route("http://localhost:5555/**", (r) => { back = r.request().url(); return r.fulfill({ body: "ok" }); });
   await page.goto(`/oauth/authorize?response_type=code&client_id=${clientId}&redirect_uri=${encodeURIComponent("http://localhost:5555/callback")}&scope=places%20checkins&state=s1&code_challenge=${challenge}&code_challenge_method=S256`);
   await expect(page.getByTestId("oauth-consent")).toContainText("My website");
+  await expect(page.getByTestId("consent-policies")).toContainText("privacy policy");
   await page.getByTestId("consent-checkins").uncheck();
   await page.getByTestId("consent-allow").click();
   await expect.poll(() => back).toContain("code=");
@@ -1841,25 +1874,48 @@ test("developers: read the docs signed out, make an app and a key, use it from o
   await page.goto("/privacy-center");
   await expect(page.getByTestId("privacy-apps")).toContainText("My website");
   await expect(page.getByTestId("privacy-api-keys")).toContainText("My website");
-  // review: the developer asks, the administrator approves in Admin › Developers
-  await page.goto("/platform/developers/dashboard");
-  await dash.getByTestId("request-review").click();
-  await expect(dash.getByTestId("app-state")).toHaveText("Waiting for review");
+  // review: the developer accepts the guidelines and asks; the administrator sees the badge and approves
+  await page.goto(appUrl.replace(/\?.*$/, ""));
+  await page.getByTestId("accept-guidelines").check();
+  await page.getByTestId("request-review").click();
+  await expect(app.getByTestId("app-state")).toHaveText("Waiting for review");
   await page.goto("/administration/developers");
-  await page.getByTestId("admin-app").filter({ hasText: "My website" }).getByTestId("admin-approve").click();
+  await expect(page.getByTestId("admin-badge-developers")).toHaveText("1");
+  const row = page.getByTestId("admin-app").filter({ hasText: "My website" });
+  await expect(row.getByTestId("admin-checklist")).toContainText("example.com/privacy");
+  await row.getByTestId("admin-approve").click();
+  await page.getByRole("button", { name: "Approved" }).click();
   await expect(page.getByTestId("admin-app").filter({ hasText: "My website" })).toContainText("Approved");
-  // a webhook: Send test shows the attempt in the delivery log
-  await page.goto("/platform/developers/dashboard");
+  // a webhook: the signing secret opens in the dialog; Send test shows the attempt in the delivery log
+  await page.goto("/platform/dashboard");
+  await page.getByTestId("dashboard-app").filter({ hasText: "My website" }).click();
+  await app.getByTestId("app-tabs").getByRole("link", { name: "Webhooks" }).click();
   const hooks = page.getByTestId("app-webhooks");
-  await hooks.getByLabel("Endpoint (https)").fill("https://hooks.invalid/ia");
+  await hooks.getByTestId("webhook-new").click();
+  await hooks.getByLabel("Endpoint URL").fill("https://hooks.invalid/ia");
   await hooks.getByTestId("webhook-create").click();
-  await expect(hooks.getByTestId("secret-value")).toContainText("whsec_");
+  await expect(dialog.getByTestId("secret-value")).toContainText("whsec_");
+  const signing = (await dialog.getByTestId("secret-value").innerText()).trim();
+  await dialog.getByTestId("secret-copy").click();
+  await dialog.getByTestId("secret-done").click();
+  await hooks.getByTestId("webhook-secret").click();
+  await expect(dialog.getByTestId("secret-value")).toHaveText(signing);
+  await dialog.getByTestId("secret-done").click();
   await hooks.getByTestId("webhook-test").click();
   await expect(hooks.getByTestId("delivery").first()).toContainText("ping");
+  // the member's own account lists the connected app, and disconnecting it ends the token
+  await page.goto("/account");
+  const conn = page.getByTestId("account-connected-apps");
+  await expect(conn.getByTestId("connected-app")).toContainText("My website");
+  await conn.getByRole("button", { name: "Disconnect" }).click();
+  await conn.getByRole("button", { name: "Disconnect My website?" }).click();
+  await expect(conn).toContainText("is disconnected");
+  expect((await page.request.get("/api/external/v1/places", { headers: { authorization: `Bearer ${tok.access_token}` } })).status()).toBe(401);
   // revoking the key stops it at once
-  await dash.getByRole("button", { name: "Revoke" }).click();
-  await dash.getByRole("button", { name: "Revoke it?" }).click();
-  await expect(dash).toContainText("No keys yet.");
+  await page.goto(appUrl);
+  await app.getByRole("button", { name: "Revoke" }).click();
+  await app.getByRole("button", { name: "Revoke it?" }).click();
+  await expect(app).toContainText("No keys yet.");
   expect((await outside.get("/api/external/v1/places")).status()).toBe(401);
   await outside.dispose();
 });

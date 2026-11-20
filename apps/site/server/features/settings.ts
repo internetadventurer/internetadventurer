@@ -62,9 +62,14 @@ const CONTENT_PAGES: { path: string; changefreq: "daily" | "weekly" | "monthly";
   { path: "/terms-of-use", changefreq: "monthly", priority: 0.3 },
   { path: "/contact", changefreq: "monthly", priority: 0.3 },
   { path: "/platform", changefreq: "monthly", priority: 0.6 },
-  { path: "/platform/developers", changefreq: "monthly", priority: 0.5 },
-  { path: "/platform/developers/apps", changefreq: "weekly", priority: 0.4 },
-  { path: "/platform/developers/case-studies/dustinwhittle-com", changefreq: "monthly", priority: 0.4 },
+  { path: "/platform/documentation", changefreq: "monthly", priority: 0.5 },
+  { path: "/platform/documentation/quickstart", changefreq: "monthly", priority: 0.5 },
+  { path: "/platform/documentation/reference", changefreq: "monthly", priority: 0.5 },
+  { path: "/platform/documentation/examples", changefreq: "monthly", priority: 0.4 },
+  { path: "/platform/documentation/webhooks", changefreq: "monthly", priority: 0.4 },
+  { path: "/platform/guidelines", changefreq: "monthly", priority: 0.3 },
+  { path: "/platform/gallery", changefreq: "weekly", priority: 0.4 },
+  { path: "/platform/case-studies/dustinwhittle-com", changefreq: "monthly", priority: 0.4 },
 ];
 
 /** sitemap.xml: the content pages and (when people pages may be indexed) every public explorer, nothing while indexing is off. */

@@ -1,4 +1,6 @@
 /** The admin's sections, grouped by the job at hand. One list drives the sidebar's sub-menu, the mobile tabs and each page's header. */
+import { useQuery } from "@tanstack/solid-query";
+import { get } from "./api";
 import { Activity, Archive, BookOpen, Code2, Cog, Coins, Database, FilePen, Gauge, LayoutDashboard, Library, ListChecks, Shield, Target, Users } from "@lucide/solid";
 
 export type AdminSection = { id: string; label: string; icon: typeof Activity; what: string };
@@ -31,3 +33,7 @@ export const adminSectionOf = (path: string) => {
   const m = path.match(/^\/administration(?:\/([^/]+))?/);
   return m ? ADMIN_SECTIONS.find((s) => s.id === (m[1] ?? "overview")) ?? ADMIN_SECTIONS[0] : null;
 };
+
+/** What waits for the administrator, by section (members asking to join, apps asking for review): the badges on Admin's menu. */
+export const useAdminQueue = (on: () => boolean) =>
+  useQuery(() => ({ queryKey: ["admin-queue"], queryFn: () => get<Record<string, number>>("/api/v1/admin/queue"), enabled: on(), staleTime: 60_000, refetchInterval: 120_000 }));

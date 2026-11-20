@@ -340,3 +340,8 @@ dialog.mc-search[open]:where(:not([data-closing])) {
 .md-content.paper-prose { font-family: var(--font-serif); font-size: 17px; line-height: 1.75; }
 .md-content.paper-prose h1, .md-content.paper-prose h2, .md-content.paper-prose h3 { font-family: var(--font-sans); }
 .md-content th { font-weight: 600; color: var(--foreground); }
+
+/* Code in the platform docs (features/platform/code.tsx): Shiki's two themes, switched with the site's own dark mode */
+.code-block .shiki, .code-block .shiki span { color: var(--shiki-light); background-color: transparent !important; }
+.dark .code-block .shiki, .dark .code-block .shiki span { color: var(--shiki-dark); }
+.code-block pre { font-family: var(--font-mono); }

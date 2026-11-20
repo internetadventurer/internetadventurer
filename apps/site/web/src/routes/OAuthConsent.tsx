@@ -44,7 +44,7 @@ export default function OAuthConsent() {
       <Show when={!ses.isLoading} fallback={<p class="text-sm text-muted-foreground">Loading…</p>}>
         <Show when={ses.data?.user} fallback={
           <Card><CardContent class="space-y-3 pt-5 text-sm"><p>An app wants to connect to your Internet Adventurer account. Sign in first, then you'll choose what it may do.</p>
-            <a class="aurora inline-flex rounded-full px-4 py-2 font-semibold" href={`/authentication/login?next=${encodeURIComponent(`/oauth/authorize?${qs()}`)}`}>Sign in</a></CardContent></Card>}>
+            <a class="inline-flex h-10 items-center rounded-full bg-primary px-5 font-semibold text-primary-foreground" href={`/authentication/login?next=${encodeURIComponent(`/oauth/authorize?${qs()}`)}`}>Sign in</a></CardContent></Card>}>
           <Show when={q.data} fallback={<Card><CardContent class="pt-5 text-sm"><p role={q.error ? "alert" : undefined}>{q.error ? errText(q.error, { ref: false }) : "Loading…"}</p></CardContent></Card>}>
             {(d) => (
               <Card><CardContent class="space-y-5 pt-6">
@@ -53,11 +53,15 @@ export default function OAuthConsent() {
                     <img src={d().app.logo_url} alt="" width="48" height="48" class="h-12 w-12 rounded-xl object-cover" /></Show>
                   <div>
                     <h1 class="flex items-center gap-1 font-display text-xl font-semibold">{d().app.name}<Show when={d().app.verified}><BadgeCheck class="h-5 w-5 text-primary" aria-label="Verified" /></Show></h1>
-                    <p class="text-xs text-muted-foreground">by {d().app.owner}{d().app.website ? ` · ${new URL(d().app.website).host}` : ""}</p>
+                    <p class="text-xs text-muted-foreground">{d().app.category ? `${d().app.category} · ` : ""}by {d().app.owner}{d().app.website ? ` · ${new URL(d().app.website).host}` : ""}</p>
                   </div>
                 </div>
                 <p class="text-sm">wants to connect to your account{d().already ? " again" : ""}.</p>
-                <Show when={d().app.description}><p class="rounded-lg bg-muted p-3 text-sm">{d().app.description}</p></Show>
+                <Show when={d().app.description}><p class="rounded-xl bg-muted p-3 text-sm">{d().app.description}</p></Show>
+                <Show when={d().app.privacy_url || d().app.terms_url}>
+                  <p class="flex flex-wrap gap-3 text-xs" data-testid="consent-policies">
+                    <Show when={d().app.privacy_url}><a href={d().app.privacy_url} target="_blank" rel="noopener" class="text-primary hover:underline">{d().app.name}'s privacy policy</a></Show>
+                    <Show when={d().app.terms_url}><a href={d().app.terms_url} target="_blank" rel="noopener" class="text-primary hover:underline">Terms of service</a></Show></p></Show>
                 <Show when={d().app.in_development}><p class="text-xs text-warn">This app is still in development, so only its developer can connect it.</p></Show>
                 <fieldset class="space-y-1.5"><legend class="mb-1 text-sm font-medium">It may</legend>
                   <For each={d().scopes as string[]}>{(s) => (
@@ -66,10 +70,10 @@ export default function OAuthConsent() {
                       <span>{HELP[s] ?? s}</span></label>)}</For>
                 </fieldset>
                 <label class="flex flex-wrap items-center gap-2 text-sm"><span class="font-medium">How precisely</span>
-                  <select class="rounded-lg border bg-background px-2 py-1.5" value={precision() ?? d().precision} onChange={(e) => setPrecision(e.currentTarget.value)}>
+                  <select class="h-10 rounded-xl border border-muted-foreground/40 bg-card px-3 text-sm" value={precision() ?? d().precision} onChange={(e) => setPrecision(e.currentTarget.value)}>
                     <option value="exact">Exact places</option><option value="city">Cities only</option></select></label>
                 <p class="flex gap-2 text-xs text-muted-foreground"><ShieldCheck class="h-4 w-4 shrink-0" aria-hidden="true" />
-                  Never your privacy zones, your home, or anything you hid. You can disconnect it any time in your privacy center. You'll go back to {d().redirect_host}.</p>
+                  Never your privacy zones, your home, or anything you hid. You can disconnect it any time from your account. You'll go back to {d().redirect_host}.</p>
                 <Show when={err()}><p role="alert" class="text-sm text-bad">{err()}</p></Show>
                 <div class="flex gap-2">
                   <Button class="flex-1" disabled={busy() || !scopes().length} onClick={() => decide(true)} data-testid="consent-allow">Allow</Button>

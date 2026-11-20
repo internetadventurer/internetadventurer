@@ -232,6 +232,13 @@
       "when": 1795162922993,
       "tag": "0032_passkeys_and_two_step",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1795167694503,
+      "tag": "0033_platform_review",
+      "breakpoints": true
     }
   ]
 }

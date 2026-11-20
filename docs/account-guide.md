@@ -33,7 +33,10 @@ is the formal version; if the two ever disagree, the policy wins.
   and per circle, to be asked, added automatically, or never added. "Remove me" takes it out of your history and your name off it.
 - **Apps that can read or check in:** in Developers you can make an app and a credential so one of your own apps can read
   your places, check-ins, lists and trips, or check in for you. You choose what it may do and how precisely; it never shows
-  anything inside a privacy zone, and stops the moment you revoke it. The privacy center lists every app that has access.
+  anything inside a privacy zone, and stops the moment you revoke it. Other people's apps reach you only after we've
+  reviewed them, and only once you allow them on the consent screen, which links to each app's privacy policy and terms.
+- **Connected apps:** Account › Connected apps (and the privacy center) lists every app you allowed, what it may do,
+  and its policies. Disconnect ends its access at once, and the app is told so it can delete what it kept for you.
 - **Places you add or correct** are yours: corrections stay through every sync and nobody else sees them. "Suggest
   this fix" only opens OpenStreetMap or Foursquare; we send nothing.
 

@@ -23,6 +23,13 @@ export const SCOPES = ["places", "visits", "lists", "checkins", "trips", "stats"
 export const PRECISIONS = ["exact", "city"];
 export const HOURLY = 600;
 const MAX_KEYS = 10, MAX_APPS = 10;
+/** The app guidelines and developer terms (/platform/guidelines). Asking for review means accepting this version. */
+const GUIDELINES_VERSION = "2026-11-20";
+/** What kind of app it is: the gallery's filter and the consent screen's label. */
+const CATEGORIES = ["Personal sites and blogs", "Travel journals", "Maps and visualisation", "Trackers and wearables", "Check-in apps",
+  "Trip planning", "AI assistants", "Photos and media", "Games", "Community and clubs", "Research and data", "Productivity and automation", "Developer tools"] as const;
+/** A client id says nothing about the app or its owner: 128 random bits. */
+const clientId = () => `ia_app_${randomBytes(16).toString("hex")}`;
 const now = () => Math.floor(Date.now() / 1000);
 const bad = (m: string, s: 400 | 401 | 403 | 404 | 409 | 429 = 400) => new HTTPException(s, { message: m });
 export const hash = (t: string) => createHash("sha256").update(t).digest("hex");
@@ -41,7 +48,7 @@ const redirect = (v: unknown) => {
   catch { return null; }
 };
 const VIEW = sql`id, name, description, website, created_at, client_id, secret_hash is not null has_secret, redirect_uris, state, verified, gallery,
-  tagline, category, logo_url, case_study, rate_limit, review_note, requested_at, reviewed_at`;
+  tagline, category, logo_url, case_study, rate_limit, review_note, requested_at, reviewed_at, privacy_url, terms_url, guidelines_accepted_at, guidelines_version`;
 
 /** A member's apps, each with its live credentials (never the keys themselves) and how many members connected it. */
 export async function apps(uid: string) {
@@ -54,22 +61,24 @@ export async function apps(uid: string) {
   const used = new Map((await queryRows<any>(db(), sql`select name, used from service_quota where period = ${hour} and name like 'extapi:%'`)).map((r) => [r.name.slice(7), Number(r.used)]));
   return { apps: rows.map(({ has_secret, ...a }) => ({ ...a, has_secret, limit: a.rate_limit ?? HOURLY,
       keys: ks.filter((k) => k.app_id === a.id).map(({ app_id: _a, ...k }) => ({ ...k, used_this_hour: used.get(k.id) ?? 0 })) })),
-    scopes: SCOPES, limits: { requests_per_hour: HOURLY } };
+    scopes: SCOPES, categories: CATEGORIES, guidelines_version: GUIDELINES_VERSION, limits: { requests_per_hour: HOURLY } };
 }
 async function mine(uid: string, id: string) {
   const a = await queryOne<any>(db(), sql`select * from apps where id = ${id} and owner_id = ${uid}`);
   if (!a) throw bad("No such app.", 404);
   return a;
 }
+/** A new app, from the wizard: its name, then what members will see, then where it sends them back. Only the name is required
+ * to start; the rest is needed before review. Returns the new app's id with the list. */
 export async function createApp(uid: string, b: Record<string, unknown>) {
   const name = String(b.name ?? "").trim().slice(0, 60);
   if (!name) throw bad("Name your app.");
-  if (b.website && !url(b.website)) throw bad("The website isn't a web address.");
   const n = await queryOne<{ n: number }>(db(), sql`select count(*)::int n from apps where owner_id = ${uid}`);
   if (Number(n?.n ?? 0) >= MAX_APPS) throw bad(`Up to ${MAX_APPS} apps.`);
   const id = randomBytes(8).toString("hex");
-  await db().execute(sql`insert into apps(id, owner_id, name, description, website, created_at, client_id)
-    values (${id}, ${uid}, ${name}, ${String(b.description ?? "").trim().slice(0, 600) || null}, ${url(b.website)}, ${now()}, ${`ia_app_${randomBytes(9).toString("base64url")}`})`);
+  await db().execute(sql`insert into apps(id, owner_id, name, created_at, client_id) values (${id}, ${uid}, ${name}, ${now()}, ${clientId()})`);
+  try { await updateApp(uid, id, b); }
+  catch (e) { await db().execute(sql`delete from apps where id = ${id}`); throw e; }
   return { id, ...(await apps(uid)) };
 }
 /** Edit an app's details and listing. Redirect URIs must be https (or http on localhost). */
@@ -79,6 +88,9 @@ export async function updateApp(uid: string, id: string, b: Record<string, unkno
   if (!name) throw bad("Name your app.");
   if (b.website && !url(b.website)) throw bad("The website isn't a web address.");
   if (b.logo_url && !url(b.logo_url, false)) throw bad("The logo must be an https address.");
+  if (b.privacy_url && !url(b.privacy_url, false)) throw bad("The privacy policy must be an https address.");
+  if (b.terms_url && !url(b.terms_url, false)) throw bad("The terms of service must be an https address.");
+  if (b.category && !(CATEGORIES as readonly string[]).includes(String(b.category))) throw bad(`Pick a category: ${CATEGORIES.join(", ")}.`);
   let uris: string[] = a.redirect_uris ?? [];
   if (b.redirect_uris !== undefined) {
     const raw = (Array.isArray(b.redirect_uris) ? b.redirect_uris : String(b.redirect_uris ?? "").split(/\s+/)).map(String).filter(Boolean).slice(0, 10);
@@ -89,13 +101,16 @@ export async function updateApp(uid: string, id: string, b: Record<string, unkno
   const pick = (k: string, n: number) => (b[k] !== undefined ? String(b[k] ?? "").trim().slice(0, n) || null : a[k]);
   await db().execute(sql`update apps set name = ${name}, description = ${pick("description", 600)}, website = ${b.website !== undefined ? url(b.website) : a.website},
     tagline = ${pick("tagline", 140)}, category = ${pick("category", 40)}, logo_url = ${b.logo_url !== undefined ? url(b.logo_url, false) : a.logo_url},
+    privacy_url = ${b.privacy_url !== undefined ? url(b.privacy_url, false) : a.privacy_url}, terms_url = ${b.terms_url !== undefined ? url(b.terms_url, false) : a.terms_url},
     redirect_uris = array(select jsonb_array_elements_text(${JSON.stringify(uris)}::jsonb)),
     gallery = ${b.gallery !== undefined ? Boolean(b.gallery) && a.state === "approved" : a.gallery}
     where id = ${id}`);
   return apps(uid);
 }
-/** Ask for review (development or rejected → review), or withdraw it. Review needs the details members will see. */
-export async function requestReview(uid: string, id: string, withdraw = false) {
+/** Ask for review (development or rejected → review), or withdraw it. Review is how an app reaches the public and the gallery:
+ * it needs the details members will see, a privacy policy and terms of service, and the developer's acceptance of the app
+ * guidelines and terms (this version). */
+export async function requestReview(uid: string, id: string, withdraw = false, b: Record<string, unknown> = {}) {
   const a = await mine(uid, id);
   if (withdraw) {
     if (a.state !== "review") throw bad("It isn't waiting for review.", 409);
@@ -103,9 +118,12 @@ export async function requestReview(uid: string, id: string, withdraw = false) {
     return apps(uid);
   }
   if (!["development", "rejected"].includes(a.state)) throw bad(a.state === "suspended" ? "A suspended app can't ask for review." : "It's already in review or approved.", 409);
-  const missing = [!a.description && "a description", !a.website && "a website", !(a.redirect_uris?.length) && "a redirect URI"].filter(Boolean);
+  const missing = [!a.description && "a description", !a.website && "a website", !a.category && "a category", !a.logo_url && "a logo",
+    !a.privacy_url && "a privacy policy", !a.terms_url && "terms of service", !(a.redirect_uris?.length) && "a redirect URI"].filter(Boolean);
   if (missing.length) throw bad(`Add ${missing.join(", ")} first.`);
-  await db().execute(sql`update apps set state = 'review', requested_at = ${now()}, review_note = null where id = ${id}`);
+  if (b.accept_guidelines !== GUIDELINES_VERSION) throw bad(`Accept the app guidelines and developer terms (version ${GUIDELINES_VERSION}) to ask for review.`);
+  await db().execute(sql`update apps set state = 'review', requested_at = ${now()}, review_note = null, guidelines_accepted_at = ${now()},
+    guidelines_version = ${GUIDELINES_VERSION} where id = ${id}`);
   return apps(uid);
 }
 /** A new client secret for an app with a server (shown once). Apps that run in a browser or on a device use PKCE alone. */
@@ -145,7 +163,11 @@ export async function revokeKey(uid: string, id: string) {
 }
 
 // ------------------------------------------------------------------------------------------------- a request's key
-export type Caller = { id: string; uid: string; scopes: string[]; precision: string; handle: string | null; name: string; app: string | null; appId: string | null };
+export type Caller = { id: string; uid: string; scopes: string[]; precision: string; handle: string | null; name: string; app: string | null; appId: string | null;
+  rate?: Rate };
+/** This hour's budget for a credential, for the RateLimit headers (IETF draft-ietf-httpapi-ratelimit-headers). */
+export type Rate = { limit: number; remaining: number; reset: number };
+const rate = (limit: number, used: number): Rate => ({ limit, remaining: Math.max(0, limit - used), reset: 3600 - (now() % 3600) });
 /** The credential behind a request: a member's key (ia_key_) or an OAuth access token (ia_at_). Counts the hour's use. */
 export async function caller(authorization: string | undefined): Promise<Caller> {
   const m = /^Bearer\s+(ia_(?:key|at)_[A-Za-z0-9_-]{20,80})$/.exec(authorization ?? "");
@@ -166,9 +188,10 @@ export async function caller(authorization: string | undefined): Promise<Caller>
   const hour = new Date().toISOString().slice(0, 13);
   const q = (await db().execute(sql`insert into service_quota(name, period, used) values (${`extapi:${r.id}`}, ${hour}, 1)
     on conflict (name, period) do update set used = service_quota.used + 1 returning used`)).rows[0] as any;
-  if (Number(q.used) > limit) throw Object.assign(bad(`This credential has made ${limit} requests this hour. Try again next hour.`, 429), { caller: r });
+  if (Number(q.used) > limit) throw Object.assign(bad(`This credential has made ${limit} requests this hour. Try again next hour.`, 429), { caller: r, rate: rate(limit, Number(q.used)) });
   if (Number(q.used) === 1) await db().execute(sql`update api_keys set last_used_at = ${now()} where id = ${r.id}`);
-  return { id: r.id, uid: r.uid, scopes: r.scopes, precision: r.precision, handle: r.handle, name: r.name, app: r.app ?? null, appId: r.app_id ?? null };
+  return { id: r.id, uid: r.uid, scopes: r.scopes, precision: r.precision, handle: r.handle, name: r.name, app: r.app ?? null, appId: r.app_id ?? null,
+    rate: rate(limit, Number(q.used)) };
 }
 const need = (c: Caller, scope: string) => { if (!c.scopes.includes(scope)) throw bad(`This credential can't use ${scope}.`, 403); };
 
@@ -208,6 +231,21 @@ export async function sweep() {
   await db().execute(sql`delete from oauth_codes where expires_at < ${now() - 86400}`);
   await db().execute(sql`delete from api_keys where kind = 'oauth' and expires_at < ${now() - 86400}`);
   await db().execute(sql`delete from webhook_deliveries where created_at < ${now() - 30 * 86400}`);
+  await db().execute(sql`delete from api_idempotency where created_at < ${now() - 86400}`);
+}
+
+// ------------------------------------------------------------------------------------------------------ idempotency
+/** A POST sent again with the same Idempotency-Key (within 24 hours) gets the first answer back instead of acting twice.
+ * The same key with a different body is a mistake, answered 422. */
+export async function replay(credentialId: string, key: string, fingerprint: string) {
+  const r = await queryOne<any>(db(), sql`select status, body, fingerprint from api_idempotency where credential_id = ${credentialId} and key = ${key}
+    and created_at > ${now() - 86400}`);
+  if (r && r.fingerprint !== fingerprint) throw new HTTPException(422, { message: "This Idempotency-Key was already used with a different request body." });
+  return r ? { status: Number(r.status), body: r.body } : null;
+}
+export async function remember(credentialId: string, key: string, fingerprint: string, status: number, body: unknown) {
+  await db().execute(sql`insert into api_idempotency(credential_id, key, status, body, fingerprint, created_at)
+    values (${credentialId}, ${key}, ${status}, ${JSON.stringify(body ?? null)}::jsonb, ${fingerprint}, ${now()}) on conflict do nothing`);
 }
 
 // ---------------------------------------------------------------------------------------------------- what it reads
@@ -277,7 +315,7 @@ export async function list(c: Caller, id: string) {
 }
 
 export const me = (c: Caller) => ({ handle: c.handle, name: c.name, app: c.app, scopes: c.scopes, precision: c.precision,
-  limits: { requests_per_hour: HOURLY, page_size: 500 } });
+  limits: { requests_per_hour: c.rate?.limit ?? HOURLY, remaining_this_hour: c.rate?.remaining ?? null, page_size: 500 } });
 
 // ------------------------------------------------------------------------------------------- check-ins, trips, stats
 /** Your check-in history, newest first: when (with your UTC offset in minutes), where, your note and who you were with.

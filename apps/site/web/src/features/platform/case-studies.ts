@@ -1,8 +1,8 @@
-/** Case studies in the developer portal (/platform/developers/case-studies/$slug). Plain data, so they prerender and read well anywhere. */
+/** Case studies in the developer portal (/platform/case-studies/$slug). Plain data, so they prerender and read well anywhere. */
 export type CaseStudy = {
   title: string; summary: string; site: string; uses: string[];
   facts: [string, string][];
-  sections: { title: string; body: string[]; code?: string }[];
+  sections: { title: string; body: string[]; code?: string; lang?: "bash" | "python" | "typescript" | "json" | "http" }[];
 };
 
 export const CASE_STUDIES: Record<string, CaseStudy> = {
@@ -25,10 +25,10 @@ export const CASE_STUDIES: Record<string, CaseStudy> = {
         "The owner clicks Connect in the site's admin. The site makes a PKCE verifier, seals it with the state in a short cookie scoped to the callback, and sends Dustin to the consent screen asking for checkins, places, location and location.write. He can untick any of them.",
         "The callback swaps the code (and the verifier) for an access token that lasts an hour and a refresh token that changes every time it's used. Both are sealed in the site's database. If a refresh token is ever presented twice, Internet Adventurer ends the grant, so a copied token is useless.",
       ], code: `GET https://internetadventurer.com/oauth/authorize
-  ?response_type=code&client_id=ia_app_dustinwhittle-com
+  ?response_type=code&client_id=ia_app_9c2e…
   &redirect_uri=https://dustinwhittle.com/api/v1/integrations/internetadventurer/callback
   &scope=checkins places location location.write
-  &state=…&code_challenge=…&code_challenge_method=S256` },
+  &state=…&code_challenge=…&code_challenge_method=S256`, lang: "http" },
       { title: "Reading check-ins without duplicating history", body: [
         "The first sync walks the history newest first with GET /checkins?before=, saving its place between 35-second slices so it never outlasts a serverless function. After that it asks only for ?after= the newest check-in it holds.",
         "Check-ins that began on Swarm keep Foursquare's own id, so they landed on exactly the rows the old Swarm sync had written: years of history, zero duplicates. Check-ins made on Internet Adventurer are stored under a new source of their own.",

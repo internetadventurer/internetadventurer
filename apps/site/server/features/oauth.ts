@@ -29,7 +29,7 @@ const bad = (m: string, s: 400 | 403 | 404 = 400) => new HTTPException(s, { mess
 /** Check an authorization request and say what the consent screen shows. Never redirects: errors are shown to the member. */
 export async function describe(uid: string, q: Record<string, string | undefined>) {
   if (q.response_type !== "code") throw bad("This app asked in a way we don't support (response_type must be code).");
-  const app = await queryOne<any>(db(), sql`select a.id, a.name, a.description, a.website, a.logo_url, a.verified, a.state, a.owner_id, a.redirect_uris,
+  const app = await queryOne<any>(db(), sql`select a.id, a.name, a.description, a.website, a.logo_url, a.verified, a.state, a.owner_id, a.redirect_uris, a.privacy_url, a.terms_url, a.category,
       u.name owner, u.handle owner_handle from apps a join "user" u on u.id = a.owner_id where a.client_id = ${q.client_id ?? ""}`);
   if (!app) throw bad("We don't know this app (its client_id is wrong).", 404);
   if (!q.redirect_uri || !(app.redirect_uris ?? []).includes(q.redirect_uri)) throw bad("This app asked to send you back to an address it hasn't registered.");
@@ -40,7 +40,7 @@ export async function describe(uid: string, q: Record<string, string | undefined
   if (!scopes.length) throw bad("This app didn't say what it wants to do.");
   const existing = await queryOne<any>(db(), sql`select scopes, precision from oauth_grants where app_id = ${app.id} and user_id = ${uid} and revoked_at is null order by created_at desc limit 1`);
   return { app: { name: app.name, description: app.description, website: app.website, logo_url: app.logo_url, verified: app.verified,
-      in_development: app.state !== "approved", owner: app.owner, owner_handle: app.owner_handle },
+      privacy_url: app.privacy_url, terms_url: app.terms_url, category: app.category, in_development: app.state !== "approved", owner: app.owner, owner_handle: app.owner_handle },
     scopes, precision: PRECISIONS.includes(String(q.precision)) ? q.precision : "exact", redirect_host: new URL(q.redirect_uri).host,
     already: existing ? { scopes: existing.scopes, precision: existing.precision } : null };
 }
@@ -129,13 +129,16 @@ export async function revoke(b: Record<string, string | undefined>, basic?: stri
 
 // --------------------------------------------------------------------------------------- the member's connected apps
 export async function connected(uid: string) {
-  return { apps: await queryRows(db(), sql`select g.id, g.scopes, g.precision, g.created_at, g.last_used_at, a.name, a.website, a.verified, a.logo_url
+  return { apps: await queryRows(db(), sql`select g.id, g.scopes, g.precision, g.created_at, g.last_used_at, a.name, a.website, a.verified, a.logo_url, a.privacy_url, a.terms_url, a.category
     from oauth_grants g join apps a on a.id = g.app_id where g.user_id = ${uid} and g.revoked_at is null order by g.created_at desc`) };
 }
+/** The member disconnects an app: its tokens stop working at once, and the app hears it as an app.disconnected webhook. */
 export async function disconnect(uid: string, id: string) {
-  const r = await queryOne(db(), sql`update oauth_grants set revoked_at = ${now()} where id = ${id} and user_id = ${uid} and revoked_at is null returning id`);
+  const r = await queryOne<{ id: string; app_id: string }>(db(), sql`update oauth_grants set revoked_at = ${now()} where id = ${id} and user_id = ${uid}
+    and revoked_at is null returning id, app_id`);
   if (!r) throw bad("No such connection.", 404);
   await db().execute(sql`update api_keys set revoked_at = ${now()} where grant_id = ${id} and revoked_at is null`);
+  await import("./webhooks.js").then((w) => w.emitApp(r.app_id, uid, "app.disconnected", { connection_id: id, by: "member", at: new Date().toISOString() })).catch(() => 0);
   return connected(uid);
 }
 
@@ -144,8 +147,8 @@ export const metadata = (origin: string) => ({
   issuer: origin, authorization_endpoint: `${origin}/oauth/authorize`, token_endpoint: `${origin}/api/oauth/token`,
   revocation_endpoint: `${origin}/api/oauth/revoke`, response_types_supported: ["code"], grant_types_supported: ["authorization_code", "refresh_token"],
   code_challenge_methods_supported: ["S256"], token_endpoint_auth_methods_supported: ["none", "client_secret_basic", "client_secret_post"],
-  scopes_supported: [...SCOPES], service_documentation: `${origin}/platform/developers`,
+  scopes_supported: [...SCOPES], service_documentation: `${origin}/platform/documentation`,
 });
 /** RFC 9728: the API and MCP server say which authorization server issues their tokens. */
 export const resource = (origin: string) => ({ resource: `${origin}/api/external`, authorization_servers: [origin], scopes_supported: [...SCOPES],
-  bearer_methods_supported: ["header"], resource_documentation: `${origin}/platform/developers` });
+  bearer_methods_supported: ["header"], resource_documentation: `${origin}/platform/documentation` });

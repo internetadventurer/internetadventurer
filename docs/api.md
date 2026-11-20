@@ -3,15 +3,30 @@
 An open API for places and travel: open place data for anyone, and each member's own places, check-ins, location
 trail, lists and trips for the apps they authorize. The pages:
 
+One section, `/platform`, with the site's width and header, a sub-navigation and a **Dashboard** button on every page
+(`web/src/features/platform/shell.tsx`):
+
 | Page | What it is |
 | --- | --- |
-| `/platform` | What we offer and who it's for |
-| `/platform/developers` | Onboarding, use cases, OAuth, webhooks and the reference, rendered from the API's own OpenAPI 3.1 document (`/api/external/v1/openapi.json`), so the docs can't drift from the code. `/developers` redirects here |
-| `/platform/developers/dashboard` | A developer's apps: lifecycle, OAuth settings, keys, usage and webhooks |
-| `/platform/developers/apps` | The gallery of approved apps that chose to be listed |
-| `/platform/developers/case-studies/dustinwhittle-com` | The first app's write-up (`web/src/features/platform/case-studies.ts`) |
-| `/oauth/authorize` | The consent screen members see |
-| Admin › Developers | Every app, the review queue and the levers |
+| `/platform` | The landing page: use cases (each naming the parts of the API it uses), then Get started, what we offer, our promises and the showcase |
+| `/platform/documentation` | Getting started: base URL and versions, credentials, scopes and precision, OAuth 2.1, requests and errors, rate limits, idempotency, MCP and SDKs |
+| `/platform/documentation/quickstart` | Five steps from no account to reading and writing your own data |
+| `/platform/documentation/reference` | Every operation, rendered from the OpenAPI 3.1 document (`/api/external/v1/openapi.json`), so the docs can't drift from the code |
+| `/platform/documentation/examples` | Common recipes: incremental sync, connecting a member, checking in, sending location, export, verifying a webhook |
+| `/platform/documentation/webhooks` | Every event (from the document's `webhooks`), the payload, the signing secret, verifying and retries |
+| `/platform/guidelines` | The app guidelines and developer terms, versioned |
+| `/platform/gallery` | Approved apps that chose to be listed, filtered by category |
+| `/platform/case-studies/dustinwhittle-com` | The first app's write-up (`web/src/features/platform/case-studies.ts`) |
+| `/platform/dashboard` | A developer's apps, as a list |
+| `/platform/dashboard/new` | The new-app wizard: name, listing (category, description, website, logo), policies (privacy policy, terms), sign-in (redirect URIs) |
+| `/platform/dashboard/apps/{id}` | One app, with breadcrumbs back to the dashboard and tabs: Overview, Credentials, Webhooks, Usage, Settings |
+| `/oauth/authorize` | The consent screen members see, with the app's category, privacy policy and terms |
+| Account › Connected apps | A member's connected apps (also in the privacy center), with Disconnect |
+| Admin › Developers | Every app, the review queue (a badge on Admin's menu) and the levers |
+
+Every older address (`/developers`, `/platform/developers/…`) redirects to its new page. Code examples are highlighted
+with Shiki (`web/src/features/platform/code.tsx`: four grammars, HTTP as plain text, the JavaScript regex engine, loaded on first use) and
+each has a copy button.
 
 ## How it is built
 
@@ -37,29 +52,36 @@ Add an operation to `OPS` and it appears in all three. The data access is in `se
 
 ## Apps
 
-A member makes an **app** in the dashboard and gets the Developer badge. Each app has a client id (`ia_app_…`), an
-optional client secret (`ia_cs_…`, for server apps; shown once), up to ten redirect addresses (https, or http on
-localhost), and a state:
+Any member can make an **app** in the dashboard's wizard and gets the Developer badge. Each app has a client id
+(`ia_app_` and 32 random hex characters: 128 bits that say nothing about the app or its owner), an optional client
+secret (`ia_cs_…`, for server apps), up to ten redirect URIs (https, or http on localhost), a listing (tagline,
+description, website, a category from a fixed list, a logo), links to its own privacy policy and terms of service, and
+a state:
 
 | State | Who can use it | Next |
 | --- | --- | --- |
-| development | personal keys; OAuth only for its developer | request review (needs a description, website and a redirect address) |
+| development | personal keys; OAuth only for its developer | request review: needs the description, website, category, logo, privacy policy, terms and a redirect URI, and accepting the current app guidelines (`GUIDELINES_VERSION`) |
 | review | the same | approved or rejected by an administrator; the developer can withdraw |
 | approved | any member over OAuth | may be listed in the gallery |
 | rejected | as development | the note says what to fix; request again |
 | suspended | nobody: keys and tokens answer 403 | an administrator restores it to development |
 
-Administrators can also **verify** an app (the allowlist: a tick on the consent screen and in the gallery, listed
+Approving needs the privacy policy, the terms and the accepted guidelines; Admin › Developers shows them as a checklist
+with links. Administrators can also **verify** an app (the allowlist: a tick on the consent screen and in the gallery, listed
 first) and set its **hourly limit** (default 600 a key or token). Rejecting or suspending needs a note, which the
 developer sees.
 
 ## Credentials
 
-- **Personal keys** (`ia_key_…`, shown once, stored as a SHA-256 hash) read only their maker's data.
+- **Personal keys** (`ia_key_…`, stored as a SHA-256 hash) read only their maker's data.
+- **Showing secrets:** a new key or client secret opens in a dialog with a one-click copy and the warning that this is
+  the only time it can be seen (`web/src/features/platform/secret.tsx`); the dialog won't close by accident before
+  it's copied. Webhook signing secrets are sealed rather than hashed (we sign with them), so the developer can show
+  one again from the Webhooks tab.
 - **OAuth 2.1 access tokens** (`ia_at_…`, one hour) for members who connect an app on the consent screen. PKCE with
   S256 is required for every app. Refresh tokens (`ia_rt_…`) rotate on every use; presenting an old one again ends the
   grant. Codes last ten minutes and work once. A member can give less than an app asks for, never more, and
-  disconnects apps in the privacy center. Discovery: `/.well-known/oauth-authorization-server` (RFC 8414) and
+  disconnects apps from Account (or the privacy center), which sends the app an `app.disconnected` webhook. Discovery: `/.well-known/oauth-authorization-server` (RFC 8414) and
   `/.well-known/oauth-protected-resource` (RFC 9728); a 401 from the API carries `WWW-Authenticate` pointing at the
   latter, so MCP clients find the sign-in themselves. Token and revoke: `POST /api/oauth/token`, `/api/oauth/revoke`.
 
@@ -71,11 +93,24 @@ Rules that hold for every credential: only the connected member's data; nothing 
 homes; check-ins made through the API are shared with nobody unless `circles` is given; revoking a key, disconnecting
 an app, or deleting it stops it at once.
 
+## Requests and answers
+
+- **Errors** are problem details (RFC 9457, `application/problem+json`) with `detail`, often a `hint`, and the request
+  id, which every answer also carries as `X-Request-Id`.
+- **Rate limits:** every credentialed answer carries the IETF `RateLimit-Policy` (`"hourly";q=600;w=3600`) and
+  `RateLimit` (`"hourly";r=<left>;t=<seconds to reset>`) headers; a 429 adds `Retry-After`. CORS exposes them.
+- **Idempotency:** a `POST` with an `Idempotency-Key` header is answered once and replayed for 24 hours
+  (`Idempotent-Replayed: true`); the same key with a different body is a 422. Stored in `api_idempotency`, swept by
+  the cron.
+- **Versions:** `/api/external/v1`; changes inside v1 only add things.
+
 ## Webhooks
 
 Up to five endpoints an app, each subscribed to events: `checkin.created`, `checkin.deleted`, `checkins.synced`,
-`location.added` (and `ping` from the dashboard's Send test). An event goes to an app only for members whose key or
-grant holds the event's scope. Payloads are thin (ids and counts); apps read the data through the API.
+`location.added`, `app.disconnected` (and `ping` from the dashboard's Send test). An event goes to an app only for
+members whose key or grant holds the event's scope; `app.disconnected` goes to the app it concerns. Payloads are thin
+(ids and counts) and name the member by the handle `GET /me` returns (`member.handle`); apps read the data through the
+API. The OpenAPI document lists every event under `webhooks`.
 
 Signed the Standard Webhooks way: `webhook-id`, `webhook-timestamp`, `webhook-signature: v1,<base64 HMAC-SHA256 of
 id.timestamp.body>` with the endpoint's `whsec_…` secret (sealed at rest). A delivery that doesn't get a 2xx within ten
@@ -91,7 +126,7 @@ by day, endpoint and status and the error rate; Admin › Developers shows the s
 open API.
 
 Tables (all server-owned, row-level security on with no member policy): `apps`, `api_keys`, `oauth_codes`,
-`oauth_grants`, `oauth_refresh_used`, `webhooks`, `webhook_deliveries`, `api_usage`, `api_requests`.
+`oauth_grants`, `oauth_refresh_used`, `webhooks`, `webhook_deliveries`, `api_usage`, `api_requests`, `api_idempotency`.
 
 ## SDKs
 

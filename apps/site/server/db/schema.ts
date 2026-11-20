@@ -964,7 +964,15 @@ export const apps = pgTable("apps", {
   tagline: text(), category: text(), logoUrl: text(), caseStudy: text(),         // gallery listing; caseStudy: a page slug
   rateLimit: integer(),                                                           // requests an hour per credential; null: the default
   reviewNote: text(), requestedAt: epoch(), reviewedAt: epoch(), reviewedBy: text(),
+  privacyUrl: text(), termsUrl: text(),                                           // required before review: members read them on the consent screen
+  guidelinesAcceptedAt: epoch(), guidelinesVersion: text(),                       // the developer accepted the app guidelines and terms (this version)
 }, (t) => [index().on(t.ownerId), index().on(t.state)]).enableRLS();
+
+/** A POST's answer, kept 24 hours under its Idempotency-Key, so a retried request returns the first answer instead of acting twice. */
+export const apiIdempotency = pgTable("api_idempotency", {
+  credentialId: text().notNull(), key: text().notNull(), status: integer().notNull(), body: jsonb().notNull(), fingerprint: text().notNull(),
+  createdAt: epoch().notNull(),
+}, (t) => [primaryKey({ columns: [t.credentialId, t.key] }), index().on(t.createdAt)]).enableRLS();
 
 /** A member's consent to an app (OAuth): its scopes and precision, and the refresh token's hash. Revoking it ends the
  * app's access to that member at once. Server-owned. */
