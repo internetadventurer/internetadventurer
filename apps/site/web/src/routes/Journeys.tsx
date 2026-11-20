@@ -50,7 +50,7 @@ export default function Journeys() {
                 {l} <span class="opacity-60">{k ? q.data!.continents[k] : all().length}</span></button>
             </Show>)}</For>
         </div>
-        <div class="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <div class="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <Card><CardHeader title="Top 50 journeys" subtitle="At least one on every continent · click one for the plan" />
             <CardContent class="max-h-[80vh] divide-y overflow-auto p-0" data-testid="journey-list">
               <For each={regions()}>{(r: any) => (

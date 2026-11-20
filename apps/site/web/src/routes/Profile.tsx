@@ -100,7 +100,7 @@ export default function Profile() {
               <p class="text-sm text-muted-foreground">Latest check-in {date(b().location.at, 16).replace("T", " ")}</p></section>
           </Show>
 
-          <div class="grid gap-6 lg:grid-cols-2">
+          <div class="grid gap-4 lg:grid-cols-2">
             <Show when={b().cities?.length}>
               <section class={card} data-testid="profile-cities"><div class="eyebrow text-glow">Cities</div>
                 <div class="mt-3 flex flex-wrap gap-2"><For each={b().cities.slice(0, 40)}>{(c: any) => <span class="rounded-full bg-muted px-3 py-1 text-sm">{c.city}{c.cc ? `, ${c.cc}` : ""}</span>}</For></div></section>

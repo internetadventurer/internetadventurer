@@ -57,7 +57,7 @@ export default function ContentPanel() {
     <div class="space-y-6" data-testid="admin-content">
       <Show when={q.data}>{(d) => (<>
         <Show when={!d().storage}><p class="rounded-xl bg-warn/10 px-3 py-2 text-sm text-warn">Object storage isn't set up, so images can't be replaced yet (they're kept in the primary bucket). Text can be edited as usual. Set it up in Admin › Backups › Storage.</p></Show>
-        <div class="grid gap-6 xl:grid-cols-2">
+        <div class="grid gap-4 xl:grid-cols-2">
           <For each={d().groups}>{(g: any) => (
             <Card data-testid={`content-group-${g.id}`}><CardHeader title={g.label} subtitle={g.help} />
               <CardContent><div class="divide-y rounded-2xl border text-sm">

@@ -54,7 +54,7 @@ export default function Account() {
       <PageHeader title="Account" subtitle={<>Signed in as <b>{u().name}</b> · @{u().handle}</>}
         actions={<Show when={u().fsq_id}><a href={userUrl(u().fsq_id)} target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium ring-1 ring-border hover:bg-muted">Your Foursquare profile ↗</a>
           <a href={historyUrl(u().fsq_id)} target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium ring-1 ring-border hover:bg-muted">Your checkin history ↗</a></Show>} />
-      <div class="grid gap-6 lg:grid-cols-2">
+      <div class="grid gap-4 lg:grid-cols-2">
         <Card><CardHeader title="You" subtitle="Your account and its status" />
           <CardContent class="space-y-3 text-sm">
             <div class="flex items-center gap-3">

@@ -289,7 +289,7 @@ export function Layout() {
             <For each={hub().pages}>{(p) => <Link to={p.to as any} class={cn("whitespace-nowrap rounded-full px-3.5 py-2 text-xs", active(p.to) ? "vibrant text-primary-foreground" : "bg-muted text-muted-foreground")}>{p.label}</Link>}</For>
           </div>
         </Show>
-        <div class="mx-auto w-full max-w-7xl flex-1 px-5 py-8 md:px-8">
+        <div class="page-frame mx-auto w-full max-w-[1600px] flex-1 px-6 py-6 md:px-10">
           <Show when={approved(ses.data) || isPublic(loc().pathname) || !isKnownPath(loc().pathname, Object.keys(router.routesByPath))
             || (!!ses.data?.user && loc().pathname === "/account")}
             fallback={<SignInCard pending={!!ses.data?.user} />}>
@@ -316,7 +316,7 @@ export function Layout() {
               class={cn("flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] transition", hub().id === h.id ? "font-semibold text-primary" : "text-muted-foreground")}>
               <h.icon class={cn("h-5 w-5 transition", hub().id === h.id && "scale-110")} />{h.short}</Link>)}</For>
         </nav>
-        <footer class="mx-auto mt-auto mb-16 md:mb-0 flex w-full max-w-7xl flex-wrap items-center gap-x-4 gap-y-1 border-t px-5 py-6 text-xs text-muted-foreground md:px-8">
+        <footer class="mx-auto mt-auto mb-16 md:mb-0 flex w-full max-w-[1600px] flex-wrap items-center gap-x-4 gap-y-1 border-t px-6 py-6 md:px-10 text-xs text-muted-foreground md:px-8">
           <Logo class="h-5 w-5 rounded-md" /><span class="font-display font-semibold text-foreground">Internet Adventurer</span>
           <span class="inline-flex items-center gap-1.5">
             <span>· Made by <a href="https://dustinwhittle.com" target="_blank" rel="noopener" class="font-medium text-foreground hover:text-primary">{AUTHOR}</a></span>

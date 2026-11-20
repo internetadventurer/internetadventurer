@@ -20,7 +20,7 @@ export default function SharedJournal() {
         <Link to="/" class="mt-4 inline-block text-primary">Internet Adventurer →</Link></div>}>
     <Show when={q.data} fallback={<Skeleton class="h-96" />}>
       {(d) => (
-        <div class="mx-auto max-w-3xl">
+        <div class="space-y-8">
           <div class="night topo mb-6 rounded-[24px] p-8 text-white ring-1 ring-white/10">
             <p class="text-sm text-white/70">A travel journal by {d().author.name}</p>
             <h1 class="font-display mt-1 text-4xl font-semibold">{d().journal.trip.name}</h1>

@@ -19,7 +19,7 @@ export default function Newsletter() {
     try { await fn(); setSaid(ok); } catch (e) { setErr(errText(e, { ref: false })); } finally { setBusy(false); }
   };
   return (
-    <div class="mx-auto max-w-xl">
+    <div class="space-y-8">
       <PageHeader title={<>The <span class="vibrant-text">newsletter</span></>}
         subtitle="New journeys from our explorers, now and then. Every issue is read by an editor first, and every issue has a one-click unsubscribe." />
       <Card><CardContent class="space-y-4 pt-5 text-sm" data-testid="newsletter">

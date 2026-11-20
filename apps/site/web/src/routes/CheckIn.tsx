@@ -76,7 +76,7 @@ export default function CheckInPage() {
   const stepIndex = () => STEPS.findIndex((s) => s.id === step());
 
   return (
-    <div class="mx-auto max-w-2xl">
+    <div class="space-y-8">
       <PageHeader title={<>Check <span class="vibrant-text">in</span></>} subtitle="It joins your own history. Nobody else sees it unless you choose who." />
       <Show when={step() !== "done"}>
         <ol class="mb-4 flex gap-2 text-xs" aria-label="Steps">

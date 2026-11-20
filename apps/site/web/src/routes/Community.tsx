@@ -180,7 +180,7 @@ function HowItWorks(props: { signedOut: boolean }) {
     { icon: Trophy, title: "Join when you choose", body: "You start private. Opt in to the leaderboards and explorer levels when you're ready, and out again anytime." },
   ];
   return (
-    <section class="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+    <section class="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
       <div class="rounded-[24px] border bg-card p-5 md:p-6">
         <div class="eyebrow text-glow">How it works</div>
         <h2 class="font-display mt-1 text-3xl font-semibold">Three steps to your atlas</h2>

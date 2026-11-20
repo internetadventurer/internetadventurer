@@ -105,8 +105,8 @@ export function Platform() {
     <PlatformPage testid="platform" title="Build on Internet Adventurer"
       subtitle="Build on the member-owned record of a life's places: check-ins, places, trails, trips and open place knowledge, with each member deciding exactly what your app sees. Open data needs no key; members' data comes with their consent. Free."
       actions={<Link to={P.quickstart as any} class={`border border-white/25 bg-white/10 text-white hover:bg-white/15 ${pill}`}>Quick start <ArrowRight class="h-4 w-4" /></Link>}>
-      <div class="space-y-12">
-        <section aria-labelledby="hero-code-h" class="grid items-center gap-8 lg:grid-cols-[1fr_1.15fr]" data-testid="platform-hero-code">
+      <div class="space-y-8">
+        <section aria-labelledby="hero-code-h" class="grid items-center gap-4 lg:grid-cols-[1fr_1.15fr]" data-testid="platform-hero-code">
           <div class="space-y-4">
             <h2 id="hero-code-h" class="font-display text-3xl font-semibold tracking-tight md:text-4xl">A few lines to a whole travel history</h2>
             <p class="text-[15px] leading-relaxed text-muted-foreground">Search years of check-ins, correct a place, build a list or a trip journal. Our client libraries follow pages, retry safely and turn problems into errors, in the language you already use.</p>
@@ -141,7 +141,7 @@ export function Platform() {
         </DocSection>
 
         <DocSection id="get-started" title="Get started" lead="From nothing to an app members can connect, in an afternoon.">
-          <div class="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
+          <div class="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
             <ol class="space-y-3">
               <For each={STEPS}>{([t, d, cta, to], i) => (
                 <li class="flex gap-3 rounded-3xl border bg-card p-4">
@@ -244,7 +244,7 @@ export function CaseStudy() {
   const params = useParams({ strict: false }) as () => { slug?: string };
   const s = () => CASE_STUDIES[params().slug ?? ""];
   return (
-    <Show when={s()} fallback={<div class="mx-auto max-w-5xl"><PageHeader title="No such case study" /><Link to={P.gallery as any} class="text-primary hover:underline">The gallery</Link></div>}>
+    <Show when={s()} fallback={<div><PageHeader title="No such case study" /><Link to={P.gallery as any} class="text-primary hover:underline">The gallery</Link></div>}>
       {(c) => (
         <PlatformPage testid="case-study" title={c().title} subtitle={c().summary} crumbs={[{ to: P.gallery, label: "Gallery" }, { to: P.gallery, label: "Case study" }]}>
         <article class="space-y-6">

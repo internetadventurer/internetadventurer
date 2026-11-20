@@ -30,8 +30,8 @@ export default function PrivacyCenter() {
     <Show when={p()} fallback={<Skeleton class="h-96" />}>
       <PageHeader title={<>Privacy <span class="vibrant-text">center</span></>}
         subtitle="Everything that decides who sees what of yours. Nothing is shared until you choose; here's everything you've chosen." />
-      <div class="mb-4"><Outcome note={a.note() || aud.note()} err={a.err() || aud.err()} /></div>
-      <div class="grid gap-6 lg:grid-cols-2">
+      <div class="contents"><Outcome note={a.note() || aud.note()} err={a.err() || aud.err()} /></div>
+      <div class="grid gap-4 lg:grid-cols-2">
         <Card data-testid="privacy-profile"><CardHeader title="Your public profile" action={<Link to="/account" class={go}>Change in Account</Link>} />
           <CardContent class="space-y-1 text-sm">
             <p class="flex items-center gap-1.5">{p().profile.public ? <Globe2 class="h-4 w-4" /> : <Lock class="h-4 w-4" />}

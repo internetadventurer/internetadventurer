@@ -169,7 +169,7 @@ export function Headline(props: { h: any; name?: string; globe?: any[]; public?:
         </div>
       </section>
 
-      <div class="mb-8 grid gap-5 lg:grid-cols-[1.35fr_1fr]">
+      <div class="mb-8 grid gap-4 lg:grid-cols-[1.35fr_1fr]">
         <section id="dustin" class="topo topo-ink relative scroll-mt-6 overflow-hidden rounded-[24px] border bg-card p-6 md:p-7">
           <div class="eyebrow text-glow">{props.public ? "Featured explorer" : "Your travels"}</div>
           <div class="mt-2 flex flex-wrap items-end justify-between gap-3">

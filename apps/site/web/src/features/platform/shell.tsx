@@ -52,11 +52,11 @@ function PlatformNav() {
   );
 }
 
-/** A page in the section: the site's width (max-w-5xl; wide for the reference), the poster header with breadcrumbs, the sub-navigation, then the page. */
+/** A page in the section: the site's full width, the poster header with breadcrumbs, the sub-navigation, then the page. */
 export function PlatformPage(props: { title: JSX.Element; subtitle?: JSX.Element; crumbs?: { to: string; label: string }[]; actions?: JSX.Element;
   testid?: string; children: JSX.Element; nav?: boolean; wide?: boolean }) {
   return (
-    <div class={props.wide ? "mx-auto max-w-7xl" : "mx-auto max-w-5xl"} data-testid={props.testid}>
+    <div class="space-y-8" data-testid={props.testid}>
       <PageHeader title={props.title} subtitle={props.subtitle}
         crumbs={<nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em]">
           <Link to={P.home as any} class="text-open-bright hover:underline">Platform</Link>

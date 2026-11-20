@@ -39,7 +39,7 @@ function Contents(props: { items: [string, string][] }) {
 }
 function Next(props: { to: string; label: string; text: string }) {
   return (
-    <Link to={props.to as any} class="mt-12 flex items-center gap-3 rounded-3xl border bg-card p-5 hover:border-primary/50">
+    <Link to={props.to as any} class="mt-8 flex items-center gap-3 rounded-3xl border bg-card p-5 hover:border-primary/50">
       <div class="flex-1"><div class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Next</div>
         <div class="font-semibold">{props.label}</div><p class="text-sm text-muted-foreground">{props.text}</p></div>
       <ArrowRight class="h-5 w-5 text-primary" aria-hidden="true" />
@@ -55,7 +55,7 @@ export function DocsHome() {
       subtitle="How the API works, in the order you'll meet it: where to send requests, how to authenticate, what a credential may see, and how answers, errors and limits behave.">
       <Contents items={[["base", "Base URL"], ["credentials", "Credentials"], ["scopes", "Scopes"], ["oauth", "OAuth 2.1"], ["requests", "Requests and errors"],
         ["limits", "Rate limits"], ["idempotency", "Idempotency"], ["mcp", "MCP"], ["sdks", "Client libraries"]]} />
-      <div class="space-y-12 text-[15px] leading-relaxed">
+      <div class="space-y-8 text-[15px] leading-relaxed">
         <DocSection id="base" title="Base URL and versions" lead="Every endpoint lives under one versioned base. Changes inside v1 only add things; anything that would break you becomes v2, announced months ahead.">
           <Code lang="http" title="Base URL" code={BASE()} />
           <p>The whole API is described by an <a class="text-primary hover:underline" href="/api/external/v1/openapi.json">OpenAPI 3.1 document</a>: generate a client from it, import it into Postman, or read the <Link to={P.reference as any} class="text-primary hover:underline">reference</Link>, which is rendered from it.</p>
@@ -177,7 +177,7 @@ export function Quickstart() {
   return (
     <PlatformPage testid="quickstart" title="Quick start" crumbs={[{ to: P.docs, label: "Documentation" }, { to: P.quickstart, label: "Quick start" }]}
       subtitle="Five steps, about fifteen minutes: from no account to reading and writing your own data.">
-      <ol class="space-y-10">
+      <ol class="space-y-8">
         <Step n={1} title="Search open places, no key">
           <CodeTabs tabs={tabs(`curl "${BASE()}/open/search?q=lisbon&kind=city"`,
             `import httpx\n\nr = httpx.get("${BASE()}/open/search", params={"q": "lisbon", "kind": "city"})\nprint(r.json()["places"])`,
@@ -241,7 +241,7 @@ export function Reference() {
     <PlatformPage wide testid="reference" title="API reference" crumbs={[{ to: P.docs, label: "Documentation" }, { to: P.reference, label: "Reference" }]}
       subtitle={<>Every operation, from the API's own <a href="/api/external/v1/openapi.json" class="underline">OpenAPI 3.1 document</a>, with an example in seven languages and a console to run it live. Each is also an MCP tool.</>}>
       <Show when={spec.data} fallback={<p class="text-sm text-muted-foreground">{spec.error ? "The reference couldn't be loaded." : "Loading the reference…"}</p>}>
-        <div class="grid gap-8 lg:grid-cols-[15rem_minmax(0,1fr)]">
+        <div class="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
           <aside class="lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto" aria-label="Operations">
             <label class="mb-3 block"><span class="sr-only">Filter operations</span>
               <input type="search" class="field field-sm w-full" placeholder="Filter operations" value={filter()} onInput={(e) => setFilter(e.currentTarget.value)} data-testid="ref-filter" /></label>
@@ -256,11 +256,11 @@ export function Reference() {
                 </Show>)}</For>
             </nav>
           </aside>
-          <div class="min-w-0 space-y-16">
+          <div class="min-w-0 space-y-8">
             <ConsoleToken />
             <For each={groups()}>{(g) => (
               <Show when={g.items.some(shown)}>
-                <section id={slugOf(g.tag)} aria-labelledby={`${slugOf(g.tag)}-h`} class="scroll-mt-24 space-y-12">
+                <section id={slugOf(g.tag)} aria-labelledby={`${slugOf(g.tag)}-h`} class="scroll-mt-24 space-y-8">
                   <h2 id={`${slugOf(g.tag)}-h`} class="font-display text-3xl font-semibold tracking-tight">{g.tag}</h2>
                   <For each={g.items.filter(shown)}>{(o) => <Operation {...o} />}</For>
                 </section>
@@ -291,7 +291,7 @@ function Operation(o: RefOp) {
     return o.op["x-stream"] && !Array.isArray(ex) ? JSON.stringify(ex) : o.op["x-stream"] ? ex.map((x: any) => JSON.stringify(x)).join("\n") : JSON.stringify(ex, null, 2);
   };
   return (
-    <article id={o.op.operationId} class="ref-op grid scroll-mt-24 gap-6 border-t pt-8 xl:grid-cols-2" data-testid="api-op">
+    <article id={o.op.operationId} class="ref-op grid scroll-mt-24 gap-4 border-t pt-8 xl:grid-cols-2" data-testid="api-op">
       <div class="min-w-0 space-y-4 text-sm">
         <h3 class="font-display text-xl font-semibold">{o.op.summary}</h3>
         <div class="flex flex-wrap items-center gap-2">
@@ -387,7 +387,7 @@ export function Examples() {
     <PlatformPage testid="examples" title="Examples" crumbs={[{ to: P.docs, label: "Documentation" }, { to: P.examples, label: "Examples" }]}
       subtitle="The recipes most apps need, end to end. Copy them, then change the names.">
       <Contents items={[["sync", "Sync check-ins"], ["connect", "Connect a member"], ["check-in", "Check in"], ["location", "Send location"], ["export", "Export everything"], ["verify", "Verify a webhook"], ["search", "Search and filter"], ["proposals", "Propose corrections"], ["mirror", "Mirror the site"]]} />
-      <div class="space-y-12 text-[15px] leading-relaxed">
+      <div class="space-y-8 text-[15px] leading-relaxed">
         <DocSection id="sync" title="Sync check-ins incrementally" lead="Backfill once, newest first, then ask only for what's new. Store the newest at you've seen.">
           <CodeTabs tabs={tabs(`# backfill: follow next_before until it's null
 curl "${BASE()}/checkins?limit=500" -H "Authorization: Bearer $IA_KEY"
@@ -655,7 +655,7 @@ export function WebhooksDoc() {
     <PlatformPage testid="webhooks-doc" title="Webhooks" crumbs={[{ to: P.docs, label: "Documentation" }, { to: P.webhooks, label: "Webhooks" }]}
       subtitle="Hear about changes within seconds instead of polling: signed requests to your server, retried for a day, with a delivery log you can replay.">
       <Contents items={[["events", "Events"], ["payload", "Payload"], ["signing", "Signing secret"], ["verify", "Verifying"], ["retries", "Retries"]]} />
-      <div class="space-y-12 text-[15px] leading-relaxed">
+      <div class="space-y-8 text-[15px] leading-relaxed">
         <DocSection id="events" title="Events" lead="Choose events per endpoint in your app's Webhooks tab. Each is sent only for members whose connection has the scope it names.">
           <div class="space-y-4">
             <For each={Object.entries<any>(spec.data?.webhooks ?? {})}>{([name, w]) => (

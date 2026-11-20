@@ -124,9 +124,9 @@ export default function PlacePage() {
     place: ["type", "inception", "website"] } as Record<string, string[]>)[q.data?.place.kind ?? "place"]?.filter((k) => !facts()[k]) ?? [];
   const img = () => typeof facts().image?.value === "string" ? facts().image.value : null;
   return (
-    <Show when={q.data} fallback={<div class="mx-auto max-w-5xl py-16 text-center text-muted-foreground">{q.isError ? "We don't have a page for that place yet." : "Loading…"}</div>}>
+    <Show when={q.data} fallback={<div class="py-16 text-center text-muted-foreground">{q.isError ? "We don't have a page for that place yet." : "Loading…"}</div>}>
       {(d) => (
-        <article class="mx-auto max-w-5xl space-y-10 pb-12" data-testid="place-page">
+        <article class="space-y-8" data-testid="place-page">
           <header class="space-y-4">
             <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
               <Link to="/places/world" class="hover:text-primary">World</Link>
@@ -293,7 +293,7 @@ export function WorldIndex() {
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
   });
   return (
-    <div class="mx-auto max-w-5xl space-y-8 pb-12" data-testid="world-index">
+    <div class="space-y-8" data-testid="world-index">
       <header class="space-y-3">
         <div class="text-xs font-semibold uppercase tracking-wider text-primary"><Globe2 class="mr-1 inline h-3.5 w-3.5" />The place reference</div>
         <h1 class="text-4xl font-semibold tracking-tight md:text-5xl">Every country, region and city</h1>

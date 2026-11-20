@@ -36,7 +36,7 @@ export default function MyPlace() {
       <PageHeader title={p().place.name} subtitle={[p().place.category, p().place.city, p().place.cc].filter(Boolean).join(" · ") || SOURCE[p().source]}
         actions={<Show when={!editing()}><Button onClick={() => setEditing(true)}><Pencil class="h-4 w-4" />Edit</Button></Show>} />
       <div class="mb-4"><Outcome note={a.note()} err={a.err()} /></div>
-      <div class="grid gap-6 lg:grid-cols-[1fr_20rem]">
+      <div class="grid gap-4 lg:grid-cols-[1fr_20rem]">
         <Card data-testid="my-place"><CardContent class="pt-5">
           <Show when={editing()} fallback={
             <dl class="grid gap-3 text-sm sm:grid-cols-2">

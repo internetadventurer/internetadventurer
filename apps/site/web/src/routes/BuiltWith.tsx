@@ -183,7 +183,7 @@ function Architecture() {
 export default function BuiltWith() {
   const nums = useQuery(() => ({ queryKey: ["numbers"], queryFn: () => get("/api/v1/public/numbers"), staleTime: 600_000 }));
   return (
-    <div class="mx-auto max-w-5xl space-y-6">
+    <div class="space-y-8">
       <section class="night topo rounded-[28px] p-7 text-white ring-1 ring-white/10 md:p-10">
         <div class="eyebrow text-mint">Built with</div>
         <h1 class="font-display mt-2 text-4xl font-semibold md:text-5xl">How Internet Adventurer is made</h1>
@@ -228,7 +228,7 @@ export default function BuiltWith() {
 
       <section class="night topo relative overflow-hidden rounded-[24px] p-5 text-white ring-1 ring-white/10 md:p-8" data-testid="runs-lean">
         <div class="eyebrow text-mint"><Gauge class="mr-1 inline h-3.5 w-3.5" />Runs lean, stays up, stays free</div>
-        <h2 class="mt-2 max-w-2xl font-display text-3xl font-semibold leading-tight">About 20 cents a member a year, and it watches its own bill.</h2>
+        <h2 class="mt-2 font-display text-3xl font-semibold leading-tight">About 20 cents a member a year, and it watches its own bill.</h2>
         <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <For each={LEAN}>{(x, i) => (
             <div class="lean-card rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/10 backdrop-blur" style={{ "--i": i() }}>

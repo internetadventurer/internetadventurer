@@ -48,7 +48,7 @@ export default function Timeline() {
       <PageHeader title={<>Your <span class="vibrant-text">timeline</span></>} subtitle="Every day you've been somewhere: check-ins and the visits found in your location history. Fix any visit and your answer wins." />
       <AskBox />
       <PhotoMemories />
-      <div class="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
+      <div class="grid gap-4 lg:grid-cols-[1.1fr_1fr]">
         <Card data-testid="timeline-month"><CardHeader title={new Date(`${month()}-01T00:00:00Z`).toLocaleDateString([], { month: "long", year: "numeric", timeZone: "UTC" })}
           action={<div class="flex gap-1">
             <Button size="icon" variant="ghost" aria-label="Previous month" onClick={() => { setMonth(shift(month(), -1)); setDay(null); }}><ChevronLeft class="h-4 w-4" /></Button>

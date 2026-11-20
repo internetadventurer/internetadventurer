@@ -143,9 +143,9 @@ export function Continent() {
   const params = useParams({ strict: false }) as () => { continent: string };
   const q = useQuery(() => ({ queryKey: ["continent", params().continent], queryFn: () => get(`/api/v1/public/places/continent/${params().continent}`) }));
   return (
-    <Show when={q.data} fallback={<div class="mx-auto max-w-5xl py-16 text-center text-muted-foreground">{q.isError ? "We don't have that continent." : "Loading…"}</div>}>
+    <Show when={q.data} fallback={<div class="py-16 text-center text-muted-foreground">{q.isError ? "We don't have that continent." : "Loading…"}</div>}>
       {(d) => (
-        <article class="mx-auto max-w-5xl space-y-8 pb-12" data-testid="continent">
+        <article class="space-y-8" data-testid="continent">
           <header class="space-y-3">
             <nav aria-label="Breadcrumb" class="text-sm text-muted-foreground"><Link to="/places/world" class="hover:text-primary">World</Link> › {d().continent.name}</nav>
             <h1 class="text-4xl font-semibold tracking-tight md:text-5xl">{d().continent.name}</h1>
@@ -207,7 +207,7 @@ export function BestLists() {
     return [...m.entries()];
   });
   return (
-    <div class="mx-auto max-w-5xl space-y-8 pb-12" data-testid="best-lists">
+    <div class="space-y-8" data-testid="best-lists">
       <header class="space-y-3">
         <div class="text-xs font-semibold uppercase tracking-wider text-primary"><Trophy class="mr-1 inline h-3.5 w-3.5" />Best-of lists</div>
         <h1 class="text-4xl font-semibold tracking-tight md:text-5xl">Every list worth knowing</h1>
@@ -266,7 +266,7 @@ export function Streets() {
   const rows = createMemo(() => (q.data?.streets ?? []).filter((s: any) => !filter() || `${s.name} ${s.city ?? ""}`.toLowerCase().includes(filter().toLowerCase())));
   const done = () => (q.data?.streets ?? []).filter((s: any) => walked()?.has(s.id)).length;
   return (
-    <div class="mx-auto max-w-5xl space-y-6 pb-12" data-testid="streets">
+    <div class="space-y-8" data-testid="streets">
       <header class="space-y-3">
         <div class="text-xs font-semibold uppercase tracking-wider text-primary"><Route class="mr-1 inline h-3.5 w-3.5" />A collection</div>
         <h1 class="text-4xl font-semibold tracking-tight md:text-5xl">Famous streets, promenades and squares</h1>
@@ -311,7 +311,7 @@ export function Compare() {
   const pick = (k: "a" | "b") => (p: any) => navigate({ to: "/places/compare", search: { ...search(), [k]: p.slug } as any });
   const side = (k: "a" | "b") => data()?.[k];
   return (
-    <div class="mx-auto max-w-5xl space-y-6 pb-12" data-testid="compare">
+    <div class="space-y-8" data-testid="compare">
       <header class="space-y-3">
         <div class="text-xs font-semibold uppercase tracking-wider text-primary"><Compass class="mr-1 inline h-3.5 w-3.5" />Compare</div>
         <h1 class="text-4xl font-semibold tracking-tight md:text-5xl">Two neighbourhoods, side by side</h1>

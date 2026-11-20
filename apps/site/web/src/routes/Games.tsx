@@ -50,7 +50,7 @@ export default function Games() {
       <PageHeader title={<>Play the <span class="vibrant-text">world</span></>}
         subtitle="Spin the globe for your next adventure, pin today's mystery place, guess where wonders are, and race friends live. Anyone can play; sign in to keep scores, streaks and challenges."
         actions={<Link to="/games/guess" search={{ ctx: "guess" }} class="vibrant inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-primary-foreground"><Play class="h-4 w-4" />Today's Guess where</Link>} />
-      <div class="mb-6 grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div class="mb-6 grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Safe label="Spin the globe"><SpinTheGlobe /></Safe>
         <div class="space-y-6"><Safe label="Place of the day"><PlaceOfTheDay /></Safe><HigherLowerTeaser /></div>
       </div>
@@ -105,7 +105,7 @@ function GuessGame(props: { ctx: string; rounds: any[]; guesses: any[]; day?: st
   const share = () => `Internet Adventurer · ${props.title}\n${props.rounds.map((r) => tile(results().find((g) => g.i === r.i)?.score ?? 0)).join("")} ${n(total())}/${n(props.rounds.length * 5000)}\n${location.origin}/games`;
   const makeChallenge = async () => { try { const { id } = await post(`${G}/challenges`, { ctx: props.ctx }); setChallenge(`${location.origin}/games/challenge/${id}`); } catch (e) { setErr(errText(e)); } };
   return (
-    <div class="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" data-testid="guess-game">
+    <div class="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" data-testid="guess-game">
       <div class="space-y-3">
         <GameGlobe height={480} pick={!res() && !finished()} guess={res() ? { lat: res().lat ?? pin()?.lat, lng: res().lng ?? pin()?.lng } : pin()}
           answer={res()?.answer ?? null} onPick={setPin} onApi={(a) => (api = a)} />
@@ -285,7 +285,7 @@ function Race(props: { signedIn: boolean }) {
         subtitle="Same places, same clock. Start a room, share the code, and the fastest, closest pins win." />
       <CardContent>
         <Show when={props.signedIn} fallback={<p class="text-sm text-muted-foreground"><Link to={LOGIN} class="text-primary underline">Sign in</Link> to race other explorers live, see who's playing now and send challenges.</p>}>
-          <div class="grid gap-6 md:grid-cols-3">
+          <div class="grid gap-4 md:grid-cols-3">
             <div class="space-y-2">
               <div class="text-sm font-semibold">Start a room</div>
               <div class="flex gap-2 text-xs">
@@ -356,7 +356,7 @@ export function RoomPage() {
             <Show when={d().joined} fallback={
               <Card><CardContent class="space-y-3"><p>{d().players} explorer{d().players === 1 ? "" : "s"} in this room · {d().rounds} places · {d().state === "lobby" ? "not started yet" : d().state === "done" ? "finished" : "in progress"}</p>
                 <Show when={d().state !== "done"}><Button onClick={() => act("join")} data-testid="room-join"><Users class="h-4 w-4" />Join the race</Button></Show></CardContent></Card>}>
-              <div class="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" data-testid="room" data-state={d().state} data-round={roundKey()}>
+              <div class="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" data-testid="room" data-state={d().state} data-round={roundKey()}>
                 <div class="space-y-3">
                   <Show when={d().state !== "lobby"}>
                     <GameGlobe height={460} pick={d().state === "question" && !me()?.answered} guess={me()?.guess ?? pin()} answer={d().answer} others={others()} onPick={setPin} />

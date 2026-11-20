@@ -73,7 +73,7 @@ export default function Heritage() {
   const w = useWorldProgress();
   const q = useQuery(() => ({ queryKey: ["world-heritage"], queryFn: () => get("/api/v1/public/world/heritage") }));
   return (
-    <div class="mx-auto max-w-5xl space-y-8 pb-12" data-testid="heritage">
+    <div class="space-y-8" data-testid="heritage">
       <Header eyebrow="UNESCO in full" icon={Landmark} title="World Heritage and beyond"
         blurb="Every World Heritage site by category, the sites in danger, the Tentative List, Biosphere Reserves and Global Geoparks. Facts from Wikidata; each site links to UNESCO's own page." />
       <Show when={q.data} fallback={<Loading q={q} what="these lists yet" />}>
@@ -117,7 +117,7 @@ export function HeritageCategory() {
   const done = () => (q.data?.places ?? []).filter((p: any) => w.visited().has(p.id)).length;
   const setCc = (cc?: string) => navigate({ to: "/places/heritage/$category", params: { category: params().category }, search: { cc } as any });
   return (
-    <div class="mx-auto max-w-5xl space-y-6 pb-12" data-testid="heritage-category">
+    <div class="space-y-8" data-testid="heritage-category">
       <nav aria-label="Breadcrumb" class="text-sm text-muted-foreground"><Link to="/places/heritage" class="hover:text-primary">UNESCO in full</Link> › {q.data?.category.title ?? "…"}</nav>
       <Show when={q.data} fallback={<Loading q={q} what="that list" />}>
         <Header eyebrow="UNESCO" icon={q.data.category.key === "danger" ? AlertTriangle : Landmark} title={q.data.country ? `${q.data.category.title} in ${q.data.country}` : q.data.category.title} blurb={q.data.category.blurb}>
@@ -152,7 +152,7 @@ export function Parks() {
   const [filter, setFilter] = createSignal("");
   const rows = createMemo(() => (q.data?.countries ?? []).filter((c: any) => !filter() || `${c.name} ${c.systems.map((s: any) => s.name).join(" ")}`.toLowerCase().includes(filter().toLowerCase())));
   return (
-    <div class="mx-auto max-w-5xl space-y-6 pb-12" data-testid="parks">
+    <div class="space-y-8" data-testid="parks">
       <Header eyebrow="Park systems" icon={Trees} title="The world's park systems"
         blurb="National parks and the systems like them, country by country, from Wikidata. Each park links to Protected Planet for its official record." />
       <Show when={q.data} fallback={<Loading q={q} what="park systems yet" />}>
@@ -181,7 +181,7 @@ export function ParkSystem() {
   const w = useWorldProgress();
   const q = useQuery(() => ({ queryKey: ["world-park-system", params().system], queryFn: () => get(`/api/v1/public/world/parks/system/${params().system}`) }));
   return (
-    <div class="mx-auto max-w-5xl space-y-6 pb-12" data-testid="park-system">
+    <div class="space-y-8" data-testid="park-system">
       <nav aria-label="Breadcrumb" class="text-sm text-muted-foreground"><Link to="/places/parks" class="hover:text-primary">Park systems</Link>
         <Show when={q.data}> › <Link to="/places/parks/country/$cc" params={{ cc: q.data.system.cc }} class="hover:text-primary">{q.data.system.country}</Link></Show></nav>
       <Show when={q.data} fallback={<Loading q={q} what="that park system" />}>
@@ -205,7 +205,7 @@ export function ParkCountry() {
   const w = useWorldProgress();
   const q = useQuery(() => ({ queryKey: ["world-park-country", params().cc], queryFn: () => get(`/api/v1/public/world/parks/country/${params().cc}`) }));
   return (
-    <div class="mx-auto max-w-5xl space-y-6 pb-12" data-testid="park-country">
+    <div class="space-y-8" data-testid="park-country">
       <nav aria-label="Breadcrumb" class="text-sm text-muted-foreground"><Link to="/places/parks" class="hover:text-primary">Park systems</Link> › {q.data?.country ?? "…"}</nav>
       <Show when={q.data} fallback={<Loading q={q} what="parks there" />}>
         <Header eyebrow="Parks by country" icon={Trees} title={`Parks of ${q.data.country}`} blurb={`${n(q.data.total)} parks in ${n(q.data.systems.length)} systems, from Wikidata.`}>
@@ -233,7 +233,7 @@ export function Trails() {
   const set = (s: Record<string, string | undefined>) => navigate({ to: "/places/trails", search: { ...search(), ...s } as any });
   const done = () => (q.data?.trails ?? []).filter((t: any) => w.visited().has(t.id)).length;
   return (
-    <div class="mx-auto max-w-5xl space-y-6 pb-12" data-testid="trails">
+    <div class="space-y-8" data-testid="trails">
       <Header eyebrow="Trails and scenic routes" icon={Footprints} title={q.data?.type?.title ?? "Trails and scenic routes"}
         blurb={q.data?.type?.blurb ?? "Long-distance trails, pilgrimage routes and scenic byways, from Wikidata. Each route opens on OpenStreetMap, where it's drawn."}>
         <Show when={q.data && w.mine()} fallback={<Show when={!w.signedIn()}><p class="text-sm"><Link to={LOGIN} class="text-primary hover:underline">Sign in</Link> to tick off the routes you've been on.</p></Show>}>

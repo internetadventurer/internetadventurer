@@ -82,7 +82,7 @@ export function MyJourney() {
             </div>}</Show>
           </CardContent></Card>
       </Show>
-      <div class="grid gap-6 lg:grid-cols-[1fr_1fr]">
+      <div class="grid gap-4 lg:grid-cols-[1fr_1fr]">
         <Card><CardHeader title="Your words" subtitle={p().editable ? "Saved when you leave a field." : p().state === "approved" ? "Published: unpublish it to change it, or ask an editor for a correction." : "Waiting for an editor: you can change it once they've answered."} />
           <CardContent>
             <fieldset disabled={!p().editable} class="space-y-3 text-sm">

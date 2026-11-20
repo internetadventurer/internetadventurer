@@ -48,7 +48,7 @@ export default function PlatformGuidelines() {
         <For each={[...RULES.map((r) => [r.id, r.title] as const), ["terms", "Developer terms"] as const, ["review", "How review works"] as const]}>
           {([h, l]) => <a href={`#${h}`} class="rounded-full px-3 py-1 ring-1 ring-border hover:bg-muted">{l}</a>}</For>
       </nav>
-      <div class="space-y-12 text-[15px] leading-relaxed">
+      <div class="space-y-8 text-[15px] leading-relaxed">
         <For each={RULES}>{(r) => (
           <DocSection id={r.id} title={r.title}>
             <ul class="list-disc space-y-1.5 pl-5"><For each={r.items}>{(i) => <li>{i}</li>}</For></ul>

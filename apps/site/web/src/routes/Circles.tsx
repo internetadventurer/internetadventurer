@@ -58,7 +58,7 @@ export default function Circles() {
 
       <div class="mb-6"><CircleFeed /></div>
 
-      <div class="grid gap-6 lg:grid-cols-2">
+      <div class="grid gap-4 lg:grid-cols-2">
         <For each={d().circles}>{(c: any) => (
           <Card data-testid={`circle-${c.kind}-${c.name}`}>
             <Link to="/circles/$id" params={{ id: c.id }} class="block rounded-[inherit] transition hover:bg-muted/40" aria-label={`${c.name}: open its page`}>
@@ -93,7 +93,7 @@ export default function Circles() {
           </Show>
         </CardContent></Card>
 
-      <div class="mt-6 grid gap-6 lg:grid-cols-2">
+      <div class="mt-6 grid gap-4 lg:grid-cols-2">
         <Card><CardHeader title="Find people" subtitle="By their public name on Internet Adventurer." />
           <CardContent class="space-y-3 text-sm">
             <form class="flex flex-wrap gap-2" onSubmit={(e) => e.preventDefault()}>

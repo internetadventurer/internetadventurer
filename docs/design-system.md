@@ -45,6 +45,23 @@ Text on a coloured fill uses `primary-foreground`, never `text-white`. In dark m
 - **Source Serif 4** for long reading on paper (`.paper-prose`): journeys, and later cited answers.
 - **JetBrains Mono** for code, keys and IDs (`code`, `kbd` and `pre` pick it up automatically).
 
+## Page layout
+
+Every page, in the site, the platform, the docs and Admin, sits in one frame (`.page-frame` in `Layout.tsx`): the
+full width beside the sidebar, up to 1600px, with the same gutters (24px on phones, 40px from tablets up). Pages
+don't set a width of their own, text included; only dialog-like pages (sign-in, the consent screen, an invitation,
+an error) keep a narrow card. The frame also sets the vertical rhythm, once, in `index.css`:
+
+| Between | Space | Token |
+|---|---|---|
+| The page header and what follows | 24px | `--space-header` |
+| Sections of a page | 32px | `--space-section` |
+| Cards in a section (`gap-4`) | 16px | `--space-group` |
+| Things inside a card (`space-y-3`) | 12px | `--space-card` |
+
+A page's root (or a fragment's parts) is stacked at the section gap whatever spacing it asks for, and an element with
+nothing in it takes no room. `tests/layout.test.ts` fails on a page that narrows itself or adds a bigger section gap.
+
 ## Shape and space
 
 | Token | Value | Used for |

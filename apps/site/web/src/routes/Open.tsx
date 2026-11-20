@@ -38,7 +38,7 @@ const Badge = (p: { live?: boolean }) => (
 function Shell(p: { page: string; eyebrow: string; title: string; lead: string; children: JSX.Element }) {
   const loc = useLocation();
   return (
-    <div class="mx-auto max-w-5xl space-y-6" data-testid="open-page">
+    <div class="space-y-8" data-testid="open-page">
       <section class="night topo rounded-[28px] p-7 text-white ring-1 ring-white/10 md:p-10">
         <div class="eyebrow text-mint">{p.eyebrow}</div>
         <h1 class="font-display mt-2 text-4xl font-semibold leading-tight md:text-5xl">{p.title}</h1>

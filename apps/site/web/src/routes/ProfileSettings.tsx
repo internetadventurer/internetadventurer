@@ -19,7 +19,7 @@ const label = "mb-1 block text-xs font-medium";
 export default function ProfileSettings() {
   const q = useQuery(() => ({ queryKey: ["profile-settings"], queryFn: () => get<any>("/api/v1/profile") }));
   return (
-    <div class="mx-auto max-w-3xl space-y-6" data-testid="profile-settings">
+    <div class="space-y-8" data-testid="profile-settings">
       <PageHeader title="Your profile" subtitle="Choose your username and who sees each part of your page. Circles never see more than their own settings allow." />
       <Show when={q.data} fallback={<p class="text-sm text-muted-foreground">{q.error ? errText(q.error) : "Loading…"}</p>}>
         {(d) => <Editor d={d()} />}

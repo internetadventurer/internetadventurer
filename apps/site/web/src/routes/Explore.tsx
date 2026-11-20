@@ -134,7 +134,7 @@ export default function Explore() {
         <Stat label="Progress" value={`${pct(stats().visited, stats().total)}%`} hint={<Progress value={pct(stats().visited, stats().total)} tone="ok" class="mt-2" />} />
       </div>
 
-      <div class="grid gap-6 lg:grid-cols-3">
+      <div class="grid gap-4 lg:grid-cols-3">
         <Card class="lg:col-span-1"><CardHeader title="Where to go next" subtitle="Cities in view ranked by the quality of what's left — click to fly there" />
           <CardContent class="space-y-2">
             <For each={hotInView()} fallback={<p class="text-sm text-muted-foreground">Nothing left to see here — zoom out!</p>}>{(h: any, i) => (

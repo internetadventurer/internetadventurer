@@ -54,7 +54,7 @@ function Pipeline() {
 
 export default function Legal() {
   return (
-    <div class="mx-auto max-w-5xl space-y-6" data-testid="legal">
+    <div class="space-y-8" data-testid="legal">
       <section class="night topo rounded-[28px] p-7 text-white ring-1 ring-white/10 md:p-10">
         <div class="eyebrow text-mint">Legal · data flows</div>
         <h1 class="font-display mt-2 text-4xl font-semibold leading-tight md:text-5xl">Where every byte comes from, and the terms behind it</h1>
@@ -120,7 +120,7 @@ export default function Legal() {
 /** @public loaded by name from the router */
 export function DataReference() {
   return (
-    <div class="mx-auto max-w-5xl space-y-6" data-testid="data-reference">
+    <div class="space-y-8" data-testid="data-reference">
       <section class="night topo rounded-[28px] p-7 text-white ring-1 ring-white/10 md:p-10">
         <div class="eyebrow text-mint">Data reference</div>
         <h1 class="font-display mt-2 text-4xl font-semibold leading-tight md:text-5xl">The canonical data and API reference</h1>

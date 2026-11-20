@@ -21,7 +21,7 @@ export function PageHeader(props: { title: JSX.Element; subtitle?: JSX.Element; 
   return (
     <header class="poster mb-6 rounded-[28px] px-6 py-7 md:px-8 md:py-9">
       <div class="flex flex-wrap items-end justify-between gap-5">
-        <div class="min-w-0 flex-1">
+        <div class="min-w-0 flex-[1_1_20rem]">
           <div class="mb-3 flex flex-wrap items-center gap-2 text-white/70 [&_a]:text-white/80">{props.crumbs ?? <span class="stamp">{props.eyebrow ?? sectionName()}</span>}</div>
           <h1 class="font-display text-4xl font-semibold leading-[1.05] md:text-5xl">{props.title}</h1>
           <Show when={props.subtitle}><p class="mt-3 text-[15px] leading-relaxed text-white/75">{props.subtitle}</p></Show>

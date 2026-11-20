@@ -24,7 +24,7 @@ export function CountryDays() {
     return URL.createObjectURL(new Blob([lines.join("\n") + "\n"], { type: "text/csv" }));
   };
   return (
-    <div class="mx-auto max-w-5xl" data-testid="country-days">
+    <div class="space-y-8" data-testid="country-days">
       <PageHeader title="Days per country" subtitle="Every calendar day you were in a country, year by year, from your check-ins and the stays found in your location history. A day counts once per country." />
       <Show when={q.data} fallback={<p class="text-sm text-muted-foreground">{q.error ? "Couldn't load your days." : "Counting your days…"}</p>}>{(d) => (
         <div class="space-y-6">

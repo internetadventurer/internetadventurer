@@ -50,7 +50,7 @@ export default function Story() {
       <Safe label="Collections"><CollectionsTeaser class="mb-6" /></Safe>
       <Eras eras={d().eras} years={d().years} />
       <Trends rows={d().trends ?? []} eras={d().eras} />
-      <div class="mb-6 grid gap-6 lg:grid-cols-2">
+      <div class="mb-6 grid gap-4 lg:grid-cols-2">
         <LovedCities rows={d().loved_cities} />
         <Unloved rows={d().unloved} synced={d().likes_synced} />
       </div>
@@ -227,7 +227,7 @@ const METRIC_LABEL: Record<string, string> = { countries: "Countries", cities: "
 
 function VsCommunity(props: { c: any }) {
   return (
-    <div class="grid gap-6 lg:grid-cols-2">
+    <div class="grid gap-4 lg:grid-cols-2">
       <Card><CardHeader title={<span class="flex items-center gap-2"><Users class="h-4 w-4 text-primary" />You and {n(props.c.members)} explorers</span>}
           subtitle="Your percentile among approved members (100 = the most)" />
         <CardContent class="space-y-3">

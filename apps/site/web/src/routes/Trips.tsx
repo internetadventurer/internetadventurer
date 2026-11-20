@@ -97,7 +97,7 @@ export default function Trips() {
               hint={y().longest ? `Longest: ${y().longest.name} (${y().longest.days} days)` : undefined} />
           </>}</Show>
         </div>
-        <div class="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <div class="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <Card><CardHeader title={`${list().length} trip${list().length === 1 ? "" : "s"}`}
               action={<label class="flex items-center gap-1.5 text-xs text-muted-foreground"><input type="checkbox" checked={showHidden()}
                 onChange={(e) => setShowHidden(e.currentTarget.checked)} />Show hidden</label>} />

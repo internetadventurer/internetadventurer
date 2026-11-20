@@ -9,7 +9,7 @@ import { HUBS } from "~/lib/hubs";
 
 const SIGNUP = "/authentication/signup";
 const Free = () => (
-  <div class="night topo mt-10 rounded-[28px] p-8 text-center text-white ring-1 ring-white/10" data-testid="free-cta">
+  <div class="night topo mt-8 rounded-[28px] p-8 text-center text-white ring-1 ring-white/10" data-testid="free-cta">
     <div class="font-display text-3xl font-semibold">Free and open data, all of it.</div>
     <p class="mx-auto mt-2 text-sm text-white/75">No subscription, no ads, nothing sold, and the code goes open source with our first public release. Create your account, connect your history, and your map fills in on its own.</p>
     <a href={SIGNUP} class="aurora mt-5 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold">Create your free account <ArrowRight class="h-4 w-4" /></a>
@@ -18,7 +18,7 @@ const Free = () => (
 const Hero = (p: { eyebrow: string; title: string; text: string }) => (
   <header class="poster mb-8 rounded-[28px] px-6 py-10 md:px-10 md:py-14">
     <div class="text-xs font-semibold uppercase tracking-[0.18em] text-primary">{p.eyebrow}</div>
-    <h1 class="mt-2 max-w-3xl font-display text-4xl font-semibold leading-tight md:text-5xl">{p.title}</h1>
+    <h1 class="mt-2 font-display text-4xl font-semibold leading-tight md:text-5xl">{p.title}</h1>
     <p class="mt-4 text-base text-muted-foreground">{p.text}</p>
     <div class="mt-6 flex flex-wrap gap-3">
       <a href={SIGNUP} class="aurora inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold">Create your free account</a>
@@ -74,7 +74,7 @@ export function UseCases() {
             <ul class="mt-4 flex flex-wrap gap-2"><For each={c.points}>{(p) => <li class="rounded-full bg-muted px-3 py-1 text-xs">{p}</li>}</For></ul>
           </section>)}</For>
       </div>
-      <section class="mt-10" data-testid="next">
+      <section class="mt-8" data-testid="next">
         <h2 class="font-display text-2xl font-semibold">Where it's headed</h2>
         <p class="mt-1 text-sm text-muted-foreground">Built in the open, one phase at a time: intelligence only on top of a merged archive you control. <Link to="/open/vision" class="text-primary underline">The full roadmap</Link></p>
         <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -105,7 +105,7 @@ export function Features() {
       <Hero eyebrow="Features" title="Everything Internet Adventurer does, and it's all free."
         text="One archive of your places from every source, the views that make sense of it, the controls that keep it yours, and the open API that lets your other tools use it. Every page below, explained, all free." />
       <For each={HUBS.filter((h) => h.pages.length)}>{(h) => (
-        <section class="mb-10" id={h.id}>
+        <section class="mb-8" id={h.id}>
           <div class="mb-3 flex items-end justify-between gap-4">
             <div><h2 class="font-display text-2xl font-semibold">{h.label}</h2><p class="text-sm text-muted-foreground">{h.blurb}</p></div>
             <Link to={h.to as any} class="hidden shrink-0 text-sm font-semibold text-primary sm:block">Open {h.short} →</Link>

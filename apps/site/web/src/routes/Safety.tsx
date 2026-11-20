@@ -40,7 +40,7 @@ export default function Safety() {
       <Show when={msg()}><p role="status" class="mb-4 rounded-xl bg-muted px-3 py-2 text-sm">{msg()}</p></Show>
       <Show when={err()}><p role="alert" class="mb-4 rounded-xl bg-bad/10 px-3 py-2 text-sm text-bad">{err()}</p></Show>
 
-      <div class="grid gap-6 lg:grid-cols-2">
+      <div class="grid gap-4 lg:grid-cols-2">
         <Card data-testid="safety-circle"><CardHeader title="Your emergency circle" subtitle="Who gets an alert and your last-seen page. They see nothing else of your travels through this circle." />
           <CardContent class="space-y-3 text-sm">
             <Show when={d().circle} fallback={<><p>Safety is off until you choose at least one person.</p>
@@ -148,7 +148,7 @@ export function SeenLink() {
   const params = useParams({ strict: false }) as () => { token: string };
   const q = useQuery(() => ({ queryKey: ["seen", params().token], queryFn: () => get(`/api/v1/public/seen/${encodeURIComponent(params().token)}`), retry: false }));
   return (
-    <div class="mx-auto max-w-3xl py-6">
+    <div class="space-y-8">
       <Show when={!q.isError} fallback={<Card><CardContent class="py-8 text-sm">This link has expired or been turned off. If you're still worried, contact them directly or call your local emergency number.</CardContent></Card>}>
         <Show when={q.data} fallback={<Skeleton class="h-96" />}>
           <p class="mb-4 rounded-xl bg-bad/10 px-3 py-2 text-sm">{q.data.reason === "sos" ? "They sent an SOS." : "They haven't marked themselves safe after their plan."} This link works until {at(q.data.expires_at)}, and they can see that it was opened.</p>

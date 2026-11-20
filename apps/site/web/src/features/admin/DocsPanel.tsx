@@ -55,7 +55,7 @@ export function DocsPanel() {
     requestAnimationFrame(() => { const el = at ? body!.querySelector(`#${CSS.escape(at)}`) : null; if (el) el.scrollIntoView({ block: "start" }); else body!.scrollIntoView({ block: "start" }); });
   });
   return (
-    <div class="grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]" data-testid="admin-docs">
+    <div class="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]" data-testid="admin-docs">
       <nav aria-label="Docs" class="min-w-0 space-y-4 text-sm lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto">
         <search><label for="docs-q" class="sr-only">Search the docs</label>
           <Input id="docs-q" type="search" placeholder="Search the docs" value={term()} onInput={(e) => setTerm(e.currentTarget.value)} autocomplete="off" spellcheck={false} /></search>

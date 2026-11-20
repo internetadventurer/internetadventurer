@@ -60,7 +60,7 @@ function PublicHome() {
 /** A taste of Play on Home: today's mystery place and the globe to spin. */
 function PlayStrip() {
   return (
-    <div class="my-6 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" data-testid="play-strip">
+    <div class="my-6 grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" data-testid="play-strip">
       <div class="space-y-3"><Safe label="Place of the day"><PlaceOfTheDay /></Safe>
         <Link to="/games" class="block rounded-2xl border p-4 text-sm hover:bg-muted"><b>More games →</b> Guess where, Higher or lower, and live races with friends.</Link></div>
       <Safe label="Spin the globe"><SpinTheGlobe compact /></Safe>
@@ -100,7 +100,7 @@ function Welcome() {
           </div>
           <p class="mt-4 text-sm text-muted-foreground">Already a member? <a href={LOGIN} class="font-semibold text-primary hover:underline">Sign in</a></p>
           <Show when={nums.data}>{(d) => (
-            <dl class="mt-10 grid max-w-lg grid-cols-3 gap-6 border-t pt-6" data-testid="home-numbers">
+            <dl class="mt-10 grid max-w-lg grid-cols-3 gap-4 border-t pt-6" data-testid="home-numbers">
               <For each={[[d().countries, "countries"], [d().places, "places"], [d().sites, "wonders and sites"]] as [number, string][]}>{([v, l]) => (
                 <div><dt class="text-xs text-muted-foreground">{l}</dt><dd class="mt-1 text-2xl font-semibold tabular-nums">{v >= 10_000 ? compact(v) : n(v)}</dd></div>)}</For>
             </dl>)}</Show>
@@ -117,7 +117,7 @@ function Welcome() {
         </div>
       </section>
 
-      <section class="grid gap-8 lg:grid-cols-[1fr_1.2fr]">
+      <section class="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
         <div>
           <h2 class="text-2xl font-semibold tracking-tight">How it works</h2>
           <ol class="mt-5 space-y-4">
@@ -248,7 +248,7 @@ function Dashboard() {
         <Card><CardHeader title="Every day, every year" subtitle="Daily checkins (local time). Pick a year; click a day to explore that year." />
           <CardContent><CalendarHeatmap data={g().calendar} onDay={(d) => go({ year: d.slice(0, 4) })} /></CardContent></Card>
 
-        <div class="mt-6 grid gap-6 lg:grid-cols-3">
+        <div class="mt-6 grid gap-4 lg:grid-cols-3">
           <Card class="lg:col-span-2"><CardHeader title="Your weekly rhythm" subtitle={`Weekday × hour, local time — busiest on ${s().peak_dow}s around ${String(s().peak_hour).padStart(2, "0")}:00`} />
             <CardContent><Punchcard data={g().punchcard} /></CardContent></Card>
           <Card><CardHeader title="Distance travelled" subtitle="Great-circle distance between consecutive checkins" />
@@ -260,7 +260,7 @@ function Dashboard() {
             </CardContent></Card>
         </div>
 
-        <div class="mt-6 grid gap-6 lg:grid-cols-3">
+        <div class="mt-6 grid gap-4 lg:grid-cols-3">
           <Card class="lg:col-span-2"><CardHeader title="Year by year" subtitle="Checkins (bars), countries visited and newly discovered (lines). Click a year to drill in." />
             <CardContent><ChartJS config={yearsCfg} height={300} /></CardContent></Card>
           <Card><CardHeader title="Always discovering" subtitle="Cumulative unique places, cities and countries" />
@@ -281,7 +281,7 @@ function Dashboard() {
         <Card class="mt-6"><CardHeader title="Where you've been" subtitle="Countries sized by checkins, colored by region — click one to explore it" action={<RegionLegend />} />
           <CardContent><Treemap items={g().treemap} onPick={(cc) => go({ cc })} height={460} /></CardContent></Card>
 
-        <div class="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div class="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           <Card><CardHeader title="By region" /><CardContent><ChartJS height={240} config={() => donutCfg(s().regions, (k) => REGION_COLORS[k] ?? "#999")} /></CardContent></Card>
           <Card><CardHeader title="By place type" /><CardContent><ChartJS height={220} config={() => donutCfg(s().groups, (_, i) => PALETTE[i % PALETTE.length])} /></CardContent></Card>
           <Card><CardHeader title="Records & edges" />
@@ -305,12 +305,12 @@ function Dashboard() {
             ]} />
           </CardContent></Card>
 
-        <div class="mt-6 grid gap-6 lg:grid-cols-2">
+        <div class="mt-6 grid gap-4 lg:grid-cols-2">
           <StoryTeaser show="places" />
           <StoryTeaser show="cities" />
         </div>
 
-        <div class="mt-6 grid gap-6 lg:grid-cols-3">
+        <div class="mt-6 grid gap-4 lg:grid-cols-3">
           <Card class="lg:col-span-2"><CardHeader title="Best saved places you haven't been to" subtitle="Saved or liked · top favorites" action={<Link to="/best" search={{ view: "leaderboard", scope: "saved" } as any} class="text-xs font-medium text-primary">All top saved →</Link>} />
             <CardContent class="grid gap-3 sm:grid-cols-2">
               <For each={s().best_unvisited.slice(0, 50)}>{(v: any, i) => (

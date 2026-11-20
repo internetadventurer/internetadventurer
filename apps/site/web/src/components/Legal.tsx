@@ -10,7 +10,7 @@ export const CONTACT = "privacy@internetadventurer.com";
  * can replace everything from the title to the last section with Markdown (`page` names it there). */
 export function LegalPage(props: { page: string; title: string; intro: JSX.Element; sections: { id: string; h: string; body: JSX.Element }[] }) {
   return (
-    <article class="mx-auto max-w-3xl pb-10">
+    <article class="space-y-6">
       <div class="eyebrow text-glow">Internet Adventurer · Legal</div>
       <Overridable page={props.page}>
         <h1 class="font-display mt-2 text-4xl font-semibold md:text-5xl">{props.title}</h1>

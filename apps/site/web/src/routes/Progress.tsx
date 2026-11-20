@@ -62,7 +62,7 @@ export default function Progress() {
 
           <section class="rounded-[24px] border bg-card p-5 md:p-6">
             <h2 class="font-display text-2xl font-semibold">Milestones</h2>
-            <div class="mt-4 grid gap-5 lg:grid-cols-2" data-testid="milestones">
+            <div class="mt-4 grid gap-4 lg:grid-cols-2" data-testid="milestones">
               <For each={groups(d().milestones)}>{(g) => (
                 <div><h3 class="text-sm font-semibold uppercase tracking-wider text-muted-foreground">{g.g}</h3>
                   <ul class="mt-2 space-y-1.5">

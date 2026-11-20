@@ -30,11 +30,11 @@ export default function Habits() {
   return (
     <Show when={d()} fallback={<Skeleton class="h-96" />}>
       <PageHeader title={<>Your <span class="vibrant-text">habits</span></>} subtitle="The places you're loyal to, your regular haunts, your firsts in every country and city, and the routines behind them" />
-      <div class="mb-6 grid gap-6 lg:grid-cols-2">
+      <div class="mb-6 grid gap-4 lg:grid-cols-2">
         <StoryTeaser show="places" title="Your favourite places, all-time" />
         <StoryTeaser show="eras" />
       </div>
-      <div class="grid gap-6 lg:grid-cols-2">
+      <div class="grid gap-4 lg:grid-cols-2">
         <Card><CardHeader title="Loyalty" subtitle="Places by how often you've been back" />
           <CardContent class="space-y-2 text-sm">
             <For each={d().loyalty}>{(b: any) => (
@@ -72,13 +72,13 @@ export default function Habits() {
             )}</For>
           </div>
         </CardContent></Card>
-      <div class="mt-6 grid gap-6 lg:grid-cols-2">
+      <div class="mt-6 grid gap-4 lg:grid-cols-2">
         <Card><CardHeader title="Your regulars" subtitle="Places you've been 10 times or more" />
           <CardContent><DataTable data={d().regulars} columns={venueCols([{ accessorKey: "last_at", header: "Last visit", cell: (c) => date(c.getValue()) }])} maxHeight={480} search={false} /></CardContent></Card>
         <Card><CardHeader title="Old haunts" subtitle="Places you went to 5+ times but not in the last 3 years" />
           <CardContent><DataTable data={d().lapsed} columns={venueCols([{ accessorKey: "last_at", header: "Last visit", cell: (c) => date(c.getValue()) }])} maxHeight={480} search={false} /></CardContent></Card>
       </div>
-      <div class="mt-6 grid gap-6 lg:grid-cols-2">
+      <div class="mt-6 grid gap-4 lg:grid-cols-2">
         <Card><CardHeader title="Firsts: countries" subtitle="Your first checkin in each country" />
           <CardContent class="max-h-96 overflow-auto">
             <ul class="divide-y text-sm"><For each={[...d().first_countries].sort((a: any, b: any) => a.at - b.at)}>{(f: any) => (
@@ -94,7 +94,7 @@ export default function Habits() {
             )}</For></ul>
           </CardContent></Card>
       </div>
-      <div class="mt-6 grid gap-6 lg:grid-cols-2">
+      <div class="mt-6 grid gap-4 lg:grid-cols-2">
         <Card><CardHeader title={<><Crown class="mr-1.5 inline h-4 w-4" />Mayorships</>} subtitle={`${n(d().mayorships.length)} places`} />
           <CardContent>
             <Show when={d().mayorships.length} fallback={<p class="text-sm text-muted-foreground">No mayorships right now.</p>}>

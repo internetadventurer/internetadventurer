@@ -33,7 +33,7 @@ export default function Passport() {
       <PageHeader title={<>Your <span class="vibrant-text">passport</span></>}
         subtitle="Every country you've checked in, stamped on the day you first arrived. The pages at the back are the places you've called home." />
       <Show when={q.data}>{(d) => (
-        <div class="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
+        <div class="grid gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
           <div class="night relative h-fit overflow-hidden rounded-[28px] p-7 text-center text-[#E9D18A] ring-1 ring-white/10" data-testid="passport-cover">
             <div class="text-xs tracking-[0.4em]">INTERNET ADVENTURER</div>
             <div class="font-display mt-6 text-4xl font-semibold tracking-[0.15em]">PASSPORT</div>
@@ -217,7 +217,7 @@ export function Bingo() {
         subtitle="Your own travel bingo card (it fills itself in from your checkins) and a quest for every collection, from bronze to platinum."
         actions={<Show when={q.data}><span class="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1.5 text-sm"><Award class="h-4 w-4" />{q.data.bingos} bingo{q.data.bingos === 1 ? "" : "s"} · {q.data.badges} badges</span></Show>} />
       <Show when={q.data}>{(d) => (
-        <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <div class="grid grid-cols-5 gap-2" data-testid="bingo-card">
             <For each={d().card}>{(sq: any) => (
               <div class={`relative grid aspect-square place-items-center rounded-2xl p-2 text-center text-[11px] font-semibold leading-tight sm:text-xs ${sq.done ? "aurora text-white" : "border bg-card text-muted-foreground"}`}

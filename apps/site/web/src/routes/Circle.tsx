@@ -65,7 +65,7 @@ export default function CirclePage() {
       </Show>
       <div class="mb-4"><Outcome note={outcome().note} err={outcome().err} /></div>
 
-      <div class="grid gap-6 lg:grid-cols-2">
+      <div class="grid gap-4 lg:grid-cols-2">
         <Card data-testid="circle-settings"><CardHeader title="What they see" subtitle="Someone in several circles sees the widest of them." />
           <CardContent class="space-y-4 text-sm">
             <fieldset><legend class="mb-1.5 text-xs font-medium">History</legend>

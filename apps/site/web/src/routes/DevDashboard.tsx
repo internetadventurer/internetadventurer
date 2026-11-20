@@ -50,7 +50,7 @@ export function Dashboard() {
           <Show when={q.error}><p role="alert" class="text-sm text-bad">{errText(q.error)}</p></Show>
           <Show when={q.isSuccess && !q.data.apps.length}>
             <Card class="p-8 text-center"><h2 class="font-display text-2xl font-semibold">Create your first app</h2>
-              <p class="mx-auto mt-2 max-w-xl text-sm text-muted-foreground">A short wizard: a name, then what members will see, then where to send them back. You can use it with your own account straight away.</p>
+              <p class="mt-2 text-sm text-muted-foreground">A short wizard: a name, then what members will see, then where to send them back. You can use it with your own account straight away.</p>
               <Link to={P.newApp as any} class="mt-5 inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">New app <ArrowRight class="h-4 w-4" /></Link></Card>
           </Show>
           <ul class="space-y-3">
@@ -134,7 +134,7 @@ export function NewApp() {
                     <option value="">Choose a category</option><For each={(q.data?.categories ?? []) as string[]}>{(c) => <option value={c}>{c}</option>}</For></select></Field>
                 <Field id="w-desc" label="What it does with members' data" help="Plain words: what you read, why, and what you keep. Shown on the consent screen.">
                   <Textarea id="w-desc" rows={4} maxlength={600} value={f().description} onInput={set("description")} /></Field>
-                <div class="grid gap-5 md:grid-cols-2">
+                <div class="grid gap-4 md:grid-cols-2">
                   <Field id="w-web" label="Website"><Input id="w-web" type="url" value={f().website} placeholder="https://example.com" onInput={set("website")} /></Field>
                   <Field id="w-logo" label="Logo" help="An https address of a square image, at least 256 × 256.">
                     <div class="flex items-center gap-3"><AppLogo app={{ name: f().name || "A", logo_url: https(f().logo_url) ? f().logo_url : null }} />
@@ -336,7 +336,7 @@ function Settings(props: { app: any; data: any; run: Run; onDeleted: () => void 
         <CardContent>
           <form class="space-y-5" data-testid="app-settings" onSubmit={(e) => { e.preventDefault();
             props.run(() => put(`/api/v1/developer/apps/${a.id}`, { ...f(), redirect_uris: f().redirect_uris.split(/\s+/).filter(Boolean) }), "Saved."); }}>
-            <div class="grid gap-5 md:grid-cols-2">
+            <div class="grid gap-4 md:grid-cols-2">
               <Field id="s-name" label="Name" required><Input id="s-name" value={f().name} maxlength={60} onInput={set("name")} /></Field>
               <Field id="s-cat" label="Category">
                 <select id="s-cat" class="h-10 w-full rounded-xl border border-muted-foreground/40 bg-card px-3.5 text-sm" value={f().category} onChange={set("category")}>
@@ -347,7 +347,7 @@ function Settings(props: { app: any; data: any; run: Run; onDeleted: () => void 
             <Field id="s-desc" label="What it does with members' data"><Textarea id="s-desc" rows={3} maxlength={600} value={f().description} onInput={set("description")} /></Field>
             <Field id="s-logo" label="Logo" help="An https address of a square image, at least 256 × 256.">
               <div class="flex items-center gap-3"><AppLogo app={{ name: f().name || "A", logo_url: f().logo_url || null }} /><Input id="s-logo" type="url" value={f().logo_url} onInput={set("logo_url")} /></div></Field>
-            <div class="grid gap-5 md:grid-cols-2">
+            <div class="grid gap-4 md:grid-cols-2">
               <Field id="s-privacy" label="Privacy policy"><Input id="s-privacy" type="url" value={f().privacy_url} placeholder="https://" onInput={set("privacy_url")} /></Field>
               <Field id="s-terms" label="Terms of service"><Input id="s-terms" type="url" value={f().terms_url} placeholder="https://" onInput={set("terms_url")} /></Field>
             </div>

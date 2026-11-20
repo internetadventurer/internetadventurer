@@ -398,5 +398,24 @@ dialog.mc-search[open]:where(:not([data-closing])) {
 }
 
 /* Admin sections: one even rhythm between panels, whatever margins a panel brings */
-.admin-stack { display: flex; flex-direction: column; gap: 1.5rem; }
+/*
+ * One layout for every page (site, platform, docs and admin): the frame is the full width beside the sidebar up to
+ * 1600px, with the same gutters (Layout.tsx .page-frame), and one vertical rhythm, set here so pages can't drift:
+ *   page header to content 24px · between sections 32px · between cards in a section 16px · inside a card 12px.
+ * A page's root is a vertical stack (space-y-* or .admin-stack); whatever gap it asked for, it gets the section gap.
+ */
+:root { --space-header: 1.5rem; --space-section: 2rem; --space-group: 1rem; --space-card: .75rem; }
+/* cards in a grid sit --space-group (gap-4) apart; inside a card, CardContent stacks at --space-card (space-y-3) */
+/* the frame stacks the page: its sections (a page's root, or a fragment's parts), the Foursquare credit, "More in" */
+.page-frame { display: flex; flex-direction: column; gap: var(--space-section); }
+.page-frame > * { margin-block: 0 !important; }
+/* nothing to show takes no room */
+:is(.page-frame, .page-frame :has(> header.poster)) > :empty:not(img, svg, canvas, input, iframe, video, hr) { margin-block-start: calc(-1 * var(--space-section)) !important; }
+/* a page whose root is one wrapper stacks the same way inside it */
+.page-frame > :is([class*="space-y-"], div:not([class]), div[class=""], article), .page-frame :has(> header.poster) { display: flex; flex-direction: column; gap: var(--space-section); }
+.page-frame > :is([class*="space-y-"], div:not([class]), div[class=""], article) > *, .page-frame :has(> header.poster) > * { margin-block: 0 !important; }
+/* and the page header sits closer to what it introduces */
+.page-frame header.poster + * { margin-block-start: calc(var(--space-header) - var(--space-section)) !important; }
+.admin-stack { display: flex; flex-direction: column; gap: var(--space-section); }
 .admin-stack > * { margin-top: 0 !important; margin-bottom: 0 !important; }
+.page-frame .admin-stack > header.poster + * { margin-top: calc(var(--space-header) - var(--space-section)) !important; }

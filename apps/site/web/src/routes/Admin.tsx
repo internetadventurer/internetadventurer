@@ -67,8 +67,7 @@ function AdminPanel(props: { tab: string }) {
     (!term() || `${u.name} ${u.handle} ${u.email ?? ""} ${u.home_city ?? ""}`.toLowerCase().includes(term().toLowerCase())));
   return (
     <>
-      <PageHeader title={section().id === "overview" ? "Admin" : section().label} subtitle={section().what} />
-      <div class="-mt-3 mb-4"><GuideLink section={section().id} /></div>
+      <PageHeader eyebrow="Admin" title={section().id === "overview" ? "Admin" : section().label} subtitle={section().what} actions={<GuideLink section={section().id} />} />
       {/* phones (no sidebar): the sections as a scrollable, grouped tab bar; on larger screens the sidebar holds them */}
       <nav class="-mt-2 mb-6 flex items-center gap-1.5 overflow-x-auto md:hidden" aria-label="Admin sections" data-testid="admin-tabs">
         <For each={ADMIN_GROUPS}>{(g, gi) => (<>
@@ -94,7 +93,7 @@ function AdminPanel(props: { tab: string }) {
         <VercelPanel />
         <Card class="mb-6"><CardHeader title="Sync fleet" subtitle="Every member's sync: queue, Foursquare rate limits, calls and real-time pushes. Click a member to drill down." />
           <CardContent><Fleet /></CardContent></Card>
-        <div class="mb-6 grid gap-6 lg:grid-cols-[1fr_1.4fr]">
+        <div class="mb-6 grid gap-4 lg:grid-cols-[1fr_1.4fr]">
           <SearchEngines />
           <Research />
         </div>
@@ -569,7 +568,7 @@ function ArchivePanel() {
       <CardContent class="space-y-5">
         <Show when={q.data}>{(d) => <>
           <Show when={!d().configured}><p class="rounded-xl bg-warn/10 p-3 text-sm text-warn">Object storage isn't set up. Put the primary bucket's keys in the environment (<code>S3_ACCESS_KEY_ID</code>, <code>S3_SECRET_ACCESS_KEY</code>: an R2 API token with Object Read &amp; Write on that bucket) and its account and name under Storage below.</p></Show>
-          <div class="grid gap-5 lg:grid-cols-3">
+          <div class="grid gap-4 lg:grid-cols-3">
             <div class="space-y-2 text-sm">
               <div class="font-semibold">Schedule</div>
               <div class="grid grid-cols-2 gap-3">
@@ -647,7 +646,7 @@ function ArchivePanel() {
               <Show when={d().last_restore}><p class="text-xs text-muted-foreground">Last restore: {d().last_restore.from} at {when(d().last_restore.at)}.</p></Show>
             </div>
           </div>
-          <div class="grid gap-5 lg:grid-cols-2">
+          <div class="grid gap-4 lg:grid-cols-2">
             <div class="space-y-2 text-sm">
               <div class="font-semibold">Media archive</div>
               <p class="text-xs text-muted-foreground">Your photos (administrators') and every sticker image, copied once and served from storage when Foursquare's CDN can't.
@@ -1025,7 +1024,7 @@ function CostsPanel() {
       subtitle="Real bills (Vercel's billing API) plus our own meters, by provider. Automatic mode switches to low cost the moment spend passes the billing threshold, the month-end forecast passes the budget, or traffic spikes; at the budget, minimal. Vercel's spend limit is the hard stop." />
       <CardContent>
         <Show when={q.data}>{(d) => (<div class="space-y-6">
-          <div class="grid gap-5 lg:grid-cols-3">
+          <div class="grid gap-4 lg:grid-cols-3">
             <div class="space-y-2 text-sm">
               <div class="text-xs uppercase tracking-wide text-muted-foreground">Mode now</div>
               <div class="font-display text-3xl font-semibold capitalize" data-testid="cost-mode">{MODE_LABEL[d().mode] ?? d().mode}</div>
@@ -1210,7 +1209,7 @@ function Overview(props: { users: any[]; decide: (id: string, status: "approved"
         <Tile label="Page views, 7 days" value={an.data ? n2(an.data.totals.views) : undefined} sub="anonymous counts" to="/administration/analytics" />
         <Tile label="Spend this month" value={costs.data ? usd(costs.data.spend.total) : undefined} sub={costs.data ? `of ${usd(costs.data.settings.budget)} · ${costs.data.mode} mode` : undefined} to="/administration/costs" />
       </div>
-      <div class="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <div class="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <Card data-testid="quick-approve"><CardHeader title={<><Users class="mr-1.5 inline h-4 w-4" />Sign-up requests</>}
           subtitle="Approve or deny in one tap; each decision is emailed." />
           <CardContent>
@@ -1284,7 +1283,7 @@ function AnalyticsPanel() {
             <div class="rounded-3xl border bg-card p-4"><div class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{l}</div>
               <div class="mt-1 font-display text-2xl font-semibold tabular-nums">{v}</div></div>)}</For>
         </div>
-        <div class="grid gap-6 lg:grid-cols-2">
+        <div class="grid gap-4 lg:grid-cols-2">
           <Card><CardHeader title={<><Activity class="mr-1.5 inline h-4 w-4" />Page views a day</>} subtitle="Members (dark) and visitors (light)" />
             <CardContent>
               <Show when={d().daily.length} fallback={<p class="text-sm text-muted-foreground">No page views counted yet.</p>}>
@@ -1309,7 +1308,7 @@ function AnalyticsPanel() {
               <p class="mt-2 text-xs text-muted-foreground">{d().members.new_30d} in the last 30 days, {d().members.new_7d} this week.</p>
             </CardContent></Card>
         </div>
-        <div class="grid gap-6 lg:grid-cols-2">
+        <div class="grid gap-4 lg:grid-cols-2">
           <Card data-testid="top-pages"><CardHeader title="Most viewed pages" />
             <CardContent>
               <Show when={d().pages.length} fallback={<p class="text-sm text-muted-foreground">No page views counted yet.</p>}>
@@ -1333,7 +1332,7 @@ function AnalyticsPanel() {
         </div>
         <Card data-testid="runtime-errors"><CardHeader title={<><AlertTriangle class="mr-1.5 inline h-4 w-4" />Server errors and slow routes</>}
           subtitle="Recorded by the app itself: 5xx answers and requests slower than 2 seconds, by API route" />
-          <CardContent class="grid gap-6 lg:grid-cols-2">
+          <CardContent class="grid gap-4 lg:grid-cols-2">
             <div><div class="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Errors, last 24 hours</div>
               <Show when={d().errors.last_24h.length} fallback={<p class="text-sm text-muted-foreground"><Check class="mr-1 inline h-4 w-4 text-ok" />None.</p>}>
                 <For each={d().errors.last_24h}>{(e: any) => <div class="flex justify-between text-sm"><span class="font-mono text-xs">{e.route}</span><span class="text-bad">{e.status} × {e.n}</span></div>}</For>
@@ -1362,7 +1361,7 @@ function VercelPanel() {
         <Show when={d().configured} fallback={
           <p class="rounded-xl bg-muted p-3 text-sm">Add a read-only <code>VERCEL_API_TOKEN</code> in Vercel to see builds, domains and environments here (the team is found from the token)
             (missing: {d().missing.join(", ")}). Variable values are never read, only their names.</p>}>
-          <div class="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
+          <div class="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
             <div><div class="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Recent builds</div>
               <Show when={Array.isArray(d().deployments)} fallback={<p class="text-sm text-bad">Couldn't read deployments: {d().deployments?.error}</p>}>
                 <div class="divide-y text-sm">

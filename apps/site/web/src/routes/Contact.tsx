@@ -49,7 +49,7 @@ export default function Contact() {
   const field = (k: Field) => ({ "aria-invalid": errs()[k] ? ("true" as const) : undefined, "aria-describedby": errs()[k] ? `ct-${k}-err` : undefined });
   const err = (k: Field) => <Show when={errs()[k]}><p id={`ct-${k}-err`} class="mt-1 text-xs text-bad">{errs()[k]}</p></Show>;
   return (
-    <div class="mx-auto max-w-xl">
+    <div class="space-y-8">
       <PageHeader title={<>Contact <span class="vibrant-text">us</span></>}
         subtitle={<>A question, a problem, a fact that's wrong: write to us here, or email <a class="text-primary hover:underline" href={`mailto:${HELP}`}>{HELP}</a>.</>} />
       <Card><CardContent class="pt-5 text-sm" data-testid="contact">

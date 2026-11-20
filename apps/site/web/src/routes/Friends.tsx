@@ -32,7 +32,7 @@ export default function Friends() {
         <Stat big label="Likes received" value={n(d().totals.likes)} />
         <Stat big label="Comments received" value={n(d().totals.comments)} />
       </div>
-      <div class="grid gap-6 lg:grid-cols-2">
+      <div class="grid gap-4 lg:grid-cols-2">
         <Card><CardHeader title="Closest explorers" subtitle="Checkins together, likes and comments, combined" />
           <CardContent>
             <Show when={d().interactions.length} fallback={<p class="text-sm text-muted-foreground">No one tagged, liking or commenting yet.</p>}>

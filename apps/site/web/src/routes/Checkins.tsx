@@ -140,7 +140,7 @@ export default function Checkins() {
         <Stat label="Years" value={d().agg.years} />
       </div>
 
-      <div class="grid gap-6 lg:grid-cols-5">
+      <div class="grid gap-4 lg:grid-cols-5">
         <Card class="lg:col-span-3"><CardHeader title="Map" subtitle="Bubbles sized by checkins · click a cluster to zoom" />
           <CardContent><MapView data={geo.data} mode="checkins" height={440} onPick={(id) => set({ venue: id })} /></CardContent></Card>
         <div class="flex flex-col gap-6 lg:col-span-2">
@@ -158,7 +158,7 @@ export default function Checkins() {
           <CardContent><DataTable data={d().children} columns={childCols()} maxHeight={560} initialSort={[{ id: "n", desc: true }]} /></CardContent></Card>
       </Show>
 
-      <div class="mt-6 grid gap-6 lg:grid-cols-5">
+      <div class="mt-6 grid gap-4 lg:grid-cols-5">
         <Card class="lg:col-span-3"><CardHeader title="Most visited places" />
           <CardContent><DataTable data={d().top} columns={venueCols} maxHeight={560} /></CardContent></Card>
         <Card class="lg:col-span-2"><CardHeader title="Categories" />
