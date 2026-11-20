@@ -968,6 +968,15 @@ export const apps = pgTable("apps", {
   guidelinesAcceptedAt: epoch(), guidelinesVersion: text(),                       // the developer accepted the app guidelines and terms (this version)
 }, (t) => [index().on(t.ownerId), index().on(t.state)]).enableRLS();
 
+/** A change an app proposes to a member's data (a place's details, a check-in's note or time). Nothing changes until the
+ * member accepts it in Account › Suggestions; the app hears the answer as a proposal.decided webhook. Server-owned. */
+export const proposals = pgTable("proposals", {
+  id: text().primaryKey(), userId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
+  appId: text().references(() => apps.id, { onDelete: "cascade" }), kind: text().notNull(),         // place | checkin
+  targetId: text().notNull(), changes: jsonb().notNull(), note: text(), state: text().notNull().default("pending"),   // pending | accepted | declined
+  createdAt: epoch().notNull(), decidedAt: epoch(),
+}, (t) => [index().on(t.userId, t.state), index().on(t.appId)]).enableRLS();
+
 /** A POST's answer, kept 24 hours under its Idempotency-Key, so a retried request returns the first answer instead of acting twice. */
 export const apiIdempotency = pgTable("api_idempotency", {
   credentialId: text().notNull(), key: text().notNull(), status: integer().notNull(), body: jsonb().notNull(), fingerprint: text().notNull(),

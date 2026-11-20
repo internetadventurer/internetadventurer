@@ -1,6 +1,7 @@
 /**
  * The platform section's public pages (features/platform/shell.tsx frames them all).
- * - /platform: the landing page: use cases, then how to get started, what we offer, our promises and the showcase.
+ * - /platform: the landing page: code that shows the API at work, what it can do (all the site does), use cases, how to
+ *   get started, what we offer, our promises and the showcase.
  * - /platform/gallery: apps and sites built on it, by category, and how to join.
  * - /platform/case-studies/$slug: how one of them was built (the first: dustinwhittle.com).
  * Server: features/devadmin.ts (gallery), features/extapi.ts and oauth.ts (the API itself).
@@ -13,11 +14,49 @@ import { get } from "~/lib/api";
 import { Card, CardContent, CardHeader } from "~/components/ui/card";
 import { Badge } from "~/components/ui/badge";
 import { PageHeader } from "~/components/Stat";
-import { Code } from "~/features/platform/code";
+import { Code, CodeTabs, type Lang } from "~/features/platform/code";
 import { DocSection, P, PlatformPage } from "~/features/platform/shell";
 import { CASE_STUDIES } from "~/features/platform/case-studies";
 
 const pill = "inline-flex h-10 items-center gap-2 rounded-full px-5 text-sm font-semibold";
+
+const HERO_CODE: { id: string; label: string; lang: Lang; code: string }[] = [
+  { id: "node", label: "Node.js", lang: "javascript", code: `import { InternetAdventurer } from "./internetadventurer.mjs";
+
+const ia = new InternetAdventurer({ token: process.env.IA_TOKEN });
+
+// every coffee in Lisbon last year, across every page
+for await (const k of ia.listCheckinsAll({ q: "coffee", city: "Lisboa", from: "2025-01-01", to: "2025-12-31" })) {
+  console.log(k.at_iso, k.place.name);
+}
+
+// the café was renamed: propose the fix; the member accepts it in one tap
+await ia.proposePlaceChange(placeId, { changes: { name: "Fábrica Coffee Roasters" }, note: "New sign since May." });` },
+  { id: "python", label: "Python", lang: "python", code: `import os
+from internetadventurer import Client
+
+with Client(os.environ["IA_TOKEN"]) as ia:
+    # every coffee in Lisbon last year, across every page
+    for k in ia.list_checkins_all(q="coffee", city="Lisboa", from_="2025-01-01", to="2025-12-31"):
+        print(k["at_iso"], k["place"]["name"])
+
+    # the café was renamed: propose the fix; the member accepts it in one tap
+    ia.propose_place_change(place_id, changes={"name": "Fábrica Coffee Roasters"}, note="New sign since May.")` },
+  { id: "go", label: "Go", lang: "go", code: `c := ia.New(os.Getenv("IA_TOKEN"))
+
+// every coffee in Lisbon last year, across every page
+err := c.ListCheckinsAll(ctx, ia.Params{"q": "coffee", "city": "Lisboa", "from": "2025-01-01", "to": "2025-12-31"},
+	func(k ia.Object) bool { fmt.Println(k["at_iso"], k["place"].(ia.Object)["name"]); return true })
+
+// the café was renamed: propose the fix; the member accepts it in one tap
+_, err = c.ProposePlaceChange(ctx, placeID, ia.Params{"changes": ia.Object{"name": "Fábrica Coffee Roasters"}, "note": "New sign since May."})` },
+  { id: "curl", label: "curl", lang: "bash", code: `curl "https://internetadventurer.com/api/external/v1/checkins?q=coffee&city=Lisboa&from=2025-01-01&to=2025-12-31" \\
+  -H "Authorization: Bearer $IA_TOKEN"
+
+curl -X POST "https://internetadventurer.com/api/external/v1/places/$PLACE_ID/proposals" \\
+  -H "Authorization: Bearer $IA_TOKEN" -H "Idempotency-Key: $(uuidgen)" \\
+  -H "Content-Type: application/json" -d '{"changes":{"name":"Fábrica Coffee Roasters"},"note":"New sign since May."}'` },
+];
 
 /** Who builds on it, what they use, and where to start: the landing page's first section. */
 const USE_CASES = [
@@ -27,6 +66,16 @@ const USE_CASES = [
   { title: "AI assistants and agents", uses: "MCP · a read-only key", text: "\"When was I last in Lisbon?\" answered from the member's own data, with only the scopes they chose.", cta: "Connect over MCP", to: `${P.docs}#mcp` },
   { title: "A check-in button", uses: "GET /checkins/places · POST /checkins", text: "Your app, a Shortcut or a home-screen widget checks in for a member, with a note and who they were with.", cta: "Check-in example", to: `${P.examples}#check-in` },
   { title: "Research on open places", uses: "/open/search · /open/places/{slug}", text: "No key: cities, parks, trails and heritage sites with Wikidata ids, every fact with its source.", cta: "Open data", to: "/data" },
+  { title: "Corrections and clean-up tools", uses: "POST /places/{id}/proposals · proposal.decided", text: "Spot a renamed café or a check-in logged at the wrong time and propose the fix; the member accepts it in one tap.", cta: "Proposals example", to: `${P.examples}#proposals` },
+  { title: "Journals, maps and year-in-review", uses: "GET /checkins?q=&from=&to= · /trips · /stats/countries", text: "Search and filter a whole history, then build the trip journal, the travel map or the days-per-country report.", cta: "Search example", to: `${P.examples}#search` },
+  { title: "Companion apps", uses: "lists.write · trips.write · privacy", text: "Everything the site does, the API does: lists, trips, privacy zones, circles and journeys, behind scopes the member picks.", cta: "Mirror the site", to: `${P.examples}#mirror` },
+];
+/** What a member can do in the site, and the API that does it. */
+const PARITY: [string, string][] = [
+  ["Search and filter check-ins", "GET /checkins?q=&city=&from=&near="], ["Check in, edit, remove", "POST · PATCH · DELETE /checkins"],
+  ["Correct a place", "POST /places/{id}/proposals"], ["Lists", "POST · PATCH · DELETE /lists"], ["Trips", "GET · PATCH /trips/{id}"],
+  ["Days per country", "GET /stats/countries"], ["Visits", "GET /visits?month="], ["Privacy zones", "GET · POST · DELETE /privacy-zones"],
+  ["Circles", "GET /circles"], ["Journeys", "GET /journeys"], ["Location trail", "GET · POST /location/points"], ["Export everything", "GET /export/*.ndjson"],
 ];
 const OFFER = [
   { icon: Globe2, title: "Open place data, no key", text: "Search cities, regions, parks, trails and heritage sites. No sign-up, cached at the edge." },
@@ -36,7 +85,7 @@ const OFFER = [
   { icon: Webhook, title: "Signed webhooks", text: "Standard Webhooks signatures, retries for a day, a delivery log you can replay, and app.disconnected." },
   { icon: Bot, title: "MCP for assistants", text: "Every operation is also a Model Context Protocol tool." },
   { icon: KeyRound, title: "OAuth 2.1 with PKCE", text: "A consent screen that says plainly what an app may do, refresh-token rotation, and personal keys for your own data." },
-  { icon: Code2, title: "Spec-first", text: "One OpenAPI 3.1 document drives the reference, the MCP tools and the SDKs. Problem details, RateLimit headers, Idempotency-Key." },
+  { icon: Code2, title: "Spec-first, seven languages", text: "One OpenAPI 3.1 document drives the reference, the MCP tools, the Postman collection and client libraries for Node, TypeScript, Python, PHP, Go and Ruby." },
 ];
 const PROMISES = [
   { icon: Lock, text: "Members own their data. An app sees only what a member ticked, and they disconnect in one click from Account; the app hears about it." },
@@ -57,6 +106,30 @@ export function Platform() {
       subtitle="An open location API: places, check-ins, trails and trips, with each member in charge of their own data. Open data needs no key; members' data comes with their consent. Free."
       actions={<Link to={P.quickstart as any} class={`border border-white/25 bg-white/10 text-white hover:bg-white/15 ${pill}`}>Quick start <ArrowRight class="h-4 w-4" /></Link>}>
       <div class="space-y-12">
+        <section aria-labelledby="hero-code-h" class="grid items-center gap-8 lg:grid-cols-[1fr_1.15fr]" data-testid="platform-hero-code">
+          <div class="space-y-4">
+            <h2 id="hero-code-h" class="font-display text-3xl font-semibold tracking-tight md:text-4xl">A few lines to a whole travel history</h2>
+            <p class="text-[15px] leading-relaxed text-muted-foreground">Search years of check-ins, correct a place, build a list or a trip journal. Our client libraries follow pages, retry safely and turn problems into errors, in the language you already use.</p>
+            <ul class="space-y-2 text-sm">
+              <li class="flex gap-2"><BadgeCheck class="mt-0.5 h-4 w-4 shrink-0 text-ok" aria-hidden="true" />Everything the site can do, the API can do</li>
+              <li class="flex gap-2"><BadgeCheck class="mt-0.5 h-4 w-4 shrink-0 text-ok" aria-hidden="true" />Node, TypeScript, Python, PHP, Go, Ruby, curl and Postman</li>
+              <li class="flex gap-2"><BadgeCheck class="mt-0.5 h-4 w-4 shrink-0 text-ok" aria-hidden="true" />Run any operation live from the reference</li>
+            </ul>
+            <div class="flex flex-wrap gap-2">
+              <Link to={P.reference as any} class={`bg-primary text-primary-foreground ${pill}`}>API reference <ArrowRight class="h-4 w-4" /></Link>
+              <a href={`${P.docs}#sdks`} class={`border ${pill} hover:bg-muted`}>Client libraries</a>
+            </div>
+          </div>
+          <CodeTabs tone="dark" title="Search, then fix" tabs={HERO_CODE} />
+        </section>
+
+        <DocSection id="parity" title="Everything the site can do" lead="Each member action has an endpoint, behind a scope the member picks on the consent screen.">
+          <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" data-testid="platform-parity">
+            <For each={PARITY}>{([what, how]) => (
+              <li class="flex flex-col rounded-2xl border bg-card px-4 py-3"><span class="font-semibold">{what}</span><code class="mt-0.5 text-[11px] text-open">{how}</code></li>)}</For>
+          </ul>
+        </DocSection>
+
         <DocSection id="use-cases" title="What people build" lead="Each one names the parts of the API it uses, and where to start.">
           <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             <For each={USE_CASES}>{(u) => (

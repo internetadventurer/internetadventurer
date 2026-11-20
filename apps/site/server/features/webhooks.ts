@@ -22,6 +22,7 @@ export const EVENTS: Record<string, { scope: string; about: string }> = {
   "checkin.deleted": { scope: "checkins", about: "A check-in made here was removed." },
   "checkins.synced": { scope: "checkins", about: "A sync brought in check-ins from Foursquare; read GET /checkins?after= for them." },
   "location.added": { scope: "location", about: "Points were added to the member's trail (a device or an app)." },
+  "proposal.decided": { scope: "", about: "The member accepted or declined a change your app proposed; accepted changes are already applied." },
   "app.disconnected": { scope: "", about: "The member disconnected your app: its tokens no longer work. Delete what you keep for them." },
 };
 const RETRY = [60, 300, 1800, 7200, 21600, 86400];

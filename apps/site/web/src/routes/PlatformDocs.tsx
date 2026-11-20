@@ -3,20 +3,22 @@
  * - Getting started (/platform/documentation): concepts in order: base URL and versions, credentials, scopes and precision,
  *   OAuth 2.1, requests and responses (problem details, pagination, RateLimit headers, Idempotency-Key), MCP and SDKs.
  * - Quick start (/quickstart): from nothing to your own data in five steps.
- * - API reference (/reference): every operation, rendered from the API's own OpenAPI 3.1 document, with examples in
- *   curl, Python and TypeScript.
+ * - API reference (/reference): every operation, rendered from the API's own OpenAPI 3.1 document: a list on the left,
+ *   the operation in the middle, and a dark panel beside it with the example in seven languages (written with our
+ *   client libraries, features/platform/snippets.ts), the response and a live console.
  * - Examples (/examples): the common recipes, end to end.
  * - Webhooks (/webhooks): events (app.disconnected included), payloads, signatures and retries.
  * Server: features/extapi.ts, extapi-spec.ts, oauth.ts and webhooks.ts.
  */
 import { useQuery } from "@tanstack/solid-query";
-import { createMemo, For, Show } from "solid-js";
+import { createMemo, createSignal, For, Show } from "solid-js";
 import { Link } from "@tanstack/solid-router";
-import { ArrowRight } from "@lucide/solid";
+import { ArrowRight, Play } from "@lucide/solid";
 import { Card } from "~/components/ui/card";
 import { Badge } from "~/components/ui/badge";
 import { Code, CodeTabs, type Lang } from "~/features/platform/code";
 import { DocSection, P, PlatformPage } from "~/features/platform/shell";
+import { opParams, SDK_LANGS, snippets } from "~/features/platform/snippets";
 
 const ORIGIN = () => (typeof location === "undefined" ? "https://internetadventurer.com" : location.origin);
 const BASE = () => `${ORIGIN()}/api/external/v1`;
@@ -52,7 +54,7 @@ export function DocsHome() {
     <PlatformPage testid="developers" title="Getting started" crumbs={[{ to: P.docs, label: "Documentation" }]}
       subtitle="How the API works, in the order you'll meet it: where to send requests, how to authenticate, what a credential may see, and how answers, errors and limits behave.">
       <Contents items={[["base", "Base URL"], ["credentials", "Credentials"], ["scopes", "Scopes"], ["oauth", "OAuth 2.1"], ["requests", "Requests and errors"],
-        ["limits", "Rate limits"], ["idempotency", "Idempotency"], ["mcp", "MCP"], ["sdks", "SDKs"]]} />
+        ["limits", "Rate limits"], ["idempotency", "Idempotency"], ["mcp", "MCP"], ["sdks", "Client libraries"]]} />
       <div class="space-y-12 text-[15px] leading-relaxed">
         <DocSection id="base" title="Base URL and versions" lead="Every endpoint lives under one versioned base. Changes inside v1 only add things; anything that would break you becomes v2, announced months ahead.">
           <Code lang="http" title="Base URL" code={BASE()} />
@@ -142,18 +144,27 @@ const { access_token, refresh_token, expires_in } = await r.json();`)} />
           <p>Without a credential only the open-data tools work. Give an assistant a read-only key unless you want it to check in for you.</p>
         </DocSection>
 
-        <DocSection id="sdks" title="SDKs" lead="One file each, no build step: copy it into your project. Both follow pages for you and retry only reads.">
-          <div class="flex flex-wrap gap-2">
-            <a class="rounded-full px-4 py-1.5 text-sm ring-1 ring-border hover:bg-muted" href="/sdk/internetadventurer.py" download>Python (httpx)</a>
-            <a class="rounded-full px-4 py-1.5 text-sm ring-1 ring-border hover:bg-muted" href="/sdk/internetadventurer.ts" download>TypeScript (fetch)</a>
-          </div>
-          <Code lang="python" title="internetadventurer.py" code={`import os
-from internetadventurer import Client
-
-with Client(os.environ["IA_KEY"]) as ia:
-    for place in ia.places(cc="PT"):
-        print(place["name"], place.get("visits"))
-    new = list(ia.checkins(after=last_synced_at))   # only what's new since your last sync`} />
+        <DocSection id="sdks" title="Client libraries" lead="Seven languages, generated from the OpenAPI document so they never drift from the API. Each is one file with no build step: copy it into your project. They send your token, retry 429s and 5xx with backoff (honouring Retry-After), put an Idempotency-Key on every POST so a retry never acts twice, raise problem details as errors, follow pages for you (the …All methods) and stream exports.">
+          <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="sdk-list">
+            <For each={SDK_LANGS}>{(l) => (
+              <li class="flex flex-col gap-1 rounded-2xl border bg-card p-4">
+                <span class="font-semibold">{l.label}</span><span class="text-xs text-muted-foreground">{l.install}</span>
+                <a class="mt-1 text-sm text-primary hover:underline" href={`/sdk/${l.file}`} download>{l.file}</a>
+              </li>)}</For>
+            <li class="flex flex-col gap-1 rounded-2xl border bg-card p-4">
+              <span class="font-semibold">Postman</span><span class="text-xs text-muted-foreground">Every operation with its example; set the token variable.</span>
+              <a class="mt-1 text-sm text-primary hover:underline" href="/sdk/internetadventurer.postman_collection.json" download>internetadventurer.postman_collection.json</a>
+            </li>
+          </ul>
+          <CodeTabs tabs={[
+            { id: "curl", label: "curl", lang: "bash", code: `curl "${BASE()}/checkins?q=coffee&from=2026-01-01" -H "Authorization: Bearer $IA_TOKEN"` },
+            { id: "node", label: "Node.js", lang: "javascript", code: `import { InternetAdventurer } from "./internetadventurer.mjs";\n\nconst ia = new InternetAdventurer({ token: process.env.IA_TOKEN });\nfor await (const k of ia.listCheckinsAll({ q: "coffee", from: "2026-01-01" })) {\n  console.log(k.at_iso, k.place.name);\n}` },
+            { id: "typescript", label: "TypeScript", lang: "typescript", code: `import { InternetAdventurer, ApiError } from "./internetadventurer.js";\n\nconst ia = new InternetAdventurer({ token: process.env.IA_TOKEN });\ntry {\n  const { place } = await ia.getPlace("4b0588f9f964a520a5d522e3");\n  await ia.proposePlaceChange(place.id!, { changes: { name: "Time Out Market Lisboa" }, note: "Its signs say so." });\n} catch (e) {\n  if (e instanceof ApiError) console.error(e.status, e.detail, e.requestId);\n}` },
+            { id: "python", label: "Python", lang: "python", code: `import os\nfrom internetadventurer import Client\n\nwith Client(os.environ["IA_TOKEN"]) as ia:\n    for k in ia.list_checkins_all(q="coffee", from_="2026-01-01"):\n        print(k["at_iso"], k["place"]["name"])` },
+            { id: "php", label: "PHP", lang: "php", code: `<?php\nrequire 'InternetAdventurer.php';\n\n$ia = new InternetAdventurer\\Client(getenv('IA_TOKEN'));\nforeach ($ia->listCheckinsAll(['q' => 'coffee', 'from' => '2026-01-01']) as $k) {\n    echo $k['at_iso'], ' ', $k['place']['name'], PHP_EOL;\n}` },
+            { id: "go", label: "Go", lang: "go", code: `c := ia.New(os.Getenv("IA_TOKEN"))\nerr := c.ListCheckinsAll(ctx, ia.Params{"q": "coffee", "from": "2026-01-01"}, func(k ia.Object) bool {\n\tfmt.Println(k["at_iso"], k["place"].(ia.Object)["name"])\n\treturn true\n})` },
+            { id: "ruby", label: "Ruby", lang: "ruby", code: `require_relative "internetadventurer"\n\nia = InternetAdventurer::Client.new(ENV.fetch("IA_TOKEN"))\nia.list_checkins_all(q: "coffee", from: "2026-01-01") { |k| puts "#{k["at_iso"]} #{k["place"]["name"]}" }` },
+          ]} />
         </DocSection>
       </div>
       <Next to={P.quickstart} label="Quick start" text="Your first request, your first app, your own data." />
@@ -205,73 +216,168 @@ function Step(props: { n: number; title: string; children: any }) {
 }
 
 // -------------------------------------------------------------------------------------------------------- reference
-/** A runnable example of one operation, built from its parameters' own examples. */
-function sample(lang: "curl" | "python" | "typescript", path: string, method: string, op: any) {
-  const needsKey = op.security?.length > 0;
-  const params = (op.parameters ?? []).filter((p: any) => !p.$ref);
-  const q = params.filter((p: any) => p.in === "query" && p.schema?.example !== undefined).slice(0, 2);
-  const url = path.replace(/\{(\w+)\}/g, (_: string, n: string) => String(params.find((p: any) => p.name === n)?.schema?.example ?? n));
-  const body = op.requestBody ? Object.fromEntries(Object.entries<any>(op.requestBody.content["application/json"].schema.properties).filter(([, v]) => v.example !== undefined).map(([k, v]) => [k, v.example])) : null;
-  const qs = q.length ? `?${q.map((p: any) => `${p.name}=${encodeURIComponent(p.schema.example)}`).join("&")}` : "";
-  if (lang === "curl") return [`curl ${method !== "GET" ? `-X ${method} ` : ""}"${BASE()}${url}${qs}"`, ...(needsKey ? [`  -H "Authorization: Bearer $IA_KEY"`] : []),
-    ...(body ? [`  -H "Content-Type: application/json"`, `  -d '${JSON.stringify(body)}'`] : [])].join(" \\\n");
-  if (lang === "python") return [`import os, httpx`, ``, `r = httpx.${method.toLowerCase()}(`, `    "${BASE()}${url}",`,
-    ...(q.length ? [`    params=${JSON.stringify(Object.fromEntries(q.map((p: any) => [p.name, p.schema.example])))},`] : []),
-    ...(needsKey ? [`    headers={"Authorization": f"Bearer {os.environ['IA_KEY']}"},`] : []), ...(body ? [`    json=${JSON.stringify(body)},`] : []), `)`, `r.raise_for_status()`, `print(r.json())`].join("\n");
-  return [`const r = await fetch("${BASE()}${url}${qs}", {`, ...(method !== "GET" ? [`  method: "${method}",`] : []),
-    `  headers: { ${[needsKey ? "authorization: `Bearer ${process.env.IA_KEY}`" : "", body ? `"content-type": "application/json"` : ""].filter(Boolean).join(", ")} },`,
-    ...(body ? [`  body: JSON.stringify(${JSON.stringify(body)}),`] : []), `});`, `if (!r.ok) throw new Error((await r.json()).detail);`, `console.log(await r.json());`].join("\n");
-}
-const METHOD: Record<string, string> = { GET: "bg-ok-soft text-ok-fg", POST: "bg-ice text-primary", DELETE: "bg-bad/10 text-bad" };
+const METHOD: Record<string, string> = { GET: "bg-ok-soft text-ok-fg", POST: "bg-ice text-primary", PATCH: "bg-warn/15 text-foreground", DELETE: "bg-bad/10 text-bad" };
+const slugOf = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+type RefOp = { path: string; method: string; op: any };
 
+/** The key or token the console sends: kept in this page's memory only, never stored. */
+const [consoleToken, setConsoleToken] = createSignal("");
+
+/**
+ * The reference, laid out like the best API references: operations listed on the left; each operation's description
+ * and parameters in the middle; its example in every language, the response and a live console in a dark panel that
+ * stays beside it.
+ */
 export function Reference() {
   const spec = useSpec();
   const groups = createMemo(() => {
-    const s = spec.data; if (!s) return [] as { tag: string; items: { path: string; method: string; op: any }[] }[];
-    const all = Object.entries<any>(s.paths).flatMap(([path, ms]) => Object.entries<any>(ms).map(([m, op]) => ({ path, method: m.toUpperCase(), op })));
+    const s = spec.data; if (!s) return [] as { tag: string; items: RefOp[] }[];
+    const all: RefOp[] = Object.entries<any>(s.paths).flatMap(([path, ms]) => Object.entries<any>(ms).map(([m, op]) => ({ path, method: m.toUpperCase(), op })));
     return (s.tags as { name: string }[]).map((t) => ({ tag: t.name, items: all.filter((o) => o.op.tags[0] === t.name) }));
   });
-  const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const [filter, setFilter] = createSignal("");
+  const shown = (o: RefOp) => { const f = filter().trim().toLowerCase(); return !f || `${o.method} ${o.path} ${o.op.summary} ${o.op.operationId}`.toLowerCase().includes(f); };
   return (
-    <PlatformPage testid="reference" title="API reference" crumbs={[{ to: P.docs, label: "Documentation" }, { to: P.reference, label: "Reference" }]}
-      subtitle={<>Every operation, from the API's own <a href="/api/external/v1/openapi.json" class="underline">OpenAPI 3.1 document</a>. Each is also an MCP tool.</>}>
+    <PlatformPage wide testid="reference" title="API reference" crumbs={[{ to: P.docs, label: "Documentation" }, { to: P.reference, label: "Reference" }]}
+      subtitle={<>Every operation, from the API's own <a href="/api/external/v1/openapi.json" class="underline">OpenAPI 3.1 document</a>, with an example in seven languages and a console to run it live. Each is also an MCP tool.</>}>
       <Show when={spec.data} fallback={<p class="text-sm text-muted-foreground">{spec.error ? "The reference couldn't be loaded." : "Loading the reference…"}</p>}>
-        <Contents items={groups().map((g) => [slug(g.tag), g.tag])} />
-        <div class="space-y-12">
-          <For each={groups()}>{(g) => (
-            <DocSection id={slug(g.tag)} title={g.tag}>
-              <div class="space-y-3">
-                <For each={g.items}>{(o) => (
-                  <details class="group rounded-3xl border bg-card p-4" data-testid="api-op" id={o.op.operationId}>
-                    <summary class="flex cursor-pointer list-none flex-wrap items-center gap-2 text-sm">
-                      <span class={`rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold ${METHOD[o.method] ?? "bg-muted"}`}>{o.method}</span>
-                      <code class="text-xs">{o.path}</code><span class="text-muted-foreground">{o.op.summary}</span>
-                      <span class="ml-auto"><Badge variant="outline">{o.op["x-scope"] ? `scope: ${o.op["x-scope"]}` : o.op.security.length ? "any credential" : "no credential"}</Badge></span>
-                    </summary>
-                    <div class="mt-4 space-y-4 text-sm">
-                      <Show when={o.op.description}><p>{o.op.description}</p></Show>
-                      <Show when={(o.op.parameters?.filter((p: any) => !p.$ref).length ?? 0) + (o.op.requestBody ? 1 : 0)}>
-                        <table class="w-full text-left text-xs"><caption class="sr-only">Parameters</caption>
-                          <thead><tr class="text-muted-foreground"><th scope="col" class="py-1">Parameter</th><th scope="col">In · type</th><th scope="col">About</th></tr></thead><tbody>
-                          <For each={[...(o.op.parameters ?? []).filter((p: any) => !p.$ref).map((p: any) => ({ ...p, type: p.schema.type })),
-                            ...Object.entries<any>(o.op.requestBody?.content["application/json"].schema.properties ?? {}).map(([name, v]) => ({ name, in: "body", type: v.type, description: v.description }))]}>
-                            {(p: any) => <tr class="border-t"><th scope="row" class="w-40 py-1.5 pr-2 font-mono font-normal">{p.name}{p.required ? " *" : ""}</th>
-                              <td class="w-28 text-muted-foreground">{p.in} · {p.type}</td><td>{p.description}</td></tr>}</For>
-                        </tbody></table>
-                      </Show>
-                      <Show when={o.method === "POST" && o.op.security.length}><p class="text-xs text-muted-foreground">Accepts an <Link to={`${P.docs}#idempotency` as any} class="text-primary hover:underline">Idempotency-Key</Link> header.</p></Show>
-                      <CodeTabs title="Request" tabs={tabs(sample("curl", o.path, o.method, o.op), sample("python", o.path, o.method, o.op), sample("typescript", o.path, o.method, o.op))} />
-                      <Code lang="json" title={`Response ${Object.keys(o.op.responses)[0]}`} code={(() => {
-                        const ct = Object.values<any>(o.op.responses)[0].content ?? {}; const ex = (ct["application/json"] ?? Object.values<any>(ct)[0])?.example;
-                        return o.op["x-stream"] && Array.isArray(ex) ? ex.map((x: any) => JSON.stringify(x)).join("\n") : JSON.stringify(ex, null, 2); })()} />
-                      <p class="text-xs text-muted-foreground">MCP tool: <code>{snake(o.op.operationId)}</code></p>
-                    </div>
-                  </details>)}</For>
-              </div>
-            </DocSection>)}</For>
+        <div class="grid gap-8 lg:grid-cols-[15rem_minmax(0,1fr)]">
+          <aside class="lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto" aria-label="Operations">
+            <label class="mb-3 block"><span class="sr-only">Filter operations</span>
+              <input type="search" class="field field-sm w-full" placeholder="Filter operations" value={filter()} onInput={(e) => setFilter(e.currentTarget.value)} data-testid="ref-filter" /></label>
+            <nav class="space-y-4 text-sm">
+              <For each={groups()}>{(g) => (
+                <Show when={g.items.some(shown)}>
+                  <div><a href={`#${slugOf(g.tag)}`} class="text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground">{g.tag}</a>
+                    <ul class="mt-1 space-y-0.5"><For each={g.items.filter(shown)}>{(o) => (
+                      <li><a href={`#${o.op.operationId}`} class="flex items-start gap-2 rounded-lg px-2 py-1 leading-snug hover:bg-muted">
+                        <span class={`mt-0.5 w-12 shrink-0 rounded px-1 text-center font-mono text-[10px] font-semibold ${METHOD[o.method] ?? "bg-muted"}`}>{o.method}</span>
+                        <span>{o.op.summary}</span></a></li>)}</For></ul></div>
+                </Show>)}</For>
+            </nav>
+          </aside>
+          <div class="min-w-0 space-y-16">
+            <ConsoleToken />
+            <For each={groups()}>{(g) => (
+              <Show when={g.items.some(shown)}>
+                <section id={slugOf(g.tag)} aria-labelledby={`${slugOf(g.tag)}-h`} class="scroll-mt-24 space-y-12">
+                  <h2 id={`${slugOf(g.tag)}-h`} class="font-display text-3xl font-semibold tracking-tight">{g.tag}</h2>
+                  <For each={g.items.filter(shown)}>{(o) => <Operation {...o} />}</For>
+                </section>
+              </Show>)}</For>
+          </div>
         </div>
       </Show>
     </PlatformPage>
+  );
+}
+
+function ConsoleToken() {
+  return (
+    <div class="rounded-3xl border bg-card p-4 text-sm" data-testid="console-token">
+      <label class="block space-y-1"><span class="field-label">Your key or access token, to run examples live</span>
+        <input type="password" class="field w-full font-mono" autocomplete="off" spellcheck={false} placeholder="ia_key_… (from the dashboard)" value={consoleToken()} onInput={(e) => setConsoleToken(e.currentTarget.value.trim())} /></label>
+      <p class="mt-2 text-xs text-muted-foreground">It stays in this page's memory and goes only to {location.host}; reload and it's gone. Open data works without one.
+        Prefer Postman? <a href="/sdk/internetadventurer.postman_collection.json" download class="text-primary hover:underline">Download the collection</a> and set its <code>token</code> variable.</p>
+    </div>
+  );
+}
+
+function Operation(o: RefOp) {
+  const params = () => opParams(o.op).map((p) => ({ ...p, description: [...(o.op.parameters ?? []), ...Object.entries<any>(o.op.requestBody?.content?.["application/json"]?.schema?.properties ?? {}).map(([name, v]) => ({ name, ...v }))].find((x: any) => x.name === p.name)?.description ?? "" }));
+  const status = Object.keys(o.op.responses)[0];
+  const example = () => {
+    const ct = Object.values<any>(o.op.responses)[0].content ?? {}; const ex = (ct["application/json"] ?? Object.values<any>(ct)[0])?.example;
+    return o.op["x-stream"] && !Array.isArray(ex) ? JSON.stringify(ex) : o.op["x-stream"] ? ex.map((x: any) => JSON.stringify(x)).join("\n") : JSON.stringify(ex, null, 2);
+  };
+  return (
+    <article id={o.op.operationId} class="ref-op grid scroll-mt-24 gap-6 border-t pt-8 xl:grid-cols-2" data-testid="api-op">
+      <div class="min-w-0 space-y-4 text-sm">
+        <h3 class="font-display text-xl font-semibold">{o.op.summary}</h3>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class={`rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold ${METHOD[o.method] ?? "bg-muted"}`}>{o.method}</span>
+          <code class="text-xs">{o.path}</code>
+          <Badge variant="outline">{o.op["x-scope"] ? `scope: ${o.op["x-scope"]}` : o.op.security.length ? "any credential" : "no credential"}</Badge>
+        </div>
+        <Show when={o.op.description}><p class="leading-relaxed">{o.op.description}</p></Show>
+        <Show when={params().length}>
+          <div><h4 class="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Parameters</h4>
+            <dl class="divide-y border-y">
+              <For each={params()}>{(p) => (
+                <div class="py-2.5">
+                  <dt class="flex flex-wrap items-baseline gap-2"><code class="font-semibold">{p.name}</code><span class="text-xs text-muted-foreground">{p.type ?? "string"} · {p.in}</span>
+                    <Show when={p.required}><span class="text-xs font-semibold text-bad">required</span></Show></dt>
+                  <dd class="mt-0.5 text-muted-foreground">{p.description}</dd>
+                </div>)}</For>
+            </dl></div>
+        </Show>
+        <Show when={o.method === "POST" && o.op.security.length}><p class="text-xs text-muted-foreground">Accepts an <Link to={`${P.docs}#idempotency` as any} class="text-primary hover:underline">Idempotency-Key</Link> header; the client libraries send one for you.</p></Show>
+        <p class="text-xs text-muted-foreground">MCP tool <code>{snake(o.op.operationId)}</code> · in the libraries <code>{o.op.operationId}</code></p>
+      </div>
+      <div class="min-w-0 space-y-3 xl:sticky xl:top-20 xl:self-start">
+        <CodeTabs tone="dark" title={`${o.method} ${o.path}`} tabs={snippets(BASE(), o.path, o.method, o.op)} />
+        <Code tone="dark" lang="json" title={`Response ${status}`} code={example()} />
+        <TryIt {...o} />
+      </div>
+    </article>
+  );
+}
+
+/** Runs one operation against the live API with the console token, and shows the answer. */
+function TryIt(o: RefOp) {
+  const ps = opParams(o.op);
+  const [open, setOpen] = createSignal(false);
+  const [vals, setVals] = createSignal<Record<string, string>>(Object.fromEntries(ps.map((p) => [p.name, p.example === undefined ? "" : typeof p.example === "object" ? JSON.stringify(p.example) : String(p.example)])));
+  const [sure, setSure] = createSignal(false);
+  const [busy, setBusy] = createSignal(false);
+  const [res, setRes] = createSignal<{ status: number; ms: number; body: string; limit: string | null } | null>(null);
+  const writes = o.method !== "GET";
+  const run = async (e: Event) => {
+    e.preventDefault();
+    setBusy(true);
+    const v = vals();
+    const path = o.path.replace(/\{(\w+)\}/g, (_, n) => encodeURIComponent(v[n] ?? ""));
+    const url = new URL(`${BASE()}${path}`);
+    for (const p of ps.filter((x) => x.in === "query" && v[x.name])) url.searchParams.set(p.name, v[p.name]);
+    const body: Record<string, unknown> = {};
+    for (const p of ps.filter((x) => x.in === "body" && v[x.name] !== "")) {
+      const raw = v[p.name];
+      body[p.name] = p.type === "number" || p.type === "integer" ? Number(raw) : p.type === "object" || p.type === "array" ? (() => { try { return JSON.parse(raw); } catch { return raw; } })() : raw;
+    }
+    const headers: Record<string, string> = {};
+    if (consoleToken()) headers.authorization = `Bearer ${consoleToken()}`;
+    if (o.method === "POST" || o.method === "PATCH") headers["content-type"] = "application/json";
+    if (o.method === "POST") headers["idempotency-key"] = crypto.randomUUID();
+    const t0 = performance.now();
+    try {
+      const r = await fetch(url, { method: o.method, headers, body: o.method === "POST" || o.method === "PATCH" ? JSON.stringify(body) : undefined, credentials: "omit" });
+      const text = await r.text();
+      let pretty = text;
+      try { pretty = o.op["x-stream"] ? text.split("\n").slice(0, 20).join("\n") : JSON.stringify(JSON.parse(text), null, 2); } catch { /* not JSON */ }
+      setRes({ status: r.status, ms: Math.round(performance.now() - t0), body: pretty.slice(0, 20_000), limit: r.headers.get("ratelimit") });
+    } catch (err) { setRes({ status: 0, ms: 0, body: String(err), limit: null }); }
+    setBusy(false);
+  };
+  return (
+    <div class="rounded-xl border border-white/10 bg-night p-3 text-white" data-testid="try-it">
+      <button type="button" class="flex w-full items-center gap-2 text-left text-xs font-semibold" aria-expanded={open() ? "true" : "false"} onClick={() => setOpen(!open())}>
+        <Play class="h-3.5 w-3.5" aria-hidden="true" />Try it live<span class="ml-auto font-normal text-white/60">{open() ? "Hide" : o.op.security.length && !consoleToken() ? "Paste a key above first" : "Open"}</span></button>
+      <Show when={open()}>
+        <form class="mt-3 space-y-2" onSubmit={run}>
+          <For each={ps}>{(p) => (
+            <label class="grid grid-cols-[8rem_1fr] items-center gap-2 text-xs"><span class="truncate font-mono text-white/80">{p.name}{p.required ? " *" : ""}</span>
+              <input class="rounded-lg border border-white/15 bg-white/5 px-2 py-1 font-mono text-xs text-white placeholder:text-white/40" value={vals()[p.name] ?? ""} placeholder={p.type ?? "string"}
+                required={Boolean(p.required)} onInput={(e) => setVals({ ...vals(), [p.name]: e.currentTarget.value })} /></label>)}</For>
+          <Show when={writes}><label class="flex items-center gap-2 text-xs text-white/80"><input type="checkbox" checked={sure()} onChange={(e) => setSure(e.currentTarget.checked)} />This changes real data on the account the key belongs to.</label></Show>
+          <button type="submit" disabled={busy() || (writes && !sure())} class="rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-night disabled:opacity-50">{busy() ? "Sending…" : `Send ${o.method}`}</button>
+        </form>
+        <Show when={res()}>{(r) => (
+          <div class="mt-3 space-y-1" role="status">
+            <div class="text-xs text-white/70"><span class={r().status >= 200 && r().status < 300 ? "font-semibold text-ok" : "font-semibold text-bad"}>{r().status || "network error"}</span> · {r().ms} ms{r().limit ? ` · RateLimit ${r().limit}` : ""}</div>
+            <Code tone="dark" lang="json" title="Live response" code={r().body} />
+          </div>)}</Show>
+      </Show>
+    </div>
   );
 }
 
@@ -280,7 +386,7 @@ export function Examples() {
   return (
     <PlatformPage testid="examples" title="Examples" crumbs={[{ to: P.docs, label: "Documentation" }, { to: P.examples, label: "Examples" }]}
       subtitle="The recipes most apps need, end to end. Copy them, then change the names.">
-      <Contents items={[["sync", "Sync check-ins"], ["connect", "Connect a member"], ["check-in", "Check in"], ["location", "Send location"], ["export", "Export everything"], ["verify", "Verify a webhook"]]} />
+      <Contents items={[["sync", "Sync check-ins"], ["connect", "Connect a member"], ["check-in", "Check in"], ["location", "Send location"], ["export", "Export everything"], ["verify", "Verify a webhook"], ["search", "Search and filter"], ["proposals", "Propose corrections"], ["mirror", "Mirror the site"]]} />
       <div class="space-y-12 text-[15px] leading-relaxed">
         <DocSection id="sync" title="Sync check-ins incrementally" lead="Backfill once, newest first, then ask only for what's new. Store the newest at you've seen.">
           <CodeTabs tabs={tabs(`# backfill: follow next_before until it's null
@@ -404,6 +510,130 @@ export async function POST(req: Request) {
   if (event.type === "app.disconnected") await forget(event.member.handle);
   return new Response(null, { status: 204 });
 }`)} />
+        </DocSection>
+
+        <DocSection id="search" title="Search and filter a whole history" lead="Every filter combines: words in the note or the place's name, city, category, country, a date range, a distance from a point, where it came from and who was there. The …All methods follow pages for you.">
+          <CodeTabs tabs={[
+            { id: "node", label: "Node.js", lang: "javascript", code: `import { InternetAdventurer } from "./internetadventurer.mjs";
+
+const ia = new InternetAdventurer({ token: process.env.IA_TOKEN });
+
+// a year-in-review: every check-in within 2 km of the old office, by month
+const byMonth = new Map();
+for await (const k of ia.listCheckinsAll({ near: "38.7223,-9.1393", radius_km: 2, from: "2025-01-01", to: "2025-12-31" })) {
+  const m = k.at_iso.slice(0, 7);
+  byMonth.set(m, (byMonth.get(m) ?? 0) + 1);
+}
+console.table([...byMonth].sort());
+
+// and the days in each country that year
+const { years } = await ia.getCountryDays();
+console.log(years.find((y) => y.year === 2025)?.countries.map((c) => \`\${c.country}: \${c.days} days\`));` },
+            { id: "python", label: "Python", lang: "python", code: `import os
+from collections import Counter
+from internetadventurer import Client
+
+with Client(os.environ["IA_TOKEN"]) as ia:
+    # who you ate with most, from check-ins in restaurants since 2020
+    friends = Counter()
+    for k in ia.list_checkins_all(category="Restaurant", from_="2020-01-01"):
+        friends.update(k["with"])
+    print(friends.most_common(5))
+
+    # check-ins you made here that mention "sunset", newest first
+    for k in ia.list_checkins_all(q="sunset", source="internetadventurer"):
+        print(k["at_iso"], k["place"]["name"], k["note"])` },
+            { id: "curl", label: "curl", lang: "bash", code: `curl -G "${BASE()}/checkins" -H "Authorization: Bearer $IA_TOKEN" \\
+  --data-urlencode "q=sunset" --data-urlencode "city=Lisboa" \\
+  --data-urlencode "from=2025-06-01" --data-urlencode "to=2025-08-31" \\
+  --data-urlencode "near=38.7166,-9.1313" --data-urlencode "radius_km=1"` },
+          ]} />
+          <p class="text-sm text-muted-foreground"><code>near</code> needs exact precision. Dates are whole days in UTC; <code>to</code> includes its day.</p>
+        </DocSection>
+
+        <DocSection id="proposals" title="Propose corrections the member accepts" lead="Your app can't change a member's places or Foursquare check-ins directly. It proposes; the member accepts or declines in Account › Suggestions; your app hears proposal.decided either way. Accepted changes are already applied when the webhook arrives.">
+          <CodeTabs tabs={[
+            { id: "typescript", label: "TypeScript", lang: "typescript", code: `import { InternetAdventurer, ApiError } from "./internetadventurer.js";
+
+const ia = new InternetAdventurer({ token: process.env.IA_TOKEN });
+
+// a clean-up pass: places whose name your directory knows better
+for await (const place of ia.listPlacesAll({ cc: "PT" })) {
+  const better = await directory.lookup(place);            // your own data source
+  if (!better || better.name === place.name) continue;
+  try {
+    const { proposal } = await ia.proposePlaceChange(place.id!, {
+      changes: { name: better.name, address: better.address, url: better.website },
+      note: \`\${better.source} lists it as \${better.name}.\`,
+    });
+    await db.save({ proposalId: proposal?.id, placeId: place.id });
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 409) break;   // 100 already waiting: let the member catch up
+    throw e;
+  }
+}
+
+// a check-in logged late: suggest the time the watch saw
+await ia.proposeCheckinChange(checkinId, { changes: { at: "2026-11-18T12:40:00Z" }, note: "Your watch says you arrived at 12:40." });` },
+            { id: "python", label: "Python", lang: "python", code: `# your webhook handler, after verifying the signature
+def on_event(event: dict) -> None:
+    if event["type"] != "proposal.decided":
+        return
+    d = event["data"]          # proposal_id, kind, target_id, state
+    if d["state"] == "accepted":
+        mark_fixed(d["proposal_id"])
+    else:
+        never_suggest_again(d["target_id"])
+
+# or poll: what's still waiting, and what came back
+with Client(os.environ["IA_TOKEN"]) as ia:
+    waiting = ia.list_proposals(state="pending")["proposals"]
+    answered = [p for p in ia.list_proposals()["proposals"] if p["state"] != "pending"]` },
+          ]} />
+        </DocSection>
+
+        <DocSection id="mirror" title="Mirror the site in your own app" lead="A companion app that does what the site does: plan with lists, tidy trips, keep a privacy zone around home, edit a check-in made here. Ask for exactly the scopes you use.">
+          <CodeTabs tabs={[
+            { id: "node", label: "Node.js", lang: "javascript", code: `// scopes: checkins checkin places lists lists.write trips trips.write privacy
+const ia = new InternetAdventurer({ token: accessToken });
+
+// 1. a list for the next trip, from places you've loved before
+const { list } = await ia.createList({ name: "Lisbon, round two", description: "Back in May" });
+for await (const p of ia.listPlacesAll({ cc: "PT", q: "pastelaria" })) {
+  if ((p.visits ?? 0) >= 3) await ia.addListPlace(list.id, { place_id: p.id, note: "Regular spot" });
+}
+
+// 2. name the trip the way you remember it
+const { trips } = await ia.listTrips();
+const last = trips.find((t) => t.countries?.includes("PT"));
+if (last) await ia.renameTrip(last.id, { name: "Lisbon with Ana" });
+
+// 3. a privacy zone around the new flat: nothing inside it is ever shown or sent
+await ia.addPrivacyZone({ name: "Home", lat: 38.7139, lng: -9.1334, radius_m: 400 });
+
+// 4. fix a check-in made from your app
+await ia.updateCheckin(checkinId, { note: "Sunset with Ana", utc_offset_minutes: 60 });` },
+            { id: "ruby", label: "Ruby", lang: "ruby", code: `ia = InternetAdventurer::Client.new(access_token)
+
+list = ia.create_list(name: "Lisbon, round two")["list"]
+ia.list_places_all(cc: "PT", q: "pastelaria") do |p|
+  ia.add_list_place(list["id"], place_id: p["id"], note: "Regular spot") if p["visits"].to_i >= 3
+end
+
+trip = ia.list_trips["trips"].find { |t| t["countries"]&.include?("PT") }
+ia.rename_trip(trip["id"], name: "Lisbon with Ana") if trip
+
+ia.add_privacy_zone(name: "Home", lat: 38.7139, lng: -9.1334, radius_m: 400)` },
+            { id: "php", label: "PHP", lang: "php", code: `<?php
+$ia = new InternetAdventurer\\Client($accessToken);
+
+$list = $ia->createList(['name' => 'Lisbon, round two'])['list'];
+foreach ($ia->listPlacesAll(['cc' => 'PT', 'q' => 'pastelaria']) as $p) {
+    if (($p['visits'] ?? 0) >= 3) $ia->addListPlace($list['id'], ['place_id' => $p['id'], 'note' => 'Regular spot']);
+}
+$ia->addPrivacyZone(['name' => 'Home', 'lat' => 38.7139, 'lng' => -9.1334, 'radius_m' => 400]);` },
+          ]} />
+          <p class="text-sm text-muted-foreground">Lists and check-ins from Foursquare are its records and answer 409 to edits; propose a change instead. Lists made here have ids starting <code>ia_l_</code>.</p>
         </DocSection>
       </div>
       <Next to={P.webhooks} label="Webhooks" text="Every event, its payload, signatures and retries." />

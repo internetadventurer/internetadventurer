@@ -31,14 +31,27 @@ const IA_LIGHT = theme("ia-light", "light", { ink: "#0B0B1A", muted: "#5A5B70", 
 const IA_DARK = theme("ia-dark", "dark", { ink: "#F4F4FA", muted: "#A3A3BA", atlas: "#9C90FF", violet: "#E08BFF", mint: "#6FF2CF", ochre: "#FFC233", open: "#4CC3FF", navy: "#E0D9FF", bad: "#FF8A8F" });
 
 /** The grammars we load, by every name a Markdown fence might use. Anything else shows as plain, styled text. */
+/** Ruby, kept small: Shiki's grammar embeds a dozen others (over a megabyte). Enough for the examples we show. */
+const RUBY = { name: "ruby", scopeName: "source.ruby", patterns: [
+  { match: "#.*$", name: "comment.line.number-sign.ruby" },
+  { begin: "\"", end: "\"", name: "string.quoted.double.ruby", patterns: [{ begin: "#\\{", end: "\\}", name: "meta.embedded.line.ruby", patterns: [{ include: "$self" }] }, { match: "\\\\.", name: "constant.character.escape.ruby" }] },
+  { begin: "'", end: "'", name: "string.quoted.single.ruby" },
+  { match: "\\b(def|end|do|if|elsif|else|unless|while|until|for|in|return|class|module|require|require_relative|begin|rescue|ensure|raise|yield|then|loop|next|break|self|nil|true|false|and|or|not)\\b", name: "keyword.control.ruby" },
+  { match: "(?<![:\\w]):[A-Za-z_]\\w*[?!]?|\\b[a-z_]\\w*:(?=\\s)", name: "constant.other.symbol.ruby" },
+  { match: "\\b[A-Z]\\w*\\b", name: "entity.name.type.ruby" },
+  { match: "\\b\\d[\\d_]*(\\.\\d+)?\\b", name: "constant.numeric.ruby" },
+  { match: "@{1,2}\\w+", name: "variable.other.readwrite.instance.ruby" },
+  { match: "\\b([a-z_]\\w*[?!]?)(?=\\()", captures: { 1: { name: "entity.name.function.ruby" } } },
+] };
 const LANGS: Record<string, () => Promise<any>> = {
   bash: () => import("@shikijs/langs/bash"), python: () => import("@shikijs/langs/python"), typescript: () => import("@shikijs/langs/typescript"),
   tsx: () => import("@shikijs/langs/tsx"), javascript: () => import("@shikijs/langs/javascript"), json: () => import("@shikijs/langs/json"),
   sql: () => import("@shikijs/langs/sql"), yaml: () => import("@shikijs/langs/yaml"), toml: () => import("@shikijs/langs/toml"),
   diff: () => import("@shikijs/langs/diff"), css: () => import("@shikijs/langs/css"), html: () => import("@shikijs/langs/html"),
   dockerfile: () => import("@shikijs/langs/dockerfile"), ini: () => import("@shikijs/langs/ini"),
+  go: () => import("@shikijs/langs/go"), ruby: async () => RUBY, php: () => import("@shikijs/langs/php"),
 };
-const ALIAS: Record<string, string> = { sh: "bash", shell: "bash", shellscript: "bash", zsh: "bash", console: "bash", py: "python", ts: "typescript",
+const ALIAS: Record<string, string> = { sh: "bash", shell: "bash", shellscript: "bash", zsh: "bash", console: "bash", py: "python", ts: "typescript", golang: "go", rb: "ruby", node: "javascript",
   js: "javascript", mjs: "javascript", jsx: "tsx", jsonc: "json", json5: "json", geojson: "json", ndjson: "json", yml: "yaml", docker: "dockerfile", env: "ini" };
 const langOf = (name: string | null | undefined) => { const n = (name ?? "").toLowerCase(); const l = ALIAS[n] ?? n; return l in LANGS ? l : null; };
 

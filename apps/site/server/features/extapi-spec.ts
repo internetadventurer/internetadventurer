@@ -8,11 +8,13 @@ import * as ext from "./extapi.js";
 import * as discover from "./discover.js";
 import * as ref from "./reference.js";
 import { EVENTS } from "./webhooks.js";
+import * as x2 from "./extapi2.js";
 import * as pub from "./publishing.js";
 
-type Param = { name: string; in: "query" | "path" | "body"; type: "string" | "number" | "integer" | "array"; description: string; required?: boolean; example?: unknown };
+type Param = { name: string; in: "query" | "path" | "body"; type: "string" | "number" | "integer" | "array" | "object"; description: string; required?: boolean; example?: unknown };
 export type Op = {
-  id: string; method: "GET" | "POST" | "DELETE"; path: string; tag: "Open data" | "Your account" | "Places" | "Check-ins" | "Lists" | "Trips and stats" | "Location" | "Export";
+  id: string; method: "GET" | "POST" | "PATCH" | "DELETE"; path: string;
+  tag: "Open data" | "Your account" | "Places" | "Check-ins" | "Proposals" | "Lists" | "Trips and stats" | "Circles and privacy" | "Journeys" | "Location" | "Export";
   summary: string; description?: string; scope: (typeof ext.SCOPES)[number] | "any" | null;   // null: no credential needed
   params: Param[]; example: unknown; status?: number;
   /** Streams NDJSON (one JSON object a line) instead of one JSON body; not offered as an MCP tool. */
@@ -31,8 +33,11 @@ const filters: Param[] = [
   ...page,
   { name: "cursor", in: "query", type: "string", description: "The previous page's next_cursor." },
 ];
+const ID = (what: string, example: string): Param => ({ name: "id", in: "path", type: "string", description: `The ${what}'s id.`, required: true, example });
 const PLACE = { id: "4adcda09f964a520af3521e3", name: "Time Out Market", category: "Food Court", city: "Lisboa", region: "Lisboa", country: "Portugal", cc: "PT",
   lat: 38.7069, lng: -9.1459, address: "Av. 24 de Julho 49", visits: 3, first_visit: "2019-05-02", last_visit: "2025-10-11" };
+const CHECKIN_EX = { id: "ia_k3J9", at: 1795000000, at_iso: "2026-11-18T14:13:20.000Z", utc_offset_minutes: 0, note: "Lunch", with: [], source: "internetadventurer", editable: true,
+  place: { id: PLACE.id, name: PLACE.name, category: PLACE.category, city: PLACE.city, region: PLACE.region, country: PLACE.country, cc: "PT", lat: PLACE.lat, lng: PLACE.lng, address: PLACE.address } };
 
 export const OPS: Op[] = [
   // ---- open data: no credential
@@ -65,7 +70,14 @@ export const OPS: Op[] = [
   // ---- check-ins
   { id: "listCheckins", method: "GET", path: "/checkins", tag: "Check-ins", scope: "checkins", summary: "Your check-in history, newest first",
     params: [...page, { name: "before", in: "query", type: "integer", description: "Only check-ins before this Unix time: the previous page's next_before." },
-      { name: "after", in: "query", type: "integer", description: "Only check-ins after this Unix time (for syncing what's new)." }, { name: "cc", in: "query", type: "string", description: "Two-letter country code.", example: "PT" }],
+      { name: "after", in: "query", type: "integer", description: "Only check-ins after this Unix time (for syncing what's new)." }, { name: "cc", in: "query", type: "string", description: "Two-letter country code.", example: "PT" },
+      { name: "q", in: "query", type: "string", description: "Search the note and the place's name.", example: "coffee" },
+      { name: "city", in: "query", type: "string", description: "City name contains." }, { name: "category", in: "query", type: "string", description: "Category contains, e.g. Café." },
+      { name: "from", in: "query", type: "string", description: "First day, YYYY-MM-DD (inclusive)." }, { name: "to", in: "query", type: "string", description: "Last day, YYYY-MM-DD (inclusive)." },
+      { name: "near", in: "query", type: "string", description: "\"lat,lng\": only check-ins within radius_km of it (exact precision)." },
+      { name: "radius_km", in: "query", type: "number", description: "With near: the distance, 0.05 to 500 km (default 5)." },
+      { name: "source", in: "query", type: "string", description: "internetadventurer (made here) or foursquare." },
+      { name: "with", in: "query", type: "string", description: "A companion's name." }],
     example: { checkins: [{ id: "ia_k3J9", at: 1795000000, at_iso: "2026-11-18T14:13:20.000Z", utc_offset_minutes: 0, note: "Lunch", with: ["Max Mapper"], source: "internetadventurer",
       place: { id: PLACE.id, name: PLACE.name, category: PLACE.category, city: PLACE.city, region: PLACE.region, country: PLACE.country, cc: "PT", lat: PLACE.lat, lng: PLACE.lng, address: PLACE.address } }], next_before: null },
     run: (c, a) => ext.checkins(c!, a) },
@@ -118,9 +130,82 @@ export const OPS: Op[] = [
     run: (c) => ext.exportAll(c!, "places") },
   { id: "getStats", method: "GET", path: "/stats", tag: "Trips and stats", scope: "stats", summary: "Your totals", params: [],
     example: { stats: { countries: 42, regions: 120, continents: 5, cities: 310, checkins: 18234, places: 7410, trips: 96 } }, run: (c) => ext.stats(c!) },
+  // ---- the rest of what a member can do in the site (features/extapi2.ts)
+  { id: "getCheckin", method: "GET", path: "/checkins/{id}", tag: "Check-ins", scope: "checkins", summary: "One check-in",
+    params: [ID("check-in", "ia_k3J9")], example: { checkin: CHECKIN_EX }, run: (c, a) => x2.getCheckin(c!, String(a.id)) },
+  { id: "updateCheckin", method: "PATCH", path: "/checkins/{id}", tag: "Check-ins", scope: "checkin", summary: "Edit a check-in made here",
+    description: "Change the note, the time (and UTC offset) or the place of a check-in made here (ids ia_…). Check-ins from Foursquare change there; propose a change instead.",
+    params: [ID("check-in", "ia_k3J9"), { name: "note", in: "body", type: "string", description: "Up to 280 characters.", example: "Lunch with Ana" },
+      { name: "at", in: "body", type: "string", description: "When: Unix seconds or ISO 8601." }, { name: "utc_offset_minutes", in: "body", type: "integer", description: "Your local offset from UTC." },
+      { name: "venue_id", in: "body", type: "string", description: "Move it to another of your places." }],
+    example: { checkin: { ...CHECKIN_EX, note: "Lunch with Ana" } }, run: (c, a) => x2.updateCheckin(c!, String(a.id), a) },
+  { id: "proposeCheckinChange", method: "POST", path: "/checkins/{id}/proposals", tag: "Proposals", scope: "proposals", summary: "Propose a change to a check-in", status: 201,
+    description: "The member accepts or declines it in Account › Suggestions; you hear the answer as proposal.decided. Fields: note, at, utc_offset_minutes, venue_id.",
+    params: [ID("check-in", "ia_k3J9"), { name: "changes", in: "body", type: "object", description: "The fields to change and their new values.", required: true, example: { at: "2026-11-18T12:40:00Z" } },
+      { name: "note", in: "body", type: "string", description: "Why, shown to the member (up to 500 characters).", example: "Your watch says you arrived at 12:40." }],
+    example: { proposal: { id: "prop_8c1e…", kind: "checkin", target_id: "ia_k3J9", changes: { at: "2026-11-18T12:40:00Z" }, note: "Your watch says you arrived at 12:40.", state: "pending" } },
+    run: (c, a) => x2.propose(c!, "checkin", String(a.id), a) },
+  { id: "getPlace", method: "GET", path: "/places/{id}", tag: "Places", scope: "places", summary: "One place", params: [ID("place", PLACE.id)],
+    example: { place: { ...PLACE, corrected: false } }, run: (c, a) => x2.getPlace(c!, String(a.id)) },
+  { id: "proposePlaceChange", method: "POST", path: "/places/{id}/proposals", tag: "Proposals", scope: "proposals", summary: "Propose a correction to a place", status: 201,
+    description: "Suggest a better name, category, address or position. Nothing changes until the member accepts. Fields: name, category, address, city, postal_code, cc, lat, lng, url.",
+    params: [ID("place", PLACE.id), { name: "changes", in: "body", type: "object", description: "The fields to change and their new values.", required: true, example: { address: "Av. 24 de Julho 49" } },
+      { name: "note", in: "body", type: "string", description: "Why, shown to the member.", example: "The market moved its entrance to Avenida 24 de Julho." }],
+    example: { proposal: { id: "prop_3f9a…", kind: "place", target_id: PLACE.id, changes: { address: "Av. 24 de Julho 49" }, note: null, state: "pending" } },
+    run: (c, a) => x2.propose(c!, "place", String(a.id), a) },
+  { id: "listProposals", method: "GET", path: "/proposals", tag: "Proposals", scope: "proposals", summary: "Your app's proposals to this member, and their answers",
+    params: [{ name: "state", in: "query", type: "string", description: "pending, accepted or declined." }],
+    example: { proposals: [{ id: "prop_3f9a…", kind: "place", target_id: PLACE.id, changes: { address: "Av. 24 de Julho 49" }, note: null, state: "accepted", created_at: 1795000000, decided_at: 1795003600 }] },
+    run: (c, a) => x2.myProposals(c!, a) },
+  { id: "createList", method: "POST", path: "/lists", tag: "Lists", scope: "lists.write", summary: "Create a list", status: 201,
+    params: [{ name: "name", in: "body", type: "string", description: "Up to 100 characters.", required: true, example: "Lisbon to try" }, { name: "description", in: "body", type: "string", description: "Up to 500 characters." }],
+    example: { list: { id: "ia_l_7d2c9e", name: "Lisbon to try", description: null, kind: "created", places: 0 } }, run: (c, a) => x2.createList(c!, a) },
+  { id: "updateList", method: "PATCH", path: "/lists/{id}", tag: "Lists", scope: "lists.write", summary: "Rename or describe a list made here",
+    params: [ID("list", "ia_l_7d2c9e"), { name: "name", in: "body", type: "string", description: "A new name." }, { name: "description", in: "body", type: "string", description: "A new description." }],
+    example: { list: { id: "ia_l_7d2c9e", name: "Lisbon, round two", description: null, kind: "created", places: 3 } }, run: (c, a) => x2.updateList(c!, String(a.id), a) },
+  { id: "deleteList", method: "DELETE", path: "/lists/{id}", tag: "Lists", scope: "lists.write", summary: "Delete a list made here", params: [ID("list", "ia_l_7d2c9e")],
+    example: { ok: true }, run: (c, a) => x2.deleteList(c!, String(a.id)) },
+  { id: "addListPlace", method: "POST", path: "/lists/{id}/places", tag: "Lists", scope: "lists.write", summary: "Add a place to a list", status: 201,
+    params: [ID("list", "ia_l_7d2c9e"), { name: "place_id", in: "body", type: "string", description: "One of your places.", required: true, example: PLACE.id },
+      { name: "note", in: "body", type: "string", description: "Up to 280 characters.", example: "Go for the pastéis" }],
+    example: { ok: true, list_id: "ia_l_7d2c9e", place_id: PLACE.id }, run: (c, a) => x2.addToList(c!, String(a.id), a) },
+  { id: "removeListPlace", method: "DELETE", path: "/lists/{id}/places/{place_id}", tag: "Lists", scope: "lists.write", summary: "Take a place off a list",
+    params: [ID("list", "ia_l_7d2c9e"), { name: "place_id", in: "path", type: "string", description: "The place's id.", required: true, example: PLACE.id }],
+    example: { ok: true }, run: (c, a) => x2.removeFromList(c!, String(a.id), String(a.place_id)) },
+  { id: "getTrip", method: "GET", path: "/trips/{id}", tag: "Trips and stats", scope: "trips", summary: "One trip, with its check-in ids (with the checkins scope)",
+    params: [ID("trip", "t_2025_10_lisbon")], example: { trip: { id: "t_2025_10_lisbon", name: "Lisbon", start: "2025-10-09", end: "2025-10-13", days: 5, countries: ["PT"], checkin_ids: ["ia_k3J9"] } },
+    run: (c, a) => x2.getTrip(c!, String(a.id)) },
+  { id: "renameTrip", method: "PATCH", path: "/trips/{id}", tag: "Trips and stats", scope: "trips.write", summary: "Rename a trip",
+    params: [ID("trip", "t_2025_10_lisbon"), { name: "name", in: "body", type: "string", description: "Up to 120 characters; empty goes back to the detected name.", example: "Lisbon with Ana" }],
+    example: { trip: { id: "t_2025_10_lisbon", name: "Lisbon with Ana", start: "2025-10-09", end: "2025-10-13", days: 5, countries: ["PT"], checkin_ids: [] } },
+    run: (c, a) => x2.renameTrip(c!, String(a.id), a) },
+  { id: "getCountryDays", method: "GET", path: "/stats/countries", tag: "Trips and stats", scope: "stats", summary: "Days per country, year by year", params: [],
+    example: { years: [{ year: 2026, days: 41, countries: [{ cc: "PT", country: "Portugal", days: 12, checkin_days: 9, visit_days: 7, first: "2026-03-02", last: "2026-10-13" }] }], countries: [{ cc: "PT", country: "Portugal", days: 30, years: 3 }], note: "A day counts once per country." },
+    run: (c) => x2.countryDays(c!) },
+  { id: "listVisits", method: "GET", path: "/visits", tag: "Location", scope: "location", summary: "Visits found in your location history, by month",
+    params: [{ name: "month", in: "query", type: "string", description: "YYYY-MM (default this month).", example: "2026-10" }],
+    example: { month: "2026-10", visits: [{ id: "v_1", start_t: 1794900000, end_t: 1794903600, name: "Time Out Market", city: "Lisboa", cc: "PT", confidence: 0.9 }] },
+    run: (c, a) => x2.myVisits(c!, a) },
+  { id: "listCircles", method: "GET", path: "/circles", tag: "Circles and privacy", scope: "circles", summary: "Your circles and who is in each", params: [],
+    example: { circles: [{ id: "c1", name: "Close friends", kind: "close", precision: "place", sees_lists: true, sees_trips: true, location: "city", members: [{ handle: "ana", name: "Ana Lima" }] }] },
+    run: (c) => x2.myCircles(c!) },
+  { id: "listPrivacyZones", method: "GET", path: "/privacy-zones", tag: "Circles and privacy", scope: "privacy", summary: "Your privacy zones", params: [],
+    example: { privacy_zones: [{ id: "a1b2c3", name: "Home", lat: 38.72, lng: -9.14, radius_m: 500 }] }, run: (c) => x2.zones(c!) },
+  { id: "addPrivacyZone", method: "POST", path: "/privacy-zones", tag: "Circles and privacy", scope: "privacy", summary: "Add a privacy zone", status: 201,
+    description: "Nothing inside a zone is ever shown or sent to an app, from now on and for what's already there.",
+    params: [{ name: "name", in: "body", type: "string", description: "Up to 40 characters.", example: "Home" }, { name: "lat", in: "body", type: "number", description: "Latitude.", required: true, example: 38.72 },
+      { name: "lng", in: "body", type: "number", description: "Longitude.", required: true, example: -9.14 }, { name: "radius_m", in: "body", type: "integer", description: "100 to 5,000 metres (default 500).", example: 500 }],
+    example: { privacy_zone: { id: "a1b2c3", name: "Home", lat: 38.72, lng: -9.14, radius_m: 500 } }, run: (c, a) => x2.addZone(c!, a) },
+  { id: "deletePrivacyZone", method: "DELETE", path: "/privacy-zones/{id}", tag: "Circles and privacy", scope: "privacy", summary: "Remove a privacy zone",
+    params: [ID("privacy zone", "a1b2c3")], example: { ok: true }, run: (c, a) => x2.removeZone(c!, String(a.id)) },
+  { id: "listMyJourneys", method: "GET", path: "/journeys", tag: "Journeys", scope: "journeys", summary: "Your journeys and where each stands", params: [],
+    example: { journeys: [{ id: "j1", title: "Ten days in the Azores", state: "published", slug: "ten-days-in-the-azores", updated_at: 1795000000 }] }, run: (c) => x2.myJourneys(c!) },
 ];
 
-const SCOPE_HELP: Record<string, string> = { places: "Places you've checked in at", visits: "How often and on which days you visited each place", lists: "Your lists and saved places",
+
+const SCOPE_HELP: Record<string, string> = { "lists.write": "Create and edit your lists", "trips.write": "Rename your trips",
+  proposals: "Suggest changes to your places and check-ins, for you to accept", circles: "Your circles and who is in them", privacy: "Your privacy zones, and adding or removing them",
+  journeys: "Your journeys and where each stands", places: "Places you've checked in at", visits: "How often and on which days you visited each place", lists: "Your lists and saved places",
   checkins: "Your check-in history, with times, notes and who you were with", trips: "Trips found in your history", stats: "Your totals",
   location: "Your GPS trail (exact precision only)", checkin: "Check in, and remove check-ins made here", "location.write": "Add points to your GPS trail" };
 export const scopeHelp = () => SCOPE_HELP;

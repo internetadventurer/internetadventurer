@@ -21,6 +21,12 @@ const HELP: Record<string, string> = {
   location: "See your location trail",
   checkin: "Check in for you",
   "location.write": "Add points to your location trail",
+  "lists.write": "Create and edit your lists",
+  "trips.write": "Rename your trips",
+  proposals: "Suggest changes to your places and check-ins, which you accept or decline",
+  circles: "See your circles and who is in them",
+  privacy: "See, add and remove your privacy zones",
+  journeys: "See your journeys and where each stands",
 };
 
 export default function OAuthConsent() {

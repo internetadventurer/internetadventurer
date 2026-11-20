@@ -1,0 +1,1791 @@
+{
+  "info": {
+    "name": "Internet Adventurer API",
+    "_postman_id": "8f7c2a50-5f2e-4c3b-9a1d-1a2d0e946f78",
+    "version": "2.0.0",
+    "description": "Every operation, generated from the OpenAPI document. Set the token variable to a key from https://internetadventurer.com/platform/dashboard. Reference: https://internetadventurer.com/platform/documentation/reference",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://internetadventurer.com/api/external/v1"
+    },
+    {
+      "key": "token",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Open data",
+      "item": [
+        {
+          "name": "Search the open place reference",
+          "request": {
+            "method": "GET",
+            "description": "GET /open/search",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/open/search?q=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "open",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "",
+                  "description": "What to look for.",
+                  "disabled": false
+                },
+                {
+                  "key": "kind",
+                  "value": "",
+                  "description": "Comma-separated kinds: country, region, city, neighbourhood, street, place (default city).",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"places\": [\n    {\n      \"id\": \"Q597\",\n      \"slug\": \"lisbon\",\n      \"name\": \"Lisbon\",\n      \"kind\": \"city\",\n      \"cc\": \"PT\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "One place's page: facts with their sources",
+          "request": {
+            "method": "GET",
+            "description": "GET /open/places/{slug}",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/open/places/:slug",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "open",
+                "places",
+                ":slug"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "slug",
+                  "value": "",
+                  "description": "The place's slug or id, from search."
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"place\": {\n    \"id\": \"Q597\",\n    \"slug\": \"lisbon\",\n    \"name\": \"Lisbon\",\n    \"kind\": \"city\",\n    \"cc\": \"PT\"\n  },\n  \"facts\": {\n    \"population\": {\n      \"value\": 545796,\n      \"source\": \"wikidata\"\n    }\n  },\n  \"chain\": [],\n  \"children\": []\n}"
+            }
+          ]
+        },
+        {
+          "name": "Published journeys",
+          "request": {
+            "method": "GET",
+            "description": "GET /open/journeys",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/open/journeys?",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "open",
+                "journeys"
+              ],
+              "query": [
+                {
+                  "key": "cc",
+                  "value": "",
+                  "description": "Journeys through this country.",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "Up to 50 (default 20).",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"journeys\": [\n    {\n      \"slug\": \"a-week-in-portugal\",\n      \"title\": \"A week in Portugal\",\n      \"countries\": [\n        \"PT\"\n      ]\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Your account",
+      "item": [
+        {
+          "name": "What this credential may do",
+          "request": {
+            "method": "GET",
+            "description": "GET /me",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"handle\": \"ana\",\n  \"name\": \"Ana Lima\",\n  \"app\": \"My website\",\n  \"scopes\": [\n    \"places\",\n    \"visits\"\n  ],\n  \"precision\": \"exact\",\n  \"limits\": {\n    \"requests_per_hour\": 600,\n    \"page_size\": 500\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Places",
+      "item": [
+        {
+          "name": "Places you've checked in at",
+          "request": {
+            "method": "GET",
+            "description": "Scope: places. GET /places",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/places?",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "places"
+              ],
+              "query": [
+                {
+                  "key": "cc",
+                  "value": "",
+                  "description": "Two-letter country code.",
+                  "disabled": true
+                },
+                {
+                  "key": "category",
+                  "value": "",
+                  "description": "Exact category name (case-insensitive).",
+                  "disabled": true
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "description": "Name contains.",
+                  "disabled": true
+                },
+                {
+                  "key": "since",
+                  "value": "",
+                  "description": "Last visited on or after this day (YYYY-MM-DD).",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "Page size, 1 to 500 (default 100).",
+                  "disabled": true
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "description": "The previous page's next_cursor.",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"places\": [\n    {\n      \"id\": \"4adcda09f964a520af3521e3\",\n      \"name\": \"Time Out Market\",\n      \"category\": \"Food Court\",\n      \"city\": \"Lisboa\",\n      \"region\": \"Lisboa\",\n      \"country\": \"Portugal\",\n      \"cc\": \"PT\",\n      \"lat\": 38.7069,\n      \"lng\": -9.1459,\n      \"address\": \"Av. 24 de Julho 49\",\n      \"visits\": 3,\n      \"first_visit\": \"2019-05-02\",\n      \"last_visit\": \"2025-10-11\"\n    }\n  ],\n  \"next_cursor\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "The same places as GeoJSON points",
+          "request": {
+            "method": "GET",
+            "description": "Scope: places. GET /places.geojson",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/places.geojson?",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "places.geojson"
+              ],
+              "query": [
+                {
+                  "key": "cc",
+                  "value": "",
+                  "description": "Two-letter country code.",
+                  "disabled": true
+                },
+                {
+                  "key": "category",
+                  "value": "",
+                  "description": "Exact category name (case-insensitive).",
+                  "disabled": true
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "description": "Name contains.",
+                  "disabled": true
+                },
+                {
+                  "key": "since",
+                  "value": "",
+                  "description": "Last visited on or after this day (YYYY-MM-DD).",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "Page size, 1 to 500 (default 100).",
+                  "disabled": true
+                },
+                {
+                  "key": "cursor",
+                  "value": "",
+                  "description": "The previous page's next_cursor.",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"type\": \"FeatureCollection\",\n  \"next_cursor\": null,\n  \"features\": [\n    {\n      \"type\": \"Feature\",\n      \"id\": \"4adcda09f964a520af3521e3\",\n      \"geometry\": {\n        \"type\": \"Point\",\n        \"coordinates\": [\n          -9.1459,\n          38.7069\n        ]\n      },\n      \"properties\": {\n        \"name\": \"Time Out Market\"\n      }\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "One place",
+          "request": {
+            "method": "GET",
+            "description": "Scope: places. GET /places/{id}",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/places/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "places",
+                ":id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": "The place's id."
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"place\": {\n    \"id\": \"4adcda09f964a520af3521e3\",\n    \"name\": \"Time Out Market\",\n    \"category\": \"Food Court\",\n    \"city\": \"Lisboa\",\n    \"region\": \"Lisboa\",\n    \"country\": \"Portugal\",\n    \"cc\": \"PT\",\n    \"lat\": 38.7069,\n    \"lng\": -9.1459,\n    \"address\": \"Av. 24 de Julho 49\",\n    \"visits\": 3,\n    \"first_visit\": \"2019-05-02\",\n    \"last_visit\": \"2025-10-11\",\n    \"corrected\": false\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Check-ins",
+      "item": [
+        {
+          "name": "Your check-in history, newest first",
+          "request": {
+            "method": "GET",
+            "description": "Scope: checkins. GET /checkins",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/checkins?",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "checkins"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "Page size, 1 to 500 (default 100).",
+                  "disabled": true
+                },
+                {
+                  "key": "before",
+                  "value": "",
+                  "description": "Only check-ins before this Unix time: the previous page's next_before.",
+                  "disabled": true
+                },
+                {
+                  "key": "after",
+                  "value": "",
+                  "description": "Only check-ins after this Unix time (for syncing what's new).",
+                  "disabled": true
+                },
+                {
+                  "key": "cc",
+                  "value": "",
+                  "description": "Two-letter country code.",
+                  "disabled": true
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "description": "Search the note and the place's name.",
+                  "disabled": true
+                },
+                {
+                  "key": "city",
+                  "value": "",
+                  "description": "City name contains.",
+                  "disabled": true
+                },
+                {
+                  "key": "category",
+                  "value": "",
+                  "description": "Category contains, e.g. Café.",
+                  "disabled": true
+                },
+                {
+                  "key": "from",
+                  "value": "",
+                  "description": "First day, YYYY-MM-DD (inclusive).",
+                  "disabled": true
+                },
+                {
+                  "key": "to",
+                  "value": "",
+                  "description": "Last day, YYYY-MM-DD (inclusive).",
+                  "disabled": true
+                },
+                {
+                  "key": "near",
+                  "value": "",
+                  "description": "\"lat,lng\": only check-ins within radius_km of it (exact precision).",
+                  "disabled": true
+                },
+                {
+                  "key": "radius_km",
+                  "value": "",
+                  "description": "With near: the distance, 0.05 to 500 km (default 5).",
+                  "disabled": true
+                },
+                {
+                  "key": "source",
+                  "value": "",
+                  "description": "internetadventurer (made here) or foursquare.",
+                  "disabled": true
+                },
+                {
+                  "key": "with",
+                  "value": "",
+                  "description": "A companion's name.",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"checkins\": [\n    {\n      \"id\": \"ia_k3J9\",\n      \"at\": 1795000000,\n      \"at_iso\": \"2026-11-18T14:13:20.000Z\",\n      \"utc_offset_minutes\": 0,\n      \"note\": \"Lunch\",\n      \"with\": [\n        \"Max Mapper\"\n      ],\n      \"source\": \"internetadventurer\",\n      \"place\": {\n        \"id\": \"4adcda09f964a520af3521e3\",\n        \"name\": \"Time Out Market\",\n        \"category\": \"Food Court\",\n        \"city\": \"Lisboa\",\n        \"region\": \"Lisboa\",\n        \"country\": \"Portugal\",\n        \"cc\": \"PT\",\n        \"lat\": 38.7069,\n        \"lng\": -9.1459,\n        \"address\": \"Av. 24 de Julho 49\"\n      }\n    }\n  ],\n  \"next_before\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "Check in",
+          "request": {
+            "method": "POST",
+            "description": "Scope: checkin. POST /checkins",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/checkins",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "checkins"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"ia_k3J9\",\n  \"place\": {\n    \"id\": \"4adcda09f964a520af3521e3\",\n    \"name\": \"Time Out Market\",\n    \"city\": \"Lisboa\",\n    \"cc\": \"PT\"\n  },\n  \"shared_with\": 0,\n  \"with\": {\n    \"pending\": 0,\n    \"added\": 0\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Places near a point, to check in at",
+          "request": {
+            "method": "GET",
+            "description": "Scope: checkin. GET /checkins/places",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/checkins/places?",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "checkins",
+                "places"
+              ],
+              "query": [
+                {
+                  "key": "lat",
+                  "value": "",
+                  "description": "Latitude.",
+                  "disabled": true
+                },
+                {
+                  "key": "lng",
+                  "value": "",
+                  "description": "Longitude.",
+                  "disabled": true
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "description": "Name contains.",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"yours\": [\n    {\n      \"id\": \"4adcda09f964a520af3521e3\",\n      \"name\": \"Time Out Market\",\n      \"city\": \"Lisboa\",\n      \"cc\": \"PT\",\n      \"km\": 0.02\n    }\n  ],\n  \"reference\": [],\n  \"city\": {\n    \"name\": \"Lisbon\",\n    \"cc\": \"PT\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Remove a check-in made here",
+          "request": {
+            "method": "DELETE",
+            "description": "Scope: checkin. DELETE /checkins/{id}",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/checkins/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "checkins",
+                ":id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": "The check-in's id (ia_…)."
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"ok\": true\n}"
+            }
+          ]
+        },
+        {
+          "name": "One check-in",
+          "request": {
+            "method": "GET",
+            "description": "Scope: checkins. GET /checkins/{id}",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/checkins/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "checkins",
+                ":id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": "The check-in's id."
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"checkin\": {\n    \"id\": \"ia_k3J9\",\n    \"at\": 1795000000,\n    \"at_iso\": \"2026-11-18T14:13:20.000Z\",\n    \"utc_offset_minutes\": 0,\n    \"note\": \"Lunch\",\n    \"with\": [],\n    \"source\": \"internetadventurer\",\n    \"editable\": true,\n    \"place\": {\n      \"id\": \"4adcda09f964a520af3521e3\",\n      \"name\": \"Time Out Market\",\n      \"category\": \"Food Court\",\n      \"city\": \"Lisboa\",\n      \"region\": \"Lisboa\",\n      \"country\": \"Portugal\",\n      \"cc\": \"PT\",\n      \"lat\": 38.7069,\n      \"lng\": -9.1459,\n      \"address\": \"Av. 24 de Julho 49\"\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Edit a check-in made here",
+          "request": {
+            "method": "PATCH",
+            "description": "Scope: checkin. PATCH /checkins/{id}",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/checkins/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "checkins",
+                ":id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": "The check-in's id."
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"checkin\": {\n    \"id\": \"ia_k3J9\",\n    \"at\": 1795000000,\n    \"at_iso\": \"2026-11-18T14:13:20.000Z\",\n    \"utc_offset_minutes\": 0,\n    \"note\": \"Lunch with Ana\",\n    \"with\": [],\n    \"source\": \"internetadventurer\",\n    \"editable\": true,\n    \"place\": {\n      \"id\": \"4adcda09f964a520af3521e3\",\n      \"name\": \"Time Out Market\",\n      \"category\": \"Food Court\",\n      \"city\": \"Lisboa\",\n      \"region\": \"Lisboa\",\n      \"country\": \"Portugal\",\n      \"cc\": \"PT\",\n      \"lat\": 38.7069,\n      \"lng\": -9.1459,\n      \"address\": \"Av. 24 de Julho 49\"\n    }\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Lists",
+      "item": [
+        {
+          "name": "Your lists and saved places",
+          "request": {
+            "method": "GET",
+            "description": "Scope: lists. GET /lists",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/lists",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lists"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"lists\": [\n    {\n      \"id\": \"5f1\",\n      \"name\": \"Lisbon to try\",\n      \"description\": null,\n      \"kind\": \"created\",\n      \"places\": 12\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create a list",
+          "request": {
+            "method": "POST",
+            "description": "Scope: lists.write. POST /lists",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/lists",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lists"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"list\": {\n    \"id\": \"ia_l_7d2c9e\",\n    \"name\": \"Lisbon to try\",\n    \"description\": null,\n    \"kind\": \"created\",\n    \"places\": 0\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "One list's places",
+          "request": {
+            "method": "GET",
+            "description": "Scope: lists. GET /lists/{id}",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/lists/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lists",
+                ":id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": "The list's id."
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"list\": {\n    \"id\": \"5f1\",\n    \"name\": \"Lisbon to try\",\n    \"description\": null,\n    \"kind\": \"created\"\n  },\n  \"places\": [\n    {\n      \"id\": \"4adcda09f964a520af3521e3\",\n      \"name\": \"Time Out Market\",\n      \"category\": \"Food Court\",\n      \"city\": \"Lisboa\",\n      \"region\": \"Lisboa\",\n      \"country\": \"Portugal\",\n      \"cc\": \"PT\",\n      \"lat\": 38.7069,\n      \"lng\": -9.1459,\n      \"address\": \"Av. 24 de Julho 49\",\n      \"visits\": 3,\n      \"first_visit\": \"2019-05-02\",\n      \"last_visit\": \"2025-10-11\",\n      \"note\": \"Go for the pastéis\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Rename or describe a list made here",
+          "request": {
+            "method": "PATCH",
+            "description": "Scope: lists.write. PATCH /lists/{id}",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/lists/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lists",
+                ":id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": "The list's id."
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"list\": {\n    \"id\": \"ia_l_7d2c9e\",\n    \"name\": \"Lisbon, round two\",\n    \"description\": null,\n    \"kind\": \"created\",\n    \"places\": 3\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Delete a list made here",
+          "request": {
+            "method": "DELETE",
+            "description": "Scope: lists.write. DELETE /lists/{id}",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/lists/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lists",
+                ":id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": "The list's id."
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"ok\": true\n}"
+            }
+          ]
+        },
+        {
+          "name": "Add a place to a list",
+          "request": {
+            "method": "POST",
+            "description": "Scope: lists.write. POST /lists/{id}/places",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/lists/:id/places",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lists",
+                ":id",
+                "places"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": "The list's id."
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"ok\": true,\n  \"list_id\": \"ia_l_7d2c9e\",\n  \"place_id\": \"4adcda09f964a520af3521e3\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Take a place off a list",
+          "request": {
+            "method": "DELETE",
+            "description": "Scope: lists.write. DELETE /lists/{id}/places/{place_id}",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/lists/:id/places/:place_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lists",
+                ":id",
+                "places",
+                ":place_id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": "The list's id."
+                },
+                {
+                  "key": "place_id",
+                  "value": "",
+                  "description": "The place's id."
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"ok\": true\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Trips and stats",
+      "item": [
+        {
+          "name": "Trips found in your history",
+          "request": {
+            "method": "GET",
+            "description": "Scope: trips. GET /trips",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/trips",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "trips"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"trips\": [\n    {\n      \"id\": \"t_2025_10_lisbon\",\n      \"name\": \"Lisbon\",\n      \"start\": \"2025-10-09\",\n      \"end\": \"2025-10-13\",\n      \"days\": 5,\n      \"countries\": [\n        \"PT\"\n      ]\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Your totals",
+          "request": {
+            "method": "GET",
+            "description": "Scope: stats. GET /stats",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/stats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "stats"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"stats\": {\n    \"countries\": 42,\n    \"regions\": 120,\n    \"continents\": 5,\n    \"cities\": 310,\n    \"checkins\": 18234,\n    \"places\": 7410,\n    \"trips\": 96\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "One trip, with its check-in ids (with the checkins scope)",
+          "request": {
+            "method": "GET",
+            "description": "Scope: trips. GET /trips/{id}",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/trips/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "trips",
+                ":id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": "The trip's id."
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"trip\": {\n    \"id\": \"t_2025_10_lisbon\",\n    \"name\": \"Lisbon\",\n    \"start\": \"2025-10-09\",\n    \"end\": \"2025-10-13\",\n    \"days\": 5,\n    \"countries\": [\n      \"PT\"\n    ],\n    \"checkin_ids\": [\n      \"ia_k3J9\"\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Rename a trip",
+          "request": {
+            "method": "PATCH",
+            "description": "Scope: trips.write. PATCH /trips/{id}",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/trips/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "trips",
+                ":id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": "The trip's id."
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"trip\": {\n    \"id\": \"t_2025_10_lisbon\",\n    \"name\": \"Lisbon with Ana\",\n    \"start\": \"2025-10-09\",\n    \"end\": \"2025-10-13\",\n    \"days\": 5,\n    \"countries\": [\n      \"PT\"\n    ],\n    \"checkin_ids\": []\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Days per country, year by year",
+          "request": {
+            "method": "GET",
+            "description": "Scope: stats. GET /stats/countries",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/stats/countries",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "stats",
+                "countries"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"years\": [\n    {\n      \"year\": 2026,\n      \"days\": 41,\n      \"countries\": [\n        {\n          \"cc\": \"PT\",\n          \"country\": \"Portugal\",\n          \"days\": 12,\n          \"checkin_days\": 9,\n          \"visit_days\": 7,\n          \"first\": \"2026-03-02\",\n          \"last\": \"2026-10-13\"\n        }\n      ]\n    }\n  ],\n  \"countries\": [\n    {\n      \"cc\": \"PT\",\n      \"country\": \"Portugal\",\n      \"days\": 30,\n      \"years\": 3\n    }\n  ],\n  \"note\": \"A day counts once per country.\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Location",
+      "item": [
+        {
+          "name": "Your GPS trail",
+          "request": {
+            "method": "GET",
+            "description": "Scope: location. GET /location/points",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/location/points?",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "location",
+                "points"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "",
+                  "description": "Start (Unix time; default a day ago).",
+                  "disabled": true
+                },
+                {
+                  "key": "to",
+                  "value": "",
+                  "description": "End (Unix time; default now).",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "Up to 5,000 (default 1,000).",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"points\": [\n    {\n      \"t\": 1794900042,\n      \"lat\": 27.6386,\n      \"lng\": -80.3973,\n      \"acc\": 8,\n      \"alt\": 3,\n      \"speed\": 0,\n      \"source\": \"app:dustinwhittle.com\"\n    }\n  ],\n  \"next_from\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "Add points to your trail",
+          "request": {
+            "method": "POST",
+            "description": "Scope: location.write. POST /location/points",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/location/points",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "location",
+                "points"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"received\": 2,\n  \"added\": 2,\n  \"flagged\": 0\n}"
+            }
+          ]
+        },
+        {
+          "name": "Visits found in your location history, by month",
+          "request": {
+            "method": "GET",
+            "description": "Scope: location. GET /visits",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/visits?",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "visits"
+              ],
+              "query": [
+                {
+                  "key": "month",
+                  "value": "",
+                  "description": "YYYY-MM (default this month).",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"month\": \"2026-10\",\n  \"visits\": [\n    {\n      \"id\": \"v_1\",\n      \"start_t\": 1794900000,\n      \"end_t\": 1794903600,\n      \"name\": \"Time Out Market\",\n      \"city\": \"Lisboa\",\n      \"cc\": \"PT\",\n      \"confidence\": 0.9\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Export",
+      "item": [
+        {
+          "name": "Every check-in, as NDJSON",
+          "request": {
+            "method": "GET",
+            "description": "Scope: checkins. GET /export/checkins.ndjson",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/export/checkins.ndjson",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "export",
+                "checkins.ndjson"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/x-ndjson"
+                }
+              ],
+              "body": "{\n  \"id\": \"ia_k3J9\",\n  \"at\": 1795000000,\n  \"at_iso\": \"2026-11-18T14:13:20.000Z\",\n  \"note\": \"Lunch\",\n  \"with\": [],\n  \"source\": \"internetadventurer\",\n  \"place\": {\n    \"name\": \"Time Out Market\",\n    \"cc\": \"PT\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Every place, as NDJSON",
+          "request": {
+            "method": "GET",
+            "description": "Scope: places. GET /export/places.ndjson",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/export/places.ndjson",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "export",
+                "places.ndjson"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/x-ndjson"
+                }
+              ],
+              "body": "{\n  \"id\": \"4adcda09f964a520af3521e3\",\n  \"name\": \"Time Out Market\",\n  \"category\": \"Food Court\",\n  \"city\": \"Lisboa\",\n  \"region\": \"Lisboa\",\n  \"country\": \"Portugal\",\n  \"cc\": \"PT\",\n  \"lat\": 38.7069,\n  \"lng\": -9.1459,\n  \"address\": \"Av. 24 de Julho 49\",\n  \"visits\": 3,\n  \"first_visit\": \"2019-05-02\",\n  \"last_visit\": \"2025-10-11\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Proposals",
+      "item": [
+        {
+          "name": "Propose a change to a check-in",
+          "request": {
+            "method": "POST",
+            "description": "Scope: proposals. POST /checkins/{id}/proposals",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/checkins/:id/proposals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "checkins",
+                ":id",
+                "proposals"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": "The check-in's id."
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"proposal\": {\n    \"id\": \"prop_8c1e…\",\n    \"kind\": \"checkin\",\n    \"target_id\": \"ia_k3J9\",\n    \"changes\": {\n      \"at\": \"2026-11-18T12:40:00Z\"\n    },\n    \"note\": \"Your watch says you arrived at 12:40.\",\n    \"state\": \"pending\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Propose a correction to a place",
+          "request": {
+            "method": "POST",
+            "description": "Scope: proposals. POST /places/{id}/proposals",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/places/:id/proposals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "places",
+                ":id",
+                "proposals"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": "The place's id."
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"proposal\": {\n    \"id\": \"prop_3f9a…\",\n    \"kind\": \"place\",\n    \"target_id\": \"4adcda09f964a520af3521e3\",\n    \"changes\": {\n      \"address\": \"Av. 24 de Julho 49\"\n    },\n    \"note\": null,\n    \"state\": \"pending\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Your app's proposals to this member, and their answers",
+          "request": {
+            "method": "GET",
+            "description": "Scope: proposals. GET /proposals",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/proposals?",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proposals"
+              ],
+              "query": [
+                {
+                  "key": "state",
+                  "value": "",
+                  "description": "pending, accepted or declined.",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"proposals\": [\n    {\n      \"id\": \"prop_3f9a…\",\n      \"kind\": \"place\",\n      \"target_id\": \"4adcda09f964a520af3521e3\",\n      \"changes\": {\n        \"address\": \"Av. 24 de Julho 49\"\n      },\n      \"note\": null,\n      \"state\": \"accepted\",\n      \"created_at\": 1795000000,\n      \"decided_at\": 1795003600\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Circles and privacy",
+      "item": [
+        {
+          "name": "Your circles and who is in each",
+          "request": {
+            "method": "GET",
+            "description": "Scope: circles. GET /circles",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/circles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "circles"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"circles\": [\n    {\n      \"id\": \"c1\",\n      \"name\": \"Close friends\",\n      \"kind\": \"close\",\n      \"precision\": \"place\",\n      \"sees_lists\": true,\n      \"sees_trips\": true,\n      \"location\": \"city\",\n      \"members\": [\n        {\n          \"handle\": \"ana\",\n          \"name\": \"Ana Lima\"\n        }\n      ]\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Your privacy zones",
+          "request": {
+            "method": "GET",
+            "description": "Scope: privacy. GET /privacy-zones",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/privacy-zones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "privacy-zones"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"privacy_zones\": [\n    {\n      \"id\": \"a1b2c3\",\n      \"name\": \"Home\",\n      \"lat\": 38.72,\n      \"lng\": -9.14,\n      \"radius_m\": 500\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Add a privacy zone",
+          "request": {
+            "method": "POST",
+            "description": "Scope: privacy. POST /privacy-zones",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/privacy-zones",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "privacy-zones"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"privacy_zone\": {\n    \"id\": \"a1b2c3\",\n    \"name\": \"Home\",\n    \"lat\": 38.72,\n    \"lng\": -9.14,\n    \"radius_m\": 500\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Remove a privacy zone",
+          "request": {
+            "method": "DELETE",
+            "description": "Scope: privacy. DELETE /privacy-zones/{id}",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/privacy-zones/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "privacy-zones",
+                ":id"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": "The privacy zone's id."
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"ok\": true\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Journeys",
+      "item": [
+        {
+          "name": "Your journeys and where each stands",
+          "request": {
+            "method": "GET",
+            "description": "Scope: journeys. GET /journeys",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/journeys",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "journeys"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"journeys\": [\n    {\n      \"id\": \"j1\",\n      \"title\": \"Ten days in the Azores\",\n      \"state\": \"published\",\n      \"slug\": \"ten-days-in-the-azores\",\n      \"updated_at\": 1795000000\n    }\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -19,7 +19,7 @@ import * as trips from "./trips.js";
 /** What a credential may do. Reading: places, visits (counts and dates of visits), lists, checkins (your check-in history,
  * with times and notes), trips, stats, location (your GPS trail). Writing: checkin (check in, and remove check-ins made
  * here), location.write (add points to your trail). */
-export const SCOPES = ["places", "visits", "lists", "checkins", "trips", "stats", "location", "checkin", "location.write"] as const;
+export const SCOPES = ["places", "visits", "lists", "checkins", "trips", "stats", "location", "checkin", "location.write", "lists.write", "trips.write", "proposals", "circles", "privacy", "journeys"] as const;
 export const PRECISIONS = ["exact", "city"];
 export const HOURLY = 600;
 const MAX_KEYS = 10, MAX_APPS = 10;
@@ -320,14 +320,33 @@ export const me = (c: Caller) => ({ handle: c.handle, name: c.name, app: c.app, 
 // ------------------------------------------------------------------------------------------- check-ins, trips, stats
 /** Your check-in history, newest first: when (with your UTC offset in minutes), where, your note and who you were with.
  * `before` is the previous page's `next_before`. Check-ins inside a privacy zone are left out. */
-export async function checkins(c: Caller, q: { limit?: string; before?: string; after?: string; cc?: string }) {
+type CheckinQuery = { limit?: string; before?: string; after?: string; cc?: string; q?: string; city?: string; category?: string; from?: string; to?: string;
+  near?: string; radius_km?: string; source?: string; with?: string };
+/** Your check-ins, newest first, filtered and searched: q matches the note or the place's name; city, category and cc
+ * narrow by place; from and to are days (YYYY-MM-DD, inclusive); near "lat,lng" with radius_km (default 5) finds those
+ * within that distance; source is internetadventurer or foursquare; with is a companion's name. */
+export async function checkins(c: Caller, q: CheckinQuery) {
   need(c, "checkins");
   const limit = Math.min(500, Math.max(1, Number(q.limit) || 100));
   const before = Number(q.before) || null, after = Number(q.after) || null;
+  const like = (v: string) => `%${v.replace(/[\\%_]/g, (x) => `\\${x}`).slice(0, 100)}%`;
+  const day = (v: unknown, end = false) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v ?? "")) ? Math.floor(Date.parse(`${v}T00:00:00Z`) / 1000) + (end ? 86400 : 0) : null);
+  const from = day(q.from), to = day(q.to, true);
+  const near = String(q.near ?? "").split(",").map(Number);
+  const hasNear = near.length === 2 && near.every(Number.isFinite) && Math.abs(near[0]) <= 90 && Math.abs(near[1]) <= 180;
+  const km = Math.min(500, Math.max(0.05, Number(q.radius_km) || 5));
+  if (hasNear && c.precision !== "exact") throw bad("near needs exact precision.", 403);
   const rows = await withMember(c.uid, (tx) => queryRows<any>(tx, sql`select k.id checkin_id, k.created_at, k.tz_offset, k.shout, k.raw, ${PLACE}, 0 visits, null first, null last
     from checkins k join venues v on v.id = k.venue_id
     where ${before ? sql`k.created_at < ${before}` : sql`true`} and ${after ? sql`k.created_at > ${after}` : sql`true`}
       and ${q.cc ? sql`upper(v.cc) = ${String(q.cc).toUpperCase().slice(0, 2)}` : sql`true`}
+      and ${q.q ? sql`(k.shout ilike ${like(String(q.q))} or v.name ilike ${like(String(q.q))})` : sql`true`}
+      and ${q.city ? sql`v.city ilike ${like(String(q.city))}` : sql`true`}
+      and ${q.category ? sql`v.category ilike ${like(String(q.category))}` : sql`true`}
+      and ${from ? sql`k.created_at >= ${from}` : sql`true`} and ${to ? sql`k.created_at < ${to}` : sql`true`}
+      and ${q.source === "internetadventurer" ? sql`left(k.id, 3) = 'ia_'` : q.source === "foursquare" ? sql`left(k.id, 3) <> 'ia_'` : sql`true`}
+      and ${q.with ? sql`k.raw ilike ${like(String(q.with))}` : sql`true`}
+      and ${hasNear ? sql`v.lat is not null and 2 * 6371 * asin(sqrt(power(sin(radians(v.lat - ${near[0]}) / 2), 2) + cos(radians(${near[0]})) * cos(radians(v.lat)) * power(sin(radians(v.lng - ${near[1]}) / 2), 2))) <= ${km}` : sql`true`}
     order by k.created_at desc, k.id desc limit ${limit + 1}`));
   const page = rows.slice(0, limit);
   const out = [];

@@ -87,9 +87,29 @@ developer sees.
   Discovery: `/.well-known/oauth-authorization-server` (RFC 8414) and `/.well-known/oauth-protected-resource` (RFC 9728); a 401 from the API carries `WWW-Authenticate` pointing at the
   latter, so MCP clients find the sign-in themselves. Token and revoke: `POST /api/oauth/token`, `/api/oauth/revoke`.
 
-Both have **scopes**: `places`, `visits`, `lists`, `checkins`, `trips`, `stats`, `location` (reading), `checkin`
-(checking in and removing check-ins made here) and `location.write` (adding points); and a **precision**: exact, or
-cities only (no coordinates or addresses).
+Both have **scopes**: `places`, `visits`, `lists`, `checkins`, `trips`, `stats`, `location`, `circles`, `privacy`
+(reading; `privacy` also adds and removes privacy zones), `journeys`, `checkin` (checking in, and editing or removing
+check-ins made here), `location.write` (adding points), `lists.write` (creating and editing lists made here),
+`trips.write` (renaming trips) and `proposals` (suggesting changes for the member to accept); and a **precision**:
+exact, or cities only (no coordinates or addresses).
+
+## What the API can do
+
+Everything a member can do in the site, behind those scopes (`server/features/extapi.ts` and `extapi2.ts`; the
+operations and their examples are in `extapi-spec.ts`, which builds the OpenAPI document, the reference pages, the
+MCP tools and the SDKs):
+
+- **Check-ins:** list, search and filter (`q` over the note and place name, `city`, `category`, `cc`, `from`/`to`
+  days, `near=lat,lng` with `radius_km`, `source`, `with`), get one, check in, edit one made here (`PATCH`: note, time,
+  place), remove one made here. Check-ins from Foursquare are its records and change there.
+- **Places:** list, get one, nearby; **lists:** read, and create, rename, delete, add and remove places for lists made
+  here (`ia_l_…`); **trips:** list, get one with its check-in ids, rename; **stats**, **days per country** by year,
+  **visits** by month, the **location trail**; **circles**; **privacy zones**; **journeys**; and the export streams.
+- **Proposals** are how an app changes what it doesn't own: `POST /places/{id}/proposals` (name, category, address,
+  city, postal code, country, position, website) and `POST /checkins/{id}/proposals` (note, time, offset, place) wait
+  in the member's Account › Suggestions; nothing changes until they accept, and the app hears `proposal.decided`
+  either way. `GET /proposals` lists the app's proposals to this member. At most 100 wait per app and member. Table:
+  `proposals`.
 
 Rules that hold for every credential: only the connected member's data; nothing inside a privacy zone and no private
 homes; check-ins made through the API are shared with nobody unless `circles` is given; revoking a key, disconnecting
@@ -109,8 +129,8 @@ an app, or deleting it stops it at once.
 ## Webhooks
 
 Up to five endpoints an app, each subscribed to events: `checkin.created`, `checkin.deleted`, `checkins.synced`,
-`location.added`, `app.disconnected` (and `ping` from the dashboard's Send test). An event goes to an app only for
-members whose key or grant holds the event's scope; `app.disconnected` goes to the app it concerns. Payloads are thin
+`location.added`, `proposal.decided`, `app.disconnected` (and `ping` from the dashboard's Send test). An event goes to an app only for
+members whose key or grant holds the event's scope; `app.disconnected` and `proposal.decided` go to the app they concern. Payloads are thin
 (ids and counts) and name the member by the handle `GET /me` returns (`member.handle`); apps read the data through the
 API. The OpenAPI document lists every event under `webhooks`.
 
@@ -128,12 +148,25 @@ by day, endpoint and status and the error rate; Admin › Developers shows the s
 open API.
 
 Tables (all server-owned, row-level security on with no member policy): `apps`, `api_keys`, `oauth_codes`,
-`oauth_grants`, `oauth_refresh_used`, `webhooks`, `webhook_deliveries`, `api_usage`, `api_requests`, `api_idempotency`.
+`oauth_grants`, `oauth_refresh_used`, `webhooks`, `webhook_deliveries`, `api_usage`, `api_requests`, `api_idempotency`,
+`proposals`.
 
-## SDKs
+## Client libraries, curl and Postman
 
-`web/public/sdk/internetadventurer.py` (httpx) and `internetadventurer.ts` (fetch), served from `/sdk/`. Single files
-to copy into a project; both follow pages and retry only reads. They are not published to PyPI or npm.
+Generated from the OpenAPI document by `scripts/sdks.ts` into `web/public/sdk/` (served from `/sdk/`): Node.js
+(`internetadventurer.mjs`), TypeScript (`.ts`, with parameter and response types from the document's examples),
+Python (httpx), PHP (curl), Go and Ruby (standard library only), every operation as a curl command (`curl.sh`), a
+Postman collection and a snapshot of `openapi.json`. Each library is one file: a hand-written core (bearer token,
+retries for 429 and 5xx with backoff that honours `Retry-After`, an `Idempotency-Key` on every POST so a retry acts
+once, PATCH retried only on 429, problem details raised as an error with the request id, pages followed by the
+`…All` methods, NDJSON exports streamed) and one method per operation named after its `operationId`.
+
+After changing an operation run `npx tsx scripts/sdks.ts`; `tests/sdks.test.ts` fails while the files are stale, and
+also runs the Node client end to end against the API. The libraries aren't published to package registries.
+
+The reference (`/platform/documentation/reference`) shows each operation's example in all seven, written with these
+libraries (`web/src/features/platform/snippets.ts`), beside its response and a live console that sends the request
+with a key the developer pastes (kept in the page's memory only).
 
 ## Using it as the backend for another app
 

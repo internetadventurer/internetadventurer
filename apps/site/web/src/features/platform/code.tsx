@@ -7,7 +7,7 @@ import { createEffect, createSignal, For, Show } from "solid-js";
 import { Check, Copy } from "@lucide/solid";
 import { cn } from "~/lib/utils";
 
-export type Lang = "bash" | "python" | "typescript" | "json" | "http";
+export type Lang = "bash" | "python" | "typescript" | "javascript" | "php" | "go" | "ruby" | "json" | "http";
 
 /** Copy text in one click, and say so. */
 export function CopyButton(props: { text: string; label?: string; class?: string; testid?: string }) {
@@ -27,7 +27,7 @@ export function CopyButton(props: { text: string; label?: string; class?: string
 }
 
 /** One highlighted block with a copy button and an optional title (a file name, or "Response"). */
-export function Code(props: { code: string; lang: Lang; title?: string; class?: string }) {
+export function Code(props: { code: string; lang: Lang; title?: string; class?: string; tone?: "dark" }) {
   // the highlighted HTML for the code it was made from, so a stale render never shows over newer code
   const [out, setOut] = createSignal<{ code: string; lang: string; html: string } | null>(null);
   createEffect(() => [props.code, props.lang] as const, ([code, lang]) => {
@@ -35,8 +35,8 @@ export function Code(props: { code: string; lang: Lang; title?: string; class?: 
   });
   const html = () => { const o = out(); return o && o.code === props.code && o.lang === props.lang ? o.html : null; };
   return (
-    <div class={cn("code-block group relative overflow-hidden rounded-xl border bg-muted/60", props.class)} data-testid="code">
-      <div class="flex items-center gap-2 border-b px-3 py-1.5 text-[11px] font-medium text-muted-foreground">
+    <div class={cn("code-block group relative overflow-hidden rounded-xl border", props.tone === "dark" ? "code-dark border-white/10 bg-night text-white" : "bg-muted/60", props.class)} data-testid="code">
+      <div class={cn("flex items-center gap-2 border-b px-3 py-1.5 text-[11px] font-medium", props.tone === "dark" ? "border-white/10 text-white/70" : "text-muted-foreground")}>
         <span class="font-mono">{props.title ?? props.lang}</span>
         <CopyButton text={props.code} class="ml-auto border-transparent bg-transparent px-2" />
       </div>
@@ -49,16 +49,18 @@ export function Code(props: { code: string; lang: Lang; title?: string; class?: 
 
 /** The same example in several languages, one tab each; the choice is shared across the page. */
 const [pref, setPref] = createSignal<string>("curl");
-export function CodeTabs(props: { tabs: { id: string; label: string; lang: Lang; code: string }[]; title?: string }) {
+export function CodeTabs(props: { tabs: { id: string; label: string; lang: Lang; code: string }[]; title?: string; tone?: "dark" }) {
   const cur = () => props.tabs.find((t) => t.id === pref()) ?? props.tabs[0];
   return (
-    <div class="space-y-2">
+    <div class={props.tone === "dark" ? "space-y-2 rounded-xl bg-night p-2" : "space-y-2"}>
       <div class="flex flex-wrap gap-1" role="tablist" aria-label={props.title ?? "Language"}>
         <For each={props.tabs}>{(t) => (
           <button type="button" role="tab" aria-selected={cur().id === t.id ? "true" : "false"} onClick={() => setPref(t.id)}
-            class={cn("rounded-full px-3 py-1 text-xs ring-1", cur().id === t.id ? "bg-ice font-semibold text-primary ring-primary/40" : "ring-border hover:bg-muted")}>{t.label}</button>)}</For>
+            class={cn("rounded-full px-3 py-1 text-xs ring-1", props.tone === "dark"
+              ? (cur().id === t.id ? "bg-white font-semibold text-night ring-white" : "text-white/80 ring-white/20 hover:bg-white/10")
+              : (cur().id === t.id ? "bg-ice font-semibold text-primary ring-primary/40" : "ring-border hover:bg-muted"))}>{t.label}</button>)}</For>
       </div>
-      <Code code={cur().code} lang={cur().lang} title={props.title} />
+      <Code code={cur().code} lang={cur().lang} title={props.title} tone={props.tone} />
     </div>
   );
 }

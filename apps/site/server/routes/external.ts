@@ -15,6 +15,7 @@ import * as ext from "../features/extapi.js";
 import * as oauth from "../features/oauth.js";
 import * as hooks from "../features/webhooks.js";
 import * as devadmin from "../features/devadmin.js";
+import * as x2 from "../features/extapi2.js";
 import { mcp, openapi, OPS, scopeHelp } from "../features/extapi-spec.js";
 import type { Env } from "./types.js";
 
@@ -25,7 +26,7 @@ export function externalRoutes() {
     c.header("Access-Control-Allow-Origin", "*");
     c.header("Access-Control-Allow-Headers", "authorization, content-type, idempotency-key, mcp-protocol-version");
     c.header("Access-Control-Expose-Headers", "ratelimit, ratelimit-policy, retry-after, x-request-id, idempotent-replayed, www-authenticate");
-    c.header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
+    c.header("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS");
     c.header("Access-Control-Max-Age", "86400");
     if (c.req.method === "OPTIONS") return c.body(null, 204);
     await next();
@@ -56,7 +57,7 @@ export function externalRoutes() {
             throw e;
           }
         }
-        const sent = op.method === "POST" ? await c.req.json().catch(() => ({})) : {};
+        const sent = op.method === "POST" || op.method === "PATCH" ? await c.req.json().catch(() => ({})) : {};
         const args = { ...c.req.query(), ...c.req.param(), ...sent };
         if (!op.scope) c.header("Cache-Control", "public, max-age=300");
         // a write retried with the same Idempotency-Key answers as the first one did, instead of acting twice
@@ -88,7 +89,7 @@ export function externalRoutes() {
           status, ms: performance.now() - started, error: status >= 400 ? error : undefined });
       }
     };
-    if (op.method === "GET") app.get(path, handler); else if (op.method === "POST") app.post(path, handler); else app.delete(path, handler);
+    if (op.method === "GET") app.get(path, handler); else if (op.method === "POST") app.post(path, handler); else if (op.method === "PATCH") app.patch(path, handler); else app.delete(path, handler);
   }
   // MCP: one JSON-RPC message (or a batch) per POST; no server-to-client stream
   app.post("/api/external/mcp", async (c) => {
@@ -127,6 +128,9 @@ export function externalRoutes() {
   app.post("/api/v1/oauth/authorize", async (c) => c.json(await oauth.decide(uid(c), c.req.query(), await body(c))));
   app.get("/api/v1/oauth/connected", async (c) => { c.header("Cache-Control", "private, no-store"); return c.json(await oauth.connected(uid(c))); });
   app.delete("/api/v1/oauth/connected/:id", async (c) => c.json(await oauth.disconnect(uid(c), c.req.param("id"))));
+  // changes apps proposed to the member's places and check-ins (Account › Suggestions)
+  app.get("/api/v1/proposals", async (c) => { c.header("Cache-Control", "private, no-store"); return c.json(await x2.inbox(uid(c))); });
+  app.post("/api/v1/proposals/:id", async (c) => c.json(await x2.decide(uid(c), c.req.param("id"), Boolean((await body(c)).accept))));
 
   // ---- the developer dashboard (signed in)
   app.get("/api/v1/developer/apps", async (c) => { c.header("Cache-Control", "private, no-store"); return c.json({ ...(await ext.apps(uid(c))), scope_help: scopeHelp(), events: hooks.EVENTS }); });

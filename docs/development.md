@@ -91,6 +91,16 @@ flowchart TB
 ## Where to change things
 
 <details>
+<summary><b>An external API operation</b></summary>
+
+Write the function in `server/features/extapi.ts` or `extapi2.ts` (check the scope with `need()`, read through the
+member's RLS with `withMember`), add the operation to `OPS` in `server/features/extapi-spec.ts` with its parameters
+and an example (that one entry makes the route, the OpenAPI document, the reference page, the MCP tool and the
+Postman request), a new scope to `SCOPES`, `SCOPE_HELP` and the consent screen's `HELP`, then regenerate the client
+libraries with `npx tsx scripts/sdks.ts` and add a test to `tests/platform-v2.test.ts`.
+</details>
+
+<details>
 <summary><b>A page or a hub</b></summary>
 
 Add the route in `web/src/router.tsx` (lazy, with `page(() => import(...))`), the file in `web/src/routes/`, and the

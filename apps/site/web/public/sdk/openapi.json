@@ -1,0 +1,4023 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Internet Adventurer API",
+    "version": "1.2.0",
+    "description": "Open place data for everyone, and each member's own places, check-ins, lists, trips and trail for the apps they authorize. Guides at /platform/documentation.",
+    "termsOfService": "https://internetadventurer.com/platform/guidelines",
+    "contact": {
+      "name": "Internet Adventurer platform",
+      "url": "https://internetadventurer.com/platform"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://internetadventurer.com/api/external/v1"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Open data"
+    },
+    {
+      "name": "Your account"
+    },
+    {
+      "name": "Places"
+    },
+    {
+      "name": "Check-ins"
+    },
+    {
+      "name": "Lists"
+    },
+    {
+      "name": "Trips and stats"
+    },
+    {
+      "name": "Location"
+    },
+    {
+      "name": "Export"
+    },
+    {
+      "name": "Proposals"
+    },
+    {
+      "name": "Circles and privacy"
+    },
+    {
+      "name": "Journeys"
+    }
+  ],
+  "paths": {
+    "/open/search": {
+      "get": {
+        "operationId": "searchOpenPlaces",
+        "tags": [
+          "Open data"
+        ],
+        "summary": "Search the open place reference",
+        "description": "Countries, regions, cities, neighbourhoods and notable places from open data (OpenStreetMap, Wikidata, Overture and others).",
+        "security": [],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "description": "What to look for.",
+            "schema": {
+              "type": "string",
+              "example": "lisbon"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated kinds: country, region, city, neighbourhood, street, place (default city).",
+            "schema": {
+              "type": "string",
+              "example": "city,country"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "places": [
+                    {
+                      "id": "Q597",
+                      "slug": "lisbon",
+                      "name": "Lisbon",
+                      "kind": "city",
+                      "cc": "PT"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/open/places/{slug}": {
+      "get": {
+        "operationId": "getOpenPlace",
+        "tags": [
+          "Open data"
+        ],
+        "summary": "One place's page: facts with their sources",
+        "security": [],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "description": "The place's slug or id, from search.",
+            "schema": {
+              "type": "string",
+              "example": "lisbon"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "place": {
+                    "id": "Q597",
+                    "slug": "lisbon",
+                    "name": "Lisbon",
+                    "kind": "city",
+                    "cc": "PT"
+                  },
+                  "facts": {
+                    "population": {
+                      "value": 545796,
+                      "source": "wikidata"
+                    }
+                  },
+                  "chain": [],
+                  "children": []
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/open/journeys": {
+      "get": {
+        "operationId": "listOpenJourneys",
+        "tags": [
+          "Open data"
+        ],
+        "summary": "Published journeys",
+        "description": "Journeys members chose to publish, after editorial review.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "cc",
+            "in": "query",
+            "required": false,
+            "description": "Journeys through this country.",
+            "schema": {
+              "type": "string",
+              "example": "PT"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Up to 50 (default 20).",
+            "schema": {
+              "type": "integer",
+              "example": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "example": {
+                  "journeys": [
+                    {
+                      "slug": "a-week-in-portugal",
+                      "title": "A week in Portugal",
+                      "countries": [
+                        "PT"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me": {
+      "get": {
+        "operationId": "getMe",
+        "tags": [
+          "Your account"
+        ],
+        "summary": "What this credential may do",
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "oauth": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "handle": "ana",
+                  "name": "Ana Lima",
+                  "app": "My website",
+                  "scopes": [
+                    "places",
+                    "visits"
+                  ],
+                  "precision": "exact",
+                  "limits": {
+                    "requests_per_hour": 600,
+                    "page_size": 500
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/places": {
+      "get": {
+        "operationId": "listPlaces",
+        "tags": [
+          "Places"
+        ],
+        "summary": "Places you've checked in at",
+        "description": "Ordered by id; follow next_cursor until it is null. Visit counts and dates need the visits scope; coordinates and addresses need exact precision.",
+        "security": [
+          {
+            "bearer": [
+              "places"
+            ]
+          },
+          {
+            "oauth": [
+              "places"
+            ]
+          }
+        ],
+        "x-scope": "places",
+        "parameters": [
+          {
+            "name": "cc",
+            "in": "query",
+            "required": false,
+            "description": "Two-letter country code.",
+            "schema": {
+              "type": "string",
+              "example": "PT"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "description": "Exact category name (case-insensitive).",
+            "schema": {
+              "type": "string",
+              "example": "Café"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Name contains.",
+            "schema": {
+              "type": "string",
+              "example": "museum"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "description": "Last visited on or after this day (YYYY-MM-DD).",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-01"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1 to 500 (default 100).",
+            "schema": {
+              "type": "integer",
+              "example": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "The previous page's next_cursor.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "places": [
+                    {
+                      "id": "4adcda09f964a520af3521e3",
+                      "name": "Time Out Market",
+                      "category": "Food Court",
+                      "city": "Lisboa",
+                      "region": "Lisboa",
+                      "country": "Portugal",
+                      "cc": "PT",
+                      "lat": 38.7069,
+                      "lng": -9.1459,
+                      "address": "Av. 24 de Julho 49",
+                      "visits": 3,
+                      "first_visit": "2019-05-02",
+                      "last_visit": "2025-10-11"
+                    }
+                  ],
+                  "next_cursor": null
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/places.geojson": {
+      "get": {
+        "operationId": "listPlacesGeoJson",
+        "tags": [
+          "Places"
+        ],
+        "summary": "The same places as GeoJSON points",
+        "security": [
+          {
+            "bearer": [
+              "places"
+            ]
+          },
+          {
+            "oauth": [
+              "places"
+            ]
+          }
+        ],
+        "x-scope": "places",
+        "parameters": [
+          {
+            "name": "cc",
+            "in": "query",
+            "required": false,
+            "description": "Two-letter country code.",
+            "schema": {
+              "type": "string",
+              "example": "PT"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "description": "Exact category name (case-insensitive).",
+            "schema": {
+              "type": "string",
+              "example": "Café"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Name contains.",
+            "schema": {
+              "type": "string",
+              "example": "museum"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "description": "Last visited on or after this day (YYYY-MM-DD).",
+            "schema": {
+              "type": "string",
+              "example": "2026-01-01"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1 to 500 (default 100).",
+            "schema": {
+              "type": "integer",
+              "example": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "The previous page's next_cursor.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "type": "FeatureCollection",
+                  "next_cursor": null,
+                  "features": [
+                    {
+                      "type": "Feature",
+                      "id": "4adcda09f964a520af3521e3",
+                      "geometry": {
+                        "type": "Point",
+                        "coordinates": [
+                          -9.1459,
+                          38.7069
+                        ]
+                      },
+                      "properties": {
+                        "name": "Time Out Market"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/checkins": {
+      "get": {
+        "operationId": "listCheckins",
+        "tags": [
+          "Check-ins"
+        ],
+        "summary": "Your check-in history, newest first",
+        "security": [
+          {
+            "bearer": [
+              "checkins"
+            ]
+          },
+          {
+            "oauth": [
+              "checkins"
+            ]
+          }
+        ],
+        "x-scope": "checkins",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size, 1 to 500 (default 100).",
+            "schema": {
+              "type": "integer",
+              "example": 100
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "description": "Only check-ins before this Unix time: the previous page's next_before.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "description": "Only check-ins after this Unix time (for syncing what's new).",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "cc",
+            "in": "query",
+            "required": false,
+            "description": "Two-letter country code.",
+            "schema": {
+              "type": "string",
+              "example": "PT"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Search the note and the place's name.",
+            "schema": {
+              "type": "string",
+              "example": "coffee"
+            }
+          },
+          {
+            "name": "city",
+            "in": "query",
+            "required": false,
+            "description": "City name contains.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "description": "Category contains, e.g. Café.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "First day, YYYY-MM-DD (inclusive).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "Last day, YYYY-MM-DD (inclusive).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "near",
+            "in": "query",
+            "required": false,
+            "description": "\"lat,lng\": only check-ins within radius_km of it (exact precision).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "radius_km",
+            "in": "query",
+            "required": false,
+            "description": "With near: the distance, 0.05 to 500 km (default 5).",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "description": "internetadventurer (made here) or foursquare.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "with",
+            "in": "query",
+            "required": false,
+            "description": "A companion's name.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "checkins": [
+                    {
+                      "id": "ia_k3J9",
+                      "at": 1795000000,
+                      "at_iso": "2026-11-18T14:13:20.000Z",
+                      "utc_offset_minutes": 0,
+                      "note": "Lunch",
+                      "with": [
+                        "Max Mapper"
+                      ],
+                      "source": "internetadventurer",
+                      "place": {
+                        "id": "4adcda09f964a520af3521e3",
+                        "name": "Time Out Market",
+                        "category": "Food Court",
+                        "city": "Lisboa",
+                        "region": "Lisboa",
+                        "country": "Portugal",
+                        "cc": "PT",
+                        "lat": 38.7069,
+                        "lng": -9.1459,
+                        "address": "Av. 24 de Julho 49"
+                      }
+                    }
+                  ],
+                  "next_before": null
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "post": {
+        "operationId": "checkIn",
+        "tags": [
+          "Check-ins"
+        ],
+        "summary": "Check in",
+        "description": "Give venue_id (a place of yours), place_id (an open place) or a new place's name, lat and lng. It joins your history and is shared with nobody unless you list circles.",
+        "security": [
+          {
+            "bearer": [
+              "checkin"
+            ]
+          },
+          {
+            "oauth": [
+              "checkin"
+            ]
+          }
+        ],
+        "x-scope": "checkin",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "venue_id": {
+                    "type": "string",
+                    "example": "4adcda09f964a520af3521e3",
+                    "description": "One of your places."
+                  },
+                  "place_id": {
+                    "type": "string",
+                    "description": "An open place's id."
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "A new place's name (with lat and lng)."
+                  },
+                  "lat": {
+                    "type": "number",
+                    "description": "A new place's latitude."
+                  },
+                  "lng": {
+                    "type": "number",
+                    "description": "A new place's longitude."
+                  },
+                  "note": {
+                    "type": "string",
+                    "example": "Lunch",
+                    "description": "Up to 280 characters."
+                  },
+                  "circles": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Ids of your circles to share it with (default: nobody)."
+                  },
+                  "utc_offset_minutes": {
+                    "type": "integer",
+                    "example": 60,
+                    "description": "Your local offset from UTC, in minutes."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "ia_k3J9",
+                  "place": {
+                    "id": "4adcda09f964a520af3521e3",
+                    "name": "Time Out Market",
+                    "city": "Lisboa",
+                    "cc": "PT"
+                  },
+                  "shared_with": 0,
+                  "with": {
+                    "pending": 0,
+                    "added": 0
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/checkins/places": {
+      "get": {
+        "operationId": "findPlacesToCheckIn",
+        "tags": [
+          "Check-ins"
+        ],
+        "summary": "Places near a point, to check in at",
+        "description": "Your own places first (use their id as venue_id), then open places (use their id as place_id).",
+        "security": [
+          {
+            "bearer": [
+              "checkin"
+            ]
+          },
+          {
+            "oauth": [
+              "checkin"
+            ]
+          }
+        ],
+        "x-scope": "checkin",
+        "parameters": [
+          {
+            "name": "lat",
+            "in": "query",
+            "required": false,
+            "description": "Latitude.",
+            "schema": {
+              "type": "number",
+              "example": 38.7069
+            }
+          },
+          {
+            "name": "lng",
+            "in": "query",
+            "required": false,
+            "description": "Longitude.",
+            "schema": {
+              "type": "number",
+              "example": -9.1459
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Name contains.",
+            "schema": {
+              "type": "string",
+              "example": "market"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "yours": [
+                    {
+                      "id": "4adcda09f964a520af3521e3",
+                      "name": "Time Out Market",
+                      "city": "Lisboa",
+                      "cc": "PT",
+                      "km": 0.02
+                    }
+                  ],
+                  "reference": [],
+                  "city": {
+                    "name": "Lisbon",
+                    "cc": "PT"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/checkins/{id}": {
+      "delete": {
+        "operationId": "deleteCheckin",
+        "tags": [
+          "Check-ins"
+        ],
+        "summary": "Remove a check-in made here",
+        "security": [
+          {
+            "bearer": [
+              "checkin"
+            ]
+          },
+          {
+            "oauth": [
+              "checkin"
+            ]
+          }
+        ],
+        "x-scope": "checkin",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The check-in's id (ia_…).",
+            "schema": {
+              "type": "string",
+              "example": "ia_k3J9"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "ok": true
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "get": {
+        "operationId": "getCheckin",
+        "tags": [
+          "Check-ins"
+        ],
+        "summary": "One check-in",
+        "security": [
+          {
+            "bearer": [
+              "checkins"
+            ]
+          },
+          {
+            "oauth": [
+              "checkins"
+            ]
+          }
+        ],
+        "x-scope": "checkins",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The check-in's id.",
+            "schema": {
+              "type": "string",
+              "example": "ia_k3J9"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "checkin": {
+                    "id": "ia_k3J9",
+                    "at": 1795000000,
+                    "at_iso": "2026-11-18T14:13:20.000Z",
+                    "utc_offset_minutes": 0,
+                    "note": "Lunch",
+                    "with": [],
+                    "source": "internetadventurer",
+                    "editable": true,
+                    "place": {
+                      "id": "4adcda09f964a520af3521e3",
+                      "name": "Time Out Market",
+                      "category": "Food Court",
+                      "city": "Lisboa",
+                      "region": "Lisboa",
+                      "country": "Portugal",
+                      "cc": "PT",
+                      "lat": 38.7069,
+                      "lng": -9.1459,
+                      "address": "Av. 24 de Julho 49"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateCheckin",
+        "tags": [
+          "Check-ins"
+        ],
+        "summary": "Edit a check-in made here",
+        "description": "Change the note, the time (and UTC offset) or the place of a check-in made here (ids ia_…). Check-ins from Foursquare change there; propose a change instead.",
+        "security": [
+          {
+            "bearer": [
+              "checkin"
+            ]
+          },
+          {
+            "oauth": [
+              "checkin"
+            ]
+          }
+        ],
+        "x-scope": "checkin",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The check-in's id.",
+            "schema": {
+              "type": "string",
+              "example": "ia_k3J9"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "note": {
+                    "type": "string",
+                    "example": "Lunch with Ana",
+                    "description": "Up to 280 characters."
+                  },
+                  "at": {
+                    "type": "string",
+                    "description": "When: Unix seconds or ISO 8601."
+                  },
+                  "utc_offset_minutes": {
+                    "type": "integer",
+                    "description": "Your local offset from UTC."
+                  },
+                  "venue_id": {
+                    "type": "string",
+                    "description": "Move it to another of your places."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "checkin": {
+                    "id": "ia_k3J9",
+                    "at": 1795000000,
+                    "at_iso": "2026-11-18T14:13:20.000Z",
+                    "utc_offset_minutes": 0,
+                    "note": "Lunch with Ana",
+                    "with": [],
+                    "source": "internetadventurer",
+                    "editable": true,
+                    "place": {
+                      "id": "4adcda09f964a520af3521e3",
+                      "name": "Time Out Market",
+                      "category": "Food Court",
+                      "city": "Lisboa",
+                      "region": "Lisboa",
+                      "country": "Portugal",
+                      "cc": "PT",
+                      "lat": 38.7069,
+                      "lng": -9.1459,
+                      "address": "Av. 24 de Julho 49"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/lists": {
+      "get": {
+        "operationId": "listLists",
+        "tags": [
+          "Lists"
+        ],
+        "summary": "Your lists and saved places",
+        "security": [
+          {
+            "bearer": [
+              "lists"
+            ]
+          },
+          {
+            "oauth": [
+              "lists"
+            ]
+          }
+        ],
+        "x-scope": "lists",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "lists": [
+                    {
+                      "id": "5f1",
+                      "name": "Lisbon to try",
+                      "description": null,
+                      "kind": "created",
+                      "places": 12
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createList",
+        "tags": [
+          "Lists"
+        ],
+        "summary": "Create a list",
+        "security": [
+          {
+            "bearer": [
+              "lists.write"
+            ]
+          },
+          {
+            "oauth": [
+              "lists.write"
+            ]
+          }
+        ],
+        "x-scope": "lists.write",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "example": "Lisbon to try",
+                    "description": "Up to 100 characters."
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "Up to 500 characters."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "list": {
+                    "id": "ia_l_7d2c9e",
+                    "name": "Lisbon to try",
+                    "description": null,
+                    "kind": "created",
+                    "places": 0
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/lists/{id}": {
+      "get": {
+        "operationId": "getList",
+        "tags": [
+          "Lists"
+        ],
+        "summary": "One list's places",
+        "security": [
+          {
+            "bearer": [
+              "lists"
+            ]
+          },
+          {
+            "oauth": [
+              "lists"
+            ]
+          }
+        ],
+        "x-scope": "lists",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The list's id.",
+            "schema": {
+              "type": "string",
+              "example": "5f1"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "list": {
+                    "id": "5f1",
+                    "name": "Lisbon to try",
+                    "description": null,
+                    "kind": "created"
+                  },
+                  "places": [
+                    {
+                      "id": "4adcda09f964a520af3521e3",
+                      "name": "Time Out Market",
+                      "category": "Food Court",
+                      "city": "Lisboa",
+                      "region": "Lisboa",
+                      "country": "Portugal",
+                      "cc": "PT",
+                      "lat": 38.7069,
+                      "lng": -9.1459,
+                      "address": "Av. 24 de Julho 49",
+                      "visits": 3,
+                      "first_visit": "2019-05-02",
+                      "last_visit": "2025-10-11",
+                      "note": "Go for the pastéis"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateList",
+        "tags": [
+          "Lists"
+        ],
+        "summary": "Rename or describe a list made here",
+        "security": [
+          {
+            "bearer": [
+              "lists.write"
+            ]
+          },
+          {
+            "oauth": [
+              "lists.write"
+            ]
+          }
+        ],
+        "x-scope": "lists.write",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The list's id.",
+            "schema": {
+              "type": "string",
+              "example": "ia_l_7d2c9e"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "A new name."
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "A new description."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "list": {
+                    "id": "ia_l_7d2c9e",
+                    "name": "Lisbon, round two",
+                    "description": null,
+                    "kind": "created",
+                    "places": 3
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteList",
+        "tags": [
+          "Lists"
+        ],
+        "summary": "Delete a list made here",
+        "security": [
+          {
+            "bearer": [
+              "lists.write"
+            ]
+          },
+          {
+            "oauth": [
+              "lists.write"
+            ]
+          }
+        ],
+        "x-scope": "lists.write",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The list's id.",
+            "schema": {
+              "type": "string",
+              "example": "ia_l_7d2c9e"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "ok": true
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/trips": {
+      "get": {
+        "operationId": "listTrips",
+        "tags": [
+          "Trips and stats"
+        ],
+        "summary": "Trips found in your history",
+        "security": [
+          {
+            "bearer": [
+              "trips"
+            ]
+          },
+          {
+            "oauth": [
+              "trips"
+            ]
+          }
+        ],
+        "x-scope": "trips",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "trips": [
+                    {
+                      "id": "t_2025_10_lisbon",
+                      "name": "Lisbon",
+                      "start": "2025-10-09",
+                      "end": "2025-10-13",
+                      "days": 5,
+                      "countries": [
+                        "PT"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/location/points": {
+      "get": {
+        "operationId": "listTrail",
+        "tags": [
+          "Location"
+        ],
+        "summary": "Your GPS trail",
+        "description": "Recent points between from and to (Unix times, up to 31 days apart), outside your privacy zones; exact precision only. Follow next_from for more.",
+        "security": [
+          {
+            "bearer": [
+              "location"
+            ]
+          },
+          {
+            "oauth": [
+              "location"
+            ]
+          }
+        ],
+        "x-scope": "location",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "Start (Unix time; default a day ago).",
+            "schema": {
+              "type": "integer",
+              "example": 1794900000
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "End (Unix time; default now).",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Up to 5,000 (default 1,000).",
+            "schema": {
+              "type": "integer",
+              "example": 1000
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "points": [
+                    {
+                      "t": 1794900042,
+                      "lat": 27.6386,
+                      "lng": -80.3973,
+                      "acc": 8,
+                      "alt": 3,
+                      "speed": 0,
+                      "source": "app:dustinwhittle.com"
+                    }
+                  ],
+                  "next_from": null
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "post": {
+        "operationId": "addTrail",
+        "tags": [
+          "Location"
+        ],
+        "summary": "Add points to your trail",
+        "description": "Up to 5,000 points a request, from a phone, a satellite messenger or any tracker. Points with the same time are ignored, so retries are safe.",
+        "security": [
+          {
+            "bearer": [
+              "location.write"
+            ]
+          },
+          {
+            "oauth": [
+              "location.write"
+            ]
+          }
+        ],
+        "x-scope": "location.write",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "points": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "[{ t (Unix seconds or ISO 8601), lat, lng, acc?, alt?, speed? }]"
+                  },
+                  "source": {
+                    "type": "string",
+                    "example": "garmin",
+                    "description": "A short name for where they came from (default: your app's name)."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "received": 2,
+                  "added": 2,
+                  "flagged": 0
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/export/checkins.ndjson": {
+      "get": {
+        "operationId": "exportCheckins",
+        "tags": [
+          "Export"
+        ],
+        "summary": "Every check-in, as NDJSON",
+        "description": "Your whole history in one streamed response, newest first, one check-in a line: the same objects as GET /checkins. Pipe it into a file, jq or DuckDB.",
+        "security": [
+          {
+            "bearer": [
+              "checkins"
+            ]
+          },
+          {
+            "oauth": [
+              "checkins"
+            ]
+          }
+        ],
+        "x-scope": "checkins",
+        "x-stream": true,
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/x-ndjson": {
+                "example": {
+                  "id": "ia_k3J9",
+                  "at": 1795000000,
+                  "at_iso": "2026-11-18T14:13:20.000Z",
+                  "note": "Lunch",
+                  "with": [],
+                  "source": "internetadventurer",
+                  "place": {
+                    "name": "Time Out Market",
+                    "cc": "PT"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/export/places.ndjson": {
+      "get": {
+        "operationId": "exportPlaces",
+        "tags": [
+          "Export"
+        ],
+        "summary": "Every place, as NDJSON",
+        "description": "Every place you've checked in at, one a line: the same objects as GET /places.",
+        "security": [
+          {
+            "bearer": [
+              "places"
+            ]
+          },
+          {
+            "oauth": [
+              "places"
+            ]
+          }
+        ],
+        "x-scope": "places",
+        "x-stream": true,
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/x-ndjson": {
+                "example": {
+                  "id": "4adcda09f964a520af3521e3",
+                  "name": "Time Out Market",
+                  "category": "Food Court",
+                  "city": "Lisboa",
+                  "region": "Lisboa",
+                  "country": "Portugal",
+                  "cc": "PT",
+                  "lat": 38.7069,
+                  "lng": -9.1459,
+                  "address": "Av. 24 de Julho 49",
+                  "visits": 3,
+                  "first_visit": "2019-05-02",
+                  "last_visit": "2025-10-11"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/stats": {
+      "get": {
+        "operationId": "getStats",
+        "tags": [
+          "Trips and stats"
+        ],
+        "summary": "Your totals",
+        "security": [
+          {
+            "bearer": [
+              "stats"
+            ]
+          },
+          {
+            "oauth": [
+              "stats"
+            ]
+          }
+        ],
+        "x-scope": "stats",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "stats": {
+                    "countries": 42,
+                    "regions": 120,
+                    "continents": 5,
+                    "cities": 310,
+                    "checkins": 18234,
+                    "places": 7410,
+                    "trips": 96
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/checkins/{id}/proposals": {
+      "post": {
+        "operationId": "proposeCheckinChange",
+        "tags": [
+          "Proposals"
+        ],
+        "summary": "Propose a change to a check-in",
+        "description": "The member accepts or declines it in Account › Suggestions; you hear the answer as proposal.decided. Fields: note, at, utc_offset_minutes, venue_id.",
+        "security": [
+          {
+            "bearer": [
+              "proposals"
+            ]
+          },
+          {
+            "oauth": [
+              "proposals"
+            ]
+          }
+        ],
+        "x-scope": "proposals",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The check-in's id.",
+            "schema": {
+              "type": "string",
+              "example": "ia_k3J9"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "changes": {
+                    "type": "object",
+                    "example": {
+                      "at": "2026-11-18T12:40:00Z"
+                    },
+                    "description": "The fields to change and their new values."
+                  },
+                  "note": {
+                    "type": "string",
+                    "example": "Your watch says you arrived at 12:40.",
+                    "description": "Why, shown to the member (up to 500 characters)."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "proposal": {
+                    "id": "prop_8c1e…",
+                    "kind": "checkin",
+                    "target_id": "ia_k3J9",
+                    "changes": {
+                      "at": "2026-11-18T12:40:00Z"
+                    },
+                    "note": "Your watch says you arrived at 12:40.",
+                    "state": "pending"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/places/{id}": {
+      "get": {
+        "operationId": "getPlace",
+        "tags": [
+          "Places"
+        ],
+        "summary": "One place",
+        "security": [
+          {
+            "bearer": [
+              "places"
+            ]
+          },
+          {
+            "oauth": [
+              "places"
+            ]
+          }
+        ],
+        "x-scope": "places",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The place's id.",
+            "schema": {
+              "type": "string",
+              "example": "4adcda09f964a520af3521e3"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "place": {
+                    "id": "4adcda09f964a520af3521e3",
+                    "name": "Time Out Market",
+                    "category": "Food Court",
+                    "city": "Lisboa",
+                    "region": "Lisboa",
+                    "country": "Portugal",
+                    "cc": "PT",
+                    "lat": 38.7069,
+                    "lng": -9.1459,
+                    "address": "Av. 24 de Julho 49",
+                    "visits": 3,
+                    "first_visit": "2019-05-02",
+                    "last_visit": "2025-10-11",
+                    "corrected": false
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/places/{id}/proposals": {
+      "post": {
+        "operationId": "proposePlaceChange",
+        "tags": [
+          "Proposals"
+        ],
+        "summary": "Propose a correction to a place",
+        "description": "Suggest a better name, category, address or position. Nothing changes until the member accepts. Fields: name, category, address, city, postal_code, cc, lat, lng, url.",
+        "security": [
+          {
+            "bearer": [
+              "proposals"
+            ]
+          },
+          {
+            "oauth": [
+              "proposals"
+            ]
+          }
+        ],
+        "x-scope": "proposals",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The place's id.",
+            "schema": {
+              "type": "string",
+              "example": "4adcda09f964a520af3521e3"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "changes": {
+                    "type": "object",
+                    "example": {
+                      "address": "Av. 24 de Julho 49"
+                    },
+                    "description": "The fields to change and their new values."
+                  },
+                  "note": {
+                    "type": "string",
+                    "example": "The market moved its entrance to Avenida 24 de Julho.",
+                    "description": "Why, shown to the member."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "proposal": {
+                    "id": "prop_3f9a…",
+                    "kind": "place",
+                    "target_id": "4adcda09f964a520af3521e3",
+                    "changes": {
+                      "address": "Av. 24 de Julho 49"
+                    },
+                    "note": null,
+                    "state": "pending"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/proposals": {
+      "get": {
+        "operationId": "listProposals",
+        "tags": [
+          "Proposals"
+        ],
+        "summary": "Your app's proposals to this member, and their answers",
+        "security": [
+          {
+            "bearer": [
+              "proposals"
+            ]
+          },
+          {
+            "oauth": [
+              "proposals"
+            ]
+          }
+        ],
+        "x-scope": "proposals",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "description": "pending, accepted or declined.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "proposals": [
+                    {
+                      "id": "prop_3f9a…",
+                      "kind": "place",
+                      "target_id": "4adcda09f964a520af3521e3",
+                      "changes": {
+                        "address": "Av. 24 de Julho 49"
+                      },
+                      "note": null,
+                      "state": "accepted",
+                      "created_at": 1795000000,
+                      "decided_at": 1795003600
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/lists/{id}/places": {
+      "post": {
+        "operationId": "addListPlace",
+        "tags": [
+          "Lists"
+        ],
+        "summary": "Add a place to a list",
+        "security": [
+          {
+            "bearer": [
+              "lists.write"
+            ]
+          },
+          {
+            "oauth": [
+              "lists.write"
+            ]
+          }
+        ],
+        "x-scope": "lists.write",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The list's id.",
+            "schema": {
+              "type": "string",
+              "example": "ia_l_7d2c9e"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "place_id": {
+                    "type": "string",
+                    "example": "4adcda09f964a520af3521e3",
+                    "description": "One of your places."
+                  },
+                  "note": {
+                    "type": "string",
+                    "example": "Go for the pastéis",
+                    "description": "Up to 280 characters."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "ok": true,
+                  "list_id": "ia_l_7d2c9e",
+                  "place_id": "4adcda09f964a520af3521e3"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/lists/{id}/places/{place_id}": {
+      "delete": {
+        "operationId": "removeListPlace",
+        "tags": [
+          "Lists"
+        ],
+        "summary": "Take a place off a list",
+        "security": [
+          {
+            "bearer": [
+              "lists.write"
+            ]
+          },
+          {
+            "oauth": [
+              "lists.write"
+            ]
+          }
+        ],
+        "x-scope": "lists.write",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The list's id.",
+            "schema": {
+              "type": "string",
+              "example": "ia_l_7d2c9e"
+            }
+          },
+          {
+            "name": "place_id",
+            "in": "path",
+            "required": true,
+            "description": "The place's id.",
+            "schema": {
+              "type": "string",
+              "example": "4adcda09f964a520af3521e3"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "ok": true
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/trips/{id}": {
+      "get": {
+        "operationId": "getTrip",
+        "tags": [
+          "Trips and stats"
+        ],
+        "summary": "One trip, with its check-in ids (with the checkins scope)",
+        "security": [
+          {
+            "bearer": [
+              "trips"
+            ]
+          },
+          {
+            "oauth": [
+              "trips"
+            ]
+          }
+        ],
+        "x-scope": "trips",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The trip's id.",
+            "schema": {
+              "type": "string",
+              "example": "t_2025_10_lisbon"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "trip": {
+                    "id": "t_2025_10_lisbon",
+                    "name": "Lisbon",
+                    "start": "2025-10-09",
+                    "end": "2025-10-13",
+                    "days": 5,
+                    "countries": [
+                      "PT"
+                    ],
+                    "checkin_ids": [
+                      "ia_k3J9"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "renameTrip",
+        "tags": [
+          "Trips and stats"
+        ],
+        "summary": "Rename a trip",
+        "security": [
+          {
+            "bearer": [
+              "trips.write"
+            ]
+          },
+          {
+            "oauth": [
+              "trips.write"
+            ]
+          }
+        ],
+        "x-scope": "trips.write",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The trip's id.",
+            "schema": {
+              "type": "string",
+              "example": "t_2025_10_lisbon"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "example": "Lisbon with Ana",
+                    "description": "Up to 120 characters; empty goes back to the detected name."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "trip": {
+                    "id": "t_2025_10_lisbon",
+                    "name": "Lisbon with Ana",
+                    "start": "2025-10-09",
+                    "end": "2025-10-13",
+                    "days": 5,
+                    "countries": [
+                      "PT"
+                    ],
+                    "checkin_ids": []
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/stats/countries": {
+      "get": {
+        "operationId": "getCountryDays",
+        "tags": [
+          "Trips and stats"
+        ],
+        "summary": "Days per country, year by year",
+        "security": [
+          {
+            "bearer": [
+              "stats"
+            ]
+          },
+          {
+            "oauth": [
+              "stats"
+            ]
+          }
+        ],
+        "x-scope": "stats",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "years": [
+                    {
+                      "year": 2026,
+                      "days": 41,
+                      "countries": [
+                        {
+                          "cc": "PT",
+                          "country": "Portugal",
+                          "days": 12,
+                          "checkin_days": 9,
+                          "visit_days": 7,
+                          "first": "2026-03-02",
+                          "last": "2026-10-13"
+                        }
+                      ]
+                    }
+                  ],
+                  "countries": [
+                    {
+                      "cc": "PT",
+                      "country": "Portugal",
+                      "days": 30,
+                      "years": 3
+                    }
+                  ],
+                  "note": "A day counts once per country."
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/visits": {
+      "get": {
+        "operationId": "listVisits",
+        "tags": [
+          "Location"
+        ],
+        "summary": "Visits found in your location history, by month",
+        "security": [
+          {
+            "bearer": [
+              "location"
+            ]
+          },
+          {
+            "oauth": [
+              "location"
+            ]
+          }
+        ],
+        "x-scope": "location",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "required": false,
+            "description": "YYYY-MM (default this month).",
+            "schema": {
+              "type": "string",
+              "example": "2026-10"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "month": "2026-10",
+                  "visits": [
+                    {
+                      "id": "v_1",
+                      "start_t": 1794900000,
+                      "end_t": 1794903600,
+                      "name": "Time Out Market",
+                      "city": "Lisboa",
+                      "cc": "PT",
+                      "confidence": 0.9
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/circles": {
+      "get": {
+        "operationId": "listCircles",
+        "tags": [
+          "Circles and privacy"
+        ],
+        "summary": "Your circles and who is in each",
+        "security": [
+          {
+            "bearer": [
+              "circles"
+            ]
+          },
+          {
+            "oauth": [
+              "circles"
+            ]
+          }
+        ],
+        "x-scope": "circles",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "circles": [
+                    {
+                      "id": "c1",
+                      "name": "Close friends",
+                      "kind": "close",
+                      "precision": "place",
+                      "sees_lists": true,
+                      "sees_trips": true,
+                      "location": "city",
+                      "members": [
+                        {
+                          "handle": "ana",
+                          "name": "Ana Lima"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/privacy-zones": {
+      "get": {
+        "operationId": "listPrivacyZones",
+        "tags": [
+          "Circles and privacy"
+        ],
+        "summary": "Your privacy zones",
+        "security": [
+          {
+            "bearer": [
+              "privacy"
+            ]
+          },
+          {
+            "oauth": [
+              "privacy"
+            ]
+          }
+        ],
+        "x-scope": "privacy",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "privacy_zones": [
+                    {
+                      "id": "a1b2c3",
+                      "name": "Home",
+                      "lat": 38.72,
+                      "lng": -9.14,
+                      "radius_m": 500
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "post": {
+        "operationId": "addPrivacyZone",
+        "tags": [
+          "Circles and privacy"
+        ],
+        "summary": "Add a privacy zone",
+        "description": "Nothing inside a zone is ever shown or sent to an app, from now on and for what's already there.",
+        "security": [
+          {
+            "bearer": [
+              "privacy"
+            ]
+          },
+          {
+            "oauth": [
+              "privacy"
+            ]
+          }
+        ],
+        "x-scope": "privacy",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "example": "Home",
+                    "description": "Up to 40 characters."
+                  },
+                  "lat": {
+                    "type": "number",
+                    "example": 38.72,
+                    "description": "Latitude."
+                  },
+                  "lng": {
+                    "type": "number",
+                    "example": -9.14,
+                    "description": "Longitude."
+                  },
+                  "radius_m": {
+                    "type": "integer",
+                    "example": 500,
+                    "description": "100 to 5,000 metres (default 500)."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "privacy_zone": {
+                    "id": "a1b2c3",
+                    "name": "Home",
+                    "lat": 38.72,
+                    "lng": -9.14,
+                    "radius_m": 500
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/privacy-zones/{id}": {
+      "delete": {
+        "operationId": "deletePrivacyZone",
+        "tags": [
+          "Circles and privacy"
+        ],
+        "summary": "Remove a privacy zone",
+        "security": [
+          {
+            "bearer": [
+              "privacy"
+            ]
+          },
+          {
+            "oauth": [
+              "privacy"
+            ]
+          }
+        ],
+        "x-scope": "privacy",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The privacy zone's id.",
+            "schema": {
+              "type": "string",
+              "example": "a1b2c3"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "ok": true
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/journeys": {
+      "get": {
+        "operationId": "listMyJourneys",
+        "tags": [
+          "Journeys"
+        ],
+        "summary": "Your journeys and where each stands",
+        "security": [
+          {
+            "bearer": [
+              "journeys"
+            ]
+          },
+          {
+            "oauth": [
+              "journeys"
+            ]
+          }
+        ],
+        "x-scope": "journeys",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "journeys": [
+                    {
+                      "id": "j1",
+                      "title": "Ten days in the Azores",
+                      "state": "published",
+                      "slug": "ten-days-in-the-azores",
+                      "updated_at": 1795000000
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "A key from the developer dashboard (ia_key_…) or an OAuth access token (ia_at_…)."
+      },
+      "oauth": {
+        "type": "oauth2",
+        "flows": {
+          "authorizationCode": {
+            "authorizationUrl": "https://internetadventurer.com/oauth/authorize",
+            "tokenUrl": "https://internetadventurer.com/api/oauth/token",
+            "refreshUrl": "https://internetadventurer.com/api/oauth/token",
+            "scopes": {
+              "lists.write": "Create and edit your lists",
+              "trips.write": "Rename your trips",
+              "proposals": "Suggest changes to your places and check-ins, for you to accept",
+              "circles": "Your circles and who is in them",
+              "privacy": "Your privacy zones, and adding or removing them",
+              "journeys": "Your journeys and where each stands",
+              "places": "Places you've checked in at",
+              "visits": "How often and on which days you visited each place",
+              "lists": "Your lists and saved places",
+              "checkins": "Your check-in history, with times, notes and who you were with",
+              "trips": "Trips found in your history",
+              "stats": "Your totals",
+              "location": "Your GPS trail (exact precision only)",
+              "checkin": "Check in, and remove check-ins made here",
+              "location.write": "Add points to your GPS trail"
+            }
+          }
+        }
+      }
+    },
+    "parameters": {
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "description": "Any unique string (a UUID is ideal). Sending the same request again with the same key within 24 hours returns the first answer, marked Idempotent-Replayed: true, instead of acting twice."
+      }
+    },
+    "responses": {
+      "Problem": {
+        "description": "A problem (RFC 9457)",
+        "headers": {
+          "RateLimit-Policy": {
+            "description": "The quota: \"hourly\";q=<requests>;w=3600",
+            "schema": {
+              "type": "string"
+            }
+          },
+          "RateLimit": {
+            "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+            "schema": {
+              "type": "string"
+            }
+          },
+          "X-Request-Id": {
+            "description": "Quote it when you ask for help.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "integer"
+                },
+                "detail": {
+                  "type": "string"
+                },
+                "hint": {
+                  "type": "string"
+                },
+                "request_id": {
+                  "type": "string"
+                }
+              }
+            },
+            "example": {
+              "title": "Forbidden",
+              "status": 403,
+              "detail": "This credential can't use lists."
+            }
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {
+    "checkin.created": {
+      "post": {
+        "summary": "A check-in was made here (on the site, through the API, or with a friend's approval).",
+        "description": "Sent for members who gave your app the checkins scope.",
+        "parameters": [
+          {
+            "name": "webhook-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "webhook-timestamp",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "webhook-signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "type": "checkin.created",
+                "timestamp": "2026-11-20T12:00:00.000Z",
+                "member": {
+                  "handle": "max"
+                },
+                "data": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Received. Answer within 10 seconds; anything else is retried."
+          }
+        }
+      }
+    },
+    "checkin.deleted": {
+      "post": {
+        "summary": "A check-in made here was removed.",
+        "description": "Sent for members who gave your app the checkins scope.",
+        "parameters": [
+          {
+            "name": "webhook-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "webhook-timestamp",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "webhook-signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "type": "checkin.deleted",
+                "timestamp": "2026-11-20T12:00:00.000Z",
+                "member": {
+                  "handle": "max"
+                },
+                "data": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Received. Answer within 10 seconds; anything else is retried."
+          }
+        }
+      }
+    },
+    "checkins.synced": {
+      "post": {
+        "summary": "A sync brought in check-ins from Foursquare; read GET /checkins?after= for them.",
+        "description": "Sent for members who gave your app the checkins scope.",
+        "parameters": [
+          {
+            "name": "webhook-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "webhook-timestamp",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "webhook-signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "type": "checkins.synced",
+                "timestamp": "2026-11-20T12:00:00.000Z",
+                "member": {
+                  "handle": "max"
+                },
+                "data": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Received. Answer within 10 seconds; anything else is retried."
+          }
+        }
+      }
+    },
+    "location.added": {
+      "post": {
+        "summary": "Points were added to the member's trail (a device or an app).",
+        "description": "Sent for members who gave your app the location scope.",
+        "parameters": [
+          {
+            "name": "webhook-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "webhook-timestamp",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "webhook-signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "type": "location.added",
+                "timestamp": "2026-11-20T12:00:00.000Z",
+                "member": {
+                  "handle": "max"
+                },
+                "data": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Received. Answer within 10 seconds; anything else is retried."
+          }
+        }
+      }
+    },
+    "proposal.decided": {
+      "post": {
+        "summary": "The member accepted or declined a change your app proposed; accepted changes are already applied.",
+        "description": "Sent to the app it concerns.",
+        "parameters": [
+          {
+            "name": "webhook-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "webhook-timestamp",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "webhook-signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "type": "proposal.decided",
+                "timestamp": "2026-11-20T12:00:00.000Z",
+                "member": {
+                  "handle": "max"
+                },
+                "data": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Received. Answer within 10 seconds; anything else is retried."
+          }
+        }
+      }
+    },
+    "app.disconnected": {
+      "post": {
+        "summary": "The member disconnected your app: its tokens no longer work. Delete what you keep for them.",
+        "description": "Sent to the app it concerns.",
+        "parameters": [
+          {
+            "name": "webhook-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "webhook-timestamp",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "webhook-signature",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "type": "app.disconnected",
+                "timestamp": "2026-11-20T12:00:00.000Z",
+                "member": {
+                  "handle": "max"
+                },
+                "data": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Received. Answer within 10 seconds; anything else is retried."
+          }
+        }
+      }
+    }
+  },
+  "x-scopes": {
+    "lists.write": "Create and edit your lists",
+    "trips.write": "Rename your trips",
+    "proposals": "Suggest changes to your places and check-ins, for you to accept",
+    "circles": "Your circles and who is in them",
+    "privacy": "Your privacy zones, and adding or removing them",
+    "journeys": "Your journeys and where each stands",
+    "places": "Places you've checked in at",
+    "visits": "How often and on which days you visited each place",
+    "lists": "Your lists and saved places",
+    "checkins": "Your check-in history, with times, notes and who you were with",
+    "trips": "Trips found in your history",
+    "stats": "Your totals",
+    "location": "Your GPS trail (exact precision only)",
+    "checkin": "Check in, and remove check-ins made here",
+    "location.write": "Add points to your GPS trail"
+  },
+  "x-rate-limit": {
+    "requests_per_hour_per_credential": 600
+  }
+}

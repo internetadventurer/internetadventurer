@@ -365,6 +365,10 @@ dialog.mc-search[open]:where(:not([data-closing])) {
 /* Code in the platform docs (features/platform/code.tsx): Shiki's two themes, switched with the site's own dark mode */
 .code-block .shiki, .code-block .shiki span { color: var(--shiki-light); background-color: transparent !important; }
 .dark .code-block .shiki, .dark .code-block .shiki span { color: var(--shiki-dark); }
+/* reference operations render when they near the viewport */
+.ref-op { content-visibility: auto; contain-intrinsic-size: auto 640px; }
+/* the reference's code panel is dark in both themes, like a terminal */
+.code-dark .shiki, .code-dark .shiki span { color: var(--shiki-dark) !important; }
 .code-block pre { font-family: var(--font-mono); margin: 0; padding: 0 !important; background: transparent !important; border-radius: 0; }
 .md-content .code-block { margin-block: 1em; }
 

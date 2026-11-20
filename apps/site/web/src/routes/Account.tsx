@@ -21,6 +21,7 @@ import { Button } from "~/components/ui/button";
 import { Badge } from "~/components/ui/badge";
 import { Input } from "~/components/ui/input";
 import { ConnectedApps } from "~/components/ConnectedApps";
+import { Suggestions } from "~/components/Suggestions";
 import { PageHeader } from "~/components/Stat";
 
 export function Toggle(props: { on: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
@@ -97,7 +98,7 @@ export default function Account() {
               <Link to="/terms-of-use" class="text-primary">Terms of Use</Link>.</p>
           </CardContent></Card>
 
-        <Show when={u().status === "approved"}><div id="connected-apps"><ConnectedApps testid="account-connected-apps" /></div></Show>
+        <Show when={u().status === "approved"}><div id="connected-apps"><ConnectedApps testid="account-connected-apps" /></div><Suggestions /></Show>
 
         <Show when={u().status === "approved"}>
           <Card><CardHeader title={<><Activity class="mr-1.5 inline h-4 w-4" />Sync & progress</>} subtitle="Your Foursquare history, kept up to date while this site is open and daily" />
