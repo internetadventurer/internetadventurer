@@ -45,7 +45,7 @@ function PublicHome() {
   return (
     <>
       <Show when={ses.data?.user?.status === "pending"}>
-        <div class="mb-5 rounded-2xl border bg-card p-4 text-sm">
+        <div class="mb-5 rounded-3xl border bg-card p-4 text-sm">
           <b>Thanks for joining, {ses.data!.user.name}!</b> Your account is waiting for approval. Meanwhile, connect your history
           from your <Link to="/account" class="font-semibold text-primary underline">Account</Link> page, so it's ready the moment you're in.
         </div>
@@ -90,7 +90,7 @@ function Welcome() {
             <span class="h-1.5 w-1.5 rounded-full bg-ok" />Free · open data · private by default</div>
           <h1 class="mt-5 text-5xl font-semibold leading-[1.02] tracking-tight md:text-6xl">Everywhere you've been.<br />
             <span class="text-primary">Everything worth seeing.</span></h1>
-          <p class="mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground">Internet Adventurer is a home for your location history and a
+          <p class="mt-5 text-lg leading-relaxed text-muted-foreground">Internet Adventurer is a home for your location history and a
             community of explorers. Bring your past from anywhere, see it as one map of real places, and find where to go next.</p>
           <div class="mt-7 flex flex-wrap gap-3">
             <a href={SIGNUP} class="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground hover:opacity-90">
@@ -125,7 +125,7 @@ function Welcome() {
                 <div><div class="font-semibold">{s.t}</div><p class="text-sm text-muted-foreground">{s.d}</p></div></li>)}</For>
           </ol>
         </div>
-        <div class="rounded-2xl border bg-card p-6">
+        <div class="rounded-3xl border bg-card p-6">
           <h2 class="text-2xl font-semibold tracking-tight">Open by design</h2>
           <p class="mt-2 text-sm text-muted-foreground">Built on open data with every source credited, defensible from the start, private until you
             opt in, federated over ActivityPub, and open source from our first public release.</p>
@@ -347,7 +347,7 @@ function JumpBackIn() {
   const latest = () => [...(trips.data?.trips ?? [])].filter((t: any) => !t.hidden).sort((a: any, b: any) => b.start_ts - a.start_ts)[0];
   const today = new Date().toLocaleDateString(undefined, { month: "long", day: "numeric" });
   const Tile = (p: { to: string; eyebrow: string; title: string; sub?: string; onClick?: () => void; testid?: string }) => (
-    <Link to={p.to as any} onClick={p.onClick} data-testid={p.testid} class="group rounded-2xl border bg-card p-4 transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md">
+    <Link to={p.to as any} onClick={p.onClick} data-testid={p.testid} class="group rounded-3xl border bg-card p-4 transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md">
       <div class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{p.eyebrow}</div>
       <div class="mt-1 truncate font-semibold group-hover:text-primary">{p.title}</div>
       <Show when={p.sub}><div class="truncate text-xs text-muted-foreground">{p.sub}</div></Show>

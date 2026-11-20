@@ -89,10 +89,10 @@ export function MyJourney() {
               <div><label for="j-title" class="mb-1 block text-xs font-medium">Title</label>
                 <Input id="j-title" value={field("title")} maxlength={120} onInput={(e) => setDraft({ ...draft(), title: e.currentTarget.value })} onChange={() => save()} /></div>
               <div><label for="j-summary" class="mb-1 block text-xs font-medium">Summary <span class="font-normal text-muted-foreground">(one or two sentences)</span></label>
-                <textarea id="j-summary" rows="2" maxlength={300} class="w-full rounded-2xl border bg-card px-3.5 py-2 text-sm" value={field("summary")}
+                <textarea id="j-summary" rows="2" maxlength={300} class="w-full rounded-3xl border bg-card px-3.5 py-2 text-sm" value={field("summary")}
                   onInput={(e) => setDraft({ ...draft(), summary: e.currentTarget.value })} onChange={() => save()} /></div>
               <div><label for="j-body" class="mb-1 block text-xs font-medium">Your story <span class="font-normal text-muted-foreground">(Markdown)</span></label>
-                <textarea id="j-body" rows="10" maxlength={20000} class="w-full rounded-2xl border bg-card px-3.5 py-2 font-mono text-xs" value={field("body")}
+                <textarea id="j-body" rows="10" maxlength={20000} class="w-full rounded-3xl border bg-card px-3.5 py-2 font-mono text-xs" value={field("body")}
                   onInput={(e) => setDraft({ ...draft(), body: e.currentTarget.value })} onChange={() => save()} /></div>
               <fieldset class="space-y-1.5"><legend class="mb-1 text-xs font-medium">What it shows</legend>
                 <For each={[["places", "The places, day by day"], ["route", "The route on a map"], ["photos", "My photos from the trip"], ["notes", "My notes on check-ins"]] as const}>{([k, label]) =>

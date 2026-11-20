@@ -25,6 +25,8 @@
       ],
       "ignoreDependencies": [
         "@fontsource-variable/inter",
+        "@fontsource-variable/source-serif-4",
+        "@fontsource-variable/jetbrains-mono",
         "tailwindcss",
         "flag-icons",
         "world-atlas"

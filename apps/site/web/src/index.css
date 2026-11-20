@@ -1,9 +1,14 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
+@import "@fontsource-variable/source-serif-4";
+@import "@fontsource-variable/jetbrains-mono";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Internet Adventurer — white, soft light blue, dark blue and celadon. Celadon = been there / call to action. */
+/* Internet Adventurer design system (docs/design-system.md; the Design System artifact holds the full brand book).
+   Atlas blue = you and your actions. Mint = the quiet light (been there, the assistant). Ochre provenance = where a fact came from.
+   Cyan open = the open layer (open data, the platform). Good / warning / bad are status only, always with an icon and a word.
+   Web, docs and admin all draw from these tokens; no page sets its own colours. */
 :root {
   --background: #FFFFFF;
   --foreground: #0A0F1C;     /* ink */
@@ -25,8 +30,15 @@
   --glow: #1F7A50;
   --mint: #8FE0B5;
   --emerald: #34B37A;
-  --warn: #D98A0B;
-  --bad: #D33A41;
+  --warn: #9A5E00;
+  --bad: #B42F35;
+  --paper: #FAF7F1;          /* the archive's page: journeys, cited answers */
+  --provenance: #8A5A12;     /* ochre: sources and footnotes */
+  --provenance-soft: #F6EBD8;
+  --provenance-bright: #E7B45C;
+  --open: #0B6E9E;           /* cyan: open data, the platform, APIs */
+  --open-bright: #38A3E0;
+  --focus: #2453E0;
   --ring: rgb(36 83 224 / 0.22);
   --radius: 0.75rem;
 }
@@ -45,6 +57,13 @@
   --ok-soft: rgb(91 209 150 / 0.14);
   --ice: rgb(126 162 255 / 0.14);
   --glow: #8FE0B5;
+  --warn: #F2B24C;
+  --bad: #FF8A8F;
+  --paper: #15130F;
+  --provenance: #E7B45C;
+  --provenance-soft: rgb(231 180 92 / 0.14);
+  --open: #5CC3F0;
+  --focus: #7EA2FF;
 }
 
 @theme inline {
@@ -72,21 +91,33 @@
   --color-glow: var(--glow);
   --color-mint: var(--mint);
   --color-emerald: var(--emerald);
+  --color-paper: var(--paper);
+  --color-provenance: var(--provenance);
+  --color-provenance-soft: var(--provenance-soft);
+  --color-provenance-bright: var(--provenance-bright);
+  --color-open: var(--open);
+  --color-open-bright: var(--open-bright);
+  --color-focus: var(--focus);
   --radius-xl: calc(var(--radius) + 4px);
   --font-display: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 @layer base {
   * { @apply border-border; }
   html { font-feature-settings: "cv11", "ss01", "tnum"; }
   body { @apply bg-background text-foreground antialiased; font-family: var(--font-sans); }
+  /* one focus ring everywhere: 2px atlas, offset 2px */
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  code, kbd, pre, samp { font-family: var(--font-mono); }
 }
 
 .vibrant { background-color: var(--primary); background-image: linear-gradient(135deg, rgb(124 196 255 / 0.35), rgb(255 255 255 / 0) 60%); }
 .done { background-color: var(--ok); background-image: linear-gradient(135deg, rgb(166 244 197 / 0.45), rgb(255 255 255 / 0) 60%); }
 .vibrant-text { color: var(--primary); }
-.glow { box-shadow: 0 1px 2px rgb(10 15 28 / 0.04), 0 6px 18px -12px rgb(10 15 28 / 0.16); }
+.glow { box-shadow: 0 1px 2px rgb(10 15 28 / 0.06); }
 .dark .glow { box-shadow: none; }
 h1, h2, .tracking-tight { letter-spacing: -0.03em; }
 .scrollbar-thin { scrollbar-width: thin; }
@@ -298,8 +329,14 @@ dialog.mc-search[open]:where(:not([data-closing])) {
 .md-content ul { list-style: disc; padding-left: 1.4em; } .md-content ol { list-style: decimal; padding-left: 1.4em; }
 .md-content li + li { margin-top: .25em; }
 .md-content blockquote { border-left: 3px solid var(--border); padding-left: 1em; color: var(--muted-foreground); }
-.md-content code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .9em; background: var(--muted); border-radius: .35em; padding: .1em .35em; }
+.md-content code { font-family: var(--font-mono); font-size: .9em; background: var(--muted); border-radius: .35em; padding: .1em .35em; }
 .md-content pre { background: var(--muted); border-radius: .75rem; padding: .9em 1em; overflow-x: auto; } .md-content pre code { background: none; padding: 0; }
 .md-content table { width: 100%; border-collapse: collapse; font-size: .92em; } .md-content th, .md-content td { border-bottom: 1px solid var(--border); padding: .4em .6em; text-align: left; }
 .md-content hr { border: 0; border-top: 1px solid var(--border); margin: 1.5em 0; }
 .md-content img { max-width: 100%; border-radius: .75rem; }
+
+/* Paper: the archive's reading page (journeys, cited answers). Serif body, sans headings, ochre footnotes. */
+.paper { background: var(--paper); }
+.md-content.paper-prose { font-family: var(--font-serif); font-size: 17px; line-height: 1.75; }
+.md-content.paper-prose h1, .md-content.paper-prose h2, .md-content.paper-prose h3 { font-family: var(--font-sans); }
+.md-content th { font-weight: 600; color: var(--foreground); }

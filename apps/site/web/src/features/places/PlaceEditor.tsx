@@ -21,7 +21,7 @@ function problems(d: Draft): Partial<Record<Field, string>> {
   if (d.url && !WEB.test(d.url.trim())) p.url = "The website isn't a web address.";
   return p;
 }
-const area = "w-full rounded-2xl border bg-card px-3.5 py-2 text-sm outline-none transition focus:border-primary/50 focus:ring-4 focus:ring-ring";
+const area = "w-full rounded-3xl border bg-card px-3.5 py-2 text-sm outline-none transition focus:border-primary/50 focus:ring-4 focus:ring-ring";
 let uid = 0;
 
 export function PlaceEditor(props: { draft: Draft; id?: string; here?: Where; submit?: string; onSaved: (r: { id: string; name: string }) => void; onCancel?: () => void }) {

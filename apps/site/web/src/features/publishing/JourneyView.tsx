@@ -33,7 +33,7 @@ export function JourneyView(props: { journey: Journey; summary?: string | null; 
         <span>{j().start === j().end ? j().start : `${j().start} to ${j().end}`} · {j().days.length} day{j().days.length === 1 ? "" : "s"}{j().km ? ` · about ${j().km.toLocaleString("en-US")} km` : ""}</span>
       </p>
       <Show when={props.summary}><p class="text-lg">{props.summary}</p></Show>
-      <Show when={props.body}><div class="md-content" innerHTML={render(props.body!)} /></Show>
+      <Show when={props.body}><div class="md-content paper-prose paper rounded-3xl border p-6 md:p-8" innerHTML={render(props.body!)} /></Show>
       <Show when={pins().length}><PlaceMap pins={pins()} height={300} /></Show>
       <ol class="space-y-5">
         <For each={j().days}>{(d) => (

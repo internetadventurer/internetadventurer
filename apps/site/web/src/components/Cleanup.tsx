@@ -60,7 +60,7 @@ export function CleanupPanel() {
               <label class="flex items-center gap-2 text-xs">Type CLEAN UP to delete everything listed
                 <input value={confirm()} onInput={(e) => setConfirm(e.currentTarget.value)} class="w-28 rounded-lg border bg-background px-2 py-1" aria-label="Confirmation" /></label>
               <button type="button" disabled={confirm() !== "CLEAN UP" || !!busy()} onClick={run}
-                class="rounded-full bg-bad px-3 py-1.5 text-xs text-white disabled:opacity-40">{busy() === "run" ? "Cleaning…" : "Run clean-up"}</button>
+                class="rounded-full bg-bad px-3 py-1.5 text-xs text-primary-foreground disabled:opacity-40">{busy() === "run" ? "Cleaning…" : "Run clean-up"}</button>
             </Show>
           </div>
           <Show when={plan()}>{(p) => (

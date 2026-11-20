@@ -91,7 +91,7 @@ export default function Plans() {
         <Show when={q.data!.trips.length} fallback={<p class="text-sm text-muted-foreground">No trips planned yet. Start one above, or from a <Link to="/tours" class="text-primary hover:underline">tour</Link> or a <Link to="/journeys" class="text-primary hover:underline">saved route</Link>.</p>}>
           <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="trip-list">
             <For each={q.data!.trips}>{(t: any) => (
-              <li><Link to="/plans/$id" params={{ id: t.id }} class="flex h-full flex-col gap-1.5 rounded-2xl border bg-card p-4 hover:border-primary/40">
+              <li><Link to="/plans/$id" params={{ id: t.id }} class="flex h-full flex-col gap-1.5 rounded-3xl border bg-card p-4 hover:border-primary/40">
                 <span class="flex items-center justify-between gap-2 font-semibold">{t.title}<Show when={t.role !== "owner"}><Badge variant="blue">with {t.owner.name}</Badge></Show></span>
                 <span class="text-xs text-muted-foreground">{span(t)}</span>
                 <span class="mt-auto flex flex-wrap gap-3 pt-1 text-xs text-muted-foreground"><span>{t.stops} stops</span>
@@ -184,7 +184,7 @@ export function PlanPage() {
 function When(p: { fit: any; holidays: any[]; school: any[] }) {
   const months = (ms: number[]) => ms.map((m) => MONTH[m]).join(", ");
   return (
-    <div class="space-y-1 rounded-2xl border bg-card p-4 text-sm" data-testid="trip-fit">
+    <div class="space-y-1 rounded-3xl border bg-card p-4 text-sm" data-testid="trip-fit">
       <Show when={p.fit?.good?.length}><p class="text-ok-fg"><Check class="mr-1 inline h-4 w-4" />{months(p.fit.good)} {p.fit.good.length === 1 ? "is" : "are"} among the best months to go.</p></Show>
       <Show when={p.fit && !p.fit.good.length}><p>Your dates fall outside the best months there.</p></Show>
       <Show when={p.fit?.peak?.length}><p class="text-warn"><Users class="mr-1 inline h-4 w-4" />{months(p.fit.peak)}: when most explorers go, so expect crowds.</p></Show>
@@ -210,7 +210,7 @@ function Day(p: { day: { n: number; date: string | null }; items: any[]; days: a
     if (iid) void p.change({ method: "PATCH", path: `${p.base}/items/${iid}`, body: { day: p.day.n, position } });
   };
   return (
-    <section class={`relative rounded-2xl border bg-card focus-within:z-20 ${over() ? "ring-2 ring-primary/40" : ""}`} data-testid={`day-${p.day.n}`}
+    <section class={`relative rounded-3xl border bg-card focus-within:z-20 ${over() ? "ring-2 ring-primary/40" : ""}`} data-testid={`day-${p.day.n}`}
       onDragOver={(e) => { if (e.dataTransfer?.types.includes("text/x-ia-item")) { e.preventDefault(); setOver(true); } }}
       onDragLeave={() => setOver(false)} onDrop={(e) => dropAt(e, p.items.length)}>
       <header class="flex flex-wrap items-center gap-2 border-b px-4 py-2.5">
@@ -568,7 +568,7 @@ export function SharedPlanPage() {
         <article class="space-y-4" data-testid="shared-plan">
           <PageHeader title={d().trip.title} subtitle={<>{d().trip.destination ? `${d().trip.destination} · ` : ""}{span(d().trip)}</>} crumbs={<span class="stamp">A trip shared with you</span>} />
           <For each={d().days}>{(day: any) => (
-            <section class="rounded-2xl border bg-card"><h3 class="border-b px-4 py-2.5 font-semibold">{dayLabel(day)}</h3>
+            <section class="rounded-3xl border bg-card"><h3 class="border-b px-4 py-2.5 font-semibold">{dayLabel(day)}</h3>
               <ol class="divide-y"><For each={day.items} fallback={<li class="px-4 py-2 text-sm text-muted-foreground">Nothing planned yet.</li>}>{(i: any) => (
                 <li class="flex items-baseline gap-2 px-4 py-2 text-sm"><Show when={i.time}><span class="text-xs font-semibold tabular-nums text-primary">{i.time}</span></Show>
                   <span class="font-medium">{i.name}</span>

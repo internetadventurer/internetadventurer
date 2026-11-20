@@ -11,9 +11,9 @@ storage, mail), then open the doors (the first deploy), then hire the extra staf
 waiting on app reviews and DNS. **Prices** below were checked on 18 November 2026; check them again before you pay.
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ACE1AF", "primaryTextColor": "#0B1F4D", "primaryBorderColor": "#6FBF8A", "lineColor": "#1748B5", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#EEF3FF", "primaryTextColor": "#0A0F1C", "primaryBorderColor": "#2453E0", "lineColor": "#586274", "secondaryColor": "#E7F6EE", "tertiaryColor": "#F4F6F9", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
 flowchart LR
-  A["1-2 Accounts plan<br/>vault, mailbox"] --> B["3 Domain<br/>Cloudflare"] --> C["4 GitHub<br/>repo"] --> D["5 Vercel<br/>project, Pro"]
+  A["1-2 Accounts plan<br/>vault, mailbox"] --> B["3 Domain<br/>Porkbun, Cloudflare"] --> C["4 GitHub<br/>repo"] --> D["5 Vercel<br/>project, Pro"]
   D --> E["6 Neon<br/>database"] --> F["7 Boot keys"] --> G["8 R2<br/>buckets"] --> H["9 Resend<br/>mail"] --> I["10 Foursquare<br/>sign-in"]
   I --> J["11 Deploy<br/>domain, admin setup"] --> K["12 Integrations"] --> L["13 Harden<br/>and verify"]
 ```
@@ -22,7 +22,7 @@ flowchart LR
 
 | Item | Plan | Price (Nov 2026) | Why this plan |
 |---|---|---|---|
-| Domain (.com) | Cloudflare Registrar | about $11.17 a year (at cost; the .com wholesale price rose on 1 Nov 2026) | no markup, renewals cost the same |
+| Domain (.com) | Porkbun, with DNS on Cloudflare (free) | Porkbun's .com price, renewals included (check its price list) | an API dnscontrol can drive, free WHOIS privacy; Cloudflare keeps DNS and Email Routing |
 | Hosting | Vercel **Pro** | $20 per seat a month, with $20 of usage included | the scheduler runs every 30 minutes; Hobby only allows once-a-day cron jobs and rejects the deploy |
 | Database | Neon Free, through Vercel | $0 (1 GB storage and 100 compute-hours per project) | upgrade to Launch when storage or hours run short |
 | Storage | Cloudflare R2 | $0 up to 10 GB, 1M writes and 10M reads a month; no egress fees | a payment method is needed to turn R2 on |
@@ -84,7 +84,8 @@ Fill this in as you go (in the `Platforms` collection, not in git). The "signs u
 
 | Vendor | Signs up as | Holds | People join as | Second factor on the role account |
 |---|---|---|---|---|
-| Cloudflare | `platforms+cloudflare@` | domain, DNS, mail routing, R2 | members (Administrator, or DNS and R2 roles only) | passkey in the vault |
+| Porkbun | `platforms+porkbun@` | the domain registration and its API key | nobody: only the role account | passkey in the vault |
+| Cloudflare | `platforms+cloudflare@` | DNS, mail routing, R2 | members (Administrator, or DNS and R2 roles only) | passkey in the vault |
 | GitHub | personal accounts own the org; `platforms+github@` is a machine account | the organization and repository; the backup token | organization owners (at least two) | passkey in the vault |
 | Vercel | `platforms+vercel@` | the team, project, env, billing; Neon and Resend through the Marketplace | team members (each a paid seat on Pro) | passkey in the vault |
 | Foursquare | `platforms+foursquare@` | the developer project and its OAuth app | project members | one-time code in the vault |
@@ -100,17 +101,20 @@ passkey lives in the vault) and add a personal seat later.
 **Marketplace integrations mean fewer accounts.** Neon and Resend installed from the Vercel Marketplace are billed through
 Vercel and opened from the project's Storage and Integrations tabs. There's no separate login to secure or hand over.
 
-## 3. The domain, DNS and the role mailbox (Cloudflare)
+## 3. The domain, DNS and the role mailbox (Porkbun and Cloudflare)
 
 There's a chicken-and-egg problem here: `platforms@` can't receive mail until the domain exists, and the domain needs a
 Cloudflare account. So the Cloudflare account starts on an address you already have, and moves to the role address at the
 end of this step.
 
 1. Create a Cloudflare account with an existing mailbox. Add a passkey.
-2. **Domain Registration › Register Domains**: buy `internetadventurer.com`. Cloudflare Registrar sells at cost, includes
-   WHOIS redaction, and requires Cloudflare's nameservers (it sets them for you). Turn on **auto-renew**, and add a payment
-   method under **Billing** (R2 needs one later anyway).
-3. **DNS › Settings**: enable **DNSSEC**. The registrar lock is on by default.
+2. **Register the domain at Porkbun** (porkbun.com): buy `internetadventurer.com`, turn on **auto-renew** and **API
+   access** for the domain, and keep WHOIS privacy on. In Cloudflare, **Add a domain** on the Free plan and copy its two
+   nameservers into Porkbun (**Domain › Authoritative nameservers**). Add a payment method in Cloudflare under **Billing**
+   (R2 needs one later). An existing domain moves the same way: `internetadventurer-operations/ia/docs/dns-migration.md`.
+3. **DNS › Settings** in Cloudflare: enable **DNSSEC**, then add the DS record it shows at Porkbun (**Domain › DNSSEC**).
+   Keep every record **DNS only** (grey cloud): Vercel serves the site and issues its certificates. Records are code in
+   `internetadventurer-operations/ia/infra/dns` (dnscontrol), not edits in the dashboard.
 4. **Email › Email Routing**: enable it (Cloudflare adds its MX and SPF records), then:
    - add the destination inboxes of at least two people, and verify each one;
    - create the custom address `platforms@internetadventurer.com`, routed to them;
@@ -294,7 +298,7 @@ Then the in-app settings that go with them:
 - Vercel › **Firewall**: keep the managed rules on. Add a rate-limit rule on `/api/` if traffic ever needs it (the site
   also limits itself: Admin › Security).
 - Neon, Resend and Anthropic: set each one's own usage alerts or caps too, so no single bill can surprise you.
-- Cloudflare: DNSSEC on, registrar lock on, auto-renew on, and a renewal reminder to the role mailbox.
+- Porkbun: registrar lock on, auto-renew on, a passkey, and a renewal reminder to the role mailbox. Cloudflare: DNSSEC on, every record DNS only.
 
 **Prove it works.** Run every check once, the restore first:
 
@@ -336,5 +340,5 @@ The guide follows today's stack, which the code expects without changes. These s
 | Neon | any PostgreSQL 16 or later that lets the migration create a role (Supabase, RDS, CloudNativePG) | only `DATABASE_URL` and `DATABASE_URL_UNPOOLED`; Neon's branches for previews are the main loss |
 | Cloudflare R2 | any S3-compatible store (AWS S3, Backblaze B2, MinIO) | Admin › Backups › Storage takes a provider and endpoint; the same key names; egress may cost money |
 | Resend | Postmark, Amazon SES | code: `server/features/mailer.ts` calls Resend's library |
-| Cloudflare Registrar | Porkbun, or any registrar | point its nameservers at Cloudflare to keep the DNS and Email Routing steps as written |
+| Porkbun | Cloudflare Registrar, or any registrar | point its nameservers at Cloudflare to keep the DNS and Email Routing steps as written |
 | Vercel | your own Kubernetes cluster | [Self-hosting](self-hosting.md): the same `vercel.json`, a container, a CronJob and a database queue |

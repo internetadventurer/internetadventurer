@@ -24,7 +24,7 @@ sync queue) runs in the same process.
 ### Local services, in containers
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ACE1AF", "primaryTextColor": "#0B1F4D", "primaryBorderColor": "#6FBF8A", "lineColor": "#1748B5", "secondaryColor": "#A9CCFF", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#EEF3FF", "primaryTextColor": "#0A0F1C", "primaryBorderColor": "#2453E0", "lineColor": "#586274", "secondaryColor": "#E7F6EE", "tertiaryColor": "#F4F6F9", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
 flowchart LR
   subgraph host["Your machine"]
     DEV["mise run dev<br/>:8000 web · :8001 API"]
@@ -52,7 +52,7 @@ Ports clash with something else? Set `IA_DB_PORT`, `IA_S3_PORT`, `IA_S3_CONSOLE_
 ## The code
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ACE1AF", "primaryTextColor": "#0B1F4D", "primaryBorderColor": "#6FBF8A", "lineColor": "#1748B5", "secondaryColor": "#A9CCFF", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#EEF3FF", "primaryTextColor": "#0A0F1C", "primaryBorderColor": "#2453E0", "lineColor": "#586274", "secondaryColor": "#E7F6EE", "tertiaryColor": "#F4F6F9", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
 flowchart TB
   R["web/src/routes · one page each"] --> L["web/src/lib/api.ts · get · post · errText"]
   L -->|HTTP| A["server/app.ts · middleware"]
@@ -84,7 +84,8 @@ flowchart TB
 | Member tables have forced row-level security | a bug can't read someone else's rows | migrations; `tests/` |
 | Paid APIs go through a gate (switch off by default, cap, fetch once, store) | a spike can't kill the budget | `features/paidplaces.ts` (Foursquare), `reservePaid()` in `features/gmaps.ts` (Google), the cost guard |
 | Outside links open in a new tab and say so | consistent, accessible | `External` in `web/src/components/Links.tsx` |
-| Every doc starts with its banner; relative links resolve | the docs stay whole | `scripts/docs.ts --check`, `tests/docs.test.ts` |
+| Every doc starts with its banner; relative links resolve; diagrams use the shared palette | the docs stay whole and look like the site | `scripts/docs.ts --check`, `tests/docs.test.ts` |
+| Colours come from the design system's tokens, never a page's own hex or Tailwind palette; text on a status fill is `primary-foreground` | the site, docs and admin look like one product and pass contrast in both themes | review; [Design system](design-system.md) |
 | A fix to a dependency is a patch file, not an edit in `node_modules` | it survives every install, Vercel's included | `web/patches/` applied by `patch-package` on `postinstall` |
 
 ## Where to change things

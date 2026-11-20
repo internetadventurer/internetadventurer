@@ -5,6 +5,7 @@
  * Server: features/profile.ts. /people/<handle> redirects here.
  */
 import { useQuery } from "@tanstack/solid-query";
+import { Audience } from "~/components/ui/audience";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/solid-router";
 import { createEffect, For, Show } from "solid-js";
 import { ArrowLeft, Eye, MapPin, Pencil } from "@lucide/solid";
@@ -51,6 +52,8 @@ export default function Profile() {
                 <option value="me">You (everything)</option><option value="public">The public</option><option value="members">Signed-in members</option>
                 <For each={mine.data?.circles ?? []}>{(c: any) => <option value={`circle:${c.id}`}>{c.name}</option>}</For>
               </select>
+              <Audience audience={(search().as ?? "me").startsWith("circle:") ? "circles" : (search().as ?? "me")}
+                label={{ me: "Only you", public: "Public", members: "Members" }[search().as ?? "me"] ?? "A circle"} />
               <Link to="/profile" class="ml-auto inline-flex items-center gap-1 rounded-full border bg-card px-3 py-1 font-medium"><Pencil class="h-3.5 w-3.5" />Edit profile</Link>
             </div>
           </Show>
@@ -66,7 +69,7 @@ export default function Profile() {
                     <span class="text-white/40">joined {date(p().member_since, 7)}</span></div>
                 </div>
               </div>
-              <Show when={p().bio}><p class="mt-6 max-w-xl text-base text-white/85" data-testid="profile-bio">{p().bio}</p></Show>
+              <Show when={p().bio}><p class="mt-6 text-base text-white/85" data-testid="profile-bio">{p().bio}</p></Show>
               <Show when={p().links?.length}>
                 <div class="mt-4 flex flex-wrap gap-2">
                   <For each={p().links}>{(l: any) => <a href={l.url} rel="noopener nofollow ugc" target="_blank" class="rounded-full bg-white/10 px-3 py-1 text-xs ring-1 ring-white/15 hover:bg-white/20">{l.label}</a>}</For>
@@ -87,7 +90,7 @@ export default function Profile() {
             <section class="grid grid-cols-2 gap-3 md:grid-cols-4" data-testid="profile-stats">
               <For each={[["Countries", n(b().stats.countries)], ["Continents", n(b().stats.continents)], ["Cities", n(b().stats.cities)], ["Places", n(b().stats.places)],
                 ["Check-ins", n(b().stats.checkins)], ["Trips", n(b().stats.trips)], ["Distance", `${compact(b().stats.km || 0)} km`], ["Years exploring", n(b().stats.years)]] as [string, string][]}>{([label, value]) => (
-                <div class="bento rounded-2xl border bg-card p-4"><div class="text-xs text-muted-foreground">{label}</div><div class="font-display mt-1 text-3xl font-semibold">{value}</div></div>)}</For>
+                <div class="bento rounded-3xl border bg-card p-4"><div class="text-xs text-muted-foreground">{label}</div><div class="font-display mt-1 text-3xl font-semibold">{value}</div></div>)}</For>
             </section>
           </Show>
 

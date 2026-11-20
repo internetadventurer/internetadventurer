@@ -73,7 +73,7 @@ export default function Trips() {
         <div class="mb-4 flex flex-wrap gap-2">
           <button onClick={() => go({ year: undefined })} class={`rounded-full px-3 py-1 text-sm ring-1 ring-border ${!year() ? "bg-primary text-primary-foreground ring-primary" : "hover:bg-muted"}`}>All years</button>
         </div>
-        <div class="mb-6 flex h-28 items-end gap-1 overflow-x-auto rounded-2xl border bg-card px-3 pb-2 pt-3" aria-label="Days away per year">
+        <div class="mb-6 flex h-28 items-end gap-1 overflow-x-auto rounded-3xl border bg-card px-3 pb-2 pt-3" aria-label="Days away per year">
           <For each={[...q.data.years].sort((a: any, b: any) => a.year - b.year)}>{(y: any) => (
             <button onClick={() => go({ year: year() === y.year ? undefined : String(y.year) })} title={`${y.year}: ${y.trips} trips · ${y.days} days away`}
               class="group flex h-full min-w-8 flex-1 flex-col items-center justify-end gap-1">

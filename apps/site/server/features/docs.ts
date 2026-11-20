@@ -11,7 +11,7 @@ const GROUPS: [string, RegExp][] = [
   ["Start here", /^(README|getting-started|how-it-works|vision)\.md$/],
   ["Run it", /^(deploy-from-zero|bootstrap|environment|troubleshooting|self-hosting|development)\.md$/],
   ["Members and policy", /^(account-guide)\.md$/],
-  ["Build on it", /^(api|architecture)\.md$/],
+  ["Build on it", /^(api|architecture|design-system)\.md$/],
   ["Product requirements", /^prd\//],
   ["Specs", /^specs\//],
 ];

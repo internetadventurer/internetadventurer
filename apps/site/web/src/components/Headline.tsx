@@ -137,7 +137,7 @@ export function Headline(props: { h: any; name?: string; globe?: any[]; public?:
           <h1 class="font-display mt-6 text-5xl font-semibold leading-[0.98] md:text-[64px]">
             Map everywhere<br />you've <em class="text-aurora not-italic md:italic">ever been.</em>
           </h1>
-          <p class="mt-5 max-w-xl text-[15px] leading-relaxed text-white/75">
+          <p class="mt-5 text-[15px] leading-relaxed text-white/75">
             Bring your history from anywhere and it becomes your travel story: every country and city on a living globe, the
             places you've lived and loved, the world's wonders you've ticked off, and your next great trip planned day by day.
             Free, private until you choose, and nothing is ever sold.
@@ -182,7 +182,7 @@ export function Headline(props: { h: any; name?: string; globe?: any[]; public?:
             <span class="font-semibold"><CountUp value={a().places} /></span> places and{" "}
             <span class="font-semibold"><CountUp value={a().checkins} /></span> checkins.
           </p>
-          <p class="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+          <p class="mt-3 text-sm leading-relaxed text-muted-foreground">
             {compact(r().km ?? 0)} km travelled through <b class="text-foreground"><CountUp value={r().cities} /></b> cities and{" "}
             <b class="text-foreground"><CountUp value={r().regions} /></b> states &amp; regions — <b class="text-foreground">{b().best_seen ?? 0}</b> of the world's best-rated places seen so far.
           </p>

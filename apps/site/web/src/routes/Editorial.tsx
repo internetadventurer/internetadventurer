@@ -77,7 +77,7 @@ export default function Editorial() {
                   <form class="mt-2 space-y-2" onSubmit={(e) => { e.preventDefault(); run(() => post(`/api/v1/editorial/${j.id}/correct`, { title: title(), body: body(), note: cnote() }), "Corrected."); }}>
                     <div><label for={`ct-${j.id}`} class="mb-1 block text-xs font-medium">Title</label><Input id={`ct-${j.id}`} value={title()} onInput={(e) => setTitle(e.currentTarget.value)} maxlength={120} /></div>
                     <div><label for={`cb-${j.id}`} class="mb-1 block text-xs font-medium">Story</label>
-                      <textarea id={`cb-${j.id}`} rows="6" class="w-full rounded-2xl border bg-card px-3.5 py-2 font-mono text-xs" value={body()} onInput={(e) => setBody(e.currentTarget.value)} /></div>
+                      <textarea id={`cb-${j.id}`} rows="6" class="w-full rounded-3xl border bg-card px-3.5 py-2 font-mono text-xs" value={body()} onInput={(e) => setBody(e.currentTarget.value)} /></div>
                     <div><label for={`cn-${j.id}`} class="mb-1 block text-xs font-medium">What was corrected (readers see this)</label>
                       <Input id={`cn-${j.id}`} value={cnote()} onInput={(e) => setCnote(e.currentTarget.value)} maxlength={500} /></div>
                     <Button type="submit" size="sm">Save correction</Button>
@@ -126,7 +126,7 @@ function NewsletterDesk() {
                 <form class="space-y-2" onSubmit={(e) => { e.preventDefault(); run(() => patch(`/api/v1/editorial/newsletter/${i.id}`, { subject: subject(), intro: intro() }), "Issue saved."); }}>
                   <div><label for={`is-${i.id}`} class="mb-1 block text-xs font-medium">Subject</label><Input id={`is-${i.id}`} value={subject()} maxlength={150} onInput={(e) => setSubject(e.currentTarget.value)} /></div>
                   <div><label for={`ii-${i.id}`} class="mb-1 block text-xs font-medium">Introduction <span class="font-normal text-muted-foreground">(Markdown)</span></label>
-                    <textarea id={`ii-${i.id}`} rows="4" class="w-full rounded-2xl border bg-card px-3.5 py-2 text-sm" value={intro()} onInput={(e) => setIntro(e.currentTarget.value)} /></div>
+                    <textarea id={`ii-${i.id}`} rows="4" class="w-full rounded-3xl border bg-card px-3.5 py-2 text-sm" value={intro()} onInput={(e) => setIntro(e.currentTarget.value)} /></div>
                   <p class="text-xs font-medium">Journeys in this issue</p>
                   <ul class="space-y-1"><For each={i.items} fallback={<li class="text-xs text-muted-foreground">None: nothing published since the last issue.</li>}>{(it: any) =>
                     <li class="flex items-center gap-2"><a href={it.url} target="_blank" rel="noopener" class="hover:underline">{it.title}</a>

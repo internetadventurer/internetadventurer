@@ -11,7 +11,7 @@ const SIGNUP = "/authentication/signup";
 const Free = () => (
   <div class="night topo mt-10 rounded-[28px] p-8 text-center text-white ring-1 ring-white/10" data-testid="free-cta">
     <div class="font-display text-3xl font-semibold">Free and open data, all of it.</div>
-    <p class="mx-auto mt-2 max-w-xl text-sm text-white/75">No subscription, no ads, nothing sold, and the code goes open source with our first public release. Create your account, connect your history, and your map fills in on its own.</p>
+    <p class="mx-auto mt-2 text-sm text-white/75">No subscription, no ads, nothing sold, and the code goes open source with our first public release. Create your account, connect your history, and your map fills in on its own.</p>
     <a href={SIGNUP} class="aurora mt-5 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold">Create your free account <ArrowRight class="h-4 w-4" /></a>
   </div>
 );
@@ -19,7 +19,7 @@ const Hero = (p: { eyebrow: string; title: string; text: string }) => (
   <header class="poster mb-8 rounded-[28px] px-6 py-10 md:px-10 md:py-14">
     <div class="text-xs font-semibold uppercase tracking-[0.18em] text-primary">{p.eyebrow}</div>
     <h1 class="mt-2 max-w-3xl font-display text-4xl font-semibold leading-tight md:text-5xl">{p.title}</h1>
-    <p class="mt-4 max-w-2xl text-base text-muted-foreground">{p.text}</p>
+    <p class="mt-4 text-base text-muted-foreground">{p.text}</p>
     <div class="mt-6 flex flex-wrap gap-3">
       <a href={SIGNUP} class="aurora inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold">Create your free account</a>
       <Link to="/games" class="inline-flex items-center gap-2 rounded-full border bg-card px-5 py-2.5 text-sm font-semibold">Play without an account</Link>
@@ -106,7 +106,7 @@ export function Features() {
           </div>
           <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <For each={h.pages.filter((p) => !["/features", "/use-cases"].includes(p.to))}>{(p) => (
-              <Link to={p.to as any} class="rounded-2xl border bg-card p-4 transition hover:border-primary/40">
+              <Link to={p.to as any} class="rounded-3xl border bg-card p-4 transition hover:border-primary/40">
                 <div class="flex items-center gap-2 font-semibold"><p.icon class="h-4 w-4 text-primary" />{p.label}
                   <Show when={!p.public}><Lock class="ml-auto h-3.5 w-3.5 text-muted-foreground" aria-label="with a free account" /></Show></div>
                 <p class="mt-1.5 text-sm text-muted-foreground">{p.blurb}</p>
@@ -117,7 +117,7 @@ export function Features() {
         <h2 class="mb-3 font-display text-2xl font-semibold">Under the hood</h2>
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <For each={PLATFORM}>{(f) => (
-            <div class="rounded-2xl border bg-card p-4"><div class="flex items-center gap-2 font-semibold"><f.icon class="h-4 w-4 text-primary" />{f.title}</div>
+            <div class="rounded-3xl border bg-card p-4"><div class="flex items-center gap-2 font-semibold"><f.icon class="h-4 w-4 text-primary" />{f.title}</div>
               <p class="mt-1.5 text-sm text-muted-foreground">{f.text}</p></div>)}</For>
         </div>
         <p class="mt-3 text-xs text-muted-foreground"><Lock class="inline h-3 w-3" /> marks views that fill in from your own history once you sign in, free.</p>

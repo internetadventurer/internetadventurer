@@ -4,7 +4,7 @@ The detail behind the [architecture](architecture.md): how each part behaves, wi
 architecture first for the big picture.
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ACE1AF", "primaryTextColor": "#0B1F4D", "primaryBorderColor": "#6FBF8A", "lineColor": "#1748B5", "secondaryColor": "#A9CCFF", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#EEF3FF", "primaryTextColor": "#0A0F1C", "primaryBorderColor": "#2453E0", "lineColor": "#586274", "secondaryColor": "#E7F6EE", "tertiaryColor": "#F4F6F9", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
 sequenceDiagram
   autonumber
   participant M as Member

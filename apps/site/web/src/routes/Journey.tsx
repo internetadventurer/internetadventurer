@@ -38,7 +38,7 @@ export default function JourneyPage() {
           <Show when={open()} fallback={<Button variant="ghost" size="sm" onClick={() => setOpen(true)}><FlagIcon class="h-3.5 w-3.5" />Report an error</Button>}>
             <form class="space-y-2" onSubmit={send}>
               <label for="report-text" class="block text-xs font-medium">What's wrong?</label>
-              <textarea id="report-text" rows="3" maxlength={2000} required class="w-full rounded-2xl border bg-card px-3.5 py-2 text-sm" value={text()} onInput={(e) => setText(e.currentTarget.value)} />
+              <textarea id="report-text" rows="3" maxlength={2000} required class="w-full rounded-3xl border bg-card px-3.5 py-2 text-sm" value={text()} onInput={(e) => setText(e.currentTarget.value)} />
               <div class="flex gap-2"><Button type="submit" size="sm">Send to the editors</Button><Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button></div>
               <Show when={err()}><p role="alert" class="text-xs text-bad">{err()}</p></Show>
             </form>

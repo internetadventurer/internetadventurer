@@ -37,7 +37,7 @@ const Header = (p: { eyebrow: string; icon: any; title: string; blurb: string; c
   <header class="space-y-3">
     <div class="text-xs font-semibold uppercase tracking-wider text-primary"><p.icon class="mr-1 inline h-3.5 w-3.5" />{p.eyebrow}</div>
     <h1 class="text-4xl font-semibold tracking-tight md:text-5xl">{p.title}</h1>
-    <p class="max-w-2xl text-muted-foreground">{p.blurb}</p>
+    <p class=" text-muted-foreground">{p.blurb}</p>
     {p.children}
   </header>
 );
@@ -79,7 +79,7 @@ export default function Heritage() {
       <Show when={q.data} fallback={<Loading q={q} what="these lists yet" />}>
         <ul class="grid gap-3 sm:grid-cols-2" data-testid="heritage-categories">
           <For each={q.data.categories}>{(c: any) => (
-            <li class="flex flex-col rounded-2xl border bg-card p-4">
+            <li class="flex flex-col rounded-3xl border bg-card p-4">
               <Link to="/places/heritage/$category" params={{ category: c.key }} class="flex items-center justify-between gap-2 font-semibold hover:text-primary">
                 <span>{c.key === "danger" ? <AlertTriangle class="mr-1 inline h-4 w-4 text-warn" /> : null}{c.title}</span><span class="tabular-nums text-muted-foreground">{n(c.total)}</span></Link>
               <span class="mt-1 text-xs text-muted-foreground">{c.blurb}</span>
@@ -94,7 +94,7 @@ export default function Heritage() {
           <section class="space-y-2"><h2 class="text-lg font-semibold"><Sparkles class="mr-1 inline h-4 w-4 text-primary" />Leading countries</h2>
             <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" data-testid="heritage-leaders">
               <For each={q.data.leaders}>{(l: any) => (
-                <li class="rounded-2xl border bg-card p-4"><div class="text-xs font-medium text-muted-foreground">The {l.what}</div>
+                <li class="rounded-3xl border bg-card p-4"><div class="text-xs font-medium text-muted-foreground">The {l.what}</div>
                   <ol class="mt-1 space-y-0.5 text-sm"><For each={l.top}>{(t: any) => <li><span class="mr-1 tabular-nums text-muted-foreground">{t.rank}.</span>
                     <Link to="/place/$slug" params={{ slug: t.slug }} class="hover:text-primary">{t.name}</Link> <span class="text-xs text-muted-foreground">{n(t.value)}</span></li>}</For></ol></li>)}</For>
             </ul></section>
@@ -161,7 +161,7 @@ export function Parks() {
         <input aria-label="Find a country or system" placeholder="Find a country or system" class="w-full max-w-sm rounded-xl border bg-background px-3.5 py-2.5 text-sm" value={filter()} onInput={(e) => setFilter(e.currentTarget.value)} />
         <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="park-countries">
           <For each={rows()}>{(c: any) => (
-            <li class="rounded-2xl border bg-card p-4">
+            <li class="rounded-3xl border bg-card p-4">
               <Link to="/places/parks/country/$cc" params={{ cc: c.cc }} class="flex items-center justify-between gap-2 font-semibold hover:text-primary"><span><Flag cc={c.cc} /> {c.name}</span>
                 <span class="text-xs tabular-nums text-muted-foreground">{n(c.parks)}</span></Link>
               <ul class="mt-2 space-y-0.5 text-sm"><For each={c.systems}>{(s: any) => (

@@ -70,7 +70,7 @@ export default function Community() {
           <div class="eyebrow inline-flex w-fit items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-white/80 ring-1 ring-white/15">
             <Users class="h-3.5 w-3.5 text-mint" />Community · Beta</div>
           <h1 class="font-display mt-6 text-5xl font-semibold leading-[0.98] md:text-6xl">Explorers,<br /><em class="text-aurora">together.</em></h1>
-          <p class="mt-5 max-w-lg text-[15px] leading-relaxed text-white/75">
+          <p class="mt-5 text-[15px] leading-relaxed text-white/75">
             Every explorer's footprint on one globe, and leaderboards for the most-travelled. Only summary stats are ever shared —
             never individual checkins, times or locations.
           </p>

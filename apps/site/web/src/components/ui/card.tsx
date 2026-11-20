@@ -4,7 +4,7 @@ import { cn } from "~/lib/utils";
 
 export function Card(props: JSX.HTMLAttributes<HTMLDivElement>) {
   const l = props; const rest = omit(props, "class");
-  return <div class={cn("rounded-xl border bg-card glow", l.class)} {...rest} />;
+  return <div class={cn("rounded-3xl border bg-card glow", l.class)} {...rest} />;
 }
 export function CardHeader(props: { title: JSX.Element; subtitle?: JSX.Element; action?: JSX.Element; class?: string }) {
   return (

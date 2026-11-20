@@ -170,7 +170,7 @@ export default function BuiltWith() {
       <section class="night topo rounded-[28px] p-7 text-white ring-1 ring-white/10 md:p-10">
         <div class="eyebrow text-mint">Built with</div>
         <h1 class="font-display mt-2 text-4xl font-semibold md:text-5xl">How Internet Adventurer is made</h1>
-        <p class="mt-3 max-w-2xl text-white/75">A free, open-data home for your location history, going open source with its first public release: bring years of checkins, see them as
+        <p class="mt-3 text-white/75">A free, open-data home for your location history, going open source with its first public release: bring years of checkins, see them as
           one map of real places, and compare them with the world's parks, wonders and best-of lists, and with explorers who chose to share.
           Non-commercial, with no ads, built together with Claude.</p>
         <Show when={nums.data}>{(d) => (

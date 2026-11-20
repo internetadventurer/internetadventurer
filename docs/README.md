@@ -24,6 +24,7 @@ Pick the shelf for what you're doing. Each guide stands on its own, and links to
 | [Development](development.md) | from a fresh clone to a running site; containers; conventions; where to change things; tests |
 | [Architecture](architecture.md) | the platforms, the code by layer, data flows, storage, security, cost control and fault tolerance, with diagrams |
 | [How it works](how-it-works.md) | the sync engine, trips, favourites and best-of lists, regions, the API layout |
+| [Design system](design-system.md) | the tokens, type, components and rules that keep the site, the docs and the admin looking like one product |
 
 ## Running it
 
@@ -74,7 +75,7 @@ data jobs (open places, map tiles), the Kubernetes examples, machine setup, the 
 
 - **Plain words first, detail second.** Each page opens with what it's for; tables and diagrams carry the detail.
 - **One look.** Every page starts with a banner in the site's style, drawn by `scripts/docs.ts`; diagrams use the
-  site's palette (celadon `#ACE1AF`, emerald `#6FBF8A`, dark blue `#1748B5`, night `#0A1A45`).
+  site's palette (celadon `#E7F6EE`, emerald `#1F7A50`, dark blue `#2453E0`, night `#0B1020`).
 - **Always current.** `npx tsx scripts/docs.ts --check` (also run by the tests) fails on a missing banner or a broken
   relative link. A change that alters behaviour updates its doc in the same commit.
 - **Names as people read them.** Admin paths are written Admin › Section, commands in `code`, products by their own

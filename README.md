@@ -167,7 +167,7 @@ live in [internetadventurer-operations](https://github.com/dustinwhittle/interne
 ## How it fits together
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ACE1AF", "primaryTextColor": "#0B1F4D", "primaryBorderColor": "#6FBF8A", "lineColor": "#1748B5", "secondaryColor": "#A9CCFF", "tertiaryColor": "#F2F7FF", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#EEF3FF", "primaryTextColor": "#0A0F1C", "primaryBorderColor": "#2453E0", "lineColor": "#586274", "secondaryColor": "#E7F6EE", "tertiaryColor": "#F4F6F9", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
 flowchart LR
   B["Browser<br/>SolidJS app · service worker"] -->|pages, snapshots| CDN["Vercel CDN"]
   B -->|/api/v1| F["Vercel Functions<br/>Hono · Node 26"]

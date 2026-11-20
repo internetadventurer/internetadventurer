@@ -19,7 +19,7 @@ export function BestTime(props: { season: any; title?: string; compact?: boolean
     return Math.max(8, Math.round((sh / top) * 100));
   };
   return (
-    <div class="space-y-3 rounded-2xl border bg-card p-4" data-testid="best-time">
+    <div class="space-y-3 rounded-3xl border bg-card p-4" data-testid="best-time">
       <div class="flex flex-wrap items-baseline gap-2">
         <CalendarRange class="h-4 w-4 self-center text-primary" />
         <span class="font-semibold">{props.title ?? "Best time to go"}</span>

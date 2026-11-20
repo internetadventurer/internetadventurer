@@ -135,7 +135,7 @@ export default function Account() {
           <CardContent class="space-y-3 text-sm">
             <p class="text-muted-foreground">This can't be undone. If you connected Foursquare, you can also revoke its access in your Foursquare settings.</p>
             <Show when={confirmDelete()} fallback={<Button variant="outline" onClick={() => setConfirmDelete(true)}><Trash2 class="h-4 w-4" />Delete my account</Button>}>
-              <div class="flex gap-2"><Button class="bg-bad text-white" disabled={del.isPending} onClick={() => del.mutate()}>Yes, delete everything</Button>
+              <div class="flex gap-2"><Button class="bg-bad text-primary-foreground" disabled={del.isPending} onClick={() => del.mutate()}>Yes, delete everything</Button>
                 <Button variant="outline" onClick={() => setConfirmDelete(false)}>Cancel</Button></div>
             </Show>
             <Show when={delError()}><p role="alert" class="text-bad">{delError()} <Show when={del.error instanceof AuthError && del.error.code === "SESSION_EXPIRED"}>

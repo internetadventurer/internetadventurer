@@ -12,7 +12,7 @@ export function Journal(props: { journal: any; photoUrl: (id: string, thumb?: bo
         <p class="flex items-center gap-2 text-sm text-muted-foreground"><Users class="h-4 w-4" />With {j().people.join(", ")}</p>
       </Show>
       <For each={j().days}>{(d: any) => (
-        <section class="rounded-2xl border bg-card p-5">
+        <section class="rounded-3xl border bg-card p-5">
           <h3 class="font-display text-lg font-semibold">Day {d.day} · {d.weekday} {d.date}</h3>
           <p class="mt-1 text-sm text-muted-foreground">{d.text}</p>
           <ol class="mt-4 space-y-3">

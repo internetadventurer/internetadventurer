@@ -77,7 +77,7 @@ export default function Tours() {
             <h2 class="text-lg font-semibold tracking-tight">{th}</h2>
             <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <For each={q.data!.tours.filter((t: any) => t.theme === th)}>{(t: any) => (
-                <li><Link to="/tours/$id" params={{ id: t.id }} class="flex h-full flex-col gap-2 rounded-2xl border bg-card p-4 transition hover:border-primary/40" data-testid={`tour-${t.id}`}>
+                <li><Link to="/tours/$id" params={{ id: t.id }} class="flex h-full flex-col gap-2 rounded-3xl border bg-card p-4 transition hover:border-primary/40" data-testid={`tour-${t.id}`}>
                   <span class="flex items-center gap-2 font-semibold">{t.ordered ? <RouteIcon class="h-4 w-4 text-primary" /> : <FlagIcon class="h-4 w-4 text-primary" />}{t.title}</span>
                   <span class="text-sm text-muted-foreground">{t.blurb}</span>
                   <span class="mt-auto flex flex-wrap items-center gap-2 pt-1 text-xs text-muted-foreground">

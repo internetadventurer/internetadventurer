@@ -58,7 +58,7 @@ export default function Legal() {
       <section class="night topo rounded-[28px] p-7 text-white ring-1 ring-white/10 md:p-10">
         <div class="eyebrow text-mint">Legal · data flows</div>
         <h1 class="font-display mt-2 text-4xl font-semibold leading-tight md:text-5xl">Where every byte comes from, and the terms behind it</h1>
-        <p class="mt-3 max-w-2xl text-white/75">Our whole data pipeline, why each use is defensible, every service and dataset with links to its own terms,
+        <p class="mt-3 text-white/75">Our whole data pipeline, why each use is defensible, every service and dataset with links to its own terms,
           and our terms of data in one place. Plain words; not legal advice.</p>
         <p class="mt-4 flex flex-wrap gap-2 text-sm">
           <a href="#pipeline" class="rounded-full bg-white/10 px-3 py-1 hover:bg-white/20">Pipeline</a>
@@ -124,7 +124,7 @@ export function DataReference() {
       <section class="night topo rounded-[28px] p-7 text-white ring-1 ring-white/10 md:p-10">
         <div class="eyebrow text-mint">Data reference</div>
         <h1 class="font-display mt-2 text-4xl font-semibold leading-tight md:text-5xl">The canonical data and API reference</h1>
-        <p class="mt-3 max-w-2xl text-white/75">Every source in detail, our public API, and the records behind every page with the provenance each carries.
+        <p class="mt-3 text-white/75">Every source in detail, our public API, and the records behind every page with the provenance each carries.
           The overview lives on <Link to="/legal" class="underline">Legal</Link>.</p>
       </section>
 

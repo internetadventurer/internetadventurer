@@ -16,7 +16,7 @@ export function LegalPage(props: { page: string; title: string; intro: JSX.Eleme
         <h1 class="font-display mt-2 text-4xl font-semibold md:text-5xl">{props.title}</h1>
         <p class="mt-2 text-sm text-muted-foreground">Effective and last updated {LEGAL_UPDATED}</p>
         <div class="mt-6 rounded-2xl border border-mint/40 bg-mint/10 p-5 text-[15px] leading-relaxed">{props.intro}</div>
-        <nav class="mt-6 rounded-2xl border bg-card p-5 text-sm">
+        <nav class="mt-6 rounded-3xl border bg-card p-5 text-sm">
           <div class="mb-2 font-semibold">Contents</div>
           <ol class="grid list-decimal gap-1 pl-5 sm:grid-cols-2">
             <For each={props.sections}>{(s) => <li><a href={`#${s.id}`} class="text-muted-foreground hover:text-primary">{s.h}</a></li>}</For>

@@ -101,7 +101,7 @@ export default function Login(props: { mode?: Mode }) {
   const title = () => ({ signin: "Welcome back", signup: "Create your free account", link: "Sign in with an email link", forgot: "Reset your password", reset: "Choose a new password", "two-step": "One more step" })[mode()];
   return (
     <div class="mx-auto mt-8 max-w-md" data-testid="auth">
-      <div class="rounded-2xl border bg-card p-7 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_12px_32px_-18px_rgb(15_23_42/0.25)]">
+      <div class="rounded-3xl border bg-card p-7 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_12px_32px_-18px_rgb(15_23_42/0.25)]">
         <Logo class="h-10 w-10" />
         <h1 class="mt-4 text-2xl font-semibold tracking-tight">{title()}</h1>
         <Show when={ses.data?.user} fallback={<>

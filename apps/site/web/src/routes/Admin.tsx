@@ -74,7 +74,7 @@ function AdminPanel(props: { tab: string }) {
           <For each={g.sections}>{(s) => (
             <Link to={adminPath(s.id) as any} aria-current={props.tab === s.id ? "page" : undefined}
               class={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm ring-1 ring-border transition ${props.tab === s.id ? "bg-primary text-primary-foreground ring-primary" : "hover:bg-muted"}`}>
-              {s.label}{s.id === "members" && count("pending") ? <span class="ml-1.5 rounded-full bg-warn px-1.5 text-[11px] text-white">{count("pending")}</span> : null}</Link>)}</For>
+              {s.label}{s.id === "members" && count("pending") ? <span class="ml-1.5 rounded-full bg-warn px-1.5 text-[11px] text-primary-foreground">{count("pending")}</span> : null}</Link>)}</For>
         </>)}</For>
       </nav>
       <Show when={props.tab === "overview"}><Overview users={all()} decide={(id, status) => decide.mutate({ id, status })} busy={decide.isPending} mail={q.data?.mail} /></Show>
@@ -167,7 +167,7 @@ function AdminPanel(props: { tab: string }) {
                   <form class="mt-3 flex flex-wrap gap-2 pl-12" onSubmit={(e) => { e.preventDefault(); decide.mutate({ id: x.id, status: "rejected", reason: reason() }); }}>
                     <input required autofocus maxlength={500} placeholder="Reason (included in the email)" value={reason()} onInput={(e) => setReason(e.currentTarget.value)}
                       aria-label="Reason for denying" class="min-w-64 flex-1 rounded-lg border bg-background px-3 py-1.5" />
-                    <Button size="sm" type="submit" class="bg-bad text-white" disabled={!reason().trim() || decide.isPending}>Deny & email</Button>
+                    <Button size="sm" type="submit" class="bg-bad text-primary-foreground" disabled={!reason().trim() || decide.isPending}>Deny & email</Button>
                     <Button size="sm" variant="outline" type="button" onClick={() => setDenying(null)}>Cancel</Button>
                   </form>
                 </Show>
@@ -1184,7 +1184,7 @@ function Overview(props: { users: any[]; decide: (id: string, status: "approved"
     return out;
   };
   const Tile = (p: { label: string; value: any; sub?: string; to: string }) => (
-    <Link to={p.to as any} class="rounded-2xl border bg-card p-4 transition hover:border-primary/40">
+    <Link to={p.to as any} class="rounded-3xl border bg-card p-4 transition hover:border-primary/40">
       <div class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{p.label}</div>
       <div class="mt-1 font-display text-3xl font-semibold tabular-nums">{p.value ?? "–"}</div>
       <Show when={p.sub}><div class="text-xs text-muted-foreground">{p.sub}</div></Show>
@@ -1273,7 +1273,7 @@ function AnalyticsPanel() {
         <div class="grid grid-cols-2 gap-3 lg:grid-cols-6">
           <For each={[["Members", d().members.approved], ["Waiting", d().members.pending], ["Public pages", d().members.public], ["Active 7 d", d().members.active_7d],
             ["Active 30 d", d().members.active_30d], ["Checkins synced", n2(d().synced.checkins)]] as const}>{([l, v]) => (
-            <div class="rounded-2xl border bg-card p-4"><div class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{l}</div>
+            <div class="rounded-3xl border bg-card p-4"><div class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{l}</div>
               <div class="mt-1 font-display text-2xl font-semibold tabular-nums">{v}</div></div>)}</For>
         </div>
         <div class="grid gap-6 lg:grid-cols-2">

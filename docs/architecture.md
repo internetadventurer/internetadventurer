@@ -12,7 +12,7 @@ scores), see [How it works](how-it-works.md).
 > a careful copy of.
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ACE1AF", "primaryTextColor": "#0B1F4D", "primaryBorderColor": "#6FBF8A", "lineColor": "#1748B5", "secondaryColor": "#A9CCFF", "tertiaryColor": "#F2F7FF", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#EEF3FF", "primaryTextColor": "#0A0F1C", "primaryBorderColor": "#2453E0", "lineColor": "#586274", "secondaryColor": "#E7F6EE", "tertiaryColor": "#F4F6F9", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
 flowchart TB
   subgraph client["Browser"]
     APP["SolidJS app<br/>service worker · device copy"]
@@ -72,7 +72,7 @@ Admin › Costs › Hosting designs shows each line; `server/features/hosting.ts
 ## 2. The code, by layer
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ACE1AF", "primaryTextColor": "#0B1F4D", "primaryBorderColor": "#6FBF8A", "lineColor": "#1748B5", "secondaryColor": "#A9CCFF", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#EEF3FF", "primaryTextColor": "#0A0F1C", "primaryBorderColor": "#2453E0", "lineColor": "#586274", "secondaryColor": "#E7F6EE", "tertiaryColor": "#F4F6F9", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
 flowchart LR
   subgraph web["web/"]
     RO["routes/"] --> LI["lib/ api · hubs · admin-nav · links"]
@@ -94,6 +94,7 @@ flowchart LR
 | `web/src/routes/` | one file per page, lazy-loaded |
 | `web/src/lib/` | `api.ts` (one `get`/`post`, snapshot fallback for public pages, `ApiError` and `errText`), `hubs.ts` (the five hubs: sidebar, tab bar, search and "More in…" all follow it), `admin-nav.ts` (the admin's sections), `links.ts` (every third party: site, console, keys, billing), `basemap.ts` (one place decides the map tiles, falling back to OpenFreeMap), `maplibre.ts` (the map library, loaded only when a map nears the screen) |
 | `web/src/components/` | shared UI: maps, charts, `Safe` error boundaries, `External`/`AdminLink`, the layout |
+| `web/src/index.css`, `web/src/components/ui/` | the [design system](design-system.md): tokens (colour by job, type, radius, focus) and the shared `Button`, `Badge`, `Card` and `Audience`, used by the public pages and the admin alike |
 | `server/app.ts` | the middleware chain: request ids, settings load, cost meter, body limits, origin checks, sessions, offline mode, the problem-response error handler |
 | `server/routes/` | thin HTTP handlers |
 | `server/features/` | the logic, one module per area (`trips`, `atlas`, `archive`, `storage`, `layout`, `costs`, `offline`, `search`, `setup`…) |
@@ -127,7 +128,7 @@ flowchart LR
 ### Reading a page
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ACE1AF", "primaryTextColor": "#0B1F4D", "primaryBorderColor": "#6FBF8A", "lineColor": "#1748B5", "secondaryColor": "#A9CCFF", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#EEF3FF", "primaryTextColor": "#0A0F1C", "primaryBorderColor": "#2453E0", "lineColor": "#586274", "secondaryColor": "#E7F6EE", "tertiaryColor": "#F4F6F9", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
 sequenceDiagram
   participant B as Browser
   participant C as CDN
@@ -152,7 +153,7 @@ writes JSON snapshots and prerendered HTML, so public pages stay readable even i
 ## 4. Storage: two buckets
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ACE1AF", "primaryTextColor": "#0B1F4D", "primaryBorderColor": "#6FBF8A", "lineColor": "#1748B5", "secondaryColor": "#A9CCFF", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#EEF3FF", "primaryTextColor": "#0A0F1C", "primaryBorderColor": "#2453E0", "lineColor": "#586274", "secondaryColor": "#E7F6EE", "tertiaryColor": "#F4F6F9", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
 flowchart LR
   APP["the app"] -->|S3_* keys| A[("internetadventurer<br/>media/ · cache/ · tiles/ · places/ · content/<br/>daily + weekly backups (Standard)")]
   APP -->|BACKUP_S3_* keys| B[("internetadventurer-backup<br/>monthly + yearly backups<br/>(Infrequent Access)")]
@@ -329,7 +330,7 @@ exact Maps links aren't paid, so they run in every cost mode, limited only by a 
 ## 12. Deploying
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#ACE1AF", "primaryTextColor": "#0B1F4D", "primaryBorderColor": "#6FBF8A", "lineColor": "#1748B5", "secondaryColor": "#A9CCFF", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#EEF3FF", "primaryTextColor": "#0A0F1C", "primaryBorderColor": "#2453E0", "lineColor": "#586274", "secondaryColor": "#E7F6EE", "tertiaryColor": "#F4F6F9", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
 flowchart LR
   DEV["mise run check"] --> PUSH["push main"]
   PUSH --> CI["GitHub Actions CI<br/>types · knip · tests · build · e2e"]

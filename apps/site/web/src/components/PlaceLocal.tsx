@@ -69,7 +69,7 @@ export function PlaceLocal(props: { d: any; slug: string }) {
 
       <Show when={mine()}>{(m) => (
         <Section title="Your progress" testid="your-progress">
-          <div class="space-y-2 rounded-2xl border bg-card p-4 text-sm">
+          <div class="space-y-2 rounded-3xl border bg-card p-4 text-sm">
             <p class="flex items-center gap-2"><CheckCircle2 class={`h-4 w-4 ${m().visited ? "text-ok" : "text-muted-foreground"}`} />
               {m().visited ? `You've been here: ${n(m().checkins)} check-in${m().checkins === 1 ? "" : "s"} at ${n(m().places)} place${m().places === 1 ? "" : "s"}${m().first ? `, first in ${when(m().first)}` : ""}${m().last && m().last !== m().first ? `, last in ${when(m().last)}` : ""}.` : "Not yet: nothing in your history here."}</p>
             <div class="flex flex-wrap gap-2">
@@ -84,7 +84,7 @@ export function PlaceLocal(props: { d: any; slug: string }) {
         <Section title="Best neighbourhoods" note="Named by ranking publishers, loved by the community, and most written about" testid="best-neighbourhoods">
           <ol class="grid gap-2 sm:grid-cols-2">
             <For each={local().neighbourhoods}>{(h: any) => (
-              <li class="rounded-2xl border bg-card p-4">
+              <li class="rounded-3xl border bg-card p-4">
                 <div class="flex items-start justify-between gap-2">
                   <Link to="/place/$slug" params={{ slug: h.slug }} class="font-medium hover:text-primary"><span class="mr-1.5 text-muted-foreground tabular-nums">{h.rank}.</span>{h.name}</Link>
                   <Show when={visited().has(h.id)}><CheckCircle2 class="h-4 w-4 shrink-0 text-ok" aria-label="You've been" /></Show>
@@ -104,7 +104,7 @@ export function PlaceLocal(props: { d: any; slug: string }) {
         <Section title="Famous streets and squares" note="Most written-about first" testid="famous-streets">
           <ol class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             <For each={local().streets}>{(s: any) => (
-              <li class="rounded-2xl border bg-card p-4">
+              <li class="rounded-3xl border bg-card p-4">
                 <div class="flex items-start justify-between gap-2">
                   <Link to="/place/$slug" params={{ slug: s.slug }} class="font-medium hover:text-primary"><Route class="mr-1 inline h-3.5 w-3.5 text-primary" />{s.name}</Link>
                   <Show when={visited().has(s.id)}><CheckCircle2 class="h-4 w-4 shrink-0 text-ok" aria-label="You've walked it" /></Show>
@@ -176,7 +176,7 @@ export function PlaceLocal(props: { d: any; slug: string }) {
         <Section title="Best-of lists that cover it" note="Links only: each publisher's list lives on its own site" testid="place-lists">
           <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             <For each={local().lists}>{(l: any) => (
-              <li><a href={l.url} target="_blank" rel="noopener" class="flex h-full flex-col rounded-2xl border bg-card p-4 transition hover:border-primary/40">
+              <li><a href={l.url} target="_blank" rel="noopener" class="flex h-full flex-col rounded-3xl border bg-card p-4 transition hover:border-primary/40">
                 <span class="flex items-center justify-between gap-2 font-medium">{l.title}<ArrowUpRight class="h-4 w-4 shrink-0 text-muted-foreground" /></span>
                 <span class="mt-1 text-xs text-muted-foreground">{l.what}</span>
                 <span class="mt-auto pt-2 text-[11px] text-muted-foreground">{l.scope === "guide" ? `${l.publisher}: a guide for here` : `${l.publisher}: worldwide`}{l.edition ? ` · ${l.edition}` : ""}</span>
@@ -196,7 +196,7 @@ export function Awards(props: { awards: any }) {
     <Show when={list().length}>
       <Section title="Awards" note="Open award records (Wikidata), with the year" testid="awards">
         <ul class="grid gap-2 sm:grid-cols-2">
-          <For each={list()}>{(a) => <li class="flex items-center gap-3 rounded-2xl border bg-card p-4 text-sm"><Award class="h-4 w-4 shrink-0 text-warn" /><span><b>{a.name}</b>{a.year ? ` · ${a.year}` : ""}</span></li>}</For>
+          <For each={list()}>{(a) => <li class="flex items-center gap-3 rounded-3xl border bg-card p-4 text-sm"><Award class="h-4 w-4 shrink-0 text-warn" /><span><b>{a.name}</b>{a.year ? ` · ${a.year}` : ""}</span></li>}</For>
         </ul>
       </Section>
     </Show>

@@ -52,7 +52,7 @@ function Menu(props: { icon: any; label: string; children: any; testid?: string 
         {/* in a portal: page headers clip their overflow */}
         <Portal>
           <div ref={panel} style={{ position: "fixed", top: `${pos().top}px`, right: `${pos().right}px` }}
-            class="z-50 w-72 rounded-2xl border bg-card p-1.5 text-left text-sm text-foreground shadow-xl" data-testid={props.testid}
+            class="z-50 w-72 rounded-3xl border bg-card p-1.5 text-left text-sm text-foreground shadow-xl" data-testid={props.testid}
             onClick={() => setOpen(false)}>{props.children}</div>
         </Portal>
       </Show>

@@ -30,7 +30,7 @@ export function PlaceSearch(props: { onPick: (p: Picked) => void; placeholder?: 
         <Show when={busy()}><span class="text-xs text-muted-foreground">…</span></Show>
       </label>
       <Show when={q().trim().length >= 2 && (hits().length || props.allowText)}>
-        <ul class="absolute z-30 mt-1 max-h-72 w-full overflow-auto rounded-2xl border bg-card p-1 text-sm shadow-xl" role="listbox">
+        <ul class="absolute z-30 mt-1 max-h-72 w-full overflow-auto rounded-3xl border bg-card p-1 text-sm shadow-xl" role="listbox">
           <For each={hits()}>{(h: any) => (
             <li><button type="button" role="option" aria-selected="false" class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left hover:bg-muted"
               onClick={() => pick({ name: h.name, lat: h.lat, lng: h.lng, cc: h.cc, ref: h.ref })}>

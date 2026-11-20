@@ -117,7 +117,7 @@ export default function Weekend() {
             <PlaceMap pins={pins()} center={{ lat: d().origin.lat, lng: d().origin.lng }} zoom={8} height={320} />
             <ol class="grid gap-3 md:grid-cols-2" data-testid="weekend-list">
               <For each={d().suggestions}>{(s: any, i) => (
-                <li class="rounded-2xl border bg-card p-4">
+                <li class="rounded-3xl border bg-card p-4">
                   <div class="flex items-start justify-between gap-3">
                     <div class="min-w-0">
                       <div class="font-semibold"><span class="mr-1.5 tabular-nums text-muted-foreground">{i() + 1}.</span>
@@ -155,7 +155,7 @@ export function Continent() {
             <section class="space-y-2"><h2 class="text-lg font-semibold">Leaders</h2>
               <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" data-testid="continent-leaders">
                 <For each={d().leaders}>{(l: any) => (
-                  <li class="rounded-2xl border bg-card p-4"><div class="text-xs font-medium text-muted-foreground">The {l.what} in {d().continent.name}</div>
+                  <li class="rounded-3xl border bg-card p-4"><div class="text-xs font-medium text-muted-foreground">The {l.what} in {d().continent.name}</div>
                     <ol class="mt-1 space-y-0.5 text-sm"><For each={l.top}>{(t: any) => <li><span class="mr-1 tabular-nums text-muted-foreground">{t.rank}.</span>
                       <Link to="/place/$slug" params={{ slug: t.slug }} class="hover:text-primary">{t.name}</Link> <span class="text-xs text-muted-foreground">{fmt(l.property, t.value)}{t.as_of ? ` · ${t.as_of}` : ""}</span></li>}</For></ol></li>)}</For>
               </ul></section>
@@ -191,7 +191,7 @@ const ListCards = (p: { lists: any[] }) => (
   <section class="space-y-2"><h2 class="text-lg font-semibold">Best-of lists and guides</h2><p class="text-xs text-muted-foreground">Links only: each list lives on its publisher's site</p>
     <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
       <For each={p.lists}>{(l: any) => (
-        <li><a href={l.url} target="_blank" rel="noopener" class="flex h-full flex-col rounded-2xl border bg-card p-4 hover:border-primary/40">
+        <li><a href={l.url} target="_blank" rel="noopener" class="flex h-full flex-col rounded-3xl border bg-card p-4 hover:border-primary/40">
           <span class="flex items-center justify-between gap-2 font-medium">{l.title}<ArrowUpRight class="h-4 w-4 shrink-0 text-muted-foreground" /></span>
           <span class="mt-1 text-xs text-muted-foreground">{l.what}</span><span class="mt-auto pt-2 text-[11px] text-muted-foreground">{l.publisher}{l.edition ? ` · ${l.edition}` : ""}</span></a></li>)}</For>
     </ul></section>
@@ -211,7 +211,7 @@ export function BestLists() {
       <header class="space-y-3">
         <div class="text-xs font-semibold uppercase tracking-wider text-primary"><Trophy class="mr-1 inline h-3.5 w-3.5" />Best-of lists</div>
         <h1 class="text-4xl font-semibold tracking-tight md:text-5xl">Every list worth knowing</h1>
-        <p class="max-w-2xl text-muted-foreground">Rankings we state as facts (rank and year, with the publisher's citation), the guides we point to, and Michelin stars and awards from open award records. The lists themselves stay on their publishers' sites.</p>
+        <p class=" text-muted-foreground">Rankings we state as facts (rank and year, with the publisher's citation), the guides we point to, and Michelin stars and awards from open award records. The lists themselves stay on their publishers' sites.</p>
       </header>
       <Show when={q.data} fallback={<Skeleton class="h-80" />}>
         <section class="space-y-3"><h2 class="text-lg font-semibold">Rankings</h2>
@@ -226,7 +226,7 @@ export function BestLists() {
         <section class="space-y-3"><h2 class="text-lg font-semibold">Guides and lists we link to</h2>
           <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" data-testid="guides">
             <For each={q.data.guides}>{(l: any) => (
-              <li><a href={l.url} target="_blank" rel="noopener" class="flex h-full flex-col rounded-2xl border bg-card p-4 hover:border-primary/40">
+              <li><a href={l.url} target="_blank" rel="noopener" class="flex h-full flex-col rounded-3xl border bg-card p-4 hover:border-primary/40">
                 <span class="flex items-center justify-between gap-2 font-medium">{l.title}<ArrowUpRight class="h-4 w-4 shrink-0 text-muted-foreground" /></span>
                 <span class="mt-1 text-xs text-muted-foreground">{l.what}</span>
                 <span class="mt-auto pt-2 text-[11px] text-muted-foreground">{l.publisher} · {l.covers === "world" ? "worldwide" : `${l.covers.length} city guides`}</span></a></li>)}</For>
@@ -270,7 +270,7 @@ export function Streets() {
       <header class="space-y-3">
         <div class="text-xs font-semibold uppercase tracking-wider text-primary"><Route class="mr-1 inline h-3.5 w-3.5" />A collection</div>
         <h1 class="text-4xl font-semibold tracking-tight md:text-5xl">Famous streets, promenades and squares</h1>
-        <p class="max-w-2xl text-muted-foreground">The streets the world writes most about, from open data. Each has its own page with its facts, what's on it and where to find more.</p>
+        <p class=" text-muted-foreground">The streets the world writes most about, from open data. Each has its own page with its facts, what's on it and where to find more.</p>
         <Show when={walked()} fallback={<Show when={!ses.data?.user}><p class="text-sm"><Link to={LOGIN} class="text-primary hover:underline">Sign in</Link> to tick off the ones you've walked.</p></Show>}>
           <p class="text-sm" data-testid="streets-progress"><CheckCircle2 class="mr-1 inline h-4 w-4 text-ok" />You've walked <b>{n(done())}</b> of {n(q.data?.streets?.length ?? 0)}.</p>
         </Show>
@@ -315,7 +315,7 @@ export function Compare() {
       <header class="space-y-3">
         <div class="text-xs font-semibold uppercase tracking-wider text-primary"><Compass class="mr-1 inline h-3.5 w-3.5" />Compare</div>
         <h1 class="text-4xl font-semibold tracking-tight md:text-5xl">Two neighbourhoods, side by side</h1>
-        <p class="max-w-2xl text-muted-foreground">What's there, its parks and landmarks, how to get around, what the community loves and which lists name it. Streets and cities compare too.</p>
+        <p class=" text-muted-foreground">What's there, its parks and landmarks, how to get around, what the community loves and which lists name it. Streets and cities compare too.</p>
         <div class="grid gap-3 sm:grid-cols-2">
           <PlacePicker kinds="neighbourhood,street,city" label="First place" placeholder={search().a ? "Change the first place" : "A neighbourhood"} onPick={pick("a")} testid="compare-a" />
           <PlacePicker kinds="neighbourhood,street,city" label="Second place" placeholder={search().b ? "Change the second place" : "Another neighbourhood"} onPick={pick("b")} testid="compare-b" />
@@ -323,7 +323,7 @@ export function Compare() {
       </header>
       <Show when={err()}><p role="alert" class="text-sm text-bad">{err()}</p></Show>
       <Show when={data()} fallback={<Show when={search().a && search().b && !err()}><Skeleton class="h-80" /></Show>}>
-        <div class="overflow-x-auto rounded-2xl border bg-card">
+        <div class="overflow-x-auto rounded-3xl border bg-card">
           <table class="w-full text-sm" data-testid="compare-table">
             <thead><tr class="border-b text-left"><th class="p-3" />
               <For each={["a", "b"] as const}>{(k) => <th class="p-3"><Link to="/place/$slug" params={{ slug: side(k).place.slug }} class="text-base font-semibold hover:text-primary">{side(k).place.name}</Link>

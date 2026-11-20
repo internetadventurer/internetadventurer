@@ -27,7 +27,7 @@ export function PlaceWorld(props: { slug: string; kind: string }) {
           <h2 class="text-lg font-semibold tracking-tight">Designations</h2>
           <ul class="grid gap-2 sm:grid-cols-2">
             <For each={q.data.designations}>{(d: any) => (
-              <li class="space-y-1 rounded-2xl border bg-card p-4 text-sm">
+              <li class="space-y-1 rounded-3xl border bg-card p-4 text-sm">
                 <div class="font-medium">{d.danger ? <AlertTriangle class="mr-1 inline h-4 w-4 text-warn" /> : null}{what(d)}</div>
                 <div class="text-xs text-muted-foreground">{[d.year ? `Since ${d.year}` : null, d.criteria?.length ? `Criteria ${d.criteria.join(", ")}` : null, d.parts ? `${d.parts} parts` : null,
                   d.danger ? "On the List of World Heritage in Danger" : null, d.iucn ? `IUCN ${d.iucn}` : null,

@@ -10,6 +10,7 @@ import { errText, get, put } from "~/lib/api";
 import { Card, CardContent, CardHeader } from "~/components/ui/card";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
+import { AudienceRings } from "~/components/ui/audience";
 import { PageHeader } from "~/components/Stat";
 
 const LABEL: Record<string, string> = { public: "Public", members: "Members", circles: "Circles", me: "Only me" };
@@ -91,8 +92,8 @@ function Editor(props: { d: any }) {
                         <div class="flex flex-wrap gap-1" role="radiogroup" aria-label={`Who sees ${b.label}`}>
                           <For each={d().audiences as string[]}>{(a) => (
                             <button type="button" role="radio" aria-checked={s().audience === a ? "true" : "false"}
-                              class={`rounded-full px-2.5 py-1 text-xs ring-1 ring-border ${s().audience === a ? "bg-foreground text-background" : "hover:bg-muted"}`}
-                              onClick={() => setBlock(b.key, { audience: a, circles: a === "circles" ? s().circles : null })}>{LABEL[a]}</button>)}</For>
+                              class={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs ring-1 ${s().audience === a ? "bg-ice font-semibold text-primary ring-primary/40" : "ring-border hover:bg-muted"}`}
+                              onClick={() => setBlock(b.key, { audience: a, circles: a === "circles" ? s().circles : null })}><AudienceRings audience={a} />{LABEL[a]}</button>)}</For>
                         </div>
                       </div>
                       <Show when={s().audience === "circles"}>

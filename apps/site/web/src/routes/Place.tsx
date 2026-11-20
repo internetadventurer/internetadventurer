@@ -79,14 +79,14 @@ const when = (s: number) => new Date(s * 1000).toLocaleDateString(undefined, { y
 function FactRow(p: { prop: string; f: Fact; wide?: boolean }) {
   const top = () => p.f.claims[0];
   return (
-    <div class={`rounded-2xl border bg-card p-4 ${p.wide ? "sm:col-span-2" : ""}`} data-testid={`fact-${p.prop}`}>
+    <div class={`rounded-3xl border bg-card p-4 ${p.wide ? "sm:col-span-2" : ""}`} data-testid={`fact-${p.prop}`}>
       <div class="text-xs font-medium text-muted-foreground">{LABELS[p.prop] ?? p.prop.replace(/_/g, " ")}</div>
       <div class={`mt-1 ${typeof p.f.value === "string" && p.f.value.length > 40 ? "text-sm leading-relaxed" : "text-xl font-semibold tracking-tight"}`}>
         <Show when={p.prop === "website" && typeof p.f.value === "string"} fallback={show(p.prop, p.f.value, p.f.unit)}>
           <a href={p.f.value} target="_blank" rel="noopener" class="text-base text-primary hover:underline">{String(p.f.value).replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")} ↗</a></Show></div>
       <details class="group mt-2 text-xs">
         <summary class="inline-flex cursor-pointer list-none items-center gap-1 text-muted-foreground hover:text-primary">
-          <BadgeCheck class="h-3.5 w-3.5" />{top().source_name}{top().as_of ? ` · ${top().as_of}` : ""}<span class="text-primary group-open:hidden">· How we know</span></summary>
+          <BadgeCheck class="h-3.5 w-3.5 text-provenance" /><span class="font-medium text-provenance">{top().source_name}</span>{top().as_of ? ` · ${top().as_of}` : ""}<span class="text-primary group-open:hidden">· How we know</span></summary>
         <ul class="mt-2 space-y-2 border-t pt-2">
           <For each={p.f.claims}>{(c, i) => (
             <li class="space-y-0.5">
@@ -141,8 +141,8 @@ export default function PlacePage() {
                 <h1 class="text-4xl font-semibold tracking-tight md:text-5xl">{d().place.name}</h1>
               </div>
             </div>
-            <Show when={facts().background}><p class="max-w-3xl text-base leading-relaxed text-muted-foreground">{String(facts().background.value).slice(0, 600)}{String(facts().background.value).length > 600 ? "…" : ""}
-              <span class="ml-1 text-xs">({facts().background.claims[0].source_name})</span></p></Show>
+            <Show when={facts().background}><p class="w-full text-base leading-relaxed text-muted-foreground">{String(facts().background.value).slice(0, 600)}{String(facts().background.value).length > 600 ? "…" : ""}
+              <span class="ml-1.5 inline-flex h-5 items-center rounded-full bg-provenance-soft px-2 align-[2px] text-[11px] font-semibold text-provenance">{facts().background.claims[0].source_name}</span></p></Show>
             <Show when={img()}><img src={img()!} alt="" class="max-h-80 w-full rounded-2xl border object-cover" loading="lazy" referrerpolicy="no-referrer" /></Show>
           </header>
 
@@ -150,7 +150,7 @@ export default function PlacePage() {
             <Section title="Fun facts" note="Computed from the facts below, compared with every peer we have data for">
               <ul class="grid gap-2 sm:grid-cols-2" data-testid="superlatives">
                 <For each={d().superlatives}>{(s: any) => (
-                  <li class="flex gap-3 rounded-2xl border bg-card p-4"><Sparkles class="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                  <li class="flex gap-3 rounded-3xl border bg-card p-4"><Sparkles class="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                     <div><div class="font-medium">{s.text}</div>
                       <div class="mt-0.5 text-xs text-muted-foreground">#{s.rank} of {s.of} {s.scope}{s.as_of ? ` · data for ${s.as_of}` : ""}{s.runner_up ? ` · next: ` : ""}
                         <Show when={s.runner_up}><Link to="/place/$slug" params={{ slug: s.runner_up.slug }} class="text-primary hover:underline">{s.runner_up.name}</Link></Show></div></div>
@@ -175,7 +175,7 @@ export default function PlacePage() {
             <Section title="Rankings" note="Rank and year as published; the full list is on each publisher's site">
               <ul class="grid gap-2 sm:grid-cols-2">
                 <For each={ranks()}>{(k) => { const f = facts()[k], c = f.claims[0]; return (
-                  <li class="flex items-start gap-3 rounded-2xl border bg-card p-4"><Trophy class="mt-0.5 h-4 w-4 shrink-0 text-warn" />
+                  <li class="flex items-start gap-3 rounded-3xl border bg-card p-4"><Trophy class="mt-0.5 h-4 w-4 shrink-0 text-warn" />
                     <div><div class="font-medium">#{f.value.rank} in the {RANKS[k] ?? k.slice(5)} {f.as_of}</div>
                       <div class="mt-0.5 text-xs text-muted-foreground">{f.value.score != null ? `Score ${f.value.score}. ` : ""}Among {f.value.of}. <a href={c.url ?? "#"} target="_blank" rel="noopener" class="text-primary hover:underline">Source ↗</a></div></div>
                   </li>); }}</For>
@@ -199,7 +199,7 @@ export default function PlacePage() {
 
           <Show when={d().community}>
             <Section title="Explorers who've been">
-              <div class="flex items-center gap-3 rounded-2xl border bg-card p-4"><Users class="h-5 w-5 text-primary" />
+              <div class="flex items-center gap-3 rounded-3xl border bg-card p-4"><Users class="h-5 w-5 text-primary" />
                 <div><b>{n(d().community.explorers)}</b> {d().community.explorers === 1 ? "explorer" : "explorers"} with a public profile, <b>{compact(d().community.checkins)}</b> checkins. <Link to="/community" class="text-primary hover:underline">Community →</Link></div></div>
             </Section>
           </Show>
@@ -221,7 +221,7 @@ export default function PlacePage() {
           <Section title="Explore further" note="Where to find more about this place">
             <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" data-testid="reference-cards">
               <For each={d().links}>{(l: any) => (
-                <li><a href={l.url} target="_blank" rel="noopener" class="flex h-full flex-col rounded-2xl border bg-card p-4 transition hover:border-primary/40">
+                <li><a href={l.url} target="_blank" rel="noopener" class="flex h-full flex-col rounded-3xl border bg-card p-4 transition hover:border-primary/40">
                   <span class="flex items-center justify-between font-medium">{l.name}<ArrowUpRight class="h-4 w-4 text-muted-foreground" /></span>
                   <span class="mt-1 text-xs text-muted-foreground">{l.what}</span>
                   <span class="mt-auto pt-2 text-[11px] text-muted-foreground">{l.checked_at ? (l.status && l.status < 400 ? `Link checked ${when(l.checked_at)}` : l.status === null ? "Link not probed (sign-in site)" : `Link may be broken (checked ${when(l.checked_at)})`) : l.verified ? "Link built from its identifier" : "Search link"}</span>
@@ -230,7 +230,7 @@ export default function PlacePage() {
           </Section>
 
           <Section title="Help improve this page" id="data-health">
-            <div class="space-y-3 rounded-2xl border bg-card p-4 text-sm">
+            <div class="space-y-3 rounded-3xl border bg-card p-4 text-sm">
               <Show when={missing().length} fallback={<p class="text-muted-foreground">Every core fact has a source.</p>}>
                 <p><Info class="mr-1 inline h-4 w-4 text-warn" />Missing: {missing().map((k) => LABELS[k] ?? k).join(", ")}. Most facts come from Wikidata: add a sourced statement there and it appears here at the next refresh.
                   <Show when={d().ids.wikidata ?? d().place.id}><a href={`https://www.wikidata.org/wiki/${d().ids.wikidata ?? d().place.id}`} target="_blank" rel="noopener" class="ml-1 text-primary hover:underline">Edit on Wikidata ↗</a></Show>
@@ -297,7 +297,7 @@ export function WorldIndex() {
       <header class="space-y-3">
         <div class="text-xs font-semibold uppercase tracking-wider text-primary"><Globe2 class="mr-1 inline h-3.5 w-3.5" />The place reference</div>
         <h1 class="text-4xl font-semibold tracking-tight md:text-5xl">Every country, region and city</h1>
-        <p class="max-w-2xl text-muted-foreground">Facts from open data, each with its source, date and licence, plus where to find more, and what our community knows.</p>
+        <p class=" text-muted-foreground">Facts from open data, each with its source, date and licence, plus where to find more, and what our community knows.</p>
         <Show when={q.data?.counts}>{(c) => <p class="text-sm text-muted-foreground">{n(c().countries)} countries · {n(c().regions)} regions · {n(c().cities)} cities · {compact(c().claims)} sourced facts</p>}</Show>
         <div class="flex flex-wrap gap-2 text-sm">
           <Link to="/places/lists" class="rounded-full border px-3 py-1.5 hover:border-primary/40"><Trophy class="mr-1 inline h-3.5 w-3.5 text-warn" />Best-of lists</Link>
@@ -311,7 +311,7 @@ export function WorldIndex() {
           <div class="space-y-2"><h2 class="text-lg font-semibold">Continents</h2>
             <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
               <For each={w().continents.filter((c: any) => c.countries)}>{(c: any) => (
-                <li><Link to="/places/world/$continent" params={{ continent: c.slug }} class="block rounded-2xl border bg-card p-4 hover:border-primary/40">
+                <li><Link to="/places/world/$continent" params={{ continent: c.slug }} class="block rounded-3xl border bg-card p-4 hover:border-primary/40">
                   <div class="font-semibold">{c.name}</div>
                   <div class="mt-1 text-xs text-muted-foreground">{n(c.countries)} countries{c.population ? ` · ${compact(c.population)} people` : ""}{c.explorers ? ` · ${n(c.explorers)} explorers` : ""}</div>
                 </Link></li>)}</For>
@@ -320,7 +320,7 @@ export function WorldIndex() {
             <div class="space-y-2"><h2 class="text-lg font-semibold">Leaders</h2><p class="text-xs text-muted-foreground">Compared only where at least five countries have data, from the facts on each page</p>
               <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" data-testid="world-leaders">
                 <For each={w().leaders}>{(l: any) => (
-                  <li class="rounded-2xl border bg-card p-4"><div class="text-xs font-medium capitalize text-muted-foreground">The {l.what}</div>
+                  <li class="rounded-3xl border bg-card p-4"><div class="text-xs font-medium capitalize text-muted-foreground">The {l.what}</div>
                     <ol class="mt-1 space-y-0.5 text-sm"><For each={l.top}>{(t: any) => <li><span class="mr-1 tabular-nums text-muted-foreground">{t.rank}.</span><Link to="/place/$slug" params={{ slug: t.slug }} class="hover:text-primary">{t.name}</Link></li>}</For></ol></li>)}</For>
               </ul></div>
           </Show>

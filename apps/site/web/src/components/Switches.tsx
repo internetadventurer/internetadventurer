@@ -55,7 +55,7 @@ export function SwitchesPanel() {
                     <input class="w-24 rounded-lg border bg-background px-2 py-1" value={confirm()[s.key] ?? ""}
                       onInput={(e) => setConfirm({ ...confirm(), [s.key]: e.currentTarget.value })} /></label>
                   <button type="button" disabled={!!busy() || confirm()[s.key] !== "PURGE"} onClick={() => purge(s.key)}
-                    class="rounded-full bg-bad/90 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-40">
+                    class="rounded-full bg-bad/90 px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-40">
                     {busy() === `purge:${s.key}` ? "Purging…" : "Purge"}</button>
                 </div>
               </Show>

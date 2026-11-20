@@ -34,7 +34,7 @@ export function KpiPanel() {
             <CardContent>
               <dl class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <For each={d().kpis.filter((k) => k.group === g)}>{(k) => (
-                  <div class="rounded-2xl border bg-card p-4" data-testid="kpi">
+                  <div class="rounded-3xl border bg-card p-4" data-testid="kpi">
                     <dt class="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{k.name}
                       <Show when={k.measurable !== "yes"}><Badge variant="outline">{k.measurable === "partly" ? "partly measured" : "not measured"}</Badge></Show></dt>
                     <dd class="mt-1 font-display text-2xl font-semibold tabular-nums">{shown(k)}

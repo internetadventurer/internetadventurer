@@ -14,7 +14,7 @@ type Item = { slug: string; title: string; summary: string | null; author: { nam
 
 function JourneyCards(props: { items: Item[] }) {
   return <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"><For each={props.items}>{(j) => <li>
-    <Link to="/journey/$slug" params={{ slug: j.slug }} class="block h-full rounded-2xl border bg-card p-4 transition hover:border-primary/50">
+    <Link to="/journey/$slug" params={{ slug: j.slug }} class="block h-full rounded-3xl border bg-card p-4 transition hover:border-primary/50">
       <span class="flex gap-1">{j.countries.slice(0, 4).map((cc) => <Flag cc={cc} />)}</span>
       <span class="mt-1 block font-semibold">{j.title}</span>
       <Show when={j.summary}><span class="mt-1 line-clamp-2 block text-sm text-muted-foreground">{j.summary}</span></Show>
@@ -42,7 +42,7 @@ export function LatestJourneys() {
   return <Show when={q.data?.journeys.length}>
     <section aria-labelledby="latest-journeys" data-testid="latest-journeys" class="my-10 space-y-4">
       <h2 id="latest-journeys" class="text-2xl font-semibold">Journeys from our explorers</h2>
-      <Show when={day.data?.day}>{(d) => <div class="rounded-2xl border bg-card p-4 text-sm" data-testid="random-day">
+      <Show when={day.data?.day}>{(d) => <div class="rounded-3xl border bg-card p-4 text-sm" data-testid="random-day">
         <p class="text-xs font-semibold uppercase tracking-wider text-primary">A random travel day</p>
         <p class="mt-1"><b>{d().label} of {d().of}</b>{d().date ? ` · ${d().date}` : ""}{d().cities?.length ? ` · ${d().cities.join(", ")}` : ""}</p>
         <Show when={d().places?.length}><p class="text-muted-foreground">{d().places.slice(0, 6).map((p: any) => p.name).join(" · ")}</p></Show>

@@ -47,9 +47,9 @@ export function Platform() {
   return (
     <div class="mx-auto max-w-5xl" data-testid="platform">
       <header class="poster mb-8 rounded-[28px] px-6 py-10 md:px-10 md:py-14">
-        <div class="text-xs font-semibold uppercase tracking-[0.18em] text-primary">The Internet Adventurer platform</div>
+        <div class="text-xs font-semibold uppercase tracking-[0.18em] text-open">The Internet Adventurer platform</div>
         <h1 class="mt-2 max-w-3xl font-display text-4xl font-semibold leading-tight md:text-5xl">An open location API you can build a life's map on.</h1>
-        <p class="mt-4 max-w-2xl text-base text-muted-foreground">Places, check-ins, trails and trips, with the member in charge of every byte. Open data without a key, members' data with their consent, webhooks, bulk export and MCP, free.</p>
+        <p class="mt-4 text-base text-muted-foreground">Places, check-ins, trails and trips, with the member in charge of every byte. Open data without a key, members' data with their consent, webhooks, bulk export and MCP, free.</p>
         <div class="mt-6 flex flex-wrap gap-3">
           <Link to={DOCS} class={`aurora ${pill}`}>Start building <ArrowRight class="h-4 w-4" /></Link>
           <Link to={DASH} class={`border bg-card ${pill}`}>Open your dashboard</Link>
@@ -102,7 +102,7 @@ export function Platform() {
 
       <div class="night topo mt-10 rounded-[28px] p-8 text-center text-white ring-1 ring-white/10">
         <div class="font-display text-3xl font-semibold">Build something people will want to connect.</div>
-        <p class="mx-auto mt-2 max-w-xl text-sm text-white/75">Every member with an app gets the Developer badge. Approved apps are listed in the gallery, and we'll write up the best ones.</p>
+        <p class="mx-auto mt-2 text-sm text-white/75">Every member with an app gets the Developer badge. Approved apps are listed in the gallery, and we'll write up the best ones.</p>
         <Link to={DASH} class={`aurora mt-5 ${pill}`}>Make your first app <ArrowRight class="h-4 w-4" /></Link>
       </div>
     </div>

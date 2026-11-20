@@ -270,7 +270,7 @@ export function ListPublisher(props: { target: Target; writes: boolean }) {
                 <p class="text-xs">This deletes every best-of list the app made on {props.target.admin ? "their" : "your"} Foursquare account
                   (their URLs and followers are lost), then publishes fresh lists for the current selection.</p>
                 <div class="mt-2 flex gap-2">
-                  <Button size="sm" class="bg-bad text-white" disabled={recreate.isPending} onClick={() => recreate.mutate()}>Yes, delete and recreate</Button>
+                  <Button size="sm" class="bg-bad text-primary-foreground" disabled={recreate.isPending} onClick={() => recreate.mutate()}>Yes, delete and recreate</Button>
                   <Button size="sm" variant="ghost" onClick={() => setConfirmRecreate(false)}>Cancel</Button>
                 </div>
               </Show>

@@ -269,9 +269,9 @@ export function Layout() {
       </aside>
       <SearchOverlay />
       <main class="flex min-h-screen min-w-0 flex-1 flex-col" data-section={sectionOf(loc().pathname)}>
-        <Show when={!online()}><div role="status" class="sticky top-0 z-30 bg-warn px-4 py-1.5 text-center text-xs font-semibold text-white">You're offline: showing the copy saved on this device.</div></Show>
+        <Show when={!online()}><div role="status" class="sticky top-0 z-30 bg-warn px-4 py-1.5 text-center text-xs font-semibold text-primary-foreground">You're offline: showing the copy saved on this device.</div></Show>
         <Show when={online() && serverOffline()}>{(at) => (
-          <div role="status" data-testid="server-offline" class="sticky top-0 z-30 bg-warn px-4 py-1.5 text-center text-xs font-semibold text-white">
+          <div role="status" data-testid="server-offline" class="sticky top-0 z-30 bg-warn px-4 py-1.5 text-center text-xs font-semibold text-primary-foreground">
             Internet Adventurer is in offline mode while a service recovers: showing data saved {new Date(at()).toLocaleString()}; changes are paused.</div>)}</Show>
         <div class="sticky top-0 z-20 flex items-center gap-2 border-b bg-card/85 px-3 py-2 backdrop-blur md:hidden">
           <Link to="/" aria-label="Home"><Logo class="h-8 w-8 shrink-0 rounded-lg" /></Link>
@@ -353,7 +353,7 @@ function JobPanel() {
   return (
     <Show when={job()}>
       {(j) => (
-        <div role="status" data-testid="job-panel" class="fixed bottom-4 right-4 z-50 w-80 rounded-2xl border bg-card p-4 text-sm shadow-xl">
+        <div role="status" data-testid="job-panel" class="fixed bottom-4 right-4 z-50 w-80 rounded-3xl border bg-card p-4 text-sm shadow-xl">
           <div class="flex items-center justify-between gap-2">
             <span class="font-semibold">{j().label}</span>
             <Show when={j().status === "running"} fallback={<button class="text-xs text-muted-foreground hover:text-foreground" onClick={dismissJob}>Close</button>}>

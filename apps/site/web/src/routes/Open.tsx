@@ -41,7 +41,7 @@ function Shell(p: { page: string; eyebrow: string; title: string; lead: string; 
       <section class="night topo rounded-[28px] p-7 text-white ring-1 ring-white/10 md:p-10">
         <div class="eyebrow text-mint">{p.eyebrow}</div>
         <h1 class="font-display mt-2 text-4xl font-semibold leading-tight md:text-5xl">{p.title}</h1>
-        <p class="mt-3 max-w-2xl text-white/75">{p.lead}</p>
+        <p class="mt-3 text-white/75">{p.lead}</p>
       </section>
       <nav aria-label="Open" class="space-y-2" data-testid="open-nav">
         <For each={GROUPS}>{(g, i) => (
@@ -81,7 +81,7 @@ export default function OpenIndex() {
           <h2 id={`open-${g}`} class="font-display mb-3 text-2xl font-semibold">{g}</h2>
           <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <For each={SECTIONS.filter((s) => s.group === g)}>{(s) => (
-              <Link to={s.to} class="rounded-2xl border bg-card p-5 transition hover:border-primary/40">
+              <Link to={s.to} class="rounded-3xl border bg-card p-5 transition hover:border-primary/40">
                 <s.icon class="h-5 w-5 text-primary" /><div class="mt-2 font-semibold">{s.label}</div>
                 <p class="mt-1 text-sm text-muted-foreground">{s.blurb}</p></Link>)}</For>
           </div>
@@ -258,7 +258,7 @@ export function Impact() {
         <div class="grid gap-3 sm:grid-cols-4" data-testid="impact-totals">
           <For each={[[d().totals.contributors, "contributors"], [d().totals.osm_since, "OpenStreetMap changesets"], [d().totals.wikidata_since, "Wikidata edits"],
             [d().community_facts.approved, "community facts shared (CC0)"]] as [number, string][]}>{([v, l]) => (
-            <div class="rounded-2xl border bg-card p-5"><div class="text-3xl font-semibold tabular-nums">{n(v)}</div><div class="mt-1 text-sm text-muted-foreground">{l}</div></div>)}</For>
+            <div class="rounded-3xl border bg-card p-5"><div class="text-3xl font-semibold tabular-nums">{n(v)}</div><div class="mt-1 text-sm text-muted-foreground">{l}</div></div>)}</For>
         </div>
         <Card title="Contributors">
           <Show when={d().leaderboard.length} fallback={<p>No public contributors yet. Link your OpenStreetMap or Wikidata account from your Account page to be the first.</p>}>
