@@ -74,7 +74,7 @@ function Mini(props: { value: JSX.Element; label: string }) {
 /** Community preview: public explorers ranked by countries; open beta with whitelist approval. */
 export function Community(props: { public?: boolean }) {
   const q = useQuery(() => ({ queryKey: ["community"], queryFn: () => get("/api/v1/community"), staleTime: 300_000 }));
-  const medal = ["#ACE1AF", "#A9CCFF", "#E6F0FF"];  // celadon, soft blue, ice
+  const medal = ["#6FF2CF", "#C9C2FF", "#E6F0FF"];  // celadon, soft blue, ice
   return (
     <section class="night relative overflow-hidden rounded-[24px] p-6 text-white ring-1 ring-white/10 md:p-7">
       <div class="flex items-center justify-between">

@@ -11,7 +11,7 @@ storage, mail), then open the doors (the first deploy), then hire the extra staf
 waiting on app reviews and DNS. **Prices** below were checked on 18 November 2026; check them again before you pay.
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#EEF3FF", "primaryTextColor": "#0A0F1C", "primaryBorderColor": "#2453E0", "lineColor": "#586274", "secondaryColor": "#E7F6EE", "tertiaryColor": "#F4F6F9", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#EEEDFF", "primaryTextColor": "#0B0B1A", "primaryBorderColor": "#5B4BFF", "lineColor": "#5A5B70", "secondaryColor": "#E3F8F2", "tertiaryColor": "#F5F5FA", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
 flowchart LR
   A["1-2 Accounts plan<br/>vault, mailbox"] --> B["3 Domain<br/>Porkbun, Cloudflare"] --> C["4 GitHub<br/>repo"] --> D["5 Vercel<br/>project, Pro"]
   D --> E["6 Neon<br/>database"] --> F["7 Boot keys"] --> G["8 R2<br/>buckets"] --> H["9 Resend<br/>mail"] --> I["10 Foursquare<br/>sign-in"]

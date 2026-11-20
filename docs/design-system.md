@@ -6,27 +6,42 @@ The site, the docs and Admin share one design system. This page covers what it i
 - **The code.** It lives in `web/src/index.css` (tokens) and `web/src/components/ui/` (components).
 - **The docs.** The banners and diagrams in these docs come from the same palette, via `scripts/docs.ts`.
 
+## The look: vivid explorer
+
+Clean pages with plenty of white space, bold display headlines, and one signature: the **horizon gradient**
+(indigo `#5B4BFF` → violet `#C04BFF` → coral `#FF6A4D`). It fills the mark, lights the night panels (heroes and page
+headers), underlines a title, and colours one phrase in a headline (`.text-horizon`). Use it once or twice a page,
+never behind body text.
+
+**The mark** is a trail of dots leading to a pin, white on the horizon tile (`server/data/logo.svg`,
+`web/public/favicon.svg`, `Logo.tsx`; the app icons and `og.png` are rendered from it).
+
 ## Colour has a job
 
 Every colour means one thing. A page never sets its own colours: it uses the tokens.
 
 | Token (Tailwind) | Light · dark | Means |
 |---|---|---|
-| `primary` (atlas) | #2453E0 · #7EA2FF | you and your actions: buttons, links, your data on maps, focus |
-| `ice` (atlas-soft) | #EEF3FF · atlas at 14% | a tint behind atlas: selected chips, the audience badge |
-| `ok` / mint | #1F9D61 · #5BD196 (`mint` #8FE0B5 on night) | been there; the quiet light (the assistant, highlights on night) |
-| `provenance` | #8A5A12 · #E7B45C | where a fact came from: source labels, footnote chips (`provenance-soft` behind them) |
-| `open` | #0B6E9E · #5CC3F0 (`open-bright` #38A3E0 on night) | the open layer: open data, the platform, APIs, the app gallery |
-| `warn`, `bad` | #9A5E00 · #F2B24C, #B42F35 · #FF8A8F | status only, always with an icon and a word, never decoration |
-| `paper` | #FAF7F1 · #15130F | the archive's reading page: journeys and cited answers |
-| `night`, `navy` | #0B1020, #0B1F4D | the poster ground (heroes, banners) in both themes |
-| `foreground`, `muted-foreground`, `border` | ink, ink-muted, line | text and hairlines; a control's edge is never only a hairline |
+| `primary` (indigo) | #5B4BFF · #9C90FF | you and your actions: buttons, links, your data on maps, focus |
+| `ice` (indigo tint) | #EEEDFF · indigo at 16% | a tint behind indigo: selected chips, the audience badge |
+| `violet`, `coral` | #C04BFF, #FF6A4D | the horizon's other stops: decoration only (gradients, charts), never text |
+| `ok` / teal | #0E9F7E · #3FE0B5 (`mint` #6FF2CF on night) | been there; done |
+| `provenance` (sun) | #8F5B00 · #FFC233 | where a fact came from: source labels, footnote chips (`provenance-soft` behind them) |
+| `open` (sky) | #006FB0 · #4CC3FF | the open layer: open data, the platform, APIs, the app gallery |
+| `warn`, `bad` | #9A5E00 · #FFC24D, #C0262D · #FF8A8F | status only, always with an icon and a word, never decoration |
+| `paper` | #FBF8F3 · #15130F | the archive's reading page: journeys and cited answers |
+| `night`, `navy` | #0E0B24, #1A1446 | the poster ground (heroes, banners) in both themes, lit by the horizon colours |
+| `foreground`, `muted-foreground`, `border` | #0B0B1A, #5A5B70, #E6E6F0 (dark #F4F4FA, #A3A3BA, #2A2A3D) | text and hairlines; a control's edge is never only a hairline |
+
+Each part of the app keeps its own pair of colours for its page headers (`--sec-a`, `--sec-b`): Story (coral to
+sun), Places (teal to sky), Play (pink to sun), Together (indigo to violet), Info (indigo to coral).
 
 Text on a coloured fill uses `primary-foreground`, never `text-white`. In dark mode the status fills are light, so white text on them fails contrast.
 
 ## Type
 
-- **Inter** for everything on screen: headings at 650 weight with tight tracking (`.font-display`), and body text.
+- **Bricolage Grotesque** for display: every `h1` and `h2`, and `.font-display`, at 700 to 800 with tight tracking.
+- **Inter** for everything else on screen.
 - **Source Serif 4** for long reading on paper (`.paper-prose`): journeys, and later cited answers.
 - **JetBrains Mono** for code, keys and IDs (`code`, `kbd` and `pre` pick it up automatically).
 
@@ -38,20 +53,20 @@ Text on a coloured fill uses `primary-foreground`, never `text-white`. In dark m
 | Cards and panels | `rounded-3xl` (24px) | `Card` and any `border bg-card` panel, in web and Admin alike |
 | Inputs and small rows | `rounded-xl` (12px) | form fields, list rows, popovers |
 | Shadow | `.glow` (0 1px 2px at 6%) | cards; borders do most of the work |
-| Focus | 2px atlas outline, 2px offset | every interactive element, set once in `index.css` |
+| Focus | 2px indigo outline, 2px offset | every interactive element, set once in `index.css` |
 
 ## Components
 
 | Component | Where | Rule |
 |---|---|---|
-| `Button` | `ui/button.tsx` | primary is a flat atlas fill; outline has a 3:1 edge; one primary per view |
+| `Button` | `ui/button.tsx` | primary is a flat indigo fill (the horizon gradient is for the one hero call to action, `.aurora`); outline has a 3:1 edge; one primary per view |
 | `Badge` | `ui/badge.tsx` | status variants carry a word, not only a colour |
 | `Card`, `CardHeader` | `ui/card.tsx` | the panel for web pages and every Admin section |
 | `Audience`, `AudienceRings` | `ui/audience.tsx` | who sees something: a dot for only me, then a ring each for circles, members and public, always with the words |
-| Source chip | `Place.tsx` facts | ochre `provenance` on `provenance-soft`, beside every sourced fact |
+| Source chip | `Place.tsx` facts | sun `provenance` on `provenance-soft`, beside every sourced fact |
 | `Input`, `Textarea`, `Field` | `ui/input.tsx` | every form field: 40px high, 12px corners, a 3:1 edge; `Field` gives each a label, help and an error the same way |
 | `Code`, `CodeTabs`, `CopyButton` | `features/platform/code.tsx` | code Solid renders (the developer docs, the dashboard): a copy button on every block, tabs for curl, Python and TypeScript |
-| Syntax highlighting | `lib/highlight.ts`, `lib/highlight-watch.ts` | every code block on the site, Markdown ones included, in the site's own themes (`ia-light`, `ia-dark`): keywords atlas, functions open, strings mint, numbers provenance, comments ink-muted; grammars load on first use |
+| Syntax highlighting | `lib/highlight.ts`, `lib/highlight-watch.ts` | every code block on the site, Markdown ones included, in the site's own themes (`ia-light`, `ia-dark`): keywords violet, functions indigo, strings teal, numbers sun, comments ink-muted; grammars load on first use |
 | `SecretDialog` | `features/platform/secret.tsx` | a new secret: a modal with one-click copy and the warning that it's shown once |
 | `.md-content` | `index.css` | Markdown in Admin › Docs and Content, site pages and journeys (add `paper-prose` for serif reading) |
 

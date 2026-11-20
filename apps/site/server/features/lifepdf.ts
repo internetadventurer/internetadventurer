@@ -15,7 +15,7 @@ import * as stickers from "./stickers.js";
 import * as story from "./story.js";
 import * as trips from "./trips.js";
 
-const NAVY = "#0B1F4D", BLUE = "#1748B5", PINK = "#E8458B", MINT = "#5FAF7E", MUTED = "#5B6B8C", PAPER = "#F7F4EC";
+const NAVY = "#0E0B24", BLUE = "#5B4BFF", PINK = "#C04BFF", MINT = "#14C79A", MUTED = "#5A5B70", PAPER = "#FBF8F3";
 const nf = new Intl.NumberFormat("en");
 const n = (x: any) => (typeof x === "number" || typeof x === "bigint" ? nf.format(Number(x)) : String(x ?? "—"));
 const ymd = (t?: number | null) => (t ? new Date(Number(t) * 1000).toISOString().slice(0, 10) : "—");
@@ -55,7 +55,7 @@ export async function lifePdf(tx: Tx, who: { name: string | null; handle: string
   doc.rect(0, 0, W, H).fill(NAVY);
   doc.fillColor("#E9D18A").font("Helvetica-Bold").fontSize(12).text("INTERNET ADVENTURER", M, 90, { characterSpacing: 4 });
   doc.fillColor("#FFFFFF").fontSize(40).text(safe(who.name ?? "Explorer"), M, 140, { width: W - 2 * M });
-  doc.fontSize(20).fillColor("#A9CCFF").text("A life on Foursquare", M, doc.y + 8);
+  doc.fontSize(20).fillColor("#C9C2FF").text("A life on Foursquare", M, doc.y + 8);
   doc.fontSize(12).fillColor("#FFFFFF").text(`${ymd(t.first)} to ${ymd(t.last)}`, M, doc.y + 20);
   // the world in dots
   const mx = M, my = 330, mw = W - 2 * M, mh = mw / 2;
@@ -63,11 +63,11 @@ export async function lifePdf(tx: Tx, who: { name: string | null; handle: string
   const max = Math.max(1, ...pts.map((x) => x.n));
   for (const q of pts) {
     const x = mx + ((Number(q.lng) + 180) / 360) * mw, y = my + ((90 - Number(q.lat)) / 180) * mh;
-    doc.circle(x, y, 0.6 + 2.2 * Math.sqrt(q.n / max)).fillOpacity(0.75).fill(q.n > 20 ? "#FFD36E" : "#ACE1AF");
+    doc.circle(x, y, 0.6 + 2.2 * Math.sqrt(q.n / max)).fillOpacity(0.75).fill(q.n > 20 ? "#FFC233" : "#6FF2CF");
   }
   doc.fillOpacity(1);
   doc.fillColor("#FFFFFF").fontSize(11).text(`${n(t.checkins)} checkins · ${n(t.venues)} places · ${n(t.cities)} cities · ${n(t.countries)} countries · ${n(t.years)} years`, M, my + mh + 18);
-  doc.fillColor("#A9CCFF").fontSize(9).text(`Made ${new Date().toISOString().slice(0, 10)} from the Internet Adventurer archive${who.handle ? ` · internetadventurer.com/u/${who.handle}` : ""}`, M, H - 80);
+  doc.fillColor("#C9C2FF").fontSize(9).text(`Made ${new Date().toISOString().slice(0, 10)} from the Internet Adventurer archive${who.handle ? ` · internetadventurer.com/u/${who.handle}` : ""}`, M, H - 80);
 
   // the numbers
   page(); doc.rect(0, 0, W, H).fill(PAPER); doc.x = M; doc.y = M;

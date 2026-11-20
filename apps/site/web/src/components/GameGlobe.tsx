@@ -82,7 +82,7 @@ export function GameGlobe(props: { height?: number; pick?: boolean; guess?: Pt |
         sky: { "atmosphere-blend": 1, "sky-color": C.navy, "horizon-color": C.sky, "fog-color": C.blue } as any,
         sources: { countries: { type: "geojson", data: fc as any }, arcs: { type: "geojson", data: { type: "FeatureCollection", features: [] } as any } },
         layers: [
-          { id: "ocean", type: "background", paint: { "background-color": "#0A1A45" } },
+          { id: "ocean", type: "background", paint: { "background-color": "#0E0B24" } },
           { id: "land", type: "fill", source: "countries", paint: { "fill-color": "#2B5AA8", "fill-opacity": 0.95 } },
           { id: "borders", type: "line", source: "countries", paint: { "line-color": "rgba(255,255,255,0.28)", "line-width": 0.6 } },
           { id: "arcs", type: "line", source: "arcs", paint: { "line-color": "#FFD36E", "line-width": 2.2, "line-dasharray": [2, 1.5] } },

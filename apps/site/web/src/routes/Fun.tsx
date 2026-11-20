@@ -124,7 +124,7 @@ export function YearInReview() {
               <ol class="space-y-2"><For each={d().top_places}>{(p: any, i) => <li class="flex justify-between gap-2"><span class="truncate"><b>{i() + 1}.</b> {p.name}</span><span class="text-white/70">{n(p.n)}×</span></li>}</For></ol>
               <p class="mt-4 text-sm text-white/70">Top cities: {d().top_cities.map((c: any) => c.city).join(" · ")}</p>
             </Slide>
-            <Slide title="Your rhythm" tone="linear-gradient(135deg,#032B27,#ACE1AF)">
+            <Slide title="Your rhythm" tone="linear-gradient(135deg,#032B27,#6FF2CF)">
               <div class="flex h-36 items-end gap-1.5">
                 <For each={d().months}>{(m: number, i) => { const max = Math.max(1, ...d().months);
                   return <div class="flex flex-1 flex-col items-center gap-1"><div class="w-full rounded-t bg-white/80" style={{ height: `${(100 * m) / max}%` }} title={`${m} checkins`} />
@@ -171,7 +171,7 @@ export function TimeMachine() {
       if (disposed) return;
       map = new ml.Map({ container: el, attributionControl: false, center: [10, 30], zoom: 1.3, style: { version: 8,
         sources: { land: { type: "geojson", data: shapes }, pts: { type: "geojson", data: { type: "FeatureCollection", features: [] } as any } },
-        layers: [{ id: "bg", type: "background", paint: { "background-color": "#0A1A45" } },
+        layers: [{ id: "bg", type: "background", paint: { "background-color": "#0E0B24" } },
           { id: "land", type: "fill", source: "land", paint: { "fill-color": "#1D3570" } },
           { id: "b", type: "line", source: "land", paint: { "line-color": "rgba(255,255,255,.15)", "line-width": 0.5 } },
           { id: "old", type: "circle", source: "pts", paint: { "circle-radius": 2.2, "circle-color": C.sky, "circle-opacity": 0.45 } },
@@ -283,7 +283,7 @@ function TravelTwin() {
 function Extremes() {
   const q = useQuery(() => ({ queryKey: ["labs-extremes"], queryFn: () => get("/api/v1/labs/extremes") }));
   const marks = () => { const d = q.data; if (!d) return [];
-    return [["north", "Northernmost", "#A9CCFF"], ["south", "Southernmost", "#FFC46B"], ["east", "Easternmost", "#ACE1AF"], ["west", "Westernmost", "#E8458B"]]
+    return [["north", "Northernmost", "#C9C2FF"], ["south", "Southernmost", "#FFC46B"], ["east", "Easternmost", "#6FF2CF"], ["west", "Westernmost", "#E8458B"]]
       .filter(([k]) => d[k]).map(([k, l, c]) => ({ lat: d[k].lat, lng: d[k].lng, label: `${l}: ${d[k].name}`, color: c })); };
   return (
     <Card data-testid="lab-extremes"><CardHeader title={<span class="flex items-center gap-2"><FlaskConical class="h-4 w-4 text-primary" />Antipode &amp; extremes</span>}

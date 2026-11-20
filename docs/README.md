@@ -75,7 +75,7 @@ data jobs (open places, map tiles), the Kubernetes examples, machine setup, the 
 
 - **Plain words first, detail second.** Each page opens with what it's for; tables and diagrams carry the detail.
 - **One look.** Every page starts with a banner in the site's style, drawn by `scripts/docs.ts`; diagrams use the
-  site's palette (celadon `#E7F6EE`, emerald `#1F7A50`, dark blue `#2453E0`, night `#0B1020`).
+  site's palette (celadon `#E3F8F2`, emerald `#057A5F`, dark blue `#5B4BFF`, night `#0B1020`).
 - **Always current.** `npx tsx scripts/docs.ts --check` (also run by the tests) fails on a missing banner or a broken
   relative link. A change that alters behaviour updates its doc in the same commit.
 - **Names as people read them.** Admin paths are written Admin › Section, commands in `code`, products by their own

@@ -88,8 +88,8 @@ function Welcome() {
         <div>
           <div class="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
             <span class="h-1.5 w-1.5 rounded-full bg-ok" />Free · open data · private by default</div>
-          <h1 class="mt-5 text-5xl font-semibold leading-[1.02] tracking-tight md:text-6xl">Everywhere you've been.<br />
-            <span class="text-primary">Everything worth seeing.</span></h1>
+          <h1 class="mt-5 text-5xl font-extrabold leading-[1.0] tracking-tight md:text-7xl">Everywhere you've been.<br />
+            <span class="text-horizon">Everything worth seeing.</span></h1>
           <p class="mt-5 text-lg leading-relaxed text-muted-foreground">Internet Adventurer is a home for your location history and a
             community of explorers. Bring your past from anywhere, see it as one map of real places, and find where to go next.</p>
           <div class="mt-7 flex flex-wrap gap-3">

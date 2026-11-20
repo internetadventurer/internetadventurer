@@ -49,7 +49,7 @@ export default function Friends() {
                     <div class="mt-1 flex h-1.5 overflow-hidden rounded-full bg-muted">
                       <div class="bg-primary" style={{ width: `${(100 * x.together) / max()}%` }} />
                       <div class="bg-[#E25A7A]" style={{ width: `${(100 * x.likes) / max()}%` }} />
-                      <div class="bg-[#6FBF8A]" style={{ width: `${(100 * x.comments) / max()}%` }} />
+                      <div class="bg-[#14C79A]" style={{ width: `${(100 * x.comments) / max()}%` }} />
                     </div>
                   </li>
                 )}</For>

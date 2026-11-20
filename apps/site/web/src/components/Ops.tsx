@@ -134,7 +134,7 @@ function Section(props: { title: string; icon?: any; class?: string; children: a
   );
 }
 
-const GROUP_COLOR: Record<string, string> = { users: "bg-[#1748B5]", lists: "bg-[#6FBF8A]", venues: "bg-[#A9CCFF]", geo: "bg-[#0B1F4D]" };
+const GROUP_COLOR: Record<string, string> = { users: "bg-[#5B4BFF]", lists: "bg-[#14C79A]", venues: "bg-[#C9C2FF]", geo: "bg-[#0B1F4D]" };
 
 /** 24 hourly columns, stacked by group; red marks rate-limited or failed calls. */
 function CallChart(props: { hourly: any[] }) {

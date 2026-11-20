@@ -1,69 +1,74 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
+@import "@fontsource-variable/bricolage-grotesque";
 @import "@fontsource-variable/source-serif-4";
 @import "@fontsource-variable/jetbrains-mono";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Internet Adventurer design system (docs/design-system.md; the Design System artifact holds the full brand book).
-   Atlas blue = you and your actions. Mint = the quiet light (been there, the assistant). Ochre provenance = where a fact came from.
-   Cyan open = the open layer (open data, the platform). Good / warning / bad are status only, always with an icon and a word.
-   Web, docs and admin all draw from these tokens; no page sets its own colours. */
+/* Internet Adventurer design system, "vivid explorer" (docs/design-system.md; the Design System artifact holds the brand book).
+   The horizon gradient (indigo → violet → coral) is the signature: the mark, heroes, one accent line per page.
+   Primary (indigo) = you and your actions. Teal = been there. Sun = where a fact came from. Sky = the open layer.
+   Good / warning / bad are status only, always with an icon and a word. Web, docs and admin all draw from these tokens. */
 :root {
   --background: #FFFFFF;
-  --foreground: #0A0F1C;     /* ink */
+  --foreground: #0B0B1A;     /* ink */
   --card: #FFFFFF;
-  --muted: #F4F6F9;          /* quiet surfaces */
-  --muted-foreground: #586274;
-  --border: #E4E7EC;
-  --primary: #2453E0;        /* one confident blue */
+  --muted: #F5F5FA;          /* quiet surfaces */
+  --muted-foreground: #5A5B70;
+  --border: #E6E6F0;
+  --primary: #5B4BFF;        /* indigo: 5.9:1 on white */
   --primary-foreground: #FFFFFF;
-  --accent: #0A0F1C;
-  --ok: #1F9D61;
-  --ok-fg: #137347;
-  --ok-soft: #E7F6EE;
-  --navy: #0A0F1C;
-  --night: #0B1020;
-  --sky: #A8C1FF;
-  --cyan: #38A3E0;
-  --ice: #EEF3FF;
-  --glow: #1F7A50;
-  --mint: #8FE0B5;
-  --emerald: #34B37A;
+  --accent: #0B0B1A;
+  --ok: #0E9F7E;
+  --ok-fg: #057A5F;
+  --ok-soft: #E3F8F2;
+  --navy: #1A1446;
+  --night: #0E0B24;          /* the poster ground */
+  --sky: #C9C2FF;
+  --cyan: #00A3FF;
+  --ice: #EEEDFF;            /* indigo tint */
+  --glow: #057A5F;
+  --mint: #6FF2CF;
+  --emerald: #14C79A;
+  --violet: #C04BFF;
+  --coral: #FF6A4D;
+  --sun: #FFC233;
   --warn: #9A5E00;
-  --bad: #B42F35;
-  --paper: #FAF7F1;          /* the archive's page: journeys, cited answers */
-  --provenance: #8A5A12;     /* ochre: sources and footnotes */
-  --provenance-soft: #F6EBD8;
-  --provenance-bright: #E7B45C;
-  --open: #0B6E9E;           /* cyan: open data, the platform, APIs */
-  --open-bright: #38A3E0;
-  --focus: #2453E0;
-  --ring: rgb(36 83 224 / 0.22);
+  --bad: #C0262D;
+  --paper: #FBF8F3;
+  --provenance: #8F5B00;     /* sun, as text */
+  --provenance-soft: #FFF3D6;
+  --provenance-bright: #FFC233;
+  --open: #006FB0;           /* sky, as text */
+  --open-bright: #4CC3FF;
+  --focus: #5B4BFF;
+  --ring: rgb(91 75 255 / 0.25);
   --radius: 0.75rem;
+  --horizon: linear-gradient(120deg, #5B4BFF 0%, #C04BFF 55%, #FF6A4D 100%);
 }
 .dark {
-  --background: #0A0C11;
-  --foreground: #F2F4F8;
-  --card: #11141B;
-  --muted: #181C25;
-  --muted-foreground: #9AA3B5;
-  --border: #242936;
-  --primary: #7EA2FF;
-  --primary-foreground: #0A0C11;
-  --accent: #F2F4F8;
-  --ok: #5BD196;
-  --ok-fg: #8FE0B5;
-  --ok-soft: rgb(91 209 150 / 0.14);
-  --ice: rgb(126 162 255 / 0.14);
-  --glow: #8FE0B5;
-  --warn: #F2B24C;
+  --background: #0B0B14;
+  --foreground: #F4F4FA;
+  --card: #13131F;
+  --muted: #1B1B2A;
+  --muted-foreground: #A3A3BA;
+  --border: #2A2A3D;
+  --primary: #9C90FF;
+  --primary-foreground: #0B0B14;
+  --accent: #F4F4FA;
+  --ok: #3FE0B5;
+  --ok-fg: #6FF2CF;
+  --ok-soft: rgb(63 224 181 / 0.14);
+  --ice: rgb(156 144 255 / 0.16);
+  --glow: #6FF2CF;
+  --warn: #FFC24D;
   --bad: #FF8A8F;
   --paper: #15130F;
-  --provenance: #E7B45C;
-  --provenance-soft: rgb(231 180 92 / 0.14);
-  --open: #5CC3F0;
-  --focus: #7EA2FF;
+  --provenance: #FFC233;
+  --provenance-soft: rgb(255 194 51 / 0.14);
+  --open: #4CC3FF;
+  --focus: #9C90FF;
 }
 
 @theme inline {
@@ -98,8 +103,11 @@
   --color-open: var(--open);
   --color-open-bright: var(--open-bright);
   --color-focus: var(--focus);
+  --color-violet: var(--violet);
+  --color-coral: var(--coral);
+  --color-sun: var(--sun);
   --radius-xl: calc(var(--radius) + 4px);
-  --font-display: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-serif: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif;
   --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -112,12 +120,19 @@
   /* one focus ring everywhere: 2px atlas, offset 2px */
   :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   code, kbd, pre, samp { font-family: var(--font-mono); }
+  /* every page and section heading in the display face */
+  h1, h2 { font-family: var(--font-display); }
 }
 
-.vibrant { background-color: var(--primary); background-image: linear-gradient(135deg, rgb(124 196 255 / 0.35), rgb(255 255 255 / 0) 60%); }
-.done { background-color: var(--ok); background-image: linear-gradient(135deg, rgb(166 244 197 / 0.45), rgb(255 255 255 / 0) 60%); }
-.vibrant-text { color: var(--primary); }
-.glow { box-shadow: 0 1px 2px rgb(10 15 28 / 0.06); }
+.vibrant { background-color: var(--primary); background-image: var(--horizon); color: #fff; }
+.done { background-color: var(--ok); background-image: linear-gradient(120deg, #14C79A, #00A3FF); color: #fff; }
+/* the signature: the horizon gradient as a fill, a line or text */
+.bg-horizon { background-image: var(--horizon); }
+.text-horizon { background-image: var(--horizon); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.dark .text-horizon { background-image: linear-gradient(120deg, #9C90FF, #E08BFF 55%, #FF9A85); }
+.vibrant-text { background-image: var(--horizon); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.dark .vibrant-text { background-image: linear-gradient(120deg, #9C90FF, #E08BFF 55%, #FF9A85); }
+.glow { box-shadow: 0 1px 2px rgb(11 11 26 / 0.06); }
 .dark .glow { box-shadow: none; }
 h1, h2, .tracking-tight { letter-spacing: -0.03em; }
 .scrollbar-thin { scrollbar-width: thin; }
@@ -125,40 +140,46 @@ h1, h2, .tracking-tight { letter-spacing: -0.03em; }
 .maplibregl-map .maplibregl-popup-tip { display: none !important; }
 
 .bento { transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease; }
-.bento:hover { transform: translateY(-1px); box-shadow: 0 12px 28px -20px rgb(10 15 28 / 0.35); border-color: color-mix(in oklab, var(--primary) 45%, var(--border)); }
+.bento:hover { transform: translateY(-1px); box-shadow: 0 12px 28px -20px rgb(11 11 26 / 0.35); border-color: color-mix(in oklab, var(--primary) 45%, var(--border)); }
 .maplibregl-map .globe-pop .maplibregl-popup-content { background: rgb(5 11 31 / 0.92); color: #fff; border: 1px solid rgb(255 255 255 / 0.12);
   backdrop-filter: blur(6px); }
 @media (prefers-reduced-motion: reduce) { .bento, .bento:hover { transition: none; transform: none; } }
 
-/* ── Crisp surfaces ─────────────────────────────────────────
-   Clean, modern, open: flat ink panels with a fine dot grid, Inter for everything, one blue and a mint accent.
+/* ── Vivid surfaces ─────────────────────────────────────────
+   Clean and bold: white space, Bricolage Grotesque headlines, and night panels lit by the horizon gradient.
    (Class names kept so pages need no changes: .night, .hero, .topo, .aurora, .star-field, .font-display.) */
-.font-display { font-family: var(--font-display); font-weight: 650; letter-spacing: -0.035em; }
-h1.font-display, h2.font-display { letter-spacing: -0.04em; }
+.font-display { font-family: var(--font-display); font-weight: 750; letter-spacing: -0.03em; }
+h1.font-display, h2.font-display { letter-spacing: -0.035em; }
 .font-display em, h1 em { font-style: normal; }
+/* night panels: a deep indigo ground lit by three soft lights (indigo, violet, coral) and a fine dot grid */
 .night, .hero, .hero-globe { background-color: var(--night);
-  background-image: radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px), linear-gradient(180deg, rgb(36 83 224 / 0.16), transparent 70%);
-  background-size: 22px 22px, 100% 100%; }
+  background-image: radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px),
+    radial-gradient(60% 80% at 100% 0%, rgb(192 75 255 / 0.45), transparent 70%),
+    radial-gradient(60% 90% at 0% 100%, rgb(91 75 255 / 0.55), transparent 70%),
+    radial-gradient(40% 60% at 100% 100%, rgb(255 106 77 / 0.35), transparent 70%);
+  background-size: 22px 22px, 100% 100%, 100% 100%, 100% 100%; }
 .topo { position: relative; isolation: isolate; }
 .topo::before, .topo-ink::before { content: none; }
-.text-gradient, .text-aurora { color: var(--mint); }
+.text-gradient, .text-aurora { background-image: linear-gradient(120deg, #C9C2FF, #F3A6FF 55%, #FFB199); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .text-ocean { color: var(--primary); }
-.aurora { background: #2453E0; color: #fff; box-shadow: 0 1px 2px rgb(10 15 28 / 0.12); transition: background-color .15s; }
-.aurora:hover { background: #1D45C2; }
+.aurora { background: var(--horizon); color: #fff; box-shadow: 0 6px 20px -8px rgb(91 75 255 / 0.6); transition: filter .15s, box-shadow .15s; }
+.aurora:hover { filter: brightness(1.08); box-shadow: 0 10px 28px -10px rgb(192 75 255 / 0.7); }
 .star-field::after { content: none; }
 .eyebrow { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .14em; }
 
 /* ── Travel poster ──────────────────────────────────────────────
    Each part of the app has its own pair of colours: You (sunset), Places (lagoon), Together (dusk).
    Page headers, bands and accents read them, so every section is recognisable at a glance. */
-:root { --sec-a: #FF8A5B; --sec-b: #FFC46B; --sec-ink: #3A1406; }
-[data-section="places"] { --sec-a: #18A999; --sec-b: #ACE1AF; --sec-ink: #032B27; }
-[data-section="play"] { --sec-a: #E8458B; --sec-b: #FFD36E; --sec-ink: #3B0A22; }
-[data-section="together"] { --sec-a: #7A6CFF; --sec-b: #A9CCFF; --sec-ink: #160F4A; }
-[data-section="info"] { --sec-a: #5FB3E8; --sec-b: #ACE1AF; --sec-ink: #0B1F4D; }
+:root { --sec-a: #FF6A4D; --sec-b: #FFC233; --sec-ink: #3A1406; }
+[data-section="places"] { --sec-a: #14C79A; --sec-b: #4CC3FF; --sec-ink: #032B27; }
+[data-section="play"] { --sec-a: #FF4FA3; --sec-b: #FFC233; --sec-ink: #3B0A22; }
+[data-section="together"] { --sec-a: #7B6BFF; --sec-b: #E08BFF; --sec-ink: #160F4A; }
+[data-section="info"] { --sec-a: #5B4BFF; --sec-b: #FF6A4D; --sec-ink: #1A1446; }
 .poster { position: relative; isolation: isolate; overflow: hidden; color: #fff; background-color: var(--night);
-  background-image: linear-gradient(90deg, var(--sec-a), var(--sec-b)), radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px);
-  background-size: 100% 3px, 22px 22px; background-repeat: no-repeat, repeat; }
+  background-image: linear-gradient(90deg, var(--sec-a), var(--sec-b)), radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px),
+    radial-gradient(55% 90% at 100% 0%, color-mix(in oklab, var(--sec-a) 55%, transparent), transparent 70%),
+    radial-gradient(50% 90% at 0% 100%, rgb(91 75 255 / 0.5), transparent 70%);
+  background-size: 100% 4px, 22px 22px, 100% 100%, 100% 100%; background-repeat: no-repeat, repeat, no-repeat, no-repeat; }
 .poster .stamp { display: inline-flex; align-items: center; gap: .4rem; border: 1.5px solid color-mix(in oklab, var(--sec-b) 80%, transparent);
   color: var(--sec-b); border-radius: 9999px; padding: .2rem .7rem; font-size: 10px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; }
 .poster-actions a, .poster-actions button { background: rgb(255 255 255 / .1) !important; color: #fff !important; --tw-ring-color: rgb(255 255 255 / .25) !important; }
@@ -169,9 +190,9 @@ h1.font-display, h2.font-display { letter-spacing: -0.04em; }
 .sec-text { color: var(--sec-a); }
 .sec-bar { background: linear-gradient(90deg, var(--sec-a), var(--sec-b)); }
 /* cards read a little bolder: a clearer edge and lift */
-.rounded-xl.border.bg-card, .rounded-\[24px\].border.bg-card { box-shadow: 0 1px 2px rgb(10 15 28 / .04); }
+.rounded-xl.border.bg-card, .rounded-\[24px\].border.bg-card { box-shadow: 0 1px 2px rgb(11 11 26 / .04); }
 .dark .rounded-xl.border.bg-card, .dark .rounded-\[24px\].border.bg-card { box-shadow: none; }
-.poster .vibrant-text { color: var(--sec-b); }
+.poster .vibrant-text { background-image: linear-gradient(90deg, var(--sec-a), var(--sec-b)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .poster .text-muted-foreground { color: rgb(255 255 255 / .62); }
 .poster .text-primary { color: var(--sec-b); }
 .poster input, .poster select { color: var(--foreground); }

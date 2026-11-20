@@ -1,6 +1,6 @@
 /**
- * Syntax highlighting for every code block on the site, in the design system's colours: atlas blue for keywords, open
- * cyan for functions, mint for strings, provenance ochre for numbers and constants, ink-muted for comments. Shiki with
+ * Syntax highlighting for every code block on the site, in the design system's colours: violet for keywords, indigo for
+ * functions, teal for strings, sun for numbers and constants, sky for attributes, ink-muted for comments. Shiki with
  * the JavaScript regex engine (no WebAssembly); each grammar loads the first time a block in that language appears.
  * One render carries both themes (CSS variables), so dark mode switches without re-highlighting.
  * Used by features/platform/code.tsx and, for Markdown and plain <pre> blocks anywhere, by lib/highlight-watch.ts.
@@ -8,15 +8,15 @@
 import type { HighlighterCore, ThemeRegistrationRaw } from "shiki/core";
 
 const theme = (name: string, type: "light" | "dark", c: Record<string, string>): ThemeRegistrationRaw => ({
-  name, type, settings: [],
+  name, type,
   colors: { "editor.background": "#00000000", "editor.foreground": c.ink },
-  tokenColors: [
+  settings: [
     { settings: { foreground: c.ink } },
     { scope: ["comment", "punctuation.definition.comment"], settings: { foreground: c.muted, fontStyle: "italic" } },
-    { scope: ["keyword", "storage", "storage.type", "storage.modifier", "keyword.control", "keyword.operator.new", "keyword.operator.expression"], settings: { foreground: c.atlas } },
+    { scope: ["keyword", "storage", "storage.type", "storage.modifier", "keyword.control", "keyword.operator.new", "keyword.operator.expression"], settings: { foreground: c.violet } },
     { scope: ["string", "string.quoted", "string.template", "markup.inline.raw"], settings: { foreground: c.mint } },
     { scope: ["constant.numeric", "constant.language", "constant.character", "support.constant", "variable.other.constant"], settings: { foreground: c.ochre } },
-    { scope: ["entity.name.function", "support.function", "meta.function-call", "variable.function"], settings: { foreground: c.open } },
+    { scope: ["entity.name.function", "support.function", "meta.function-call", "variable.function"], settings: { foreground: c.atlas } },
     { scope: ["entity.name.type", "entity.name.class", "support.type", "support.class", "entity.other.inherited-class"], settings: { foreground: c.navy } },
     { scope: ["entity.name.tag", "support.type.property-name", "meta.object-literal.key", "support.type.property-name.json"], settings: { foreground: c.atlas } },
     { scope: ["entity.other.attribute-name", "variable.parameter"], settings: { foreground: c.open } },
@@ -27,8 +27,8 @@ const theme = (name: string, type: "light" | "dark", c: Record<string, string>):
   ],
 });
 // the tokens from web/src/index.css (light, then dark); every colour reads at 4.5:1 or better on its code background
-const IA_LIGHT = theme("ia-light", "light", { ink: "#0A0F1C", muted: "#586274", atlas: "#2453E0", mint: "#1F7A50", ochre: "#8A5A12", open: "#0B6E9E", navy: "#0B1F4D", bad: "#B42F35" });
-const IA_DARK = theme("ia-dark", "dark", { ink: "#F2F4F8", muted: "#9AA3B5", atlas: "#7EA2FF", mint: "#8FE0B5", ochre: "#E7B45C", open: "#5CC3F0", navy: "#C9D6FF", bad: "#FF8A8F" });
+const IA_LIGHT = theme("ia-light", "light", { ink: "#0B0B1A", muted: "#5A5B70", atlas: "#4A3BE8", violet: "#9B2FD6", mint: "#057A5F", ochre: "#8F5B00", open: "#006FB0", navy: "#1A1446", bad: "#C0262D" });
+const IA_DARK = theme("ia-dark", "dark", { ink: "#F4F4FA", muted: "#A3A3BA", atlas: "#9C90FF", violet: "#E08BFF", mint: "#6FF2CF", ochre: "#FFC233", open: "#4CC3FF", navy: "#E0D9FF", bad: "#FF8A8F" });
 
 /** The grammars we load, by every name a Markdown fence might use. Anything else shows as plain, styled text. */
 const LANGS: Record<string, () => Promise<any>> = {

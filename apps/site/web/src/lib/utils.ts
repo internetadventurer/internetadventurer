@@ -8,9 +8,10 @@ export const compact = (x: number) => new Intl.NumberFormat(undefined, { notatio
 export const date = (t?: number | null, len = 10) => (t ? new Date(t * 1000).toISOString().slice(0, len) : "—");
 export const pct = (a: number, b: number) => (b ? Math.round((1000 * a) / b) / 10 : 0);
 
-/** Multi-blue + green: electric, sky, navy, cyan, periwinkle… and green for visited / done. Readable in light and dark. */
-export const C = { glow: "#ACE1AF", emerald: "#6FBF8A", night: "#0A1A45", navy: "#0B1F4D", deep: "#123272", blue: "#1748B5", azure: "#3D7BE0", sky: "#A9CCFF", ice: "#E6F0FF",
-  cyan: "#5FB3E8", peri: "#7B95E8", green: "#6FBF8A", mint: "#ACE1AF", forest: "#2F8A5C" };
+/** The vivid explorer palette for charts and maps: indigo, violet, coral, sky and teal, with teal for visited / done.
+ * Readable in light and dark. (Key names kept from the earlier palette, so callers don't change.) */
+export const C = { glow: "#6FF2CF", emerald: "#14C79A", night: "#0E0B24", navy: "#1A1446", deep: "#3A2FB8", blue: "#5B4BFF", azure: "#7B6BFF", sky: "#C9C2FF", ice: "#EEEDFF",
+  cyan: "#00A3FF", peri: "#C04BFF", green: "#14C79A", mint: "#6FF2CF", forest: "#057A5F" };
 export const PALETTE = [C.blue, C.green, C.sky, C.navy, C.cyan, C.peri, C.mint, C.deep, C.azure, "#A3A3A3"];
 export const REGION_COLORS: Record<string, string> = {
   USA: C.blue, Europe: C.cyan, Asia: C.green, "Americas (ex-USA)": C.peri,

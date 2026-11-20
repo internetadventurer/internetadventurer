@@ -198,7 +198,7 @@ export default function LocationMap() {
       m.addLayer({ id: "fog", type: "fill", source: "fog", layout: { visibility: "none" }, paint: { "fill-color": "#0B1F4D", "fill-opacity": 0.6 } });
       m.addLayer({ id: "heat", type: "heatmap", source: "heat", layout: { visibility: "none" },
         paint: { "heatmap-weight": ["interpolate", ["linear"], ["get", "n"], 1, 0.2, 50, 1], "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 0, 6, 12, 22],
-          "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(0,0,0,0)", 0.2, "#A9CCFF", 0.5, "#3D7BE0", 0.8, "#1748B5", 1, "#0B1F4D"], "heatmap-opacity": 0.85 } });
+          "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(0,0,0,0)", 0.2, "#C9C2FF", 0.5, "#3D7BE0", 0.8, "#5B4BFF", 1, "#0B1F4D"], "heatmap-opacity": 0.85 } });
       m.addLayer({ id: "routes", type: "line", source: "routes", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": ["get", "color"], "line-width": 3, "line-opacity": 0.8 } });
       m.addLayer({ id: "pts", type: "circle", source: "pts", paint: { "circle-color": "#0A5CFF", "circle-radius": 3, "circle-opacity": 0.6, "circle-stroke-width": 0.5, "circle-stroke-color": "#fff" } });
       m.addLayer({ id: "areas-fill", type: "fill", source: "areas", paint: { "fill-color": "#12B76A", "fill-opacity": 0.18 } });

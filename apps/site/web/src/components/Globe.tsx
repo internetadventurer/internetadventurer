@@ -77,11 +77,11 @@ export function Globe(props: { countries?: GlobeCountry[]; height?: number; onPi
         sky: { "atmosphere-blend": 1, "sky-color": C.navy, "horizon-color": C.sky, "fog-color": C.blue } as any,
         sources: { countries: { type: "geojson", data: fc as any } },
         layers: [
-          { id: "ocean", type: "background", paint: { "background-color": "#0A1A45" } },
+          { id: "ocean", type: "background", paint: { "background-color": "#0E0B24" } },
           { id: "land", type: "fill", source: "countries", paint: {
             "fill-color": ["case",
-              ["==", ["get", "been"], 1], ["interpolate", ["linear"], ["get", "heat"], 0, "#D2F0D4", 0.5, "#ACE1AF", 1, "#5FAF7E"],
-              [">", ["get", "waiting"], 0], ["interpolate", ["linear"], ["get", "waiting"], 0, "#24468F", 1, "#A9CCFF"],
+              ["==", ["get", "been"], 1], ["interpolate", ["linear"], ["get", "heat"], 0, "#D2F0D4", 0.5, "#6FF2CF", 1, "#5FAF7E"],
+              [">", ["get", "waiting"], 0], ["interpolate", ["linear"], ["get", "waiting"], 0, "#24468F", 1, "#C9C2FF"],
               "#1D3570"],
             "fill-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 1, 0.92] } },
           { id: "borders", type: "line", source: "countries", paint: { "line-color": "rgba(255,255,255,0.18)", "line-width": 0.5 } },
