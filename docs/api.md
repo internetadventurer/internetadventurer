@@ -1,68 +1,53 @@
-# The external API
+# The external API and developer platform
 
-Read your own places from your other apps: a personal site, a script, a dashboard. Like a library card rather than a
-house key, a key reads only what you allow, and you can cancel it at any time. Code: `server/features/extapi.ts`,
-`server/routes/external.ts`.
+An open API for places and travel: open place data for anyone, and each member's own places, check-ins, lists and trips
+for the apps they authorize. The reference lives in the **developer portal** at `/developers`, rendered from the API's
+own OpenAPI 3.1 document (`/api/external/v1/openapi.json`), so the docs can't drift from the code.
 
-## Keys
+## How it is built
 
-Make a key in **Privacy center › Apps that can read**. You choose:
+One list of operations, `server/features/extapi-spec.ts`, drives three things:
 
-- **What it may read:** `places` (where you've checked in), `visits` (how often, first and last date), `lists` (your
-  lists and saved places).
-- **How precisely:** exact places, or cities only (no coordinates or addresses).
-
-The key (`ia_key_…`) is shown once; only its SHA-256 hash is stored. Revoking it stops it at once. Up to 10 keys.
-
-## Rules
-
-- Read-only, and only your own data.
-- A place inside one of your privacy zones, or a private home, is never returned.
-- Dates are days, never times. Notes on check-ins and who you were with are not exposed.
-- 600 requests an hour per key (then `429`). Responses are never cached (`Cache-Control: private, no-store`).
-- Any origin may call it (`Access-Control-Allow-Origin: *`); no cookies are read. Keep the key on a server, not in a
-  page's JavaScript, unless it is a cities-only key you are happy to publish.
-
-## Endpoints
-
-Base: `https://internetadventurer.com/api/external/v1`. Send `Authorization: Bearer ia_key_…`.
-
-| Endpoint | Scope | Returns |
+| Surface | Where | Notes |
 | --- | --- | --- |
-| `GET /me` | any | `handle`, `name`, the key's `scopes`, `precision` and limits |
-| `GET /places` | `places` | `{ places: [...], next_cursor }`, ordered by id |
-| `GET /places.geojson` | `places`, exact precision | the same page as a GeoJSON `FeatureCollection` of points |
-| `GET /lists` | `lists` | `{ lists: [{ id, name, description, kind, places }] }` |
-| `GET /lists/:id` | `lists` | `{ list, places: [...] }`, each place with its `note` |
+| REST | `/api/external/v1/...` | `server/routes/external.ts` registers a route per operation |
+| OpenAPI 3.1 | `/api/external/v1/openapi.json` | built from the same list; the portal renders it with curl, Python and TypeScript examples |
+| MCP | `POST /api/external/mcp` | stateless JSON-RPC; each operation is a tool (`listPlaces` becomes `list_places`) |
 
-`/places` and `/places.geojson` take `cc` (two-letter country), `category`, `q` (name contains), `since` (`YYYY-MM-DD`,
-last visit on or after), `limit` (1 to 500, default 100) and `cursor` (the previous page's `next_cursor`).
+Add an operation to `OPS` and it appears in all three. The data access is in `server/features/extapi.ts`.
 
-A place: `id`, `name`, `category`, `city`, `region`, `country`, `cc`; with exact precision also `lat`, `lng`,
-`address`; with the `visits` scope also `visits`, `first_visit`, `last_visit`.
+## Two tiers
 
-Errors are `{ "detail": "..." }` with `401` (no or bad key), `403` (the key can't read that), `404` or `429`.
+- **Open (no credential):** `/open/search`, `/open/places/{slug}`, `/open/journeys`. Cached for five minutes, limited
+  per network address like the rest of the public site.
+- **Member (credential):** `/me`, `/places`, `/places.geojson`, `/checkins` (read, create, delete),
+  `/checkins/places`, `/lists`, `/lists/{id}`, `/trips`, `/stats`.
 
-## Example
+## Apps and credentials
 
-```python
-import httpx
+A member makes an **app** in the portal, then **credentials** for it (`ia_key_…`, shown once, stored as a SHA-256
+hash). Each credential has:
 
-def all_places(key: str, **filters) -> list[dict]:
-    """Every place the key may read, following the cursor."""
-    places, cursor = [], None
-    with httpx.Client(base_url="https://internetadventurer.com/api/external/v1",
-                      headers={"Authorization": f"Bearer {key}"}, timeout=30) as api:
-        while True:
-            page = api.get("/places", params={**filters, "limit": 500, **({"cursor": cursor} if cursor else {})})
-            page.raise_for_status()
-            body = page.json()
-            places += body["places"]
-            cursor = body["next_cursor"]
-            if not cursor:
-                return places
+- **Scopes:** `places`, `visits`, `lists`, `checkins`, `trips`, `stats` (reading) and `checkin` (checking in and
+  removing check-ins made here).
+- **Precision:** exact, or cities only (no coordinates or addresses).
+- **A limit:** 600 requests an hour, then `429`.
 
-import os
+Rules that hold for every credential: only the member's own data; nothing inside a privacy zone and no private homes;
+check-ins made through the API are shared with nobody unless `circles` is given; revoking a credential, or deleting
+its app, stops it at once. The privacy center lists every app that can read or check in. A member with an app gets the
+Developer badge. Up to 10 apps a member and 10 credentials an app.
 
-portugal = all_places(os.environ["IA_KEY"], cc="PT")
-```
+Tables: `apps`, `api_keys` (server-owned, row-level security on with no member policy).
+
+## SDKs
+
+`web/public/sdk/internetadventurer.py` (httpx) and `internetadventurer.ts` (fetch), served from `/sdk/`. Single files
+to copy into a project; both follow pages and retry only reads. They are not published to PyPI or npm.
+
+## Using it as the backend for another app
+
+To replace Swarm in an app of your own: make an app and a credential with `checkins`, `places`, `lists` and `checkin`;
+backfill with `GET /checkins` (follow `next_before`); keep in sync with `GET /checkins?after=<last seen time>`; write
+with `POST /checkins`. History synced from Foursquare and check-ins made here come back in one list, each marked with
+its `source`.

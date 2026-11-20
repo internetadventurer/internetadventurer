@@ -51,7 +51,7 @@ One per hub: its promise, who it's for, what it does, and the tests that prove i
 | [Community](specs/community.md) | how far everyone has gone, totals only |
 | [Platform](specs/platform.md) | your history is safe, yours to take anywhere, and keeps working when things break |
 | [Check-ins, circles and privacy: the frontend](specs/frontend-social.md) | one audience model for check-ins, places, circles, federation and the privacy center |
-| [The external API](api.md) | read your own places from your other apps with an API key: scopes, precision, endpoints |
+| [The external API and developer platform](api.md) | open data and member APIs, apps and credentials, OpenAPI, MCP and SDKs |
 | [Publishing, newsletter, photo library and KPIs](specs/publishing.md) | journeys under editorial review, AI drafts, the newsletter, the photo library and Admin › KPIs |
 
 **Product requirements:** [MVP and KPIs](prd/product.md) (the 13 MVP items, all built, the 21 KPIs and how each is

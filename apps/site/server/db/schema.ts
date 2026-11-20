@@ -916,10 +916,17 @@ export const kpiAudits = pgTable("kpi_audits", {
  * apps. Only the SHA-256 hash is kept; the key is shown once. Each key says what it may read and how precisely.
  * Server-owned: RLS on with no member policy.
  */
+/** A developer's app on the external API: what its credentials belong to. Server-owned. */
+export const apps = pgTable("apps", {
+  id: text().primaryKey(), ownerId: text().notNull().references(() => user.id, { onDelete: "cascade" }), name: text().notNull(),
+  description: text(), website: text(), createdAt: epoch().notNull(),
+}, (t) => [index().on(t.ownerId)]).enableRLS();
+
 export const apiKeys = pgTable("api_keys", {
   id: text().primaryKey(), userId: text().notNull().references(() => user.id, { onDelete: "cascade" }), name: text().notNull(),
+  appId: text().references(() => apps.id, { onDelete: "cascade" }),
   hash: text().notNull().unique(), hint: text().notNull(),                    // the key's last four characters, to tell keys apart
-  scopes: text().array().notNull(),                                           // places | visits | lists
+  scopes: text().array().notNull(),                                           // see SCOPES in features/extapi.ts
   precision: text().notNull().default("exact"),                               // exact | city (no coordinates or addresses)
   createdAt: epoch().notNull(), lastUsedAt: epoch(), revokedAt: epoch(),
 }, (t) => [index().on(t.userId)]).enableRLS();

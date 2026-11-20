@@ -1748,31 +1748,50 @@ test("contact: a visitor writes to us from the footer, a mistake is caught besid
   await ctx.close();
 });
 
-test("api keys: make a key in the privacy center, read your places with it from outside, revoke it", async ({ page, playwright }) => {
+test("developers: read the docs signed out, make an app and a credential, use it from outside, and revoke it", async ({ page, browser, playwright }) => {
+  // a visitor reads the portal and calls the open API with no credential
+  const ctx = await browser.newContext({ serviceWorkers: "block" });
+  const v = await ctx.newPage();
+  await v.goto("/developers");
+  await expect(v.getByRole("heading", { name: "Reference" })).toBeVisible();
+  await expect(v.getByTestId("api-op").filter({ hasText: "/checkins" }).first()).toBeVisible();
+  await v.getByRole("button", { name: "Python" }).click();
+  await v.getByTestId("api-op").filter({ hasText: "Check in" }).first().locator("summary").click();
+  await expect(v.getByTestId("api-op").filter({ hasText: "Check in" }).first()).toContainText("httpx.post(");
+  expect((await v.request.get("/api/external/v1/open/search?q=lis")).status()).toBe(200);
+  expect((await v.request.get("/sdk/internetadventurer.py")).status()).toBe(200);
+  await ctx.close();
+  // a member makes an app and a credential
   await signIn(page, "owner");
   if (!(await (await page.request.get("/api/v1/trips")).json()).trips?.length) {
     await page.request.post("/api/v1/sync/restart", { data: {} }); await settled(page);
   }
-  await page.goto("/privacy-center");
-  const card = page.getByTestId("privacy-api-keys");
-  await card.getByLabel("New key for").fill("My website");
-  await card.getByLabel("How often and when (dates only)").check();
-  await card.getByTestId("api-key-create").click();
-  const key = (await card.getByTestId("api-key-value").innerText()).trim();
+  await page.goto("/developers");
+  const apps = page.getByTestId("developer-apps");
+  await apps.getByLabel("Name", { exact: true }).fill("My website");
+  await apps.getByTestId("app-create").click();
+  const app = apps.getByTestId("developer-app").filter({ hasText: "My website" });
+  await app.getByTestId("key-new").click();
+  await app.getByLabel("Credential name").fill("Production");
+  await app.getByRole("checkbox", { name: /^visits/ }).check();
+  await app.getByRole("checkbox", { name: /^checkin /, exact: false }).check();
+  await app.getByTestId("key-create").click();
+  const key = (await apps.getByTestId("api-key-value").innerText()).trim();
   expect(key).toMatch(/^ia_key_/);
-  await expect(card.getByTestId("api-key-list")).toContainText("My website");
-  // another app, with no cookies: only the key
+  // another app, with no cookies: only the credential
   const outside = await playwright.request.newContext({ baseURL: new URL(page.url()).origin, extraHTTPHeaders: { authorization: `Bearer ${key}` } });
-  const r = await outside.get("/api/external/v1/places?limit=5");
-  expect(r.status()).toBe(200);
-  const body = await r.json();
-  expect(body.places.length).toBeGreaterThan(0);
+  const body = await (await outside.get("/api/external/v1/places?limit=5")).json();
   expect(body.places[0]).toMatchObject({ name: expect.any(String), visits: expect.any(Number) });
   expect((await outside.get("/api/external/v1/lists")).status()).toBe(403);
-  // revoked: it stops at once
-  await card.getByRole("button", { name: "Revoke" }).click();
-  await card.getByRole("button", { name: "Revoke it?" }).click();
-  await expect(card).toContainText("No keys.");
+  const made = await outside.post("/api/external/v1/checkins", { data: { venue_id: body.places[0].id, note: "From my app" } });
+  expect(made.status()).toBe(201);
+  // the privacy center shows it; revoking stops it at once
+  await page.goto("/privacy-center");
+  await expect(page.getByTestId("privacy-api-keys")).toContainText("My website");
+  await page.goto("/developers");
+  await page.getByTestId("developer-app").filter({ hasText: "My website" }).getByRole("button", { name: "Revoke" }).click();
+  await page.getByRole("button", { name: "Revoke it?" }).click();
+  await expect(page.getByTestId("developer-app").filter({ hasText: "My website" })).toContainText("No credentials yet.");
   expect((await outside.get("/api/external/v1/places")).status()).toBe(401);
   await outside.dispose();
 });

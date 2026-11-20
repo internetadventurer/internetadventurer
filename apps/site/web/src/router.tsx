@@ -72,6 +72,7 @@ const Editorial = page(() => import("./routes/Editorial"));
 const JourneyPage = page(() => import("./routes/Journey"));
 const Newsletter = page(() => import("./routes/Newsletter"));
 const Contact = page(() => import("./routes/Contact"));
+const Developers = page(() => import("./routes/Developers"));
 const PhotoLibrary = page(() => import("./routes/PhotoLibrary"));
 const Timeline = page(() => import("./routes/Timeline"));
 const LocationMap = page(() => import("./routes/LocationMap"));
@@ -169,6 +170,7 @@ const routes = {
   journey: r("/journey/$slug", JourneyPage),
   newsletter: r("/newsletter", Newsletter, true),
   contact: r("/contact", Contact, true),
+  developers: r("/developers", Developers, true),
   photoLibrary: r("/photos", PhotoLibrary),
   timeline: r("/timeline", Timeline),
   person: r("/people/$handle", Person),
@@ -208,7 +210,7 @@ const routes = {
   trails: r("/places/trails", Trails, true),
 };
 
-const routeTree = root.addChildren([routes.timeline, routes.circles, routes.circle, routes.checkIn, routes.myPlace, routes.privacyCenter, routes.myJourneys, routes.myJourney, routes.editorial, routes.journey, routes.newsletter, routes.contact, routes.photoLibrary, routes.person, routes.invite, routes.safety, routes.safetyPerson, routes.seen, routes.overview, routes.you, routes.play, routes.features, routes.useCases, routes.explore, routes.checkins, routes.places, routes.atlas, routes.best, routes.top, routes.lists,
+const routeTree = root.addChildren([routes.timeline, routes.circles, routes.circle, routes.checkIn, routes.myPlace, routes.privacyCenter, routes.myJourneys, routes.myJourney, routes.editorial, routes.journey, routes.newsletter, routes.contact, routes.developers, routes.photoLibrary, routes.person, routes.invite, routes.safety, routes.safetyPerson, routes.seen, routes.overview, routes.you, routes.play, routes.features, routes.useCases, routes.explore, routes.checkins, routes.places, routes.atlas, routes.best, routes.top, routes.lists,
   routes.list, routes.account, routes.privacy, routes.terms, routes.builtWith, routes.open, routes.openPhilosophy, routes.openCommunity, routes.openData, routes.openPlatform, routes.openSource, routes.openFederated, routes.openImpact, routes.world, routes.place, routes.legal, routes.dataRef, routes.progress, routes.community, routes.explorer, routes.admin, routes.adminTab, routes.adminOld, routes.adminOldTab, routes.login, routes.signup, routes.reset, routes.trips, routes.journal, routes.friends, routes.habits, routes.story, routes.storyCompare, routes.wonders, routes.tastes, routes.journeys, routes.tours, routes.tour, routes.plans, routes.plan, routes.continent, routes.bestLists, routes.streets, routes.compare, routes.weekend,
   routes.games, routes.guess, routes.room, routes.challenge, routes.higherLower,
   routes.passport, routes.year, routes.timeMachine, routes.day, routes.bingo, routes.labs, routes.location,

@@ -56,9 +56,11 @@ export default function Privacy() {
             page-to-page steps per day, by page type (for example "an explorer page", never which one) and whether the viewer was
             signed in. No IP address, account, cookie or device identifier is stored with these counts. They are off when your browser
             sends Do Not Track or Global Privacy Control.</p>
-          <p><b>API keys:</b> if you make an API key in the privacy center, whoever holds it can read what you allowed (your places,
-            visit dates or lists, at the precision you chose) until you revoke it. We store only a one-way hash of the key and when it
-            was last used. Places inside your privacy zones are never returned.</p>
+          <p><b>Apps and credentials:</b> if you make an app and a credential in Developers, whoever holds that credential can do what
+            you allowed (read your places, visit dates, check-ins, lists, trips or totals at the precision you chose, or check in for
+            you) until you revoke it. We store only a one-way hash of the credential, when it was last used and how many requests it
+            made this hour. Places inside your privacy zones are never returned. The open data API needs no account and gets no
+            personal data.</p>
           <p><b>Messages you send us:</b> the contact page emails your name, the address you give, the topic and your message to
             our inbox (help@internetadventurer.com) through Resend, with your address as the reply-to so we can answer. The site
             itself keeps none of it; to limit abuse it counts messages per hour against a one-way hash of your network address.</p>

@@ -51,6 +51,8 @@ async function curves() {
   return Object.fromEntries(cols.map((c) => [c, { members: Number(row?.[`n_${c}`] ?? 0), cut: (row?.[c] ?? []) as number[] }]));
 }
 
+const appsOf = async (uid: string) => Number((await queryOne<{ n: number }>(db(), sql`select count(*)::int n from apps where owner_id = ${uid}`))?.n ?? 0);
+
 /** Badges for one member (their own standing against the community). */
 export async function forMember(uid: string): Promise<{ badges: Badge[]; special: { id: string; label: string; blurb: string; value: number }[] }> {
   const [stats, cv] = await Promise.all([queryOne<any>(db(), sql`select * from user_stats where user_id = ${uid}`), curves()]);
@@ -82,6 +84,7 @@ export async function forMember(uid: string): Promise<{ badges: Badge[]; special
     { id: "trailblazer", label: "Trailblazer", blurb: "Cities where you were the community's first explorer", value: first?.n ?? 0 },
     { id: "off-the-path", label: "Off the beaten path", blurb: "Parks, sites and wonders two or fewer members have seen", value: rare?.n ?? 0 },
     { id: "all-continents", label: "All seven", blurb: "Every continent, Antarctica included", value: Number(stats?.continents ?? 0) >= 7 ? 1 : 0 },
+    { id: "developer", label: "Developer", blurb: "Apps you've built on the open API", value: await appsOf(uid) },
   ].filter((b) => b.value > 0);
   return { badges, special };
 }
