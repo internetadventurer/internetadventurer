@@ -69,15 +69,15 @@ function PlayStrip() {
 }
 
 const PILLARS = [
-  { t: "Bring your history", d: "Import years of check-ins and location history from any app or device: Google Timeline, check-in apps, GPX, KML, GeoJSON and your photos. One timeline, yours to keep." },
-  { t: "See it as one map", d: "Every visit becomes a real place: countries, cities, parks, UNESCO sites and wonders, with your progress on each." },
-  { t: "Compare with the world", d: "Measure your map against the world's best places and lists, and against explorers who chose to share." },
-  { t: "Plan what's next", d: "Themed tours, the best places this weekend, trips with friends, and the best time to go." },
+  { t: "One archive, every source", d: "Check-in apps, Google Timeline, GPS tracks and your photos merged into one record of your places that outlives any app, exportable in full." },
+  { t: "Every fact credited", d: "Each visit keeps where it came from and each place fact its source, so you can trust what you see and show others why." },
+  { t: "Shared on your terms", d: "Private by default. Circles for partner, family and friends, each at the precision you choose, and the public only when you opt in." },
+  { t: "Open to your tools", d: "An open API, an MCP server and our phone app: any app or assistant you authorize reads exactly what you allowed, and you can take it back." },
 ];
 const STEPS = [
   { t: "Create your account", d: "Email and password. You start private." },
-  { t: "Connect your history", d: "Check-in apps in a click, and files from anywhere: timelines, GPS tracks and photos." },
-  { t: "Explore, level up, join in", d: "Milestones, badges and levels from Local explorer to Legend, and the community when you choose." },
+  { t: "Bring your history", d: "Connect a check-in app, or add timelines, GPS tracks and photos. Every record keeps its source." },
+  { t: "See it, share it, use it", d: "Your map, trips and lifetime stats; circles when you want them; and the apps you choose to connect." },
 ];
 
 function Welcome() {
@@ -90,8 +90,9 @@ function Welcome() {
             <span class="h-1.5 w-1.5 rounded-full bg-ok" />Free · open data · private by default</div>
           <h1 class="mt-5 text-5xl font-extrabold leading-[1.0] tracking-tight md:text-7xl">Everywhere you've been.<br />
             <span class="text-horizon">Everything worth seeing.</span></h1>
-          <p class="mt-5 text-lg leading-relaxed text-muted-foreground">Internet Adventurer is a home for your location history and a
-            community of explorers. Bring your past from anywhere, see it as one map of real places, and find where to go next.</p>
+          <p class="mt-5 text-lg leading-relaxed text-muted-foreground">Internet Adventurer is the member-owned record of a life's places.
+            Bring your past from every app and device into one archive that's yours for good, see it as one map of real places, and share it only as
+            precisely as you choose.</p>
           <div class="mt-7 flex flex-wrap gap-3">
             <a href={SIGNUP} class="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground hover:opacity-90">
               Create your free account<ArrowRight class="h-4 w-4" /></a>
@@ -108,7 +109,7 @@ function Welcome() {
       </section>
 
       <section>
-        <h2 class="text-2xl font-semibold tracking-tight">One place for a life of exploring</h2>
+        <h2 class="text-2xl font-semibold tracking-tight">A record of your places that's yours for good</h2>
         <div class="mt-5 grid gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-2 lg:grid-cols-4">
           <For each={PILLARS}>{(p, i) => (
             <div class="bg-card p-6"><div class="text-xs font-semibold text-primary">0{i() + 1}</div>
@@ -127,10 +128,11 @@ function Welcome() {
         </div>
         <div class="rounded-3xl border bg-card p-6">
           <h2 class="text-2xl font-semibold tracking-tight">Open by design</h2>
-          <p class="mt-2 text-sm text-muted-foreground">Built on open data with every source credited, defensible from the start, private until you
-            opt in, federated over ActivityPub, and open source from our first public release.</p>
+          <p class="mt-2 text-sm text-muted-foreground">Like a library, not a bookshop: free, kept for the long term, and better the more people care
+            for it. Built on open data with every source credited, private until you opt in, federated over ActivityPub, and open source from our
+            first public release.</p>
           <div class="mt-4 flex flex-wrap gap-2 text-sm">
-            <For each={[["/open/philosophy", "Why we're building this"], ["/open/data", "Open data"], ["/legal", "Data flows and terms"], ["/use-cases", "Where it's headed"]] as const}>{([to, l]) => (
+            <For each={[["/open", "About"], ["/open/vision", "The vision"], ["/open/data", "Open data"], ["/platform", "Build on it"], ["/legal", "Data flows and terms"]] as const}>{([to, l]) => (
               <Link to={to} class="rounded-full border px-3 py-1.5 hover:bg-muted">{l} →</Link>)}</For>
           </div>
         </div>

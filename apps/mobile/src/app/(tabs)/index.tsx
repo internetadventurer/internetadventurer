@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, RefreshControl, Text, TextInput, View } from "react-native";
 import { qs, useApi, type Checkin, type CheckinQuery } from "@/lib/api";
 import { C } from "@/lib/config";
-import { CheckinRow, Chip, Separator } from "@/components/ui";
+import { CheckinRow, Chip, PoweredByFoursquare, Separator } from "@/components/ui";
 
 type Page = { checkins: Checkin[]; next_before: number | null };
 const YEAR = String(new Date().getFullYear());
@@ -65,7 +65,7 @@ export default function Checkins() {
         onEndReached={() => { if (next && !loading) load(next); }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}
         ListEmptyComponent={loading ? undefined : <Text style={{ padding: 24, textAlign: "center", color: C.muted }}>{q ? "Nothing matches." : "No check-ins yet. Check in from the next tab."}</Text>}
-        ListFooterComponent={loading && !refreshing ? <ActivityIndicator style={{ margin: 16 }} color={C.primary} /> : undefined}
+        ListFooterComponent={loading && !refreshing ? <ActivityIndicator style={{ margin: 16 }} color={C.primary} /> : items.some((k) => k.source === "foursquare") ? <PoweredByFoursquare /> : undefined}
       />
     </View>
   );

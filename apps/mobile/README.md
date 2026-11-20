@@ -11,6 +11,9 @@ your check-ins. It is an ordinary API client, so everything it does is open to a
 | A check-in | Where and when (in its own local time), with whom; edit the note or remove one made here | `GET`, `PATCH`, `DELETE /checkins/{id}` |
 | Account | Who you are and what the app may do; sign out | `GET /me` |
 
+Screens that show place data from Foursquare (the check-ins list, the check-in picker, a Foursquare check-in) carry
+the "Powered by Foursquare" credit its terms require.
+
 ## Run it
 
 1. Register the app at `/platform/dashboard` (no client secret: a native app is a public client) with the redirect

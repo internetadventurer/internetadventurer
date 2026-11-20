@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from "react-native";
 import { qs, useApi, type Checkin, type Place } from "@/lib/api";
 import { C } from "@/lib/config";
-import { Button, Separator } from "@/components/ui";
+import { Button, PoweredByFoursquare, Separator } from "@/components/ui";
 
 type Nearby = { yours: Place[]; reference: Place[]; city?: { name: string } | null };
 
@@ -88,8 +88,10 @@ export default function CheckIn() {
                 <Text style={{ fontSize: 16, fontWeight: "600", color: C.ink }}>{item.name}</Text>
                 <Text style={{ fontSize: 13, color: C.muted }}>{[item.category, item.distance_m != null ? `${Math.round(item.distance_m)} m` : null, (near?.yours ?? []).some((y) => y.id === item.id) ? "been here" : null].filter(Boolean).join(" · ")}</Text>
               </Pressable>)}
-            ListFooterComponent={q.trim().length > 1 ? (
-              <View style={{ padding: 16 }}><Button label={busy ? "Checking in…" : `Check in at “${q.trim()}” here`} tone="plain" disabled={busy} onPress={send} /></View>) : undefined}
+            ListFooterComponent={<>
+              {q.trim().length > 1 ? <View style={{ padding: 16 }}><Button label={busy ? "Checking in…" : `Check in at “${q.trim()}” here`} tone="plain" disabled={busy} onPress={send} /></View> : null}
+              {places.length ? <PoweredByFoursquare /> : null}
+            </>}
             ListEmptyComponent={near ? <Text style={{ padding: 24, textAlign: "center", color: C.muted }}>No places found nearby. Type a name to add one.</Text> : <ActivityIndicator style={{ margin: 24 }} color={C.primary} />}
           />
           {msg ? <Text accessibilityRole="alert" style={{ color: C.bad, padding: 12 }}>{msg}</Text> : null}

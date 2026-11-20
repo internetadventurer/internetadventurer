@@ -39,11 +39,31 @@ export function LegalPage(props: { page: string; title: string; intro: JSX.Eleme
 }
 
 /** Required Foursquare data attribution (Places API EULA §2.2 / Usage Guidelines: credit Foursquare wherever its data appears). */
+/** The Foursquare mark and words, linking to Foursquare (their Trademark and Brand Feature Guidelines: the "Powered by
+ * Foursquare" logo, implying no endorsement). */
 export function PoweredByFoursquare(props: { class?: string }) {
   return (
     <a href="https://foursquare.com" target="_blank" rel="noopener" class={`inline-flex items-center gap-1.5 ${props.class ?? ""}`}>
       <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" aria-hidden="true"><path fill="#F94877" d="M5 2h13.5c1 0 1.4.9 1.2 1.8l-3 15c-.2.8-.7 1.2-1.4 1.2h-4.1l-4.6 5V3.2C6.6 2.5 5.8 2 5 2z" /></svg>
       Powered by Foursquare
     </a>
+  );
+}
+
+/** Pages that don't show place data from Foursquare: settings, the admin, the platform, legal and the product's own
+ * pages. Everything else a member with an imported history sees can, so it carries the credit. */
+const NO_FOURSQUARE = /^\/(administration|platform|developers|oauth|account|settings|privacy-policy|terms-of-use|legal|contact|open|built-with|about|newsletter|features|use-cases|authentication|privacy-center|safety|circles)(\/|$)/;
+export const showsFoursquareData = (path: string) => !NO_FOURSQUARE.test(path);
+
+/**
+ * The credit Foursquare's terms ask for on every page or screen where its place data appears (Places API EULA 2.2,
+ * the Visual Credit policy): shown under the page, only for members whose history came from Foursquare, only on pages
+ * that show it. Venue names link back to Foursquare where we show a single venue.
+ */
+export function FoursquareCredit() {
+  return (
+    <p class="mt-10 flex items-center gap-2 text-xs text-muted-foreground" data-testid="fsq-credit">
+      Place data on this page <PoweredByFoursquare class="font-medium text-foreground hover:text-primary" />
+    </p>
   );
 }

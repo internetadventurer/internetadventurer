@@ -103,7 +103,7 @@ const STEPS: [string, string, string, string][] = [
 export function Platform() {
   return (
     <PlatformPage testid="platform" title="Build on Internet Adventurer"
-      subtitle="An open location API: places, check-ins, trails and trips, with each member in charge of their own data. Open data needs no key; members' data comes with their consent. Free."
+      subtitle="Build on the member-owned record of a life's places: check-ins, places, trails, trips and open place knowledge, with each member deciding exactly what your app sees. Open data needs no key; members' data comes with their consent. Free."
       actions={<Link to={P.quickstart as any} class={`border border-white/25 bg-white/10 text-white hover:bg-white/15 ${pill}`}>Quick start <ArrowRight class="h-4 w-4" /></Link>}>
       <div class="space-y-12">
         <section aria-labelledby="hero-code-h" class="grid items-center gap-8 lg:grid-cols-[1fr_1.15fr]" data-testid="platform-hero-code">

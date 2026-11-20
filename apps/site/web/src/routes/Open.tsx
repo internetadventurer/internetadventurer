@@ -12,6 +12,7 @@ import { get } from "~/lib/api";
 import { n } from "~/lib/utils";
 import { PUBLIC_FLOWS as FLOWS } from "~/lib/dataflows";
 import { Overridable } from "~/components/Overridable";
+import { PoweredByFoursquare } from "~/components/Legal";
 
 const SECTIONS = [
   { group: "Product", to: "/open/vision", label: "Vision", icon: Compass, blurb: "What we're building, the use cases only an open archive can solve, and the roadmap." },
@@ -75,7 +76,11 @@ const List = (p: { items: [string, string, boolean?][] }) => (
 
 export default function OpenIndex() {
   return (
-    <Shell page="open" eyebrow="Open" title="Open by design" lead="Internet Adventurer is built in the open: open data in and out, an open federated protocol, and open source from the first public release. Here's how, and why.">
+    <Shell page="open" eyebrow="About" title="The member-owned record of a life's places" lead="Internet Adventurer keeps one archive of everywhere you've been, from every app and device you've used, that outlives any of them, says where every fact came from, and is shared only at the precision you choose. It's built in the open: open data in and out, an open API and federation, and open source from the first public release.">
+      <section class="grid gap-3 md:grid-cols-3" data-testid="about">
+        <For each={ABOUT}>{([t, d]) => (
+          <div class="rounded-3xl border bg-card p-5"><div class="font-semibold">{t}</div><p class="mt-1 text-sm text-muted-foreground">{d}</p></div>)}</For>
+      </section>
       <For each={GROUPS}>{(g) => (
         <section aria-labelledby={`open-${g}`} data-testid="open-group">
           <h2 id={`open-${g}`} class="font-display mb-3 text-2xl font-semibold">{g}</h2>
@@ -86,9 +91,27 @@ export default function OpenIndex() {
                 <p class="mt-1 text-sm text-muted-foreground">{s.blurb}</p></Link>)}</For>
           </div>
         </section>)}</For>
+      <section class="rounded-[24px] border bg-card p-5 md:p-7" aria-labelledby="credits" data-testid="about-credits">
+        <h2 id="credits" class="font-display text-2xl font-semibold">Credits</h2>
+        <div class="mt-3 space-y-3 text-sm leading-relaxed text-muted-foreground">
+          <p>Made by <a href="https://dustinwhittle.com" target="_blank" rel="noopener" class="text-primary hover:underline">Dustin Whittle</a>, built
+            together with Claude. Place knowledge comes from open data, every source credited on <Link to="/built-with" class="text-primary hover:underline">Built with</Link> and
+            in <Link to="/legal" class="text-primary hover:underline">Legal &amp; data flows</Link>.</p>
+          <p class="flex flex-wrap items-center gap-2"><PoweredByFoursquare class="font-semibold text-foreground hover:text-primary" />
+            <span>Imports from Foursquare and Swarm, with each member's permission. Foursquare® and its logos are trademarks of Foursquare Labs, Inc.;
+              their use doesn't mean Foursquare endorses Internet Adventurer.</span></p>
+        </div>
+      </section>
     </Shell>
   );
 }
+
+/** What it is, in three lines: the vision's two layers and who AI answers to. */
+const ABOUT: [string, string][] = [
+  ["A private layer", "Your own relationship to places: check-ins, visits, trails, photos and trips from every source, private by default, exportable in full, yours to delete."],
+  ["A public layer", "Open knowledge about places, from countries to streets, built on open data and improved by people who have actually been there."],
+  ["Like a library", "Free to use, kept for the long term, and better the more people care for it. AI is a client of both layers, never the product."],
+];
 
 /** @public loaded by name from the router */
 export function Philosophy() {

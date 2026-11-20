@@ -4,6 +4,7 @@ import { For, Show } from "solid-js";
 import { Archive, Lock, Settings2, CalendarClock, Feather, Gauge, HardDrive, Moon, Search, Zap, Award, BookOpen, Bot, CalendarHeart, Compass, Database, Dices, FlaskConical, Globe2, Grid3x3, History, Layers, Map as MapIcon, Mountain, Route, ShieldCheck, Stamp, Users, Wine, Workflow } from "@lucide/solid";
 import { get } from "~/lib/api";
 import { compact, n } from "~/lib/utils";
+import { PoweredByFoursquare } from "~/components/Legal";
 
 type Item = { name: string; url: string; what: string; license?: string };
 
@@ -45,14 +46,16 @@ LEAN.push(
   { icon: ShieldCheck, title: "Errors you can act on", body: "Every failure says what broke and what to do, with a reference that matches the server log (RFC 9457 problem details), whether it's the database, Foursquare, storage, a timeout or the network." },
   { icon: Lock, title: "A policy built from the services in use", body: "The Content-Security-Policy is computed from the services this deployment uses, with a stricter report-only successor whose reports land in Admin › Security." },
 );
-/** The platform we're building towards (see the roadmap on /use-cases): planned, not yet live. */
+/** The end state we're building towards (the roadmap on /open/vision and the end-state architecture): planned, not yet live. */
 const PLANNED: Item[] = [
-  { name: "PostGIS", url: "https://postgis.net", what: "The location layer: every member's raw points, stays and trips, private, with resolved places on top" },
-  { name: "ActivityPub", url: "https://www.w3.org/TR/activitypub/", what: "Our own federated check-ins: members as actors, check-ins as Arrive activities on Places, friends as approved follows" },
-  { name: "Kotlin Multiplatform", url: "https://kotlinlang.org/docs/multiplatform.html", what: "One shared mobile core (API client, offline store and sync, check-in queue, location) under native apps" },
-  { name: "SwiftUI & Jetpack Compose", url: "https://developer.apple.com/xcode/swiftui/", what: "Native iPhone and Android apps, then watchOS and Wear OS for check-ins and friends nearby" },
-  { name: "MLX", url: "https://github.com/ml-explore/mlx", what: "The Mac ops app runs open models on Apple silicon: resolving places, photo memory and recaps, at no cloud cost" },
-  { name: "Open data API & archive", url: "https://opendatacommons.org", what: "Everything we resolve from open data, given back as a free API and a monthly archive, with every source and license" },
+  { name: "PostGIS location layer", url: "https://postgis.net", what: "Every member's raw points, stays and trips, private, with each stay resolved to an open place, a confidence and the member's override" },
+  { name: "Multi-witness merge", url: "/open/vision", what: "A check-in, a GPS stop, a workout and photos from one hour become one visit with a confidence, each witness labelled by its source" },
+  { name: "Cited answers", url: "/open/vision", what: "Ask your own archive; every answer links to the records behind it, and with no record there is no answer. Off unless you turn it on" },
+  { name: "A published export schema", url: "/open/data", what: "GeoJSON and ActivityStreams, with an export that round-trips, so a life's places can be opened by anyone you hand them to" },
+  { name: "Open place index", url: "https://opensource.foursquare.com/os-places/", what: "Our own conflation of Foursquare Open Source Places, Overture, OpenStreetMap and Wikidata, in Parquet in our bucket, with a concordance of ids" },
+  { name: "Watch apps", url: "https://docs.expo.dev", what: "watchOS and Wear OS for check-ins and friends nearby, after the phone app" },
+  { name: "MLX", url: "https://github.com/ml-explore/mlx", what: "A Mac ops app that runs open models on Apple silicon: resolving places, photo memory and recaps, at no cloud cost" },
+  { name: "Open data API & archive", url: "https://opendatacommons.org", what: "What we resolve from open data and what members confirm, given back as a free API and a monthly archive, one layer per license" },
 ];
 
 const STACK: { group: string; items: Item[] }[] = [
@@ -64,7 +67,21 @@ const STACK: { group: string; items: Item[] }[] = [
     { name: "MapLibre GL", url: "https://maplibre.org", what: "The globe, maps and the atlas" },
     { name: "Chart.js", url: "https://www.chartjs.org", what: "Charts" },
     { name: "flag-icons", url: "https://flagicons.lipis.dev", what: "Country flags, one small SVG per country, loaded only when shown" },
+    { name: "Shiki", url: "https://shiki.style", what: "Code highlighted in the site's own colours, grammars loaded on first use" },
+    { name: "Mermaid", url: "https://mermaid.js.org", what: "Diagrams in the docs, drawn only when a page has one" },
     { name: "Vite", url: "https://vite.dev", what: "Build tooling" },
+  ] },
+  { group: "Phone app", items: [
+    { name: "Expo & React Native", url: "https://expo.dev", what: "The iPhone and Android app: sign in, check in nearby, and your check-ins, searchable; built and shipped with EAS" },
+    { name: "Expo Router", url: "https://docs.expo.dev/router/introduction/", what: "Screens as files, with sign-in guarding the rest" },
+    { name: "AuthSession & SecureStore", url: "https://docs.expo.dev/versions/latest/sdk/auth-session/", what: "OAuth 2.1 with PKCE in the system browser; tokens in the keychain or keystore" },
+  ] },
+  { group: "Open API", items: [
+    { name: "OpenAPI 3.1", url: "https://spec.openapis.org/oas/v3.1.0", what: "One list of operations becomes the REST API, the reference, the MCP tools, the Postman collection and the client libraries" },
+    { name: "Client libraries", url: "/platform/documentation#sdks", what: "Node.js, TypeScript, Python, PHP, Go, Ruby and curl, generated from the OpenAPI document" },
+    { name: "Model Context Protocol", url: "https://modelcontextprotocol.io", what: "Every operation as a tool, so an assistant reads only what the member allowed" },
+    { name: "OAuth 2.1 & Standard Webhooks", url: "https://www.standardwebhooks.com", what: "PKCE for every app, rotating refresh tokens, and signed, retried webhooks" },
+    { name: "ActivityPub", url: "https://www.w3.org/TR/activitypub/", what: "Check-ins and journeys federated from the member's own archive, only when they choose" },
   ] },
   { group: "Server", items: [
     { name: "DuckDB", url: "https://duckdb.org", what: "DuckDB 2.0 LTS: monthly open-data matching straight from Parquet on S3 and Hugging Face" },
@@ -90,8 +107,8 @@ const STACK: { group: string; items: Item[] }[] = [
 ];
 
 const DATA: Item[] = [
-  { name: "Foursquare & Swarm", url: "https://foursquare.com", what: "Your checkins, lists, likes, tips, photos, stickers and place details, through the official APIs with your own sign-in (free). The paid Places API is optional, off by default, and fetches each answer once",
-    license: "Imported with your permission; you can disconnect and delete it anytime" },
+  { name: "Foursquare & Swarm (Powered by Foursquare)", url: "https://foursquare.com", what: "Your checkins, lists, likes, tips, photos and place details, imported through Foursquare's official APIs when you connect your own account. Pages that show this data carry the Powered by Foursquare credit",
+    license: "Imported with your permission; disconnect and delete it anytime" },
   { name: "Overture Maps", url: "https://overturemaps.org", what: "Place names, aliases and categories that label your photos and power search", license: "CDLA-Permissive 2.0 / ODbL" },
   { name: "Foursquare Open Source Places", url: "https://opensource.foursquare.com/os-places/", what: "Every place in the world with its category tree, read from our own copy; locality, categories and closures for your venues", license: "Apache 2.0" },
   { name: "OpenStreetMap Nominatim", url: "https://nominatim.org", what: "Neighborhoods for every place, one polite request a second", license: "ODbL" },
@@ -113,7 +130,7 @@ function Grid(props: { items: Item[] }) {
   return (
     <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
       <For each={props.items}>{(i) => (
-        <a href={i.url} target="_blank" rel="noopener" class="rounded-2xl border p-4 transition hover:border-primary/40">
+        <a href={i.url} target={i.url.startsWith("/") ? undefined : "_blank"} rel={i.url.startsWith("/") ? undefined : "noopener"} class="rounded-2xl border p-4 transition hover:border-primary/40">
           <div class="font-semibold">{i.name}</div>
           <div class="mt-0.5 text-sm text-muted-foreground">{i.what}</div>
           {i.license && <div class="mt-2 text-[11px] uppercase tracking-wider text-muted-foreground">{i.license}</div>}
@@ -138,7 +155,7 @@ function Architecture() {
     <svg viewBox="0 0 900 330" class="w-full" role="img" aria-label="Architecture: Foursquare to sync to Postgres to API to app, with open data, weekly research, backups to R2 and a firewall">
       <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
         <path d="M0 0L10 5L0 10z" class="fill-[var(--muted-foreground)]" /></marker></defs>
-      <B x={10} y={30} w={150} t="Your imports" s="Foursquare & Swarm today" />
+      <B x={10} y={30} w={150} t="Your imports" s="check-in apps · files" />
       <B x={200} y={30} w={160} t="Sync (Vercel Queues)" s="rate-limited, resumable" />
       <B x={400} y={30} w={170} t="Postgres (Neon)" s="row-level security" hi />
       <B x={610} y={30} w={130} t="API (Hono)" s="Vercel Functions" />
@@ -170,9 +187,9 @@ export default function BuiltWith() {
       <section class="night topo rounded-[28px] p-7 text-white ring-1 ring-white/10 md:p-10">
         <div class="eyebrow text-mint">Built with</div>
         <h1 class="font-display mt-2 text-4xl font-semibold md:text-5xl">How Internet Adventurer is made</h1>
-        <p class="mt-3 text-white/75">A free, open-data home for your location history, going open source with its first public release: bring years of checkins, see them as
-          one map of real places, and compare them with the world's parks, wonders and best-of lists, and with explorers who chose to share.
-          Non-commercial, with no ads, built together with Claude.</p>
+        <p class="mt-3 text-white/75">The member-owned record of a life's places: one archive of check-ins, visits, trails, photos and trips that
+          outlives any app, says where every fact came from, is shared at the precision each member chooses, and opens to any tool they authorize.
+          Built on open data, free and non-commercial, open source with its first public release, and built together with Claude.</p>
         <Show when={nums.data}>{(d) => (
           <div class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6" data-testid="numbers">
             <For each={[[d().explorers, "public explorers"], [d().checkins, "checkins"], [d().places, "places"], [d().countries, "countries"],
@@ -199,8 +216,9 @@ export default function BuiltWith() {
       <section class="rounded-[24px] border bg-card p-5 md:p-6">
         <div class="eyebrow text-glow"><Workflow class="mr-1 inline h-3.5 w-3.5" />Architecture at a glance</div>
         <div class="mt-4 overflow-x-auto"><div class="min-w-[640px]"><Architecture /></div></div>
-        <p class="mt-3 text-sm text-muted-foreground">Signing in connects your Foursquare account. A queued, rate-limit-aware import copies your history into
-          Postgres, where row-level security keeps every member's rows apart, and matches every place to open data. Reference data (parks, wonders, boundaries) comes from open
+        <p class="mt-3 text-sm text-muted-foreground">Members have their own accounts and bring their history in: check-in apps they connect, and
+          timelines, GPS files and photos. A queued, rate-limit-aware import copies it into Postgres, where row-level security keeps every member's
+          rows apart, and matches every place to open data, keeping the source of every record. Reference data (parks, wonders, boundaries) comes from open
           sources, with a budgeted research run once a week. Only summary stats reach the community pages.</p>
         <p class="mt-2 text-sm text-muted-foreground"><ShieldCheck class="mr-1 inline h-3.5 w-3.5" />Built to outlast its dependencies: every table is
           backed up to Cloudflare R2 every day (3 daily, 4 weekly, 6 monthly and every yearly copy kept, and always the newest), with a daily
@@ -230,8 +248,9 @@ export default function BuiltWith() {
 
       <section class="rounded-[24px] border border-dashed bg-card p-5 md:p-6" data-testid="planned">
         <div class="eyebrow text-glow"><Compass class="mr-1 inline h-3.5 w-3.5" />Where it's headed</div>
-        <p class="mt-2 text-sm text-muted-foreground">An open-data, federated location platform, open source from its first public release, built in phases on open data and
-          your own history. Planned, not live yet:</p>
+        <p class="mt-2 text-sm text-muted-foreground">Two layers, built in phases without a rewrite: a private layer (each member's own relationship
+          to places, theirs to export or delete) and a public layer (open knowledge about places, improved by people who have been there). AI is a
+          client of both, never the product. Planned, not live yet:</p>
         <div class="mt-4"><Grid items={PLANNED} /></div>
       </section>
 
@@ -239,6 +258,11 @@ export default function BuiltWith() {
         <div class="eyebrow text-glow"><Database class="mr-1 inline h-3.5 w-3.5" />Data sources &amp; credits</div>
         <p class="mt-2 text-sm text-muted-foreground">Open and free sources come first, each credited under its license.</p>
         <div class="mt-4"><Grid items={DATA} /></div>
+        <div class="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border p-4 text-sm text-muted-foreground" data-testid="fsq-credit-built">
+          <PoweredByFoursquare class="font-semibold text-foreground hover:text-primary" />
+          <span>Imports from Foursquare and Swarm use Foursquare's APIs. Foursquare® and its logos are trademarks of Foursquare Labs, Inc.; using
+            them doesn't mean Foursquare endorses Internet Adventurer.</span>
+        </div>
       </section>
 
       <section class="rounded-[24px] border bg-card p-5 md:p-6">

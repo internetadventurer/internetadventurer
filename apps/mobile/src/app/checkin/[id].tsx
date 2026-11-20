@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Linking, ScrollView, Text, TextInput, View } from "react-native";
 import { useApi, when, type Checkin } from "@/lib/api";
 import { C } from "@/lib/config";
-import { Button } from "@/components/ui";
+import { Button, PoweredByFoursquare } from "@/components/ui";
 
 export default function CheckinScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -47,6 +47,7 @@ export default function CheckinScreen() {
         </View>
       ) : k.note ? <Text style={{ fontSize: 16, color: C.ink }}>{k.note}</Text> : null}
       {msg ? <Text accessibilityRole="alert" style={{ color: msg === "Saved." ? C.ok : C.bad }}>{msg}</Text> : null}
+      {k.source === "foursquare" ? <PoweredByFoursquare /> : null}
     </ScrollView>
   );
 }

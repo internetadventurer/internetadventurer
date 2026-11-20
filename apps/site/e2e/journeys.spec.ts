@@ -44,6 +44,14 @@ test("the first account is the administrator and syncs in the background", async
   await page.goto("/");
   await expect(page.getByText("Every day, every year")).toBeVisible();
   await expect(page.getByRole("link", { name: "Admin", exact: true })).toBeVisible();
+  // Foursquare's credit sits on the pages that show its data, not in the footer; About and Built with credit it in full
+  await expect(page.getByTestId("fsq-credit")).toBeVisible();
+  await expect(page.locator("footer")).not.toContainText("Foursquare");
+  await page.goto("/open");
+  await expect(page.getByTestId("about-credits")).toContainText("Powered by Foursquare");
+  await expect(page.getByTestId("fsq-credit")).toHaveCount(0);
+  await page.goto("/built-with");
+  await expect(page.getByTestId("fsq-credit-built")).toContainText("Foursquare Labs");
   await page.goto("/account");
   await expect(page.getByRole("heading", { name: "Administrator" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Delete my account" })).toHaveCount(0);
@@ -730,7 +738,7 @@ test("rewire: hubs, mission-control search, mobile tab bar, features and use cas
   await expect(v.getByTestId("free-cta")).toContainText("Free and open data");
   await v.goto("/use-cases");
   await expect(v.getByRole("heading", { name: "Bring your history, keep it forever" })).toBeVisible();
-  await expect(v.getByTestId("next")).toContainText("Our own check-ins");
+  await expect(v.getByTestId("next")).toContainText("One event, many witnesses");
   await ctx.close();
 
   // members: ⌘K opens search, results group, Enter goes there, Esc closes

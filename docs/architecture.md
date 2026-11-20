@@ -535,15 +535,14 @@ Where the platform is going (see [Vision and roadmap](vision.md) and the specs),
 rewrite:
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#EEEDFF", "primaryTextColor": "#0B0B1A", "primaryBorderColor": "#5B4BFF", "lineColor": "#5A5B70", "secondaryColor": "#E3F8F2", "tertiaryColor": "#F5F5FA", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
 flowchart LR
   subgraph clients["Clients"]
     WEB["Web (SolidJS)"]
-    IOS["iOS · SwiftUI"]
-    AND["Android · Compose"]
+    MOB["iOS and Android · Expo"]
     WATCH["watchOS · Wear OS"]
     MAC["Mac ops app · SwiftUI + MLX"]
   end
-  CORE["Shared mobile core<br/>Kotlin Multiplatform"]
   subgraph api["API (Hono)"]
     PUB["Public API · open data"]
     MEM["Member API"]
@@ -558,7 +557,7 @@ flowchart LR
   end
   IDX[("Open place index<br/>FSQ OS · Overture · OSM · Wikidata<br/>Parquet in R2")]
   ARCH[("Open archive<br/>monthly · one layer per license")]
-  IOS & AND & WATCH --> CORE --> MEM
+  MOB & WATCH --> MEM
   WEB --> PUB & MEM
   MAC --> ADM
   MEM --> LOC & RES & KNOW & COMM
@@ -581,8 +580,9 @@ flowchart LR
 - **Community:** opted-in aggregates only, above a minimum group size: levels, seasons, bests, leaderboards.
 - **Social and federation:** circles with precision levels; our own check-ins as ActivityPub `Arrive` activities on
   `Place` objects; safety (last seen, Check In, SOS).
-- **Clients:** the web app now; iOS and Android on one Kotlin Multiplatform core; watch apps last; a Mac ops app beside
-  the web admin that runs AI and heavy processing locally on MLX.
+- **Clients:** the web app; the iPhone and Android app (Expo and React Native, `mobile/`, an ordinary client of the
+  public API: sign in, check in, check-ins); watch apps last; a Mac ops app beside the web admin that runs AI and heavy
+  processing locally on MLX.
 - **AI:** Claude for trip research under a monthly cap (Admin › Settings › AI), every answer citing open sources; jobs
   move to the Mac ops app when it runs.
 - **Cost target:** up to $100 a month for providers and compute; nothing is spent on data or licenses. Storage for the

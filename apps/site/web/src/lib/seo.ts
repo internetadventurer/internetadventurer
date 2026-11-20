@@ -5,18 +5,18 @@
  */
 export const SITE_NAME = "Internet Adventurer";
 export const SITE_ORIGIN = "https://internetadventurer.com";
-export const DEFAULT_DESCRIPTION = "Everywhere you've been, everything worth seeing, and the people you'd go with. Bring your history from anywhere, see it as one map of real places, compare it with the world's parks, wonders and best-of lists, and plan what's next. Free and open data.";
+export const DEFAULT_DESCRIPTION = "The member-owned record of a life's places. Bring your check-ins, timelines, GPS tracks and photos from anywhere into one archive that outlives any app, credits every source, and is shared only as precisely as you choose. Free, open data, private by default.";
 
 export type PageMeta = { title: string; description: string };
 export const PAGES: Record<string, PageMeta> = {
   "/": { title: SITE_NAME, description: DEFAULT_DESCRIPTION },
-  "/features": { title: "Features", description: "Everything Internet Adventurer does, all free: your life map, atlas, trips, progress and badges, the world's wonders, games, exports and the community." },
-  "/use-cases": { title: "Use cases", description: "Never lose a decade of travel, see your whole world at once, relive trips automatically, plan the next one, and play with real places. Free." },
+  "/features": { title: "Features", description: "Everything Internet Adventurer does, all free: one archive from every source, your life map and atlas, trips and stats, circles and privacy, the open API and phone app, games and the community." },
+  "/use-cases": { title: "Use cases", description: "Rescue a check-in history, rebuild lost timeline years, count days per country across decades, remember every place and who you were with, and share each as precisely as you choose. Free." },
   "/games": { title: "Games", description: "Spin the globe, today's Place of the day, Guess where the world's wonders are, Higher or lower, and live races with friends. Free to play." },
   "/games/guess": { title: "Guess where", description: "Five famous places a day: drop a pin on the globe and see how close you got. The same rounds for everyone, with daily and weekly boards." },
   "/games/higher-lower": { title: "Higher or lower", description: "Taller, older, farther north? Compare real places from the world's wonders and keep your streak going." },
-  "/built-with": { title: "Built with", description: "How Internet Adventurer is made: SolidJS, Hono, Postgres with row-level security, Vercel, Cloudflare R2, and open data from Wikidata, OpenStreetMap and more." },
-  "/open": { title: "Open", description: "Internet Adventurer is built in the open: open data in and out, an open federated protocol, and open source from the first public release." },
+  "/built-with": { title: "Built with", description: "How Internet Adventurer is made and where it's going: SolidJS, Hono, Postgres with row-level security, an OpenAPI platform, an Expo phone app, Vercel and Cloudflare R2, on open data from Wikidata, OpenStreetMap and more." },
+  "/open": { title: "About", description: "Internet Adventurer is the member-owned record of a life's places, built in the open: open data in and out, an open API and federation, and open source from the first public release." },
   "/open/philosophy": { title: "Philosophy", description: "Why Internet Adventurer exists, in the founder's words, and the principles it follows: yours, import not lock-in, open data, private first." },
   "/open/community": { title: "Community", description: "How the Internet Adventurer community works: totals not tracks, opt in, trusted imports with provenance, and safety for your circles." },
   "/open/data": { title: "Open data", description: "The open data Internet Adventurer stands on, credited under each license, and how we'll give our resolved data back as an API and archive." },

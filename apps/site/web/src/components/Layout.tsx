@@ -3,7 +3,7 @@ import { authApi } from "~/lib/auth";
 import { cancelJob, dismissJob, job } from "~/lib/jobs";
 import { useQuery, useQueryClient } from "@tanstack/solid-query";
 import { createEffect, createSignal, For, Show } from "solid-js";
-import { PoweredByFoursquare } from "~/components/Legal";
+import { FoursquareCredit, showsFoursquareData } from "~/components/Legal";
 import { BookOpen, LogIn, LogOut, MapPin, Moon, Settings, ShieldCheck, Sun } from "@lucide/solid";
 import { approved, LOGIN, useSession } from "~/lib/session";
 import { DEFAULT_DESCRIPTION, fullTitle, jsonLd, ldScript, PAGES, SITE_NAME, SITE_ORIGIN } from "~/lib/seo";
@@ -296,6 +296,7 @@ export function Layout() {
             <Show when={!loc().pathname.startsWith("/administration") && adminFor(loc().pathname)}>{(m) => (
               <div class="-mt-4 mb-4 flex justify-end"><AdminLink to={adminPath(m()[0])} label={`Manage in admin: ${m()[1]}`} /></div>)}</Show>
             <Outlet />
+            <Show when={ses.data?.user?.fsq_id && showsFoursquareData(loc().pathname)}><FoursquareCredit /></Show>
             <Show when={!loc().pathname.startsWith("/administration") && hub().pages.filter((p) => !active(p.to)).length}>
               <nav class="mt-12 border-t pt-5 text-sm" aria-label={`More in ${hub().label}`} data-testid="related">
                 <div class="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">More in {hub().label}</div>
@@ -320,14 +321,12 @@ export function Layout() {
           <span class="inline-flex items-center gap-1.5">
             <span>· Made by <a href="https://dustinwhittle.com" target="_blank" rel="noopener" class="font-medium text-foreground hover:text-primary">{AUTHOR}</a></span>
           </span>
-          <Show when={ses.data?.user?.fsq_id}><span>· Imports <PoweredByFoursquare class="font-medium text-foreground hover:text-primary" /></span></Show>
           <Link to="/privacy-policy" class="hover:text-foreground">Privacy Policy</Link>
           <Link to="/terms-of-use" class="hover:text-foreground">Terms of Use</Link>
           <Link to="/contact" class="hover:text-foreground">Contact</Link>
-          <Link to="/platform" class="hover:text-foreground">Platform</Link>
           <Link to="/platform" class="hover:text-foreground">Developers</Link>
           <Link to="/built-with" class="hover:text-foreground">Built with</Link>
-          <Link to="/open" class="hover:text-foreground">Open</Link>
+          <Link to="/open" class="hover:text-foreground">About</Link>
           <Link to="/legal" class="hover:text-foreground">Legal &amp; data</Link>
           <span>Non-commercial</span>
           <button onClick={toggle} class="inline-flex items-center gap-1 hover:text-foreground" title="Switch light / dark theme">

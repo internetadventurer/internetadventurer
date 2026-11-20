@@ -1,5 +1,5 @@
 /** Small shared pieces: a check-in row, a chip, a primary button. */
-import { Pressable, Text, View, type ViewStyle } from "react-native";
+import { Linking, Pressable, Text, View, type ViewStyle } from "react-native";
 import { C } from "@/lib/config";
 import { when, type Checkin } from "@/lib/api";
 
@@ -35,3 +35,14 @@ export function Button(props: { label: string; onPress: () => void; disabled?: b
 }
 
 export const Separator = () => <View style={{ height: 1, backgroundColor: C.line, marginLeft: 16 }} />;
+
+/** Foursquare's terms ask for this credit on every screen that shows its place data (Places API EULA 2.2): the
+ * check-ins list, the check-in picker and a check-in, for members whose history or places came from Foursquare. */
+export function PoweredByFoursquare() {
+  return (
+    <Pressable accessibilityRole="link" onPress={() => Linking.openURL("https://foursquare.com")} style={{ flexDirection: "row", alignItems: "center", gap: 6, justifyContent: "center", paddingVertical: 12 }} testID="fsq-credit">
+      <View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: "#F94877", transform: [{ rotate: "45deg" }] }} />
+      <Text style={{ fontSize: 12, color: C.muted }}>Powered by <Text style={{ fontWeight: "700", color: C.ink }}>Foursquare</Text></Text>
+    </Pressable>
+  );
+}
