@@ -814,7 +814,7 @@ test("admin overview: a jump-off point with quick approve, cost mode, alerts and
   await expect(page).toHaveURL(/\/administration$/);
   const ov = page.getByTestId("admin-overview");
   await expect(ov).toBeVisible();
-  await expect(page.getByTestId("subnav-admin").getByRole("link")).toHaveCount(13);
+  await expect(page.getByTestId("subnav-admin").getByRole("link")).toHaveCount(14);
   await expect(page.getByTestId("admin-alerts")).toBeVisible();
   const quick = page.getByTestId("quick-approve");
   const row = quick.locator('[data-testid^="quick-"]').first();
@@ -1654,6 +1654,13 @@ test("publishing: a trip becomes a journey, an editor asks for changes then appr
   await reader.reload();
   await expect(reader.getByTestId("correction")).toContainText("The ridge is to the north.");
   // the KPIs count it, and the administrator records a privacy incident and marks it fixed
+  await page.goto("/administration/kpis");
+  // each admin section links to its guide, which opens in Admin › Docs at the right heading; docs can be searched
+  await page.getByTestId("admin-guide").click();
+  await expect(page).toHaveURL(/\/administration\/docs\?doc=/);
+  await expect(page.getByTestId("doc-body")).toContainText("All 21 KPIs are worked out in Admin");
+  await page.getByLabel("Search the docs").fill("privacy zone");
+  await expect(page.getByTestId("docs-hits").locator("li").first()).toBeVisible();
   await page.goto("/administration/kpis");
   await page.getByTestId("kpis-refresh").click();
   const kpis = page.getByTestId("admin-kpis");

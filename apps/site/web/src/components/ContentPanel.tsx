@@ -34,6 +34,8 @@ const BUILTIN: Record<string, () => Promise<() => JSX.Element>> = {
   "open-source": () => import("~/routes/Open").then((m) => m.Source),
   "open-federated": () => import("~/routes/Open").then((m) => m.Federated),
   "open-impact": () => import("~/routes/Open").then((m) => m.Impact),
+  "open-vision": () => import("~/routes/Open").then((m) => m.Vision),
+  "open-research": () => import("~/routes/Open").then((m) => m.Research),
 };
 
 /** @public (loaded by name from Admin.tsx) */

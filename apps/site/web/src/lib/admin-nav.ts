@@ -1,11 +1,12 @@
 /** The admin's sections, grouped by the job at hand. One list drives the sidebar's sub-menu, the mobile tabs and each page's header. */
-import { Activity, Archive, Cog, Coins, Database, FilePen, Gauge, LayoutDashboard, Library, ListChecks, Shield, Target, Users } from "@lucide/solid";
+import { Activity, Archive, BookOpen, Cog, Coins, Database, FilePen, Gauge, LayoutDashboard, Library, ListChecks, Shield, Target, Users } from "@lucide/solid";
 
 export type AdminSection = { id: string; label: string; icon: typeof Activity; what: string };
 export const ADMIN_GROUPS: { label: string; sections: AdminSection[] }[] = [
   { label: "Start", sections: [
     { id: "overview", label: "Overview", icon: LayoutDashboard, what: "Who's waiting, how the site is doing, what it costs, and what needs attention." },
-    { id: "setup", label: "Setup", icon: ListChecks, what: "The getting-started checklist, and a health check after that." }] },
+    { id: "setup", label: "Setup", icon: ListChecks, what: "The getting-started checklist, and a health check after that." },
+    { id: "docs", label: "Docs", icon: BookOpen, what: "Every guide and runbook: deploying, running, troubleshooting, the architecture, the API and the product docs. Search them all." }] },
   { label: "People", sections: [
     { id: "members", label: "Members", icon: Users, what: "Approve, deny and help explorers." },
     { id: "analytics", label: "Analytics", icon: Activity, what: "Anonymous page views, flows, errors and slow routes." },

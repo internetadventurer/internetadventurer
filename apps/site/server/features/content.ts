@@ -77,6 +77,8 @@ export const ITEMS: Item[] = [
   page("open-source", "Open: source", "/open/source", "web/src/routes/Open.tsx"),
   page("open-federated", "Open: federated", "/open/federated", "web/src/routes/Open.tsx"),
   page("open-impact", "Open: impact", "/open/impact", "web/src/routes/Open.tsx"),
+  page("open-vision", "Open: vision", "/open/vision", "web/src/routes/Open.tsx"),
+  page("open-research", "Open: research", "/open/research", "web/src/routes/Open.tsx"),
   // email templates
   ...EMAIL_TEMPLATES.map((t): Item => ({ key: t.key, kind: "email", group: "email", label: t.label, help: t.when, type: "text/markdown", template: t,
     builtin: "server/features/email-templates.ts", check: (text) => checkTemplate(t, text) })),

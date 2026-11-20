@@ -54,6 +54,12 @@ One per hub: its promise, who it's for, what it does, and the tests that prove i
 | [The external API and developer platform](api.md) | open data and member APIs, apps and credentials, OpenAPI, MCP and SDKs |
 | [Publishing, newsletter, photo library and KPIs](specs/publishing.md) | journeys under editorial review, AI drafts, the newsletter, the photo library and Admin › KPIs |
 
+**Vision and roadmap:** [Open product vision](vision.md) (the vision, use cases only we can solve, what to add next
+and the roadmap by product, engineering and data).
+
+**Reading these in the app:** the administrator can read and search every doc in **Admin › Docs**, and each admin
+section links to the guide behind it.
+
 **Product requirements:** [MVP and KPIs](prd/product.md) (the 13 MVP items, all built, the 21 KPIs and how each is
 measured) · [Check-ins, places, circles and privacy](prd/checkins-circles-privacy.md).
 

@@ -9,7 +9,8 @@ for (const [path, heading] of [["/", "Everywhere you.ve been"], ["/community", "
   ["/terms-of-use", "Terms of Use"], ["/built-with", "How Internet Adventurer is made"], ["/open", "Open by design"],
   ["/open/philosophy", "Why I'm building this"], ["/open/community", "A community you choose to join"], ["/open/data", "Standing on open data"],
   ["/open/platform", "How it's built, in full"], ["/open/source", "Open source, from the first public release"],
-  ["/open/federated", "Check-ins without a gatekeeper"], ["/legal", "Where every byte comes from"], ["/data", "The canonical data and API reference"]] as const) {
+  ["/open/federated", "Check-ins without a gatekeeper"], ["/open/vision", "The record of a life.s places"], ["/open/research", "An open location project, or just ask an AI"], ["/developers", "Build on"],
+  ["/legal", "Where every byte comes from"], ["/data", "The canonical data and API reference"]] as const) {
   test(`public page ${path} renders @smoke`, async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(String(e)));

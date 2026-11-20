@@ -6,7 +6,7 @@
 import { For, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { Link, useLocation } from "@tanstack/solid-router";
-import { Award, Code2, Database, Heart, Layers, Network, Scale, Users } from "@lucide/solid";
+import { Award, Code2, Compass, Database, FlaskConical, Heart, Layers, Network, Scale, Terminal, Users } from "@lucide/solid";
 import { useQuery } from "@tanstack/solid-query";
 import { get } from "~/lib/api";
 import { n } from "~/lib/utils";
@@ -14,14 +14,19 @@ import { PUBLIC_FLOWS as FLOWS } from "~/lib/dataflows";
 import { Overridable } from "~/components/Overridable";
 
 const SECTIONS = [
-  { to: "/open/philosophy", label: "Philosophy", icon: Heart, blurb: "Why we're building this, and the principles we hold to." },
-  { to: "/open/community", label: "Community", icon: Users, blurb: "How the community works: private first, opt-in, trusted data." },
-  { to: "/open/data", label: "Data", icon: Database, blurb: "The open data we stand on, and what we'll give back." },
-  { to: "/open/platform", label: "Platform", icon: Layers, blurb: "How it's built and run, in full." },
-  { to: "/open/source", label: "Source", icon: Code2, blurb: "The code, its license, and running your own copy." },
-  { to: "/open/federated", label: "Federated", icon: Network, blurb: "Check-ins and friends across servers, over ActivityPub." },
-  { to: "/open/impact", label: "Impact", icon: Award, blurb: "What our community gives back to OpenStreetMap, Wikidata and open data." },
+  { group: "Product", to: "/open/vision", label: "Vision", icon: Compass, blurb: "What we're building, the use cases only an open archive can solve, and the roadmap." },
+  { group: "Product", to: "/open/philosophy", label: "Philosophy", icon: Heart, blurb: "Why we're building this, and the principles we hold to." },
+  { group: "Product", to: "/open/community", label: "Community", icon: Users, blurb: "How the community works: private first, opt-in, trusted data." },
+  { group: "Product", to: "/open/impact", label: "Impact", icon: Award, blurb: "What our community gives back to OpenStreetMap, Wikidata and open data." },
+  { group: "Engineering", to: "/open/platform", label: "Platform", icon: Layers, blurb: "How it's built and run, in full." },
+  { group: "Engineering", to: "/open/source", label: "Source", icon: Code2, blurb: "The code, its license, and running your own copy." },
+  { group: "Engineering", to: "/open/federated", label: "Federated", icon: Network, blurb: "Check-ins and friends across servers, over ActivityPub." },
+  { group: "Engineering", to: "/developers", label: "Developers", icon: Terminal, blurb: "The open API, MCP server and SDKs, and your apps." },
+  { group: "Data", to: "/open/data", label: "Open data", icon: Database, blurb: "The open data we stand on, and what we'll give back." },
+  { group: "Data", to: "/legal", label: "Legal & data flows", icon: Scale, blurb: "Every API and dataset, what we keep, and the terms behind each." },
+  { group: "Research", to: "/open/research", label: "Research", icon: FlaskConical, blurb: "An open location project, or just ask an AI? Our honest comparison." },
 ] as const;
+const GROUPS = ["Product", "Engineering", "Data", "Research"] as const;
 
 const Badge = (p: { live?: boolean }) => (
   <span class={`ml-2 rounded-full px-2 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-wider ${p.live ? "bg-good/15 text-good" : "bg-muted text-muted-foreground"}`}>
@@ -38,12 +43,15 @@ function Shell(p: { page: string; eyebrow: string; title: string; lead: string; 
         <h1 class="font-display mt-2 text-4xl font-semibold leading-tight md:text-5xl">{p.title}</h1>
         <p class="mt-3 max-w-2xl text-white/75">{p.lead}</p>
       </section>
-      <nav aria-label="Open" class="flex flex-wrap gap-2">
-        <Link to="/open" class={`rounded-full px-3.5 py-1.5 text-sm ring-1 ring-border ${loc().pathname === "/open" ? "bg-primary text-primary-foreground ring-primary" : "hover:bg-muted"}`}>Overview</Link>
-        <For each={SECTIONS}>{(s) => (
-          <Link to={s.to} aria-current={loc().pathname === s.to ? "page" : undefined}
-            class={`rounded-full px-3.5 py-1.5 text-sm ring-1 ring-border ${loc().pathname === s.to ? "bg-primary text-primary-foreground ring-primary" : "hover:bg-muted"}`}>{s.label}</Link>)}</For>
-        <Link to="/legal" class="rounded-full px-3.5 py-1.5 text-sm ring-1 ring-border hover:bg-muted">Legal &amp; data flows</Link>
+      <nav aria-label="Open" class="space-y-2" data-testid="open-nav">
+        <For each={GROUPS}>{(g, i) => (
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="w-24 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{g}</span>
+            <Show when={i() === 0}><Link to="/open" class={`rounded-full px-3.5 py-1.5 text-sm ring-1 ring-border ${loc().pathname === "/open" ? "bg-primary text-primary-foreground ring-primary" : "hover:bg-muted"}`}>Overview</Link></Show>
+            <For each={SECTIONS.filter((s) => s.group === g)}>{(s) => (
+              <Link to={s.to} aria-current={loc().pathname === s.to ? "page" : undefined}
+                class={`rounded-full px-3.5 py-1.5 text-sm ring-1 ring-border ${loc().pathname === s.to ? "bg-primary text-primary-foreground ring-primary" : "hover:bg-muted"}`}>{s.label}</Link>)}</For>
+          </div>)}</For>
       </nav>
       <Overridable page={p.page} class="space-y-6">{p.children}</Overridable>
     </div>
@@ -68,15 +76,16 @@ const List = (p: { items: [string, string, boolean?][] }) => (
 export default function OpenIndex() {
   return (
     <Shell page="open" eyebrow="Open" title="Open by design" lead="Internet Adventurer is built in the open: open data in and out, an open federated protocol, and open source from the first public release. Here's how, and why.">
-      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <For each={SECTIONS}>{(s) => (
-          <Link to={s.to} class="rounded-2xl border bg-card p-5 transition hover:border-primary/40">
-            <s.icon class="h-5 w-5 text-primary" /><div class="mt-2 font-semibold">{s.label}</div>
-            <p class="mt-1 text-sm text-muted-foreground">{s.blurb}</p></Link>)}</For>
-        <Link to="/legal" class="rounded-2xl border bg-card p-5 transition hover:border-primary/40">
-          <Scale class="h-5 w-5 text-primary" /><div class="mt-2 font-semibold">Legal &amp; data flows</div>
-          <p class="mt-1 text-sm text-muted-foreground">Every API and dataset, what we keep, and the terms behind each.</p></Link>
-      </div>
+      <For each={GROUPS}>{(g) => (
+        <section aria-labelledby={`open-${g}`} data-testid="open-group">
+          <h2 id={`open-${g}`} class="font-display mb-3 text-2xl font-semibold">{g}</h2>
+          <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <For each={SECTIONS.filter((s) => s.group === g)}>{(s) => (
+              <Link to={s.to} class="rounded-2xl border bg-card p-5 transition hover:border-primary/40">
+                <s.icon class="h-5 w-5 text-primary" /><div class="mt-2 font-semibold">{s.label}</div>
+                <p class="mt-1 text-sm text-muted-foreground">{s.blurb}</p></Link>)}</For>
+          </div>
+        </section>)}</For>
     </Shell>
   );
 }
@@ -278,3 +287,97 @@ export function Impact() {
   );
 }
 
+
+const Src = (p: { href: string; children: JSX.Element }) => <a href={p.href} rel="noopener" class="text-primary hover:underline">{p.children}</a>;
+const USE_CASES: [string, string, boolean][] = [
+  ["Rescue a check-in history", "Bring your whole history in before its app changes, and keep it readable whatever happens upstream.", true],
+  ["Rebuild lost timeline years", "Check-ins, photos and GPS files act as independent witnesses of where you were, each labelled by its source.", false],
+  ["One event, many witnesses", "A check-in, a GPS stop, a workout and photos from the same hour become one visit.", false],
+  ["Lifetime statistics that are lifetime", "First and last visits, countries, cities and streaks across every source, not one app's slice.", true],
+  ["Personal place memory", "When were you last here, and with whom: across sources and devices, in a browser.", true],
+  ["Assistant access you control", "Your merged archive behind scoped credentials you can revoke, for your own apps and AI assistants.", true],
+  ["Retroactive journeys", "Publish a trip from years ago from whatever traces exist, showing only what you choose.", true],
+  ["Circles with graded visibility", "The same history at different precision for a partner, family, friends and the public.", true],
+  ["Recommendations from people you trust", "Places your circles have actually been near here, from real visits, with no ads.", false],
+  ["Federated check-ins", "Share from your own archive over an open protocol, so the social surface is replaceable.", true],
+  ["A portable legacy", "A complete, documented export of a life's places that someone else can open.", false],
+  ["Giving back to open place data", "Confirmations from people who were there, shared only as totals over many members.", false],
+];
+const ROADMAP: [string, string, string, string][] = [
+  ["Product", "Rescue-grade check-in import; Google Timeline import; days per country; the developer portal and first apps", "A delay per circle; cited answers over your own archive; a quiet digest; trips as shared projects with tasks and goals; recommendations from your circles", "An assistant in the chat apps you already use; rules for your archive; a developer showcase; handing an archive on"],
+  ["Engineering", "A published export schema with round-trip tests; sign-in for third-party apps; webhooks for new check-ins", "Merging witnesses with a confidence; search ranked by distance, recency and company; richer check-in federation; privacy zones with published tests", "Ingest from open trackers; an action log for every assistant step; a documented path to run your own copy"],
+  ["Data", "A place snapshot and every known id on each check-in; a source and license on every field", "A concordance of ids across OpenStreetMap, Overture, Foursquare and Wikidata for visited places", "\"Last seen open\" totals published openly; member-approved notes to OpenStreetMap; best-of lists that show their evidence"],
+];
+
+/** @public loaded by name from the router */
+export function Vision() {
+  return (
+    <Shell page="open-vision" eyebrow="Open · Product" title="The record of a life's places, owned by the person who lived it" lead="One archive of your check-ins, visits, trails, photos and trips that outlives any app, says where every fact came from, and is shared only as precisely as you choose.">
+      <Card title="What we're building">
+        <p>Internet Adventurer is like a library rather than a bookshop: free to use, kept for the long term, and better the more people care for it. It has two layers.</p>
+        <List items={[["Yours", "Your own relationship to places. Private by default, exportable in full, and yours to delete."], ["Everyone's", "Open knowledge about places, built on open data and improved by people who have actually been there."]]} />
+        <p>The products people trusted with their location history are silos, and a silo's owner can change the rules: apps change hands, timelines move onto a single device, exports lose detail. An open project can make a different promise, and be held to it.</p>
+      </Card>
+      <Card title="Use cases only an open archive can solve" id="use-cases">
+        <p>Each of these needs more than one source, many years of history, open place identity, or your control over who sees what. Usually several at once.</p>
+        <List items={USE_CASES} />
+      </Card>
+      <Card title="Where AI fits">
+        <p>AI is a client of the archive, not the product. Three ideas guide it.</p>
+        <List items={[["Answers that cite your records", "A question about your travels is answered with links to the check-ins it came from. No record, no answer."],
+          ["Trips as shared projects", "Tasks, dates and goals for a trip, with your approval before anything is shared, exported or deleted."],
+          ["A quiet assistant with narrow tools", "It stays silent unless something matters, and text it reads can never make it share or export for you."]]} />
+        <p>The open seam is already here: the <Link to="/developers" class="text-primary hover:underline">developer platform</Link> lets any app or assistant you authorize read your archive through scoped, revocable credentials. More in <Link to="/open/research" class="text-primary hover:underline">our research note</Link>.</p>
+      </Card>
+      <Card title="Roadmap" id="roadmap">
+        <div class="overflow-x-auto"><table class="w-full min-w-[640px] text-left align-top" data-testid="open-roadmap"><caption class="sr-only">Roadmap by area</caption>
+          <thead><tr class="text-xs uppercase tracking-wider"><th scope="col" class="py-2 pr-3"> </th><th scope="col" class="py-2 pr-3">Now</th><th scope="col" class="py-2 pr-3">Next</th><th scope="col" class="py-2">Later</th></tr></thead>
+          <tbody><For each={ROADMAP}>{([area, now, next, later]) => (
+            <tr class="border-t align-top"><th scope="row" class="py-3 pr-3 font-semibold text-foreground">{area}</th><td class="py-3 pr-3">{now}</td><td class="py-3 pr-3">{next}</td><td class="py-3">{later}</td></tr>)}</For></tbody>
+        </table></div>
+        <p>Now needs no AI at all. Next adds intelligence only on top of a merged archive with permissions. Later either writes to the world or depends on many members. This is a direction, not a set of dates.</p>
+      </Card>
+    </Shell>
+  );
+}
+
+/** @public loaded by name from the router */
+export function Research() {
+  return (
+    <Shell page="open-research" eyebrow="Open · Research" title="An open location project, or just ask an AI?" lead="You can hand your location export to ChatGPT, Claude or Gemini today and get a map in minutes. So why build this? Our honest comparison, written in November 2026.">
+      <Card title="The short answer">
+        <p>If you have one question about one export, use an assistant. If you want a record that is still correct, private and useful in ten years, you need an archive. The two work best together: the archive holds the facts, and the model is a client that asks it narrow questions.</p>
+        <p>Think of a calculator and a ledger. The calculator answers today's sum brilliantly. The ledger is what you still have next year.</p>
+      </Card>
+      <Card title="Where doing it directly with AI is better">
+        <List items={[["Speed", "Upload a file, ask in plain words, get a map and statistics in minutes, with no sign-up."],
+          ["Questions nobody designed for", "An assistant will try any analysis you can describe. A product only answers what its makers built."],
+          ["No new keeper of your data", "You add no operator to trust, and with a model on your own computer the data never leaves it."],
+          ["Capacity", "A lifetime of check-ins is small data. Assistants accept files of around 500 MB and can run code over them."]]} />
+        <p>Sources: <Src href="https://help.openai.com/en/articles/8555545-file-uploads-faq">OpenAI file uploads</Src>, <Src href="https://support.claude.com/en/articles/8241126-what-kinds-of-documents-can-i-upload-to-claude">Claude uploads</Src>.</p>
+      </Card>
+      <Card title="Where it runs out">
+        <List items={[["A chat is not a system", "No stable identity for a place or a visit, no re-import without duplicates, no correction that survives the next upload, no audiences, no API."],
+          ["Place facts from memory are unreliable", "In one 2026 benchmark, models named the exact city for a coordinate between 1% and 23% of the time. Newer, grounded models will do better; a record of where you actually were does not need to guess."],
+          ["Raw exports outgrow the upload", "A decade of raw location pings can exceed the file limits, so you end up pre-processing it yourself anyway."],
+          ["Retention is the provider's choice", "Consumer assistants keep chats under their own terms, in some cases for years. Read them before pasting in where you live and sleep."]]} />
+        <p>Sources: <Src href="https://arxiv.org/html/2602.16105v1">GPSBench</Src>, <Src href="https://dawarich.app/blog/whats-inside-your-google-timeline-export/">what is inside a Google Timeline export</Src>, <Src href="https://support.google.com/gemini/answer/13594961?hl=en">Gemini privacy hub</Src>, <Src href="https://www.anthropic.com/news/updates-to-our-consumer-terms">Anthropic consumer terms</Src>.</p>
+      </Card>
+      <Card title="What we have to earn">
+        <p>An open project is not automatically safer or longer-lived. It is another copy of sensitive data, kept by a small operator, and it depends on maintainers' attention. Our case rests on commitments you can check:</p>
+        <List items={[["Private by default", "Nothing is shared until you choose an audience.", true], ["No advertising", "Your movements are not a product.", true],
+          ["Leave whenever you like", "Export everything; delete your account.", true], ["AI is optional", "The archive works with no model at all.", true],
+          ["Run it elsewhere", "A documented way to run your own copy.", false], ["A published format", "An export schema others can read and import.", false]]} />
+        <p>Cost does not separate the two approaches: an assistant subscription is paid per person, and a small shared database costs about the same per month for a whole community.</p>
+      </Card>
+      <Card title="Better together">
+        <p>Research on long prompts and on planning benchmarks points the same way: models do better with a small, focused slice of facts and a reliable tool than with everything pasted in. So the archive should be the system of record, supplying facts, ids, totals and permissions, and the model should supply language, planning and one-off analysis.</p>
+        <p>That is how the <Link to="/developers" class="text-primary hover:underline">developer platform</Link> is built. An assistant you authorize connects over MCP with a credential that names exactly what it may read, at the precision you set, and that you can revoke. Only the slice a question needs ever leaves the archive.</p>
+        <p>Sources: <Src href="https://trychroma.com/research/context-rot">context rot</Src>, <Src href="https://arxiv.org/html/2512.22673v3">TravelBench</Src>.</p>
+      </Card>
+      <Card title="What we don't know">
+        <p>We have not measured demand. The signals behind this note are incidents, other products' launches and individual accounts, not surveys. We will learn which of these uses people actually reach for, and say so here.</p>
+      </Card>
+    </Shell>
+  );
+}

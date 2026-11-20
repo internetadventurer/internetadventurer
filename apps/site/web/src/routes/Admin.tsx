@@ -15,6 +15,7 @@ import { date } from "~/lib/utils";
 import { Toggle } from "./Account";
 import { ADMIN_GROUPS, ADMIN_SECTIONS, adminPath } from "~/lib/admin-nav";
 import { KpiPanel } from "~/features/admin/KpiPanel";
+import { DocsPanel, GuideLink } from "~/features/admin/DocsPanel";
 import { External } from "~/components/Links";
 import { billingOf, PARTIES } from "~/lib/links";
 import { SwitchesPanel } from "~/components/Switches";
@@ -64,6 +65,7 @@ function AdminPanel(props: { tab: string }) {
   return (
     <>
       <PageHeader title={section().id === "overview" ? "Admin" : section().label} subtitle={section().what} />
+      <div class="-mt-3 mb-4"><GuideLink section={section().id} /></div>
       {/* phones (no sidebar): the sections as a scrollable, grouped tab bar; on larger screens the sidebar holds them */}
       <nav class="-mt-2 mb-6 flex items-center gap-1.5 overflow-x-auto md:hidden" aria-label="Admin sections" data-testid="admin-tabs">
         <For each={ADMIN_GROUPS}>{(g, gi) => (<>
@@ -81,6 +83,7 @@ function AdminPanel(props: { tab: string }) {
       </Show>
       <Show when={props.tab === "analytics"}><AnalyticsPanel /></Show>
       <Show when={props.tab === "kpis"}><KpiPanel /></Show>
+      <Show when={props.tab === "docs"}><DocsPanel /></Show>
       <Show when={props.tab === "operations"}>
         <VercelPanel />
         <Card class="mb-6"><CardHeader title="Sync fleet" subtitle="Every member's sync: queue, Foursquare rate limits, calls and real-time pushes. Click a member to drill down." />

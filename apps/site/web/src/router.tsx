@@ -35,6 +35,8 @@ const Terms = page(() => import("./routes/Terms"));
 const BuiltWith = page(() => import("./routes/BuiltWith"));
 const OpenIndex = page(() => import("./routes/Open"));
 const OpenImpact = page(() => import("./routes/Open"), "Impact");
+const OpenVision = page(() => import("./routes/Open"), "Vision");
+const OpenResearch = page(() => import("./routes/Open"), "Research");
 const PlacePage = page(() => import("./routes/Place"));
 const WorldIndex = page(() => import("./routes/Place"), "WorldIndex");
 const Weekend = page(() => import("./routes/Discover"));
@@ -135,6 +137,8 @@ const routes = {
   openSource: r("/open/source", OpenSource),
   openFederated: r("/open/federated", OpenFederated),
   openImpact: r("/open/impact", OpenImpact),
+  openVision: r("/open/vision", OpenVision),
+  openResearch: r("/open/research", OpenResearch),
   world: r("/places/world", WorldIndex),
   place: r("/place/$slug", PlacePage),
   continent: r("/places/world/$continent", Continent),
@@ -148,7 +152,7 @@ const routes = {
   community: r("/community", Community),
   explorer: r("/u/$handle", Explorer),
   admin: r("/administration", Admin),
-  adminTab: r("/administration/$tab", Admin),
+  adminTab: r("/administration/$tab", Admin, true),
   // the old address keeps working
   adminOld: createRoute({ getParentRoute: () => root, path: "/admin", beforeLoad: () => { throw redirect({ to: "/administration" }); } }),
   adminOldTab: createRoute({ getParentRoute: () => root, path: "/admin/$tab",
@@ -211,7 +215,7 @@ const routes = {
 };
 
 const routeTree = root.addChildren([routes.timeline, routes.circles, routes.circle, routes.checkIn, routes.myPlace, routes.privacyCenter, routes.myJourneys, routes.myJourney, routes.editorial, routes.journey, routes.newsletter, routes.contact, routes.developers, routes.photoLibrary, routes.person, routes.invite, routes.safety, routes.safetyPerson, routes.seen, routes.overview, routes.you, routes.play, routes.features, routes.useCases, routes.explore, routes.checkins, routes.places, routes.atlas, routes.best, routes.top, routes.lists,
-  routes.list, routes.account, routes.privacy, routes.terms, routes.builtWith, routes.open, routes.openPhilosophy, routes.openCommunity, routes.openData, routes.openPlatform, routes.openSource, routes.openFederated, routes.openImpact, routes.world, routes.place, routes.legal, routes.dataRef, routes.progress, routes.community, routes.explorer, routes.admin, routes.adminTab, routes.adminOld, routes.adminOldTab, routes.login, routes.signup, routes.reset, routes.trips, routes.journal, routes.friends, routes.habits, routes.story, routes.storyCompare, routes.wonders, routes.tastes, routes.journeys, routes.tours, routes.tour, routes.plans, routes.plan, routes.continent, routes.bestLists, routes.streets, routes.compare, routes.weekend,
+  routes.list, routes.account, routes.privacy, routes.terms, routes.builtWith, routes.open, routes.openPhilosophy, routes.openCommunity, routes.openData, routes.openPlatform, routes.openSource, routes.openFederated, routes.openImpact, routes.openVision, routes.openResearch, routes.world, routes.place, routes.legal, routes.dataRef, routes.progress, routes.community, routes.explorer, routes.admin, routes.adminTab, routes.adminOld, routes.adminOldTab, routes.login, routes.signup, routes.reset, routes.trips, routes.journal, routes.friends, routes.habits, routes.story, routes.storyCompare, routes.wonders, routes.tastes, routes.journeys, routes.tours, routes.tour, routes.plans, routes.plan, routes.continent, routes.bestLists, routes.streets, routes.compare, routes.weekend,
   routes.games, routes.guess, routes.room, routes.challenge, routes.higherLower,
   routes.passport, routes.year, routes.timeMachine, routes.day, routes.bingo, routes.labs, routes.location,
   routes.sharedPlan, routes.seasons,

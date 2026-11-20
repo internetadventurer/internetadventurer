@@ -1,55 +1,112 @@
-# Vision and roadmap
+# Open product vision
 
-Where Internet Adventurer is going, and the phases that get it there. The full proposal (with research, sources and the
-decisions behind each choice) is kept in the product proposal doc; this page is the short version that lives with the code.
+20 November 2026. This is the one document for Internet Adventurer's vision, use cases, features and roadmap. It is
+about the open location project only. Requirements live in the PRDs ([product](prd/product.md),
+[check-ins, circles and privacy](prd/checkins-circles-privacy.md)); the research behind it is in the Project as
+"Open location project vision", and the public version is at `/open/vision` and `/open/research`.
 
-## The end goal
+## The vision
 
-**Everywhere you've been, everything worth seeing, and the people you'd go with. Free, open data, yours, and open source from the first public release.**
+**Internet Adventurer is the member-owned record of a life's places.** One merged archive of check-ins, visits,
+trails, photos and trips that outlives any app, says where every fact came from, is shared at a precision the member
+chooses for each audience, and can be read by any tool or AI assistant the member authorizes.
 
-Members bring their past from anywhere (Foursquare, Google Timeline, Arc, any GPS tracker, KML, GeoJSON, their photo
-library). Internet Adventurer turns it into one life map of real places, compares it with the world's parks, wonders,
-trails and best-of lists and with a community that chose to share, plans the next trip from what's left, and ticks it off
-when they go. Members check in from our own apps, share in circles at the precision each circle deserves, and the whole
-platform federates over ActivityPub. Everything we resolve from open data is given back as an API and an archive, and
-anyone can run their own copy.
+Like a library rather than a bookshop: free to use, kept for the long term, and better the more people care for it.
+It has two layers:
 
-## The ultimate end vision
+- **A private layer:** each member's own relationship to places. Private by default, exportable in full, theirs to delete.
+- **A public layer:** open knowledge about places, built on open data and improved by people who have actually been there.
 
-Ten years from now, Internet Adventurer is the open atlas of human curiosity: the place your whole life of exploring lives,
-the friends and family you explore with, and the commons everyone draws from.
+AI is a client of both layers, not the product. The better general assistants get, the more a clean, permissioned,
+citable archive is worth, because that is the input they lack.
 
-- **Your past is complete and yours.** Every place you've ever been, from every app and device you've used, in one timeline you
-  can search, replay, correct and take anywhere. It outlives any company, including ours.
-- **The world is legible.** Every country, city, neighbourhood, street, park, trail and wonder has a page that gathers the best
-  open knowledge about it, every list and award that mentions it, when people go and where they come from, all credited.
-- **Your next adventure finds you.** Themed tours you can finish, the best places this weekend for you, the best time to go,
-  and trips planned with friends from shared profiles, each ticked off as you go.
-- **The people you go with are built in.** Circles share exactly what each person deserves; safety features look after the
-  ones out on their own; nobody owns the graph, because it federates.
-- **The commons grows.** Everything resolved from open data goes back as open data; fixes go upstream; anyone can run their own
-  copy; AI works for the member, on open models, citing every claim.
+## Why now
 
-## Use cases
+- The products people trusted with their location history are silos whose owners can change the rules: check-in
+  apps change hands, timelines move onto single devices, exports lose detail, and APIs close or gain a price.
+- Open place data is strong on which places exist and weak on who has been there, whether a place is still open,
+  portable personal archives, and working federation of check-ins. Those gaps are ours to fill.
+- No product we found combines several sources, decades of span, open place identity and the member's authority over
+  who sees what. A free, hosted, non-commercial app with full export is an unoccupied position.
 
-| Moment | Use cases |
-|---|---|
-| Remember | Import every source into one timeline · replay any day · on this day · year in review · trip journals · life calendar · then and now · ask your history ("when was I last in Kyoto?", "every park with my dad") |
-| Compare | Countries, regions and cities on an atlas · progress on every tour and designation · you against the community · you against people from your home region · city compare · travel twin · overlap with a friend |
-| Discover | Place pages from globe to street · best neighbourhoods and iconic streets · best-of lists with links out · this weekend, for you · taste matches · what the community loves here · nature and park systems of the world |
-| Plan | Themed tours (battlefields and forts of America, national parks of the world, every MLB ballpark, Route 66, dark sky parks) · the best time to go · day-by-day agendas and checklists · group trips with friends' shared profiles · open in Google Maps, save to Drive and Google Earth |
-| Go | Check in from our apps and the watch · offline checklists · tick off tour stops · live trip link for family |
-| Share | Circles with precision levels · public explorer page · shared journals · public tours and guides · public check-ins on Mastodon |
-| Belong | Opt-in leaderboards by city, list and region · community bests and seasons · members' guides · games built from real places |
-| Stay safe | Last-seen page for an emergency circle · Check In timer · SOS live link · friends' reports |
-| Give back | Open data API and monthly archive · fixes to Wikidata and OpenStreetMap · run your own copy |
+## Use cases only we can solve
 
-## Product specs
+Each needs at least two of: more than one source, decades of span, open place identity, the member's control of audiences.
 
-Each area has its own spec, with what's live today and what comes next: [location platform](specs/location.md),
-[the world](specs/world.md), [trips, tours and planning](specs/trips.md), [circles, sharing, safety and
-federation](specs/circles.md), [map and places](specs/places.md), [story and stats](specs/story.md), [play](specs/play.md),
-[community](specs/community.md) and [platform](specs/platform.md).
+| # | Use case | Why only here | Status |
+| --- | --- | --- | --- |
+| 1 | Rescue a check-in history before its app changes | member-authorized import plus open place data keeps it readable whatever happens upstream | Built for Foursquare/Swarm; fidelity work in Now |
+| 2 | Rebuild lost timeline years | check-ins, photo metadata and GPS files act as independent witnesses, each labelled by source | Partly: GPS files and photos import; Google Timeline importer in Now |
+| 3 | One event, many witnesses | a check-in, a GPS stop, a workout and photos from one hour merge into one visit with a confidence | Next |
+| 4 | Lifetime statistics that really are lifetime | days per country per year and first or last visits need span across providers and stable place identity | Built (stats, atlas, time machine); days-per-country in Now |
+| 5 | Personal place memory | "when was I last here, and with whom", across sources and devices, in a browser | Built (my place pages, check-ins with friends) |
+| 6 | Assistant access you control | the merged archive, not one vendor's slice, behind scoped, revocable credentials | Built (developer platform, MCP) |
+| 7 | Retroactive journeys | publish a trip from years ago from whatever traces exist, redacted per audience | Built (published journeys) |
+| 8 | Circles with graded visibility | the same history at different precision for partner, family, friends and the public | Built (circles); delay per circle in Next |
+| 9 | Recommendations from people you trust | "places my circle has actually been near here", from real visits, without ads | Next |
+| 10 | Federated check-ins and journeys | publish from a canonical archive, so the social surface is replaceable | Built behind the member's own choice (ActivityPub) |
+| 11 | A portable legacy | a complete, documented export of a life's places that someone else can open | Partly: full export exists; published schema in Now |
+| 12 | Giving back to open place data | confirmations and closures from people who were there, as thresholded aggregates | Later |
+
+## What exists today
+
+Archive (Foursquare/Swarm sync, GPS files, Strava, photo libraries), map, timeline, trips, stats and games; check-ins
+here, alone or with friends; places you add and correct; circles and a privacy center; ActivityPub federation; open
+place pages at every level; published journeys with editorial review; the newsletter; the photo library; KPIs; the
+contact page; and the developer platform (open and member APIs, OpenAPI, MCP, SDKs, apps and credentials).
+
+## Additions that would show the most value
+
+Ranked by whether a window is closing, how directly each shows something incumbents can't do, and how little
+autonomous behaviour it needs.
+
+| Rank | Addition | Why |
+| --- | --- | --- |
+| 1 | High-fidelity check-in rescue import (export file plus the member's own token, places resolved against a held open places release) | time-boxed; say "import before it changes", never claim a shutdown |
+| 2 | Google Timeline importer for all export shapes, with format detection | the largest documented loss |
+| 3 | A published export schema (GeoJSON and ActivityStreams) and an export that round-trips | the structural trust claim |
+| 4 | Provenance on every record and multi-witness merge | the differentiator no product shows |
+| 5 | Cited answers over your own archive, with "no record, no answer" | highest-value AI step with the least risk; off unless the member turns it on |
+| 6 | Per-circle delay, and privacy zones with published tests (boundary fuzzing) | naive zones are known to fail |
+| 7 | Days per country per year | proven appeal; nearly free once data is merged |
+| 8 | A quiet digest ("on this day", trip recap), silent when empty | resurfacing across sources needs the merged archive |
+
+Before rank 1 ships more widely: a legal reading of Foursquare's terms on stored check-ins and of mixing ODbL data.
+
+## The AI direction
+
+Three patterns, borrowed from products that do each one well, stacked:
+
+1. **A permission-carrying graph with cited answers.** Places, people, check-ins, trails, photos and trips are nodes;
+   every node and edge carries its audience and its source. Answers link to the records they came from, and when
+   there is no record there is no answer. For a circle member who can't see a record, it does not exist.
+2. **Trips as shared projects.** Tasks, owners, dates and goals ("every national park"); rules such as "a photo with
+   GPS and no check-in proposes one"; approval before anything changes an audience, shares, exports or deletes.
+3. **A quiet, owned assistant.** Channels you already use, a heartbeat that stays silent unless something matters,
+   memory you can read and delete, and your own model. It gets narrow, mostly read-only tools, never broad authority;
+   untrusted text in a place description or a friend's note can never trigger sharing or export.
+
+The open seam is the MCP server: the archive is the system of record, any model is a client.
+
+Members will also be able to link their own AI account (OpenAI, Claude or Gemini) for their AI processing. It is off
+by default and is not listed publicly as a feature, even once built.
+
+## Roadmap
+
+| | Now | Next | Later |
+| --- | --- | --- | --- |
+| **Product** | rescue-grade check-in import; Google Timeline import; days per country; published export; developer portal and first apps | per-circle delay; cited answers over your archive; quiet digest; trips as projects with tasks and goals; recommendations from your circles | assistant in chat channels; rules with optional AI steps; shared-trip assistant bounded by who asked; portable legacy hand-over; a developer directory and community showcase |
+| **Engineering** | published schema and round-trip export tests; OAuth for third-party apps (today: member-made credentials); webhooks for new check-ins; SDKs on package registries once the source is public | multi-witness merge with confidence; retrieval ranked by distance, recency and company; Arrive, Leave and Travel federation with a Note fallback; privacy zones with published tests | OwnTracks and Overland ingestion; action log and inspectable assistant memory; documented self-host path; personal AI accounts (off by default) |
+| **Data** | hold an open places release locally; a place snapshot plus every foreign id on each check-in; per-field source and licence | cross-id concordance (OSM, Overture, Foursquare, Wikidata) for visited places; open place pages with attribution per layer | thresholded "last seen open" aggregates, published openly; member-authorized OSM notes as an upstream path; provenance-bearing best-of lists |
+
+"Now" is deterministic and needs no model. "Next" adds intelligence only on top of a merged, permissioned archive.
+"Later" either writes to the world or depends on many members.
+
+## What we measure
+
+The KPIs in Admin › KPIs (archive, editorial, audience, quality) stay. Demand for the twelve use cases is not yet
+measured, so the importers and the developer platform are the first things to instrument: which sources members
+bring, which use cases they reach for, and which API scopes apps ask for.
 
 ## Decisions (17 November 2026)
 
@@ -83,35 +140,6 @@ federation](specs/circles.md), [map and places](specs/places.md), [story and sta
 3. **Knowledge:** designations, parks, trails, lists, awards and links, each fact with its source.
 4. **Community:** opted-in rankings, visits and lists, as aggregates.
 5. **Social:** circles (public, friends, close friends, family, custom) and check-ins over ActivityPub.
-
-## Phases
-
-| Phase | Delivers |
-|---|---|
-| 1. Ops and admin | Status page and health checks, operations dashboard, feature switches, the admin redesign, place pages from world to city, the sources model |
-| 2. Location platform | Raw location layer, resolved places, every import, timeline editing |
-| 3. Circles | Our own friend graph, precision levels, live sharing |
-| 4. Check-ins | Our own check-ins over ActivityPub |
-| 5. Open data out | Public API and monthly archive with a license manifest |
-| 6. Mobile apps | A shared Kotlin Multiplatform core, then iOS (SwiftUI) and Android (Jetpack Compose) |
-| 7. Mac ops app | SwiftUI console, and a local AI and processing worker on MLX, alongside the web admin |
-| 8. Watch apps | watchOS and Wear OS: check in and see friends nearby |
-
-Every API from phase 1 on is designed for the clients that come later: small, offline-first, resumable, and the same for the
-web, phones, watches and the Mac ops app. Each phase ships on its own, once the full test gate is green.
-
-## AI features
-
-| Feature | What it does |
-|---|---|
-| Resolver | Raw points, photo locations and messy exports to places, with a confidence and a reason; dedupes across sources |
-| Photo memory | Landmarks and scenes recognised on the member's own machine; nothing uploaded |
-| Ask your history | Natural-language questions over your own timeline; answers link the visits |
-| Trip planner | Day plans from open sources, community bests and your gaps, every stop cited |
-| Taste match | Compare-rankings to places and members you'd like, with the reason |
-| Storyteller | Trip and year recaps, captions and photo-book text from your own data |
-| Data steward | Proposes fixes to Wikidata and OpenStreetMap from resolved history, for a human to send upstream |
-| Source keeper | Checks links out and list freshness |
 
 ## Safety, trust and openness
 

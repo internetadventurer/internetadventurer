@@ -6,7 +6,9 @@ site yourself instead? Start with [Development](development.md).
 ## Five steps
 
 1. Go to [internetadventurer.com](https://internetadventurer.com) and tap **Sign in with Foursquare**. You'll be asked to
-   let the app read your Foursquare and Swarm history; it never posts unless you turn that on.
+   let the app read your Foursquare and Swarm history; it never posts unless you turn that on. No Foursquare account?
+   Sign up with an email address instead and bring your history in later (GPS files, Strava, photo libraries), or
+   start fresh by checking in here.
 2. The beta is invite-gated: the administrator approves new accounts, usually within a day. You'll get an email.
 3. Your history downloads in the background. A few thousand checkins take minutes; tens of thousands, an hour or two.
    The sidebar shows progress; you can browse while it runs.
@@ -17,7 +19,9 @@ site yourself instead? Start with [Development](development.md).
    - **Play**: games, bingo and quests, labs.
    - **Community**: explorers, leaderboards, features.
    Press **⌘K** (or **/**) anywhere to search places, neighborhoods, landmarks, explorers, lists and pages.
-5. In **Account** you can download everything (CSV, JSON, KML, a photo ZIP, a full archive and a PDF of your life on
+5. **Check in** from the button in the sidebar (or the header on phones): pick a place, add a note and who you were
+   with, and choose who sees it. Nobody does unless you pick a circle.
+6. In **Account** you can download everything (CSV, JSON, KML, a photo ZIP, a full archive and a PDF of your life on
    Foursquare), save an offline copy on your device, make your explorer page public, or delete your account.
 
 ## Then explore
@@ -38,11 +42,19 @@ flowchart LR
 | relive a trip, with your photos and shouts | [Trips](https://internetadventurer.com/trips) |
 | read your travels as a story | [Your story](https://internetadventurer.com/story) and [Year in review](https://internetadventurer.com/year) |
 | play with real places | [Games](https://internetadventurer.com/games) |
+| check in, alone or with friends | [Check in](https://internetadventurer.com/check-in) |
+| share with the people you choose, at the precision you choose | [Circles](https://internetadventurer.com/circles) |
+| see everything that decides who sees what, in one place | [Privacy center](https://internetadventurer.com/privacy-center) |
+| browse all your photos by place, date and kind | [Photo library](https://internetadventurer.com/photos) |
+| publish a trip as a journey (an editor reviews it first) | [Your journeys](https://internetadventurer.com/my-journeys) |
+| read your places from your own app, or connect an AI assistant | [Developers](https://internetadventurer.com/developers) |
+| ask us something | [Contact](https://internetadventurer.com/contact) |
 | download everything, or delete it | [Account](https://internetadventurer.com/account) |
 
 ## Good to know
 
-- **Your data stays yours.** Only totals are ever public, and one switch on Account makes even those private. See
+- **Your data stays yours.** You start private. If you turn on your public page, only totals show, and one switch on
+  Account turns it off again. See
   [Accounts & privacy](account-guide.md) and the [Privacy Policy](https://internetadventurer.com/privacy-policy).
 - **It keeps working when things break.** If Foursquare or the database has a bad day, the site shows a saved copy
   and says plainly what's wrong; changes wait until it's back.
