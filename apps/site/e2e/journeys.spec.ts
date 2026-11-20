@@ -265,7 +265,7 @@ test("a profile starts private; each part gets its own audience; circles see no 
   const ed = page.getByTestId("profile-settings");
   const pick = async (block: string, audience: string) => ed.getByTestId(`profile-block-${block}`).getByRole("radio", { name: audience }).click();
   // a bio for members, and public name, totals, countries and badges
-  await ed.getByLabel("Bio").fill("Maps and coffee.");
+  await ed.getByRole("textbox", { name: "Bio" }).fill("Maps and coffee.");
   await ed.getByTestId("profile-about-save").click();
   await expect(ed.getByRole("status")).toContainText("Saved");
   for (const b of ["identity", "stats", "countries", "badges"]) await pick(b, "Public");
