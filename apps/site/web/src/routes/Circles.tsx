@@ -82,7 +82,7 @@ export default function Circles() {
           <Show when={d().people.length} fallback={<p class="text-sm text-muted-foreground">No connections yet. Find people below, or share an invite link.</p>}>
             <ul class="divide-y text-sm"><For each={d().people}>{(p: any) => (
               <li class="flex flex-wrap items-center gap-3 py-2.5">
-                <Avatar who={p} /><Link to="/people/$handle" params={{ handle: p.handle ?? p.id }} class="hover:underline">{nameOf(p)}</Link>
+                <Avatar who={p} /><Link to="/u/$handle" params={{ handle: p.handle ?? p.id }} class="hover:underline">{nameOf(p)}</Link>
                 <span class="text-xs text-muted-foreground">since {date(p.since)}</span>
                 <span class="flex flex-wrap gap-1"><For each={d().circles}>{(c: any) => { const inIt = () => p.circles.includes(c.id);
                   return <button type="button" class={pill(inIt())} aria-pressed={inIt() ? "true" : "false"}

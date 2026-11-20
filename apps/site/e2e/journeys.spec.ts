@@ -256,36 +256,49 @@ test("admin: search-engine switches and the weekly research panel", async ({ pag
   await expect(page.getByTestId("admin-research")).toContainText("credits this week");
 });
 
-test("a profile starts private, opts in to the community and its levels, and can go private again", async ({ page, browser }) => {
+test("a profile starts private; each part gets its own audience; circles see no more than their settings; the owner previews and can go private again", async ({ page, browser }) => {
   await signIn(page, "owner");
   const handle = (await session(page)).handle;
   await page.goto("/account");
-  const sw = page.getByRole("switch", { name: "Public profile" });
-  const lv = page.getByRole("switch", { name: "Explorer level in the community" });
-  if ((await sw.getAttribute("aria-checked")) === "false") await sw.click();   // members start private
-  await expect(sw).toHaveAttribute("aria-checked", "true");
-  if ((await lv.getAttribute("aria-checked")) === "false") await lv.click();
-  await expect(lv).toHaveAttribute("aria-checked", "true");
-  // the public profile appears once stats are published
+  await page.getByTestId("account-profile-link").getByRole("link", { name: /Edit your profile/ }).click();
+  await expect(page).toHaveURL(/\/profile$/);
+  const ed = page.getByTestId("profile-settings");
+  const pick = async (block: string, audience: string) => ed.getByTestId(`profile-block-${block}`).getByRole("radio", { name: audience }).click();
+  // a bio for members, and public name, totals, countries and badges
+  await ed.getByLabel("Bio").fill("Maps and coffee.");
+  await ed.getByTestId("profile-about-save").click();
+  await expect(ed.getByRole("status")).toContainText("Saved");
+  for (const b of ["identity", "stats", "countries", "badges"]) await pick(b, "Public");
+  await pick("bio", "Members");
+  await ed.getByTestId("profile-blocks-save").click();
+  await expect(ed.getByRole("status")).toContainText("Saved");
+  // public totals list the member on the community board
   await expect.poll(async () => (await page.request.get(`/api/v1/community/explorers/${handle}`)).status(), { timeout: 60_000 }).toBe(200);
   const anon = await browser.newPage();
   await anon.goto(`${new URL(page.url()).origin}/u/${handle}`);
-  await expect(anon.getByRole("heading", { name: "Dana Owner" })).toBeVisible();
+  await expect(anon.getByTestId("profile-name")).toHaveText("Dana Owner");
+  await expect(anon.getByTestId("profile-stats")).toBeVisible();
   await expect(anon.getByTestId("explorer-progress")).toContainText("Level");
+  await expect(anon.getByTestId("profile-bio")).toHaveCount(0);           // members only
   await anon.goto(`${new URL(page.url()).origin}/community`);
   // public export links carry a real query string (regression: it was once the literal source text)
   const csvHref = await anon.getByRole("link", { name: "CSV", exact: true }).first().getAttribute("href");
   expect(csvHref).toMatch(/^\/community\/export\.csv\?(cc=[A-Z]{2}(&state=[^&]+)?)?$/);
   expect((await anon.request.get(`${new URL(page.url()).origin}${csvHref}`)).status()).toBe(200);
-  await page.goto("/account");
-  await expect(sw).toHaveAttribute("aria-checked", "true");
-  await sw.click();
-  await expect(sw).toHaveAttribute("aria-checked", "false");
+  // the owner sees everything and previews the public view
+  await page.goto(`/u/${handle}`);
+  await expect(page.getByTestId("profile-bio")).toHaveText("Maps and coffee.");
+  await page.getByTestId("profile-view-as").getByLabel("View as").selectOption("public");
+  await expect(page.getByTestId("profile-bio")).toHaveCount(0);
+  await expect(page.getByTestId("profile-stats")).toBeVisible();
+  // everything back to only me: the page answers like no profile
+  await page.goto("/profile");
+  for (const b of ["identity", "stats", "countries", "badges", "journeys"]) await pick(b, "Only me");
+  await ed.getByTestId("profile-blocks-save").click();
+  await expect(ed.getByRole("status")).toContainText("Saved");
   await expect.poll(async () => (await page.request.get(`/api/v1/community/explorers/${handle}`)).status(), { timeout: 20_000 }).toBe(404);
   await anon.goto(`${new URL(page.url()).origin}/u/${handle}?fresh=1`);
-  await expect(anon.getByRole("heading", { name: "Explorer not found" })).toBeVisible();
-  await sw.click();
-  await expect(sw).toHaveAttribute("aria-checked", "true");
+  await expect(anon.getByRole("heading", { name: "Nothing to see here" })).toBeVisible();
   await anon.close();
 });
 

@@ -54,7 +54,8 @@ const Legal = page(() => import("./routes/Legal"));
 const Progress = page(() => import("./routes/Progress"));
 const DataReference = page(() => import("./routes/Legal"), "DataReference");
 const Community = page(() => import("./routes/Community"));
-const Explorer = page(() => import("./routes/Explorer"));
+const Profile = page(() => import("./routes/Profile"));
+const ProfileSettings = page(() => import("./routes/ProfileSettings"));
 const Account = page(() => import("./routes/Account"));
 const Admin = page(() => import("./routes/Admin"));
 const Login = page(() => import("./routes/Login"));
@@ -83,7 +84,6 @@ const CaseStudy = page(() => import("./routes/Platform"), "CaseStudy");
 const PhotoLibrary = page(() => import("./routes/PhotoLibrary"));
 const Timeline = page(() => import("./routes/Timeline"));
 const LocationMap = page(() => import("./routes/LocationMap"));
-const Person = page(() => import("./routes/Person"));
 const Invite = page(() => import("./routes/Invite"));
 const Safety = page(() => import("./routes/Safety"));
 const SafetyPerson = page(() => import("./routes/Safety"), "SafetyPerson");
@@ -155,7 +155,8 @@ const routes = {
   progress: r("/progress", Progress),
   dataRef: r("/data", DataReference),
   community: r("/community", Community),
-  explorer: r("/u/$handle", Explorer),
+  explorer: r("/u/$handle", Profile, true),
+  profileSettings: r("/profile", ProfileSettings),
   admin: r("/administration", Admin),
   adminTab: r("/administration/$tab", Admin, true),
   // the old address keeps working
@@ -189,7 +190,9 @@ const routes = {
   oauthConsent: r("/oauth/authorize", OAuthConsent, true),
   photoLibrary: r("/photos", PhotoLibrary),
   timeline: r("/timeline", Timeline),
-  person: r("/people/$handle", Person),
+  // a connection's page is their profile now: one page, filtered to what each viewer may see
+  person: createRoute({ getParentRoute: () => root, path: "/people/$handle",
+    beforeLoad: ({ params }: any) => { throw redirect({ to: "/u/$handle", params: { handle: params.handle } } as any); } }),
   invite: r("/invite/$token", Invite),
   safety: r("/safety", Safety),
   safetyPerson: r("/safety/$handle", SafetyPerson),
@@ -227,7 +230,7 @@ const routes = {
 };
 
 const routeTree = root.addChildren([routes.timeline, routes.circles, routes.circle, routes.checkIn, routes.myPlace, routes.privacyCenter, routes.myJourneys, routes.myJourney, routes.editorial, routes.journey, routes.newsletter, routes.contact, routes.developersOld, routes.platform, routes.developers, routes.devDashboard, routes.appGallery, routes.caseStudy, routes.oauthConsent, routes.photoLibrary, routes.person, routes.invite, routes.safety, routes.safetyPerson, routes.seen, routes.overview, routes.you, routes.play, routes.features, routes.useCases, routes.explore, routes.checkins, routes.places, routes.atlas, routes.best, routes.top, routes.lists,
-  routes.list, routes.account, routes.privacy, routes.terms, routes.builtWith, routes.open, routes.openPhilosophy, routes.openCommunity, routes.openData, routes.openPlatform, routes.openSource, routes.openFederated, routes.openImpact, routes.openVision, routes.openResearch, routes.world, routes.place, routes.legal, routes.dataRef, routes.progress, routes.community, routes.explorer, routes.admin, routes.adminTab, routes.adminOld, routes.adminOldTab, routes.login, routes.signup, routes.reset, routes.trips, routes.journal, routes.friends, routes.habits, routes.story, routes.storyCompare, routes.wonders, routes.tastes, routes.journeys, routes.tours, routes.tour, routes.plans, routes.plan, routes.continent, routes.bestLists, routes.streets, routes.compare, routes.weekend,
+  routes.list, routes.account, routes.privacy, routes.terms, routes.builtWith, routes.open, routes.openPhilosophy, routes.openCommunity, routes.openData, routes.openPlatform, routes.openSource, routes.openFederated, routes.openImpact, routes.openVision, routes.openResearch, routes.world, routes.place, routes.legal, routes.dataRef, routes.progress, routes.community, routes.explorer, routes.profileSettings, routes.admin, routes.adminTab, routes.adminOld, routes.adminOldTab, routes.login, routes.signup, routes.reset, routes.trips, routes.journal, routes.friends, routes.habits, routes.story, routes.storyCompare, routes.wonders, routes.tastes, routes.journeys, routes.tours, routes.tour, routes.plans, routes.plan, routes.continent, routes.bestLists, routes.streets, routes.compare, routes.weekend,
   routes.games, routes.guess, routes.room, routes.challenge, routes.higherLower,
   routes.passport, routes.year, routes.timeMachine, routes.day, routes.bingo, routes.labs, routes.location,
   routes.sharedPlan, routes.seasons,

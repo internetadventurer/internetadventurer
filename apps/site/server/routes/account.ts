@@ -82,6 +82,8 @@ export function accountRoutes() {
     if (!u || !isApproved(u)) return;   // nothing is processed for an account until it's approved
     if (changed.allowWrites) await withMember(uid, (tx) => syncWrites(tx, u.allowWrites));
     if (changed.isPublic) await publishStats(uid).catch(() => {});
+    // the older account switches keep the profile page in step: public totals and the countries globe, or level and badges
+    if (changed.switches) await (await import("../features/profile.js")).follow(uid, { isPublic: u.isPublic, showLevel: u.showLevel });
   });
 
   app.get("/api/v1/account/export", async (c) => {

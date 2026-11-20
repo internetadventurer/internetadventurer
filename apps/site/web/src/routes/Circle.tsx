@@ -91,7 +91,7 @@ export default function CirclePage() {
             <Show when={d().members.length || d().remote?.members.length} fallback={<p class="text-muted-foreground">No one yet.</p>}>
               <ul class="space-y-2">
                 <For each={d().members}>{(m: any) => <li class="flex items-center gap-2"><Avatar who={m} />
-                  <Link to="/people/$handle" params={{ handle: m.handle ?? m.id }} class="hover:underline"><PersonName who={m} /></Link>
+                  <Link to="/u/$handle" params={{ handle: m.handle ?? m.id }} class="hover:underline"><PersonName who={m} /></Link>
                   <button type="button" class="ml-auto text-muted-foreground hover:text-foreground" aria-label={`Remove ${m.name} from ${c().name}`}
                     onClick={() => people.run(() => del(`/api/v1/circles/${id()}/members/${m.id}`), `${m.name} removed.`)}><X class="h-4 w-4" /></button></li>}</For>
                 <For each={d().remote?.members ?? []}>{(m: any) => <li class="flex items-center gap-2"><Avatar who={m} /><PersonName who={m} remote />

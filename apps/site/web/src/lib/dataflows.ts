@@ -181,6 +181,7 @@ export const PUBLIC_API: { path: string; what: string }[] = [
   { path: "GET /api/v1/community/places", what: "The community's best places (aggregates of opted-in members' favourites)" },
   { path: "GET /api/v1/community/globe", what: "Countries the community has been to, for the explorers' globe" },
   { path: "GET /api/v1/community/explorers/:handle", what: "A public explorer page (totals only)" },
+  { path: "GET /api/v1/public/profiles/:handle", what: "A member profile, filtered to what the viewer may see (per part: public, members, circles or only them)" },
   { path: "GET /api/v1/places/open/:id", what: "One place from our open index (Foursquare Open Source Places), redirects followed" },
   { path: "GET /api/v1/places/open/near?lat&lng&radius", what: "Open places near a point" },
   { path: "GET /api/v1/places/open/categories", what: "The open category tree" },

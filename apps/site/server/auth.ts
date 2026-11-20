@@ -198,7 +198,8 @@ export const auth = betterAuth({
     after: createAuthMiddleware(async (ctx) => {
       if (ctx.path !== "/update-user" || !ctx.context.session) return;
       const b = (ctx.body ?? {}) as Record<string, unknown>;
-      await onProfileChange(ctx.context.session.user.id, { allowWrites: "allowWrites" in b, isPublic: "isPublic" in b || "showLevel" in b || "name" in b || "homeCity" in b });
+      await onProfileChange(ctx.context.session.user.id, { allowWrites: "allowWrites" in b, isPublic: "isPublic" in b || "showLevel" in b || "name" in b || "homeCity" in b,
+        switches: "isPublic" in b || "showLevel" in b });
     }),
   },
   plugins: [
@@ -342,7 +343,7 @@ async function ensureAdministrator(uid: string): Promise<void> {
 }
 
 /** Side effects of a profile change, registered by the app (keeps this module free of sync imports). */
-let onProfileChange: (uid: string, changed: { allowWrites: boolean; isPublic: boolean }) => Promise<void> = async () => {};
+let onProfileChange: (uid: string, changed: { allowWrites: boolean; isPublic: boolean; switches: boolean }) => Promise<void> = async () => {};
 export const setProfileChangeHandler = (fn: typeof onProfileChange) => { onProfileChange = fn; };
 
 export type Member = typeof user.$inferSelect;

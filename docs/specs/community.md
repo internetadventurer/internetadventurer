@@ -13,10 +13,30 @@
 - **Edge cases:** no public explorers yet; a member turning their page off (gone from every board within minutes).
 - **Marketing line:** *A world map drawn by explorers.*
 
-## Explorer pages (`/u/<handle>`)
-- **How:** a member's public atlas, passport and highlights, never their checkins, times or homes; with levels on, their
-  explorer level and earned badges (never the values behind them).
-- **Marketing line:** *Your travel résumé, one link.*
+## Profile pages (`/u/<username>`) · Live
+- **How:** one page per member that each viewer sees differently (`server/features/profile.ts`, edited at `/profile`).
+  Fifteen parts, in four groups:
+  - **About:** name and photo, bio, home city, links.
+  - **Travel:** totals, countries globe, cities, places.
+  - **Activity:** recent check-ins, lists, trips, published journeys, photos from published journeys.
+  - **Badges and location:** level and badges, where you are now.
+- **Who sees each part:** public, signed-in members, chosen circles (or every circle) or only the member. Stored in
+  `profile_blocks`; a missing row is the part's default.
+- **Circles respect their own settings:** countries, cities, places, lists, trips and live location show to a circle
+  only as far as that circle's precision and switches allow. Recent check-ins keep each check-in's own audience. Privacy
+  zones and private homes never show.
+- **Defaults:** nothing public. Name and photo go to members; travel detail and activity go to every circle, as each
+  circle's settings allow (what `/people/<name>` used to show); published journeys stay public (they already are). The
+  bio, links, totals, photos and badges stay with the member. Members who were public before keep their name, home city,
+  totals and globe public (and badges, if they showed their level).
+- **Never confirms an account:** a viewer who'd see nothing gets the same 404 as for a name nobody has.
+- **Preview:** the member sees everything, and a View as switch shows the page as the public, as members or as any one
+  circle.
+- **Usernames:** members choose their own (3 to 30 characters, once a day). The old one redirects and stays reserved for
+  a year (`handle_redirects`). `/people/<name>` redirects here.
+- **Community board:** making totals public lists the member there (`is_public`), and public badges show their level
+  (`show_level`). The older Account switches set the same parts.
+- **Marketing line:** *Your travel résumé, one link, shown to each person as you choose.*
 
 ## Progress, levels and badges (`/progress`, community levels) · Live
 - **Levels:** nine, from Local explorer to Legend, climbed with experience from milestones and badges; the Progress page

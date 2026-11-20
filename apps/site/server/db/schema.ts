@@ -35,6 +35,9 @@ export const user = pgTable("user", {
   showLevel: boolean().notNull().default(false),      // opt in: explorer level and badges in the community
   allowWrites: boolean().notNull().default(false),    // opt in: auto-save + publish chosen "Best of" lists
   tagApproval: text().notNull().default("ask"),       // when someone adds you to a check-in: ask | auto | never (circles can override)
+  bio: text(),                                         // the profile's own words (features/profile.ts)
+  links: jsonb(),                                      // [{ label, url }] on the profile
+  handleChangedAt: epoch(),                            // the last time the member chose a new username
   // Better Auth admin plugin
   role: text().notNull().default("pending"),           // admin | member | pending
   banned: boolean().notNull().default(false),          // declined beta applicants
@@ -994,3 +997,22 @@ export const apiKeys = pgTable("api_keys", {
   precision: text().notNull().default("exact"),                               // exact | city (no coordinates or addresses)
   createdAt: epoch().notNull(), lastUsedAt: epoch(), revokedAt: epoch(),
 }, (t) => [index().on(t.userId)]).enableRLS();
+
+// ------------------------------------------------------------------------------------------------ profiles ---
+/**
+ * Who sees each part of a member's profile page (/u/<username>): public, signed-in members, chosen circles (none listed:
+ * every circle, each capped by that circle's own settings) or only the member. A missing row is the part's default
+ * (features/profile.ts BLOCKS). Owner-only through the API; read by the server to render a profile.
+ */
+export const profileBlocks = pgTable("profile_blocks", {
+  userId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
+  block: text().notNull(), audience: text().notNull(),           // public | members | circles | me
+  circleIds: text().array(),                                     // circles audience: these circles only (null: every circle)
+  updatedAt: epoch().notNull(),
+}, (t) => [primaryKey({ columns: [t.userId, t.block] })]).enableRLS();
+
+/** Usernames a member gave up: old links to /u/<old> keep working, and nobody else can take the name for a year. */
+export const handleRedirects = pgTable("handle_redirects", {
+  handle: text().primaryKey(), userId: text().notNull().references(() => user.id, { onDelete: "cascade" }), createdAt: epoch().notNull(),
+}, (t) => [index().on(t.userId)]).enableRLS();
+

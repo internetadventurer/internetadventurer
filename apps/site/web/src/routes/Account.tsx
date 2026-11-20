@@ -79,17 +79,11 @@ export default function Account() {
 
         <Card><CardHeader title="Privacy" subtitle="You choose what the community sees" />
           <CardContent class="space-y-5 text-sm">
-            <div class="flex gap-4">
-              <Toggle on={!!u().public} label="Public profile" onChange={(v) => settings.mutate({ isPublic: v })} />
-              <div><div class="flex items-center gap-1.5 font-semibold">{u().public ? <Globe2 class="h-4 w-4" /> : <Lock class="h-4 w-4" />}Public profile & leaderboards</div>
-                <p class="mt-1 text-muted-foreground">Shows your name, photo, home city and summary stats (countries, cities, counts, scores). Never your
-                  individual checkins, times or location.</p></div>
-            </div>
-            <div class="flex gap-4">
-              <Toggle on={!!u().show_level} label="Explorer level in the community" onChange={(v) => settings.mutate({ showLevel: v })} />
-              <div><div class="font-semibold">Show my explorer level and badges</div>
-                <p class="mt-1 text-muted-foreground">Off by default. When on, the community counts your level, and your public page (if it's on) shows
-                  your level and earned badges. Never the numbers behind them. Your own progress is always on your <Link to="/progress" class="text-primary">Progress</Link> page.</p></div>
+            <div class="flex gap-4" data-testid="account-profile-link">
+              <div><div class="flex items-center gap-1.5 font-semibold">{u().public ? <Globe2 class="h-4 w-4" /> : <Lock class="h-4 w-4" />}Your profile page</div>
+                <p class="mt-1 text-muted-foreground">Choose your username and who sees each part of your page: the public, members, chosen circles or only you.
+                  Public travel totals also list you on the community board. Never your individual check-ins unless you share them.</p>
+                <Link to="/profile" class="mt-2 inline-block font-medium text-primary hover:underline">Edit your profile and its privacy</Link></div>
             </div>
             <div class="flex gap-4">
               <Toggle on={!!u().allow_writes} label="Foursquare writes" onChange={(v) => settings.mutate({ allowWrites: v })} />

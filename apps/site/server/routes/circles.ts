@@ -6,6 +6,8 @@ import * as together from "../features/together.js";
 import * as circles from "../features/circles.js";
 import * as myplaces from "../features/myplaces.js";
 import * as privacy from "../features/privacy.js";
+import * as profile from "../features/profile.js";
+import { isApproved } from "../auth.js";
 import type { Env } from "./types.js";
 
 const body = (c: any) => c.req.json().catch(() => ({}));
@@ -34,6 +36,16 @@ export function circleRoutes() {
     c.header("Cache-Control", "no-store");
     return c.json(await circles.peekLink(c.req.param("token")));
   });
+
+  // profiles (features/profile.ts): the page each viewer may see, and the member's own settings
+  app.get("/api/v1/public/profiles/:handle", async (c) => {
+    c.header("Cache-Control", "private, no-store");
+    const u = c.get("maybeUser") as any;
+    return c.json(await profile.page(c.req.param("handle"), u ? { id: u.id, approved: isApproved(u) } : null, c.req.query("as")));
+  });
+  app.get("/api/v1/profile", async (c) => { c.header("Cache-Control", "private, no-store"); return c.json(await profile.mine(uid(c))); });
+  app.put("/api/v1/profile", async (c) => c.json(await profile.save(uid(c), await body(c))));
+  app.put("/api/v1/profile/handle", async (c) => c.json(await profile.setHandle(uid(c), (await body(c)).handle)));
 
   app.get("/api/v1/people/:handle", async (c) => {
     const h = c.req.param("handle");

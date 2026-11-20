@@ -24,7 +24,7 @@ Status: **Next** in the coming phases · **Later** with the apps.
   followers from other servers, with federation on), invitations straight into it, and its check-ins.
 - **The privacy center** (`/privacy-center`) shows who can see what in one place, and revokes shared links.
 - **Code:** `server/features/circles.ts`, `server/features/privacy.ts`, `server/routes/circles.ts`, `/circles`,
-  `/circles/<id>`, `/privacy-center`, `/people/<name>`, `/invite/<token>`.
+  `/circles/<id>`, `/privacy-center`, `/u/<name>` (the profile page; `/people/<name>` redirects there), `/invite/<token>`.
 - **Still to come here:** live location from the phone for a set time, and tours.
 
 ## Our own check-ins · Built (web)
