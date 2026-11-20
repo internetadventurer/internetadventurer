@@ -1086,7 +1086,8 @@ test("circles: share an invite link, the other member accepts, and each circle s
   await expect(page.getByTestId("circle-family-Family")).toContainText("Max");
   await max.goto("/circles");
   await max.getByTestId("circle-people").getByRole("link").first().click();
-  await expect(max.getByTestId("person-stats")).toContainText("Places");
+  // the link now opens the owner's profile, as Family may see it: places included
+  await expect(max.getByTestId("profile-places")).toBeVisible();
   // the owner opens Family's own page and narrows it to cities: the preview loses places, and so does Max
   await page.getByTestId("circle-family-Family").getByRole("link").click();
   await expect(page.getByTestId("what-they-see")).toContainText("Places");
@@ -1095,8 +1096,8 @@ test("circles: share an invite link, the other member accepts, and each circle s
   await expect(page.getByTestId("what-they-see")).not.toContainText("Places");
   await expect(page.getByTestId("circle-members")).toContainText("Max");
   await max.reload();
-  await expect(max.getByTestId("person-stats")).toContainText("Cities");
-  await expect(max.getByTestId("person-stats")).not.toContainText("Places");
+  await expect(max.getByTestId("profile-cities")).toBeVisible();
+  await expect(max.getByTestId("profile-places")).toHaveCount(0);
   // the owner checks in from the header at somewhere new, shared with Family; Max sees it in his feed
   await page.context().grantPermissions(["geolocation"]);
   await page.context().setGeolocation({ latitude: 40.4153, longitude: -3.6845 });

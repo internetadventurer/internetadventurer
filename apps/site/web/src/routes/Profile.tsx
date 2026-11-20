@@ -25,7 +25,7 @@ export default function Profile() {
   const q = useQuery(() => ({ queryKey: ["profile", params().handle, search().as ?? ""], retry: false,
     queryFn: () => get<any>(`/api/v1/public/profiles/${encodeURIComponent(params().handle)}`, search().as ? { as: search().as } : undefined) }));
   // an error reads as "nothing to see", never the error screen: q.data throws once the query has failed
-  const data = () => (q.isError ? undefined : q.data);
+  const data = () => (q.isSuccess ? q.data : undefined);
   // an old username: go to the new one
   createEffect(() => data()?.redirect, (to) => { if (to) nav({ to: "/u/$handle", params: { handle: to }, replace: true } as any); });
   const self = () => Boolean(data()?.viewer?.self);
