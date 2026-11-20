@@ -15,7 +15,7 @@ ia/
     hetzner/                     design B, the cold standby: network, firewall, Talos nodes, load balancer; nothing exists until active = true
     kubernetes/                  what runs on a cluster (B or C): Flux, CloudNativePG, SOPS secrets, Talos patch, GKE (design C)
     github/                      both repositories: protect main, security updates, Actions variables
-    dns/                         internetadventurer.com on Google Cloud DNS (dnscontrol): the site, Resend email, DMARC
+    dns/                         internetadventurer.com on Cloudflare, registered at Porkbun (dnscontrol): the site, Resend, Email Routing, DMARC
   jobs/                          scheduled data jobs that talk to the app over its cron-secret API
     places/enrich.py             open places enrichment (monthly)
     places/fsq_os_to_r2.py       Foursquare Open Source Places, the whole world, into the bucket (monthly)
@@ -63,7 +63,7 @@ reasons, the failover steps and the drill.
 | `VAULT_URL` | `https://vault.cloud.internetadventurer.com` (Vaultwarden) |
 | `BOOTSTRAP_TARBALL_URL` | the core's `v1` release `alyrova-bootstrap.tar.gz` (and its published SHA-256) |
 | `ORG_NAME`, `ORG_DOMAIN`, `INTERNAL_DOMAIN` | Internet Adventurer, internetadventurer.com, internal.internetadventurer.com |
-| `DNS_PROVIDER` | `gcloud` |
+| `DNS_PROVIDER` | `cloudflare` (registrar: Porkbun; see `ia/docs/dns-migration.md`) |
 
 ## Standing up the organisation's own services
 
@@ -91,7 +91,7 @@ mise run dns-preview                   # then: cd infra/dns && dnscontrol push
 First run, once: create the state bucket (`npx wrangler r2 bucket create internetadventurer-tofu-state`). The main bucket, the Vercel project
 and its apex domain already exist and are adopted by `imports.tf`; plan until the diff is empty before the first apply. Secrets are never
 managed here (they would land in state): they are set in Vercel and GitHub from the vault, and the app's Admin › Operations names any that are
-missing. DNS is additive (`NO_PURGE`) until the live zone has been reviewed.
+missing. DNS is additive (`NO_PURGE`) until the live zone has been reviewed. The move from Google Cloud DNS to Cloudflare and Porkbun is in `docs/dns-migration.md`; Dustin's own domains are in `../dw/infra/dns`.
 
 ## Keeping current
 

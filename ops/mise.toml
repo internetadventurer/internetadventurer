@@ -14,7 +14,7 @@ description = "Plan one stack: mise run plan storage|vercel|github|hetzner"
 run = "tofu -chdir=infra/{{arg(name='stack')}} init -input=false && tofu -chdir=infra/{{arg(name='stack')}} plan"
 
 [tasks.dns-preview]
-description = "Show what DNS would change (needs gcloud auth application-default login and GCP_PROJECT)"
+description = "Show what DNS would change (needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID; PORKBUN_API_KEY and PORKBUN_SECRET_KEY once a domain uses REG_PORKBUN)"
 run = "cd infra/dns && dnscontrol preview"
 
 [tasks.hosting]

@@ -46,3 +46,6 @@ For how things work, see [operations.md](operations.md).
 | `tofu plan` wants to replace an existing resource | It wasn't imported | Add or fix the block in `imports.tf`; plan until the diff is what you expect |
 | "encryption ... enforced" errors | No passphrase in the environment | Unlock the vault (`export BW_SESSION=$(bw unlock --raw)`), re-enter `ia/` |
 | `dnscontrol preview` wants to delete records | `NO_PURGE` was removed before the zone was fully declared | Put `NO_PURGE` back, declare the live records, then remove it |
+| Site stops resolving right after a nameserver change | DNSSEC was still on at the old registrar (a DS record with no matching keys) | Remove the DS record at the registrar; see `docs/dns-migration.md` step 4 |
+| Vercel says a domain is misconfigured after the move to Cloudflare | A record is proxied (orange cloud) | Set it to DNS only; the zone files never proxy |
+| Mail to help@ bounces | Email Routing is off or a rule is missing in Cloudflare | Turn it on and recreate the rule (`docs/dns-migration.md` step 5) |
