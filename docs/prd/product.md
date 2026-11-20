@@ -154,3 +154,11 @@ No third-party analytics, nothing per person, Do Not Track and Global Privacy Co
 - [ ] Is the public site switch turned on for the MVP launch, and when?
 - [ ] Should stories be per journey only, or also per destination?
 - [ ] Targets for each KPI after the first month of data.
+
+## Parked ideas
+
+Ideas kept for later. None is built, promised or mentioned on the public site.
+
+| Idea | What it would be | Before it can go ahead |
+| --- | --- | --- |
+| Bring your own AI | A member links their own AI provider (OpenAI, Anthropic or Google) so AI features run on their account instead of ours: off by default, never marketed | Check each provider's terms. Consumer subscriptions (ChatGPT, Claude.ai, Gemini apps) generally can't be used by a third-party service; a member's own API key might be allowed. Build only where the terms clearly allow it, and last, after everything else on the roadmap |

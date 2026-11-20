@@ -83,20 +83,17 @@ Three patterns, borrowed from products that do each one well, stacked:
 2. **Trips as shared projects.** Tasks, owners, dates and goals ("every national park"); rules such as "a photo with
    GPS and no check-in proposes one"; approval before anything changes an audience, shares, exports or deletes.
 3. **A quiet, owned assistant.** Channels you already use, a heartbeat that stays silent unless something matters,
-   memory you can read and delete, and your own model. It gets narrow, mostly read-only tools, never broad authority;
+   memory you can read and delete. It gets narrow, mostly read-only tools, never broad authority;
    untrusted text in a place description or a friend's note can never trigger sharing or export.
 
 The open seam is the MCP server: the archive is the system of record, any model is a client.
-
-Members will also be able to link their own AI account (OpenAI, Claude or Gemini) for their AI processing. It is off
-by default and is not listed publicly as a feature, even once built.
 
 ## Roadmap
 
 | | Now | Next | Later |
 | --- | --- | --- | --- |
 | **Product** | rescue-grade check-in import; Google Timeline import; days per country; published export; developer portal and first apps | per-circle delay; cited answers over your archive; quiet digest; trips as projects with tasks and goals; recommendations from your circles | assistant in chat channels; rules with optional AI steps; shared-trip assistant bounded by who asked; portable legacy hand-over; a developer directory and community showcase |
-| **Engineering** | published schema and round-trip export tests; OAuth for third-party apps (today: member-made credentials); webhooks for new check-ins; SDKs on package registries once the source is public | multi-witness merge with confidence; retrieval ranked by distance, recency and company; Arrive, Leave and Travel federation with a Note fallback; privacy zones with published tests | OwnTracks and Overland ingestion; action log and inspectable assistant memory; documented self-host path; personal AI accounts (off by default) |
+| **Engineering** | published schema and round-trip export tests; OAuth 2.1 for third-party apps and webhooks (shipped); SDKs on package registries once the source is public | multi-witness merge with confidence; retrieval ranked by distance, recency and company; Arrive, Leave and Travel federation with a Note fallback; privacy zones with published tests | OwnTracks and Overland ingestion; action log and inspectable assistant memory; documented self-host path; bring your own AI, parked until each provider's terms are checked (see the PRD's parked ideas) |
 | **Data** | hold an open places release locally; a place snapshot plus every foreign id on each check-in; per-field source and licence | cross-id concordance (OSM, Overture, Foursquare, Wikidata) for visited places; open place pages with attribution per layer | thresholded "last seen open" aggregates, published openly; member-authorized OSM notes as an upstream path; provenance-bearing best-of lists |
 
 "Now" is deterministic and needs no model. "Next" adds intelligence only on top of a merged, permissioned archive.
