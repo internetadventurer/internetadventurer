@@ -14,7 +14,7 @@ describe("admin docs", () => {
     expect(paths).toEqual(expect.arrayContaining(["README.md", "getting-started.md", "deploy-from-zero.md", "troubleshooting.md", "api.md", "vision.md", "prd/product.md"]));
     expect(l.docs.find((d: any) => d.path === "troubleshooting.md").group).toBe("Run it");
     const d = await h.client.json("/api/v1/admin/docs/read?path=getting-started.md");
-    expect(d.markdown).toContain("## Five steps");
+    expect(d.markdown).toContain("## Six steps");
     expect(d.markdown).not.toContain("<img");
     expect((await h.client.get("/api/v1/admin/docs/read?path=../package.json")).status).toBe(404);
     const s = await h.client.json("/api/v1/admin/docs/search?q=privacy%20zone");

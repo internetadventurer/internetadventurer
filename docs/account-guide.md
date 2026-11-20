@@ -62,6 +62,7 @@ is the formal version; if the two ever disagree, the policy wins.
 
 ## Signing in
 - **Sign in with Foursquare** is the usual way. We never see your Foursquare password.
+- **Email and password:** sign up without a Foursquare account; your password is stored only as a one-way hash.
 - **Magic link:** a one-time sign-in link to the email on your account; offered automatically if Foursquare is down.
 - **Devices:** see every signed-in device and sign any of them out.
 

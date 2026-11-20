@@ -3,7 +3,7 @@
 Internet Adventurer is free, and everything it shows comes from your own Foursquare and Swarm history. Running the
 site yourself instead? Start with [Development](development.md).
 
-## Five steps
+## Six steps
 
 1. Go to [internetadventurer.com](https://internetadventurer.com) and tap **Sign in with Foursquare**. You'll be asked to
    let the app read your Foursquare and Swarm history; it never posts unless you turn that on. No Foursquare account?
