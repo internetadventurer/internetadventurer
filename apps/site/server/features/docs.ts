@@ -33,6 +33,8 @@ const GUIDES: Record<string, { doc: string; anchor?: string; label: string }> = 
   settings: { doc: "environment.md", label: "Environment and settings" },
 };
 
+/** A doc with neither a heading nor a banner is named after its file, in sentence case. */
+const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 type Doc = { path: string; title: string; group: string; words: number };
 let memo: { docs: Doc[]; text: Map<string, string> } | null = null;
 function load() {
@@ -47,7 +49,7 @@ function load() {
     }
   };
   walk("");
-  const docs = [...text].map(([path, t]) => ({ path, title: /^#\s+(.+)$/m.exec(t)?.[1]?.trim() ?? path.replace(/\.md$/, "").replace(/[-/]/g, " "),
+  const docs = [...text].map(([path, t]) => ({ path, title: /^#\s+(.+)$/m.exec(t)?.[1]?.trim() ?? /^<img [^>]*alt="([^":]+)/.exec(t)?.[1]?.replace(/&amp;/g, "&").trim() ?? sentence(path.replace(/\.md$/, "").replace(/[-/]/g, " ")),
     group: GROUPS.find(([, re]) => re.test(path))?.[0] ?? "More", words: t.split(/\s+/).length }));
   const order = (d: Doc) => GROUPS.findIndex(([g]) => g === d.group);
   docs.sort((a, b) => (order(a) + 99) % 99 - (order(b) + 99) % 99 || a.path.localeCompare(b.path));

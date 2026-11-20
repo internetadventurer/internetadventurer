@@ -8,8 +8,17 @@ import DOMPurify from "dompurify";
 
 const slug = (s: string) => s.toLowerCase().replace(/<[^>]+>/g, "").replace(/&[a-z]+;/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
 const md = new Marked({ gfm: true, async: false });
+const ALERTS: Record<string, string> = { NOTE: "Note", TIP: "Tip", IMPORTANT: "Important", WARNING: "Warning", CAUTION: "Caution" };
 md.use({ renderer: {
   heading(this: any, t: Tokens.Heading) { const inner = this.parser.parseInline(t.tokens); return `<h${t.depth} id="${slug(t.text)}">${inner}</h${t.depth}>\n`; },
+  // GitHub's alerts (> [!TIP] …) become callouts, as they look on GitHub
+  blockquote(this: any, t: Tokens.Blockquote) {
+    const inner: string = this.parser.parse(t.tokens);
+    const m = /^<p>\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*/.exec(inner);
+    if (!m) return `<blockquote>${inner}</blockquote>\n`;
+    const kind = m[1].toLowerCase();
+    return `<aside class="md-alert md-alert-${kind}"><p class="md-alert-title">${ALERTS[m[1]]}</p><p>${inner.slice(m[0].length)}</aside>\n`;
+  },
 } });
 
 // links to other sites open in a new tab without access to this one

@@ -82,7 +82,7 @@ export async function decorate(pre: HTMLPreElement) {
   const text = code.textContent ?? "";
   const named = [...code.classList, ...pre.classList].find((c) => c.startsWith("language-"))?.slice(9) ?? pre.dataset.lang ?? null;
   const lang = named ?? (/^\s*[[{]/.test(text) && (() => { try { JSON.parse(text); return true; } catch { return false; } })() ? "json" : null);
-  if (named === "mermaid") return;   // a diagram's source stays as written
+  if (named === "mermaid") { await import("./diagram").then((d) => d.drawDiagram(pre, text)); return; }   // drawn, source kept beneath
   const html = await highlight(text.replace(/\n$/, ""), lang);
   const frame = document.createElement("div");
   frame.className = "code-block not-prose my-4 overflow-hidden rounded-xl border bg-muted/60";

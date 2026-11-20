@@ -55,8 +55,8 @@ export function DocsPanel() {
     requestAnimationFrame(() => { const el = at ? body!.querySelector(`#${CSS.escape(at)}`) : null; if (el) el.scrollIntoView({ block: "start" }); else body!.scrollIntoView({ block: "start" }); });
   });
   return (
-    <div class="grid gap-6 lg:grid-cols-[16rem_1fr]" data-testid="admin-docs">
-      <nav aria-label="Docs" class="space-y-4 text-sm">
+    <div class="grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]" data-testid="admin-docs">
+      <nav aria-label="Docs" class="min-w-0 space-y-4 text-sm lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto">
         <search><label for="docs-q" class="sr-only">Search the docs</label>
           <Input id="docs-q" type="search" placeholder="Search the docs" value={term()} onInput={(e) => setTerm(e.currentTarget.value)} autocomplete="off" spellcheck={false} /></search>
         <Show when={term().trim().length >= 2} fallback={
@@ -73,7 +73,7 @@ export function DocsPanel() {
               <span class="block text-xs font-medium">{h.title} › {h.heading}</span><span class="block text-xs text-muted-foreground">{h.line}</span></button></li>)}</For></ul>
         </Show>
       </nav>
-      <Card><CardContent class="pt-5">
+      <Card class="min-w-0"><CardContent class="pt-5">
         <Show when={doc.error}><p role="alert" class="text-sm text-destructive">{errText(doc.error)}</p></Show>
         <div ref={body} class="md-content max-w-none text-sm" onClick={click} innerHTML={html() ?? ""} data-testid="doc-body" />
       </CardContent></Card>

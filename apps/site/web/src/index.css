@@ -355,6 +355,20 @@ dialog.mc-search[open]:where(:not([data-closing])) {
 .md-content table { width: 100%; border-collapse: collapse; font-size: .92em; } .md-content th, .md-content td { border-bottom: 1px solid var(--border); padding: .4em .6em; text-align: left; }
 .md-content hr { border: 0; border-top: 1px solid var(--border); margin: 1.5em 0; }
 .md-content img { max-width: 100%; border-radius: .75rem; }
+/* wide content scrolls inside the column instead of widening the page */
+.md-content { min-width: 0; overflow-wrap: anywhere; }
+.md-content table { display: block; overflow-x: auto; max-width: 100%; }
+.md-content pre, .md-content .code-block { max-width: 100%; }
+.md-content code { overflow-wrap: anywhere; }
+.md-content .md-diagram { margin-block: 1.25em; overflow-x: auto; border: 1px solid var(--border); border-radius: 1rem; padding: 1rem; background: var(--card); }
+.md-content .md-diagram svg { max-width: 100%; height: auto; margin-inline: auto; display: block; }
+.md-content .md-diagram-source { margin-top: .5rem; font-size: 12px; color: var(--muted-foreground); }
+.md-content .md-diagram-source summary { cursor: pointer; }
+.md-content .md-alert { border-left: 3px solid var(--primary); background: var(--ice); border-radius: .75rem; padding: .75em 1em; }
+.md-content .md-alert > * + * { margin-top: .4em; }
+.md-content .md-alert-title { font-weight: 600; color: var(--foreground); font-size: .85em; text-transform: uppercase; letter-spacing: .06em; }
+.md-content .md-alert-warning, .md-content .md-alert-caution { border-color: var(--warn); background: color-mix(in oklab, var(--warn) 10%, transparent); }
+.md-content .md-alert-important { border-color: var(--violet); }
 
 /* Paper: the archive's reading page (journeys, cited answers). Serif body, sans headings, ochre footnotes. */
 .paper { background: var(--paper); }
