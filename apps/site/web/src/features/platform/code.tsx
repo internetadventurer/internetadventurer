@@ -1,24 +1,13 @@
 /**
- * Code in the platform docs: highlighted with Shiki, loaded only when a code block first appears, with just the four
- * grammars the docs use and the JavaScript regex engine (no WebAssembly). HTTP shows as plain text: its grammar pulls in
- * half a megabyte of others. Light and dark come from one render, and every block has a copy button. Until the
- * highlighter arrives the code shows plain, so nothing jumps or waits.
+ * Code blocks Solid renders (the developer docs, the dashboard, case studies): highlighted by lib/highlight.ts in the
+ * site's own colours, with a copy button and, for examples in several languages, tabs. HTTP shows as plain text (its
+ * grammar pulls in half a megabyte of others). Until the highlighter arrives the code shows plain, so nothing jumps.
  */
 import { createEffect, createSignal, For, Show } from "solid-js";
 import { Check, Copy } from "@lucide/solid";
 import { cn } from "~/lib/utils";
 
 export type Lang = "bash" | "python" | "typescript" | "json" | "http";
-
-let highlighter: Promise<any> | null = null;
-const load = () => (highlighter ??= (async () => {
-  const [{ createHighlighterCore }, { createJavaScriptRegexEngine }] = await Promise.all([import("shiki/core"), import("shiki/engine/javascript")]);
-  return createHighlighterCore({
-    themes: [import("@shikijs/themes/github-light"), import("@shikijs/themes/github-dark")],
-    langs: [import("@shikijs/langs/bash"), import("@shikijs/langs/python"), import("@shikijs/langs/typescript"), import("@shikijs/langs/json")],
-    engine: createJavaScriptRegexEngine(),
-  });
-})());
 
 /** Copy text in one click, and say so. */
 export function CopyButton(props: { text: string; label?: string; class?: string; testid?: string }) {
@@ -42,7 +31,7 @@ export function Code(props: { code: string; lang: Lang; title?: string; class?: 
   // the highlighted HTML for the code it was made from, so a stale render never shows over newer code
   const [out, setOut] = createSignal<{ code: string; lang: string; html: string } | null>(null);
   createEffect(() => [props.code, props.lang] as const, ([code, lang]) => {
-    load().then((h) => setOut({ code, lang, html: h.codeToHtml(code, { lang: lang === "http" ? "text" : lang, themes: { light: "github-light", dark: "github-dark" }, defaultColor: false }) })).catch(() => null);
+    import("~/lib/highlight").then((h) => h.highlight(code, lang === "http" ? null : lang)).then((html) => setOut({ code, lang, html })).catch(() => null);
   });
   const html = () => { const o = out(); return o && o.code === props.code && o.lang === props.lang ? o.html : null; };
   return (

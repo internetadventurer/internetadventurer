@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
-import { createSignal, For, lazy, onSettled, Show } from "solid-js";
+import { createEffect, createSignal, For, lazy, onSettled, Show } from "solid-js";
 import { Link, useParams } from "@tanstack/solid-router";
 import { Activity, AlertTriangle, ArrowRight, Check, CheckCheck, ChevronDown, ExternalLink, Globe, Mail, MailWarning, Rocket, Search, ShieldCheck, Users, X } from "@lucide/solid";
 import { ListPublisher, member, SyncProgress } from "~/components/SyncPanel";
@@ -41,6 +41,7 @@ export default function Admin() {
 function AdminPanel(props: { tab: string }) {
   const qc = useQueryClient();
   const queue = useAdminQueue(() => true);
+  let stack: HTMLDivElement | undefined;
   const section = () => ADMIN_SECTIONS.find((s) => s.id === props.tab) ?? ADMIN_SECTIONS[0];
   const q = useQuery(() => ({ queryKey: ["admin-users"], queryFn: () => get("/api/v1/admin/users"), refetchInterval: 60_000 }));
   const [filter, setFilter] = createSignal<Filter>("pending");
@@ -78,6 +79,8 @@ function AdminPanel(props: { tab: string }) {
               {s.label}{queue.data?.[s.id] ? <span class="ml-1.5 rounded-full bg-warn px-1.5 text-[11px] text-primary-foreground">{queue.data[s.id]}</span> : null}</Link>)}</For>
         </>)}</For>
       </nav>
+      <OnThisPage root={() => stack} tab={props.tab} />
+      <div class="admin-stack" ref={stack} data-testid="admin-stack">
       <Show when={props.tab === "overview"}><Overview users={all()} decide={(id, status) => decide.mutate({ id, status })} busy={decide.isPending} mail={q.data?.mail} /></Show>
       <Show when={props.tab === "members" && q.data && !q.data.mail.configured}>
         <Card class="mb-4 border-warn/40 p-4 text-sm"><MailWarning class="mr-1.5 inline h-4 w-4 text-warn" />
@@ -121,9 +124,9 @@ function AdminPanel(props: { tab: string }) {
                 class={`rounded-full px-3 py-1 text-sm capitalize ring-1 ring-border ${filter() === f ? "bg-primary text-primary-foreground ring-primary" : "hover:bg-muted"}`}>
                 {f === "rejected" ? "denied" : f} <span class="opacity-70">{count(f)}</span></button>
             )}</For>
-            <label class="relative ml-auto"><Search class="pointer-events-none absolute left-2.5 top-2 h-4 w-4 text-muted-foreground" />
+            <label class="relative ml-auto"><Search class="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
               <input type="search" placeholder="Search name, handle, email" value={term()} onInput={(e) => setTerm(e.currentTarget.value)}
-                class="w-64 rounded-full border bg-background py-1.5 pl-8 pr-3 text-sm" /></label>
+                class="field w-64 pl-8 pr-3" /></label>
           </div>
           <div class="divide-y text-sm">
             <For each={users()} fallback={<p class="py-6 text-center text-muted-foreground">{filter() === "pending" ? "No one is waiting for access." : "Nobody here."}</p>}>{(x: any) => (
@@ -167,7 +170,7 @@ function AdminPanel(props: { tab: string }) {
                 <Show when={denying() === x.id}>
                   <form class="mt-3 flex flex-wrap gap-2 pl-12" onSubmit={(e) => { e.preventDefault(); decide.mutate({ id: x.id, status: "rejected", reason: reason() }); }}>
                     <input required autofocus maxlength={500} placeholder="Reason (included in the email)" value={reason()} onInput={(e) => setReason(e.currentTarget.value)}
-                      aria-label="Reason for denying" class="min-w-64 flex-1 rounded-lg border bg-background px-3 py-1.5" />
+                      aria-label="Reason for denying" class="field min-w-64 flex-1" />
                     <Button size="sm" type="submit" class="bg-bad text-primary-foreground" disabled={!reason().trim() || decide.isPending}>Deny & email</Button>
                     <Button size="sm" variant="outline" type="button" onClick={() => setDenying(null)}>Cancel</Button>
                   </form>
@@ -178,6 +181,7 @@ function AdminPanel(props: { tab: string }) {
         </CardContent>
       </Card>
       </Show>
+      </div>
     </>
   );
 }
@@ -314,8 +318,8 @@ function SecurityPanel() {
                   <Button size="sm" variant="outline" onClick={() => act("unblock", { kind: b.kind, value: b.value })}>Unblock</Button>
                 </div>)}</For>
               <form class="mt-3 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); act("block", { kind: "ip", value: ip(), minutes: mins() || null, reason: "Blocked by the administrator" }); }}>
-                <label class="text-xs">Block an address<input aria-label="IP address to block" value={ip()} onInput={(e) => setIp(e.currentTarget.value)} placeholder="203.0.113.7" class="mt-1 block rounded-full border bg-card px-3 py-1.5 text-xs" /></label>
-                <label class="text-xs">Minutes (empty = until lifted)<input aria-label="Minutes" value={mins()} onInput={(e) => setMins(e.currentTarget.value)} class="mt-1 block w-24 rounded-full border bg-card px-3 py-1.5 text-xs" /></label>
+                <label class="field-label">Block an address<input aria-label="IP address to block" value={ip()} onInput={(e) => setIp(e.currentTarget.value)} placeholder="203.0.113.7" class="field field-sm" /></label>
+                <label class="field-label">Minutes (empty = until lifted)<input aria-label="Minutes" value={mins()} onInput={(e) => setMins(e.currentTarget.value)} class="field field-sm w-24" /></label>
                 <Button size="sm" type="submit">Block</Button>
               </form>
               <Show when={err()}><p role="alert" class="mt-1 text-xs text-bad">{err()}</p></Show>
@@ -346,7 +350,7 @@ function SecurityPanel() {
 /** One bucket's settings: provider, account or endpoint, region and name. Keys are only ever named, never shown or set here. */
 function BucketForm(props: { id: "primary" | "backup"; b: any; onSave: (v: any) => void; onCheck?: () => void }) {
   const [v, setV] = createSignal({ provider: props.b.provider, account: props.b.account ?? "", endpoint: props.b.endpoint ?? "", region: props.b.region, bucket: props.b.bucket });
-  const field = "rounded-full border bg-card px-3 py-1";
+  const field = "field field-sm";
   const set = (k: string) => (e: Event) => setV({ ...v(), [k]: (e.currentTarget as HTMLInputElement).value });
   const label = props.id === "primary" ? "Primary bucket" : "Backup bucket";
   return (
@@ -358,13 +362,13 @@ function BucketForm(props: { id: "primary" | "backup"; b: any; onSave: (v: any) 
       </div>
       <p class="text-xs text-muted-foreground">{props.id === "primary" ? "Everything the site uses: media, the offline cache, map tiles and recent backups (daily, weekly, on-demand), all in Standard." : "Long-term storage only: the monthly and yearly backups, with its own keys, so a leaked primary key can't touch them."}
         <Show when={props.b.provider === "r2"}> <External href={PARTIES.cloudflare.console!}>Open R2</External> · <External href={PARTIES.cloudflare.keys!}>create a token for this bucket</External></Show></p>
-      <div class="grid gap-2 text-xs sm:grid-cols-2">
-        <label class="flex flex-col gap-1">Provider<select aria-label={`${label} provider`} class={field} value={v().provider} onChange={set("provider")}>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <label class="field-label">Provider<select aria-label={`${label} provider`} class={field} value={v().provider} onChange={set("provider")}>
           <option value="r2">Cloudflare R2</option><option value="s3">Any S3-compatible store</option></select></label>
-        <Show when={v().provider === "r2"} fallback={<label class="flex flex-col gap-1">Endpoint<input aria-label={`${label} endpoint`} class={field} value={v().endpoint} onInput={set("endpoint")} placeholder="https://s3.eu-central-1.amazonaws.com" /></label>}>
-          <label class="flex flex-col gap-1">Cloudflare account id<input aria-label={`${label} account id`} class={field} value={v().account} onInput={set("account")} placeholder="32 hexadecimal characters" /></label></Show>
-        <label class="flex flex-col gap-1">Bucket<input aria-label={`${label} name`} class={field} value={v().bucket} onInput={set("bucket")} /></label>
-        <label class="flex flex-col gap-1">Region<input aria-label={`${label} region`} class={field} value={v().region} onInput={set("region")} placeholder="auto" /></label>
+        <Show when={v().provider === "r2"} fallback={<label class="field-label">Endpoint<input aria-label={`${label} endpoint`} class={field} value={v().endpoint} onInput={set("endpoint")} placeholder="https://s3.eu-central-1.amazonaws.com" /></label>}>
+          <label class="field-label">Cloudflare account id<input aria-label={`${label} account id`} class={field} value={v().account} onInput={set("account")} placeholder="32 hexadecimal characters" /></label></Show>
+        <label class="field-label">Bucket<input aria-label={`${label} name`} class={field} value={v().bucket} onInput={set("bucket")} /></label>
+        <label class="field-label">Region<input aria-label={`${label} region`} class={field} value={v().region} onInput={set("region")} placeholder="auto" /></label>
       </div>
       <Show when={props.id === "backup"}>
         <p class="text-xs" data-testid="bucket-backup-status">{props.b.active ? "Taking the monthly and yearly backups." : !props.b.enabled ? "Turned off: long-term backups stay in the primary bucket."
@@ -413,7 +417,7 @@ function StorageLayoutPanel() {
               <td class="px-3 py-1.5"><code class="font-medium">{f.folder}</code><div class="text-muted-foreground">{f.what}{f.to_move ? ` · ${f.to_move} to move` : ""}</div></td>
               <td class="px-3 py-1.5">{f.bucket === "backup" ? "backup" : "primary"}</td>
               <td class="px-3 py-1.5">{f.configurable.includes("class")
-                ? <select aria-label={`${f.folder} storage class`} value={f.area === "long-term" ? d().layout.backups.class : d().layout.media.class} class="rounded-full border bg-card px-2 py-1"
+                ? <select aria-label={`${f.folder} storage class`} value={f.area === "long-term" ? d().layout.backups.class : d().layout.media.class} class="field field-sm"
                     onChange={(e) => act("/api/v1/admin/storage/layout", { layout: { [f.area === "long-term" ? "backups" : f.area]: { class: e.currentTarget.value } } }, "Saved: new files use that class.")}>
                     <option value="STANDARD">Standard</option><option value="STANDARD_IA">Infrequent Access</option></select>
                 : CLASS[f.class]}</td>
@@ -470,7 +474,7 @@ function SettingsPanel() {
   const q = useQuery(() => ({ queryKey: ["admin-settings"], queryFn: () => get("/api/v1/admin/settings") }));
   const [draft, setDraft] = createSignal<Record<string, any>>({});
   const [note, setNote] = createSignal<{ ok: boolean; text: string } | null>(null);
-  const field = "w-full rounded-full border bg-card px-3 py-1";
+  const field = "field w-full";
   const val = (s: any) => (s.key in draft() ? draft()[s.key] : s.value);
   const save = async () => {
     try { qc.setQueryData(["admin-settings"], await post("/api/v1/admin/settings", { values: draft() })); setDraft({}); setNote({ ok: true, text: "Saved. Every server picks it up within 30 seconds." }); }
@@ -478,23 +482,24 @@ function SettingsPanel() {
   };
   return (<Show when={q.data}>{(d) => (<>
     <Card class="mb-6" data-testid="admin-settings"><CardHeader title="Settings" subtitle="Stored in the database and editable here. Defaults are what the site uses when nothing is saved." />
-      <CardContent class="space-y-6 text-sm">
+      <CardContent class="space-y-8 text-sm">
         <For each={d().groups}>{(g: any) => (
-          <section><div class="font-semibold">{g.label}</div><p class="mb-2 text-xs text-muted-foreground">{g.help}</p>
-            <div class="grid gap-3 md:grid-cols-2">
+          <section class="space-y-4 border-t pt-6 first:border-t-0 first:pt-0" aria-label={g.label}>
+            <div><h3 class="font-display text-lg font-semibold">{g.label}</h3><p class="text-sm text-muted-foreground">{g.help}</p></div>
+            <div class="grid gap-x-6 gap-y-5 md:grid-cols-2">
               <For each={d().settings.filter((s: any) => s.group === g.id)}>{(s: any) => (
-                <label class="flex flex-col gap-1 text-xs" data-testid={`setting-${s.key}`}>
-                  <span class="font-medium">{s.label} <span class="font-normal text-muted-foreground">· {s.source}</span></span>
+                <label class={s.type === "bool" ? "flex items-start gap-3 rounded-xl border p-3" : "field-label"} data-testid={`setting-${s.key}`}>
+                  <span class={s.type === "bool" ? "order-2 font-medium" : ""}>{s.label} <span class="text-xs font-normal text-muted-foreground">· {s.source}</span></span>
                   {s.type === "bool"
-                    ? <input type="checkbox" aria-label={s.label} checked={Boolean(val(s))} onChange={(e) => setDraft({ ...draft(), [s.key]: e.currentTarget.checked })} />
+                    ? <input type="checkbox" class="order-1 mt-1" aria-label={s.label} checked={Boolean(val(s))} onChange={(e) => setDraft({ ...draft(), [s.key]: e.currentTarget.checked })} />
                     : s.type === "path" ? <TilesPicker label={s.label} value={String(val(s) ?? "")} onChange={(v) => setDraft({ ...draft(), [s.key]: v })} />
                     : <input aria-label={s.label} class={field} type={s.type === "int" || s.type === "number" ? "number" : "text"} min={s.min} max={s.max}
                         step={s.type === "number" ? "any" : undefined} value={String(val(s) ?? "")} placeholder={String(s.default || "")}
                         onInput={(e) => setDraft({ ...draft(), [s.key]: e.currentTarget.value })} />}
-                  <span class="text-muted-foreground">{s.help}</span>
+                  <span class={s.type === "bool" ? "order-3 basis-full pl-7 text-xs font-normal text-muted-foreground" : "text-xs font-normal text-muted-foreground"}>{s.help}</span>
                 </label>)}</For>
             </div></section>)}</For>
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="sticky bottom-4 z-10 flex flex-wrap items-center gap-2 rounded-2xl border bg-card/95 p-3 shadow-lg backdrop-blur">
           <Button size="sm" disabled={!Object.keys(draft()).length} onClick={save}>Save {Object.keys(draft()).length ? `(${Object.keys(draft()).length})` : ""}</Button>
           <Show when={Object.keys(draft()).length}><Button size="sm" variant="ghost" onClick={() => setDraft({})}>Discard</Button></Show>
           <Show when={note()}>{(n) => <span role="status" class={`text-xs ${n().ok ? "text-ok" : "text-bad"}`} data-testid="settings-note">{n().text}</span>}</Show>
@@ -526,9 +531,9 @@ function TilesPicker(props: { label: string; value: string; onChange: (v: string
   const gb = (n: number) => (n > 1e9 ? `${(n / 1e9).toFixed(1)} GB` : `${(n / 1e6).toFixed(0)} MB`);
   return (
     <Show when={files()} fallback={<>
-      <input aria-label={props.label} class="w-full rounded-full border bg-card px-3 py-1" value={props.value} placeholder="/tiles/planet.pmtiles" onInput={(e) => props.onChange(e.currentTarget.value)} />
+      <input aria-label={props.label} class="field field-sm w-full" value={props.value} placeholder="/tiles/planet.pmtiles" onInput={(e) => props.onChange(e.currentTarget.value)} />
       <Show when={why()}><span class="text-muted-foreground">Can't list the bucket ({why()}): type the path.</span></Show></>}>{(fs) => (
-      <select aria-label={props.label} class="w-full rounded-full border bg-card px-3 py-1" value={props.value} onChange={(e) => props.onChange(e.currentTarget.value)} data-testid="tiles-picker">
+      <select aria-label={props.label} class="field field-sm w-full" value={props.value} onChange={(e) => props.onChange(e.currentTarget.value)} data-testid="tiles-picker">
         <option value="">None (Protomaps isn't offered)</option>
         <For each={fs()}>{(f) => <option value={f.path}>{f.path} · {gb(f.bytes)}</option>}</For>
         <Show when={props.value && !fs().some((f) => f.path === props.value)}><option value={props.value}>{props.value} (not in the bucket)</option></Show>
@@ -567,31 +572,31 @@ function ArchivePanel() {
           <div class="grid gap-5 lg:grid-cols-3">
             <div class="space-y-2 text-sm">
               <div class="font-semibold">Schedule</div>
-              <div class="flex flex-wrap gap-2 text-xs">
-                <select aria-label="Backup schedule" class="rounded-full border bg-card px-2 py-1" value={d().settings.schedule} onChange={(e) => act("settings", { schedule: e.currentTarget.value })}>
+              <div class="grid grid-cols-2 gap-3">
+                <select aria-label="Backup schedule" class="field w-full" value={d().settings.schedule} onChange={(e) => act("settings", { schedule: e.currentTarget.value })}>
                   <option value="daily">Daily</option><option value="weekly">Weekly</option><option value="off">Off (on demand only)</option></select>
-                <select aria-label="Backup hour (UTC)" class="rounded-full border bg-card px-2 py-1" value={d().settings.hour} onChange={(e) => act("settings", { hour: Number(e.currentTarget.value) })}>
+                <select aria-label="Backup hour (UTC)" class="field w-full" value={d().settings.hour} onChange={(e) => act("settings", { hour: Number(e.currentTarget.value) })}>
                   <For each={Array.from({ length: 24 }, (_, i) => i)}>{(h) => <option value={h}>{String(h).padStart(2, "0")}:00 UTC</option>}</For></select>
-                <Show when={d().settings.schedule === "weekly"}><select aria-label="Backup weekday" class="rounded-full border bg-card px-2 py-1" value={d().settings.weekday} onChange={(e) => act("settings", { weekday: Number(e.currentTarget.value) })}>
+                <Show when={d().settings.schedule === "weekly"}><select aria-label="Backup weekday" class="field w-full" value={d().settings.weekday} onChange={(e) => act("settings", { weekday: Number(e.currentTarget.value) })}>
                   <For each={["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]}>{(w, i) => <option value={i()}>{w}</option>}</For></select></Show>
-                <select aria-label="Backup scope" class="rounded-full border bg-card px-2 py-1" value={d().settings.scope} onChange={(e) => act("settings", { scope: e.currentTarget.value })}>
+                <select aria-label="Backup scope" class="field w-full" value={d().settings.scope} onChange={(e) => act("settings", { scope: e.currentTarget.value })}>
                   <option value="data+app">Data + app</option><option value="app">App only</option></select>
               </div>
               <p class="text-xs text-muted-foreground" data-testid="backup-next">{d().next_run ? `Next scheduled backup: ${new Date(d().next_run * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC` : "No scheduled backups (on demand only)."}
                 {d().backups?.[0] ? ` · newest: ${date(d().backups[0].at, 16).replace("T", " ")} UTC` : " · no backups yet"}</p>
               <div class="flex flex-wrap items-center gap-2 text-xs" data-testid="backup-pause">
                 <Show when={d().settings.paused_until && d().settings.paused_until * 1000 > Date.now()} fallback={<>
-                  <label class="flex items-center gap-1">Pause until <input type="datetime-local" aria-label="Pause backups until" class="rounded-full border bg-card px-2 py-1"
-                    onChange={(e) => e.currentTarget.value && act("settings", { paused_until: new Date(`${e.currentTarget.value}Z`).toISOString() })} /> UTC</label></>}>
+                  <label class="field-label">Pause until (UTC)<input type="datetime-local" aria-label="Pause backups until" class="field"
+                    onChange={(e) => e.currentTarget.value && act("settings", { paused_until: new Date(`${e.currentTarget.value}Z`).toISOString() })} /></label></>}>
                   <span class="rounded-full bg-warn/10 px-2 py-0.5 text-warn">Paused until {new Date(d().settings.paused_until * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC (scheduled backups and the daily roll-up)</span>
                   <Button size="sm" variant="ghost" onClick={() => act("settings", { paused_until: null })}>Resume now</Button>
                 </Show>
               </div>
-              <div class="flex flex-wrap gap-2 text-xs" aria-label="Retention">
-                <For each={[["daily", "daily"], ["weekly", "weekly"], ["monthly", "monthly"], ["yearly", "yearly"]] as const}>{([k, l]) => (
-                  <label class="flex items-center gap-1">Keep <input type="number" min="1" max="400" aria-label={`Keep ${l} backups`} value={d().settings.keep?.[k]}
-                    onChange={(e) => act("settings", { keep: { ...d().settings.keep, [k]: Number(e.currentTarget.value) } })} class="w-14 rounded-full border bg-card px-2 py-1" /> {l}</label>)}</For>
-              </div>
+              <fieldset class="grid grid-cols-4 gap-3" aria-label="Retention"><legend class="mb-1.5 text-[13px] font-medium">Backups to keep</legend>
+                <For each={[["daily", "Daily"], ["weekly", "Weekly"], ["monthly", "Monthly"], ["yearly", "Yearly"]] as const}>{([k, l]) => (
+                  <label class="field-label text-xs">{l}<input type="number" min="1" max="400" aria-label={`Keep ${k} backups`} value={d().settings.keep?.[k]}
+                    onChange={(e) => act("settings", { keep: { ...d().settings.keep, [k]: Number(e.currentTarget.value) } })} class="field field-sm w-full" /></label>)}</For>
+              </fieldset>
               <p class="text-xs text-muted-foreground">Guaranteed copies: the newest data backup is never pruned, one backup a year is kept, on-demand ones stay until you delete them, and the master copy (community roll-up) is saved every day and never pruned.</p>
               <div class="flex flex-wrap gap-2">
                 <Button size="sm" disabled={!d().configured || Boolean(running())} onClick={async () => { await act("backup", { scope: "data+app" }); drive(); }} data-testid="backup-now">Back up now</Button>
@@ -636,7 +641,7 @@ function ArchivePanel() {
               <Show when={confirm()?.id.startsWith("del:") ? null : confirm()}>{(c) => (
                 <form class="rounded-xl border border-bad/40 p-3 text-xs" onSubmit={async (e) => { e.preventDefault(); await act("restore", { id: c().id, confirm: c().text }); setConfirm(null); drive(); }}>
                   <p>Restoring replaces <b>every table</b> with backup <b class="font-mono">{c().id}</b>. A safety backup is taken first; signed-in sessions are kept. Type <code>RESTORE {c().id}</code>:</p>
-                  <input aria-label="Restore confirmation" class="mt-2 w-full rounded-full border bg-card px-3 py-1.5 font-mono" value={c().text} onInput={(e) => setConfirm({ id: c().id, text: e.currentTarget.value })} />
+                  <input aria-label="Restore confirmation" class="field mt-2 w-full font-mono" value={c().text} onInput={(e) => setConfirm({ id: c().id, text: e.currentTarget.value })} />
                   <div class="mt-2 flex gap-2"><Button size="sm" variant="destructive" type="submit" disabled={c().text !== `RESTORE ${c().id}`}>Restore</Button><Button size="sm" variant="outline" type="button" onClick={() => setConfirm(null)}>Cancel</Button></div>
                 </form>)}</Show>
               <Show when={d().last_restore}><p class="text-xs text-muted-foreground">Last restore: {d().last_restore.from} at {when(d().last_restore.at)}.</p></Show>
@@ -654,7 +659,7 @@ function ArchivePanel() {
               <p class="text-xs text-muted-foreground">Foursquare imports are {d().foursquare.down ? <b class="text-bad">failing (since {when(d().foursquare.since)})</b> : "answering"}. Members always sign in with their own email and password or a one-time email link.</p>
               <form class="flex flex-wrap items-center gap-2 text-xs" onSubmit={async (e) => { e.preventDefault(); setErr(""); try { setMailed(await post("/api/v1/admin/archive/email-all", { confirm: mailConfirm() })); } catch (x: any) { setErr(x.message); } }}>
                 <span>Email every explorer a sign-in link to their archive. Type <code>EMAIL EVERYONE</code>:</span>
-                <input aria-label="Email everyone confirmation" class="rounded-full border bg-card px-3 py-1" value={mailConfirm()} onInput={(e) => setMailConfirm(e.currentTarget.value)} />
+                <input aria-label="Email everyone confirmation" class="field field-sm" value={mailConfirm()} onInput={(e) => setMailConfirm(e.currentTarget.value)} />
                 <Button size="sm" type="submit" disabled={mailConfirm() !== "EMAIL EVERYONE" || !d().mail}>Send</Button>
               </form>
               <Show when={mailed()}><p role="status" class="text-xs">Sent {mailed().sent}, skipped {mailed().skipped} (no email or not approved).</p></Show>
@@ -667,7 +672,7 @@ function ArchivePanel() {
           <p class="mt-2 text-muted-foreground">Deletes every backup and community roll-up older than 24 hours, for good, then starts a brand-new full backup (data + app). Today's backups stay.</p>
           <form class="mt-2 flex flex-wrap items-center gap-2" onSubmit={async (e) => { e.preventDefault(); const f = new FormData(e.currentTarget);
             const r = await act("purge-old", { confirm: String(f.get("confirm") ?? "") }); if (r) { setErr(`Purged ${r.purged.length} backups (${mb(r.bytes)}); a fresh full backup is running.`); drive(); } }}>
-            <input name="confirm" aria-label="Type PURGE to confirm" placeholder="Type PURGE" class="w-40 rounded-full border bg-card px-3 py-1" />
+            <input name="confirm" aria-label="Type PURGE to confirm" placeholder="Type PURGE" class="field field-sm w-40" />
             <Button size="sm" variant="outline" type="submit">Purge and back up now</Button>
           </form>
         </details>
@@ -676,7 +681,7 @@ function ArchivePanel() {
           <p class="mt-2 text-muted-foreground">Deletes every database backup, the community roll-ups and latest.json, in both buckets, for good. There is no restore point until the next backup runs.</p>
           <form class="mt-2 flex flex-wrap items-center gap-2" onSubmit={async (e) => { e.preventDefault(); const f = new FormData(e.currentTarget);
             const r = await act("delete-all", { confirm: String(f.get("confirm") ?? "") }); if (r) setErr(`Deleted ${r.deleted} objects (${mb(r.bytes)}).`); }}>
-            <input name="confirm" aria-label="Type DELETE ALL BACKUPS to confirm" placeholder="Type DELETE ALL BACKUPS" class="w-56 rounded-full border bg-card px-3 py-1" />
+            <input name="confirm" aria-label="Type DELETE ALL BACKUPS to confirm" placeholder="Type DELETE ALL BACKUPS" class="field field-sm w-56" />
             <Button size="sm" variant="outline" type="submit" class="text-bad">Delete all backups</Button>
           </form>
         </details>
@@ -774,13 +779,13 @@ function OpenDataPanel() {
             <div class="font-medium">OpenStreetMap Nominatim</div>
             <p class="text-xs text-muted-foreground">Neighborhood and locality for every place.</p>
             <p class="mt-1 text-xs tabular-nums">{o().open_places.nominatim.covered.toLocaleString()} places · newest {ago(o().open_places.nominatim.newest)} · oldest {ago(o().open_places.nominatim.oldest)}</p>
-            <button type="button" onClick={() => refresh("nominatim")} class="mt-2 rounded-full px-3 py-1 text-xs ring-1 ring-border hover:bg-muted">Refresh all</button>
+            <Button size="sm" variant="outline" type="button" onClick={() => refresh("nominatim")} class="mt-2">Refresh all</Button>
           </div>
           <div class="rounded-2xl border p-3">
             <div class="font-medium">Overture Maps · Foursquare Open Source Places</div>
             <p class="text-xs text-muted-foreground">Categories, aliases and localities, from each project's latest monthly release.</p>
             <p class="mt-1 text-xs tabular-nums">{o().open_places.open.covered.toLocaleString()} places ({o().open_places.open.overture.toLocaleString()} Overture, {o().open_places.open.fsq_os.toLocaleString()} FSQ OS) · newest {ago(o().open_places.open.newest)} · oldest {ago(o().open_places.open.oldest)}</p>
-            <button type="button" onClick={() => refresh("open")} class="mt-2 rounded-full px-3 py-1 text-xs ring-1 ring-border hover:bg-muted">Refresh all</button>
+            <Button size="sm" variant="outline" type="button" onClick={() => refresh("open")} class="mt-2">Refresh all</Button>
           </div>
         </div>
         <p class="text-xs text-muted-foreground">Places refresh after {o().open_places.refresh_days} days on their own. Runs: {o().open_places.runner}.</p>
@@ -794,14 +799,14 @@ function OpenDataPanel() {
             </Show>
           </div>)}</Show>
         <div><div class="mb-1.5 flex items-center justify-between"><span class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Wikidata collections</span>
-          <button type="button" onClick={() => refresh("wikidata")} class="rounded-full px-3 py-1 text-xs ring-1 ring-border hover:bg-muted">Refresh all</button></div>
+          <Button size="sm" variant="outline" type="button" onClick={() => refresh("wikidata")}>Refresh all</Button></div>
           <div class="divide-y rounded-2xl border text-xs">
             <For each={o().wikidata.sources}>{(src: any) => (
               <div class="flex items-center justify-between gap-2 px-3 py-1.5">
                 <span class="truncate">{src.source}</span>
                 <span class="flex items-center gap-2 tabular-nums text-muted-foreground">
                   <span class={src.status === "ok" ? "" : "text-bad"}>{src.status}</span>{src.count != null ? `${Number(src.count).toLocaleString()} sites · ` : ""}{ago(src.at)}
-                  <button type="button" onClick={() => refresh("wikidata", src.source)} class="rounded-full px-2 py-0.5 ring-1 ring-border hover:bg-muted">Refresh</button></span>
+                  <Button size="sm" variant="outline" type="button" onClick={() => refresh("wikidata", src.source)}>Refresh</Button></span>
               </div>)}</For>
           </div>
           <p class="mt-1 text-xs text-muted-foreground">Rebuilt {o().wikidata.refresh_days} days after a good build by whichever member syncs next. Curated lists ship with the app{o().curated ? ` (version ${o().curated.detail})` : ""}.</p>
@@ -869,9 +874,9 @@ function PaidPlacesPanel() {
             <div class="font-display text-2xl font-semibold tabular-nums" data-testid="paid-spend">{usd(d().spend.usd)} <span class="text-sm text-muted-foreground">of {usd(d().settings.cap_usd)}</span></div>
             <div class="text-xs text-muted-foreground tabular-nums">{d().spend.calls.pro} Pro · {d().spend.calls.premium} Premium calls</div></div>
           <form class="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); void save({ cap_usd: Number(cap() || d().settings.cap_usd) }); setCap(""); }}>
-            <label class="text-xs text-muted-foreground">Monthly cap ($)<input type="number" min="0" step="1" data-testid="paid-cap" value={cap() || d().settings.cap_usd}
-              onInput={(e) => setCap(e.currentTarget.value)} class="mt-1 block w-24 rounded-lg border bg-background px-2 py-1 text-sm text-foreground" /></label>
-            <button type="submit" class="rounded-full px-3 py-1.5 text-xs ring-1 ring-border hover:bg-muted">Save cap</button>
+            <label class="field-label">Monthly cap ($)<input type="number" min="0" step="1" data-testid="paid-cap" value={cap() || d().settings.cap_usd}
+              onInput={(e) => setCap(e.currentTarget.value)} class="field w-28" /></label>
+            <Button size="sm" variant="outline" type="submit">Save cap</Button>
           </form>
           <div class="text-xs text-muted-foreground">Stored: {d().stored.places.toLocaleString()} places · {d().stored.discovery_cities.toLocaleString()} cities · {d().stored.sites.toLocaleString()} sites</div>
         </div>
@@ -888,9 +893,9 @@ function PaidPlacesPanel() {
           <div><div class="text-xs text-muted-foreground">Paid this month ({d().google.spend.month})</div>
             <div class="font-display text-2xl font-semibold tabular-nums" data-testid="paid-google-spend">{usd(d().google.spend.usd)} <span class="text-sm text-muted-foreground">of {usd(d().google.settings.cap_usd)}</span></div></div>
           <form class="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); void saveGoogle({ cap_usd: Number(gcap() || d().google.settings.cap_usd) }); setGcap(""); }}>
-            <label class="text-xs text-muted-foreground">Monthly cap ($)<input type="number" min="0" step="1" data-testid="paid-google-cap" value={gcap() || d().google.settings.cap_usd}
-              onInput={(e) => setGcap(e.currentTarget.value)} class="mt-1 block w-24 rounded-lg border bg-background px-2 py-1 text-sm text-foreground" /></label>
-            <button type="submit" class="rounded-full px-3 py-1.5 text-xs ring-1 ring-border hover:bg-muted">Save cap</button>
+            <label class="field-label">Monthly cap ($)<input type="number" min="0" step="1" data-testid="paid-google-cap" value={gcap() || d().google.settings.cap_usd}
+              onInput={(e) => setGcap(e.currentTarget.value)} class="field w-28" /></label>
+            <Button size="sm" variant="outline" type="submit">Save cap</Button>
           </form>
           <div class="text-xs text-muted-foreground tabular-nums">Free ID lookups today: {d().google.free.today.toLocaleString()} of {d().google.free.daily_cap.toLocaleString()} ·
             {` ${d().google.free.stored.toLocaleString()}`} places linked exactly</div>
@@ -911,8 +916,8 @@ function PaidPlacesPanel() {
                   {e().usd > d().settings.cap_usd - d().spend.usd ? ` That's over this month's remaining cap, so it would spread over about ${e().months_at_cap} months.` : " Within this month's cap."}
                   {d().settings.enabled ? "" : " Paid calls are off, so nothing is re-fetched until you allow them."}</p>
                 <div class="mt-2 flex gap-2">
-                  <button type="button" onClick={() => resync(k())} class="rounded-full bg-primary px-3 py-1.5 text-primary-foreground">Re-sync for ≈{usd(e().usd)}</button>
-                  <button type="button" onClick={() => setPending(null)} class="rounded-full px-3 py-1.5 ring-1 ring-border hover:bg-muted">Cancel</button>
+                  <Button size="sm" type="button" onClick={() => resync(k())}>Re-sync for ≈{usd(e().usd)}</Button>
+                  <Button size="sm" variant="outline" type="button" onClick={() => setPending(null)}>Cancel</Button>
                 </div>
               </div>); }}</Show>
         </div>
@@ -1026,7 +1031,7 @@ function CostsPanel() {
               <div class="font-display text-3xl font-semibold capitalize" data-testid="cost-mode">{MODE_LABEL[d().mode] ?? d().mode}</div>
               <p class="text-xs text-muted-foreground">{d().why}. {what[d().mode]}</p>
               <div class="flex flex-wrap items-center gap-2">
-                <select aria-label="Cost mode" class="rounded-full border bg-card px-3 py-1.5 text-xs" value={d().settings.mode} onChange={(e) => save({ mode: e.currentTarget.value })}>
+                <select aria-label="Cost mode" class="field field-sm" value={d().settings.mode} onChange={(e) => save({ mode: e.currentTarget.value })}>
                   <For each={MODES}>{([v, l]) => <option value={v}>{l}</option>}</For></select>
                 <Show when={d().mode === "normal"}><Button size="sm" variant="outline" data-testid="low-cost-now" onClick={() => save({ mode: "low" })}>Switch to low cost now</Button></Show>
                 <Show when={d().trigger === "spike"}><Button size="sm" variant="outline" onClick={() => save({ clear_spike: true })}>Clear the spike hold</Button></Show>
@@ -1040,12 +1045,14 @@ function CostsPanel() {
                 <div class="absolute inset-y-0 w-0.5 bg-warn" title="billing threshold" style={{ left: `${Math.min(100, (100 * d().settings.threshold) / Math.max(0.01, d().settings.budget))}%` }} /></div>
               <p class="text-xs text-muted-foreground" data-testid="cost-forecast">Month end {usd(d().spend.forecast.month_end)} · next month {usd(d().spend.forecast.next_month)} · next 12 months {usd(d().spend.forecast.next_12_months)} · if traffic doubled {usd(d().spend.forecast.doubled_traffic_month)}/month. Based on the {d().spend.forecast.basis}.</p>
             </div>
-            <form class="space-y-2 text-xs" data-testid="cost-guard" onSubmit={(e) => { e.preventDefault(); const f = form(); save({ budget: f.budget, threshold: f.threshold, spike: f.spike }); setForm({}); }}>
+            <form class="space-y-3 text-sm" data-testid="cost-guard" onSubmit={(e) => { e.preventDefault(); const f = form(); save({ budget: f.budget, threshold: f.threshold, spike: f.spike }); setForm({}); }}>
               <div class="text-xs uppercase tracking-wide text-muted-foreground">Guard</div>
-              <label class="flex items-center justify-between gap-2">Monthly budget (minimal at) <span>$<input aria-label="Monthly budget" inputmode="decimal" value={field("budget", d().settings.budget)} onInput={(e) => set("budget", e.currentTarget.value)} class="ml-1 w-20 rounded-full border bg-card px-2 py-1" /></span></label>
-              <label class="flex items-center justify-between gap-2">Billing threshold (low cost at) <span>$<input aria-label="Billing threshold" inputmode="decimal" value={field("threshold", d().settings.threshold)} onInput={(e) => set("threshold", e.currentTarget.value)} class="ml-1 w-20 rounded-full border bg-card px-2 py-1" /></span></label>
-              <label class="flex items-center justify-between gap-2">Traffic spike (× weekly hourly average) <input aria-label="Spike multiplier" inputmode="decimal" value={field("spike", d().settings.spike)} onInput={(e) => set("spike", e.currentTarget.value)} class="w-20 rounded-full border bg-card px-2 py-1" /></label>
-              <p class="text-muted-foreground">A burst of {n2(d().burst_per_minute)} requests a minute on one server trips low cost at once, before the hourly numbers catch up. Spike holds last 6 hours.</p>
+              <div class="grid gap-3 sm:grid-cols-3">
+                <label class="field-label">Monthly budget ($)<input aria-label="Monthly budget" inputmode="decimal" value={field("budget", d().settings.budget)} onInput={(e) => set("budget", e.currentTarget.value)} class="field w-full" /><span class="text-xs font-normal text-muted-foreground">minimal mode at</span></label>
+                <label class="field-label">Billing threshold ($)<input aria-label="Billing threshold" inputmode="decimal" value={field("threshold", d().settings.threshold)} onInput={(e) => set("threshold", e.currentTarget.value)} class="field w-full" /><span class="text-xs font-normal text-muted-foreground">low-cost mode at</span></label>
+                <label class="field-label">Traffic spike (×)<input aria-label="Spike multiplier" inputmode="decimal" value={field("spike", d().settings.spike)} onInput={(e) => set("spike", e.currentTarget.value)} class="field w-full" /><span class="text-xs font-normal text-muted-foreground">of the weekly hourly average</span></label>
+              </div>
+              <p class="text-xs text-muted-foreground">A burst of {n2(d().burst_per_minute)} requests a minute on one server trips low cost at once, before the hourly numbers catch up. Spike holds last 6 hours.</p>
               <Button size="sm" type="submit">Save</Button>
             </form>
           </div>
@@ -1058,7 +1065,7 @@ function CostsPanel() {
                 <tr><td class="px-3 py-1.5">{p.name}{p.billed != null ? <span class="ml-1 text-muted-foreground">(billed {usd(p.billed)})</span> : null}
                   <Show when={billingOf(p.id)}>{(u) => <External href={u()} class="ml-2">billing</External>}</Show></td>
                   <td class="px-3 py-1.5 text-right">$<input aria-label={`${p.name} plan per month`} inputmode="decimal" value={field(`fixed.${p.id}`, p.fixed)} onInput={(e) => set(`fixed.${p.id}`, e.currentTarget.value)}
-                    onBlur={(e) => { if (e.currentTarget.value !== String(p.fixed)) save({ fixed: { [p.id]: e.currentTarget.value } }); }} class="w-16 rounded-full border bg-card px-2 py-0.5 text-right" /></td>
+                    onBlur={(e) => { if (e.currentTarget.value !== String(p.fixed)) save({ fixed: { [p.id]: e.currentTarget.value } }); }} class="field field-sm w-16 text-right" /></td>
                   <td class="px-3 py-1.5 text-right">{usd(p.metered)}</td><td class="px-3 py-1.5 text-right">{usd(p.mtd)}</td><td class="px-3 py-1.5 text-right">{usd(p.month_end)}</td><td class="px-3 py-1.5 text-right">{usd(p.monthly_run_rate)}</td></tr>)}</For></tbody>
             </table></div>
             <p class="mt-1.5 text-xs text-muted-foreground">Meter this month: {n2(d().spend.usage.requests)} requests · {d().spend.usage.cpu_hours} CPU hours · {n2(d().spend.usage.emails)} emails · {n2(d().spend.usage.firecrawl_credits)} Firecrawl credits · {n2(d().spend.usage.snapshot_hits)} snapshot and {n2(d().spend.usage.offline_hits)} offline-cache answers.
@@ -1116,7 +1123,7 @@ function DataPanel() {
                   <div class="flex items-center gap-2 tabular-nums">
                     <span class={`font-medium capitalize ${TONE[i.status]}`}>{i.status}</span>
                     <span class="text-muted-foreground">{i.group === "live" ? "live" : ago(i.updated)}{i.cadence_days ? ` · keeps ${i.cadence_days}d` : ""}</span>
-                    <Show when={i.action}><button type="button" onClick={() => refresh(i.id)} class="rounded-full px-2.5 py-0.5 ring-1 ring-border hover:bg-muted">{i.action.label}</button></Show>
+                    <Show when={i.action}><Button size="sm" variant="outline" type="button" onClick={() => refresh(i.id)}>{i.action.label}</Button></Show>
                   </div>
                 </div>)}</For>
             </div></div>)}</For>
@@ -1138,7 +1145,7 @@ function OpsTokensPanel() {
       subtitle="`ia` runs the operational tasks from a terminal (status, costs, data refresh, members, backups, deploy). A token acts as you on the admin API only. Install: npm install in the repo, then npx ia login (or mise run ia -- login)." />
       <CardContent class="space-y-3 text-sm">
         <form class="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); void create(); }}>
-          <input aria-label="Token name" placeholder="Name, e.g. MacBook" value={name()} onInput={(e) => setName(e.currentTarget.value)} class="rounded-full border bg-card px-3 py-1.5 text-xs" />
+          <input aria-label="Token name" placeholder="Name, e.g. MacBook" value={name()} onInput={(e) => setName(e.currentTarget.value)} class="field field-sm" />
           <Button size="sm" type="submit">Create token</Button>
         </form>
         <Show when={fresh()}>{(t) => <p class="break-all rounded-xl bg-ok/10 px-3 py-2 text-xs" data-testid="token-once">Copy it now, it won't be shown again: <code>{t()}</code> · then run <code>ia login</code></p>}</Show>
@@ -1146,7 +1153,7 @@ function OpsTokensPanel() {
           <For each={q.data?.tokens ?? []} fallback={<p class="px-3 py-2 text-muted-foreground">No tokens yet.</p>}>{(t: any) => (
             <div class="flex items-center justify-between px-3 py-1.5"><span>{t.name}</span>
               <span class="flex items-center gap-2 text-muted-foreground">created {date(t.created)} · {t.last_used ? `used ${date(t.last_used)}` : "never used"}
-                <button type="button" onClick={() => revoke(t.id)} class="rounded-full px-2 py-0.5 ring-1 ring-border hover:bg-muted">Revoke</button></span></div>)}</For>
+                <Button size="sm" variant="outline" type="button" onClick={() => revoke(t.id)}>Revoke</Button></span></div>)}</For>
         </div>
       </CardContent></Card>
   );
@@ -1386,4 +1393,34 @@ function VercelPanel() {
             </div>
           </div>
         </Show>)}</Show></CardContent></Card>);
+}
+
+/** "On this page": a jump list of a section's panels (from each card's title), shown when a section has three or more,
+ * so long sections like Operations or Data read as a page with parts instead of a column of cards. */
+function OnThisPage(props: { root: () => HTMLElement | undefined; tab: string }) {
+  const [items, setItems] = createSignal<{ id: string; title: string }[]>([]);
+  createEffect(() => props.tab, () => {
+    let ob: MutationObserver | undefined;
+    const scan = () => {
+      const root = props.root(); if (!root) return;
+      const found: { id: string; title: string }[] = [];
+      [...root.querySelectorAll<HTMLElement>(":scope > *")].forEach((el, i) => {
+        const h = el.querySelector("h3"); const title = h?.textContent?.trim();
+        if (!h || !title) return;
+        el.id ||= `panel-${props.tab}-${i}`;
+        el.classList.add("scroll-mt-6");
+        found.push({ id: el.id, title });
+      });
+      setItems(found);
+    };
+    queueMicrotask(() => { scan(); const root = props.root(); if (root) { ob = new MutationObserver(scan); ob.observe(root, { childList: true }); } });
+    return () => ob?.disconnect();
+  });
+  return (
+    <Show when={items().length >= 3}>
+      <nav aria-label="On this page" class="mb-6 flex flex-wrap gap-2 text-sm" data-testid="admin-on-this-page">
+        <For each={items()}>{(i) => <a href={`#${i.id}`} class="rounded-full px-3 py-1 ring-1 ring-border hover:bg-muted">{i.title}</a>}</For>
+      </nav>
+    </Show>
+  );
 }

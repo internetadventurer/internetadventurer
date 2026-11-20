@@ -3,7 +3,7 @@ import type { JSX } from "@solidjs/web";
 import { cn } from "~/lib/utils";
 
 /** One look for every form field (design system: 12px corners, a 3:1 edge, the atlas focus ring from index.css). */
-const field = "h-10 w-full rounded-xl border border-muted-foreground/40 bg-card px-3.5 text-sm transition focus:border-primary";
+const field = "field w-full";
 export function Input(props: JSX.InputHTMLAttributes<HTMLInputElement>) {
   const l = props; const rest = omit(props, "class");
   return <input class={cn(field, l.class)} {...rest} />;
@@ -26,7 +26,7 @@ export function Select(props: { label?: string; value: string; options: Option[]
 
 export function Textarea(props: JSX.TextareaHTMLAttributes<HTMLTextAreaElement>) {
   const l = props; const rest = omit(props, "class");
-  return <textarea class={cn(field, "h-auto py-2.5 leading-relaxed", l.class)} {...rest} />;
+  return <textarea class={cn(field, l.class)} {...rest} />;
 }
 /** A labelled field with optional help and an error, the same in every form. */
 export function Field(props: { id: string; label: string; help?: JSX.Element; error?: string; required?: boolean; children: JSX.Element; class?: string }) {

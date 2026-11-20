@@ -107,7 +107,7 @@ function Editor(props: { itemKey: string; onClose: () => void }) {
 /** The reason box every change needs (it goes in the change log with your name). */
 function Reason(props: { value: string; onInput: (v: string) => void }) {
   return <label class="flex min-w-[16rem] flex-1 flex-col gap-1 text-xs"><span class="font-medium">Why (for the change log)</span>
-    <input aria-label="Reason for the change" class="rounded-full border bg-card px-3 py-1.5" placeholder="e.g. new contact address, 2026-11-20"
+    <input aria-label="Reason for the change" class="field" placeholder="e.g. new contact address, 2026-11-20"
       value={props.value} onInput={(e) => props.onInput(e.currentTarget.value)} /></label>;
 }
 
@@ -307,7 +307,7 @@ function Versions(props: { d: any; changed: (d: any) => void }) {
               <Show when={it().kind !== "image" && v.action !== "reset"}><Button size="sm" variant="ghost" onClick={() => compare(String(v.version), "current")}>Compare with now</Button></Show>
               <Show when={v.action !== "reset" && !(props.d.overridden && props.d.history[0].sha256 === v.sha256)}>
                 <Show when={restoring() === v.version} fallback={<Button size="sm" variant="outline" onClick={() => { setRestoring(v.version); setErr(""); }}>Restore</Button>}>
-                  <input aria-label={`Reason to restore version ${v.version}`} class="w-56 rounded-full border bg-card px-3 py-1" placeholder="Why restore it?" value={reason()} onInput={(e) => setReason(e.currentTarget.value)} />
+                  <input aria-label={`Reason to restore version ${v.version}`} class="field field-sm w-56" placeholder="Why restore it?" value={reason()} onInput={(e) => setReason(e.currentTarget.value)} />
                   <Button size="sm" disabled={reason().trim().length < 3} onClick={() => restore(v.version)}>Restore v{v.version} now</Button>
                   <Button size="sm" variant="ghost" onClick={() => setRestoring(null)}>Cancel</Button></Show>
               </Show>
@@ -317,10 +317,10 @@ function Versions(props: { d: any; changed: (d: any) => void }) {
       <Show when={it().kind !== "image" && props.d.history.length}>
         <div class="flex flex-wrap items-center gap-2 text-xs">
           <span>Compare</span>
-          <select aria-label="Compare from" class="rounded-full border bg-card px-2 py-1" value={from()} onChange={(e) => setFrom(e.currentTarget.value)}>
+          <select aria-label="Compare from" class="field field-sm" value={from()} onChange={(e) => setFrom(e.currentTarget.value)}>
             <For each={options()}>{([v, l]: any) => <option value={v}>{l}</option>}</For></select>
           <span>with</span>
-          <select aria-label="Compare with" class="rounded-full border bg-card px-2 py-1" value={to()} onChange={(e) => setTo(e.currentTarget.value)}>
+          <select aria-label="Compare with" class="field field-sm" value={to()} onChange={(e) => setTo(e.currentTarget.value)}>
             <For each={options()}>{([v, l]: any) => <option value={v}>{l}</option>}</For></select>
           <Button size="sm" variant="outline" onClick={() => compare()}>Show changes</Button>
         </div>

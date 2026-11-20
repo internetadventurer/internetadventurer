@@ -346,10 +346,13 @@ headers match, and the browser tests run through it on every change.
 
 ## 13. The admin
 
-Admin is grouped by job: **Start** (Overview, Setup), **People** (Members, Analytics), **Run** (Operations, Data,
-Sources, Costs), **Protect** (Security, Backups), **Configure** (Content, Settings). Inside Admin the sidebar opens these as sub-items;
-every view links to the parts of the site it manages and to each provider's console, and site pages show
-administrators where they're managed. The `ia` CLI calls the same admin API.
+Admin is grouped by job (`web/src/lib/admin-nav.ts`): **Start** (Overview, Docs), **People** (Members, Developers),
+**Insight** (Analytics, KPIs, Costs), **Content and data** (Content, Data, Sources), **Run** (Operations, Backups,
+Security) and **Configure** (Setup, Settings). Inside Admin the sidebar opens these as sub-items, with a badge where
+something waits (members asking to join, apps asking for review: `GET /api/v1/admin/queue`). A section with three or
+more panels starts with an "On this page" list, panels sit at one even spacing (`.admin-stack`), and every form uses
+the shared fields (`.field`, labels above). Every view links to the parts of the site it manages and to each
+provider's console, and site pages show administrators where they're managed. The `ia` CLI calls the same admin API.
 
 ## 13a. Content overrides
 

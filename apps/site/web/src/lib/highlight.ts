@@ -1,0 +1,92 @@
+/**
+ * Syntax highlighting for every code block on the site, in the design system's colours: atlas blue for keywords, open
+ * cyan for functions, mint for strings, provenance ochre for numbers and constants, ink-muted for comments. Shiki with
+ * the JavaScript regex engine (no WebAssembly); each grammar loads the first time a block in that language appears.
+ * One render carries both themes (CSS variables), so dark mode switches without re-highlighting.
+ * Used by features/platform/code.tsx and, for Markdown and plain <pre> blocks anywhere, by lib/highlight-watch.ts.
+ */
+import type { HighlighterCore, ThemeRegistrationRaw } from "shiki/core";
+
+const theme = (name: string, type: "light" | "dark", c: Record<string, string>): ThemeRegistrationRaw => ({
+  name, type, settings: [],
+  colors: { "editor.background": "#00000000", "editor.foreground": c.ink },
+  tokenColors: [
+    { settings: { foreground: c.ink } },
+    { scope: ["comment", "punctuation.definition.comment"], settings: { foreground: c.muted, fontStyle: "italic" } },
+    { scope: ["keyword", "storage", "storage.type", "storage.modifier", "keyword.control", "keyword.operator.new", "keyword.operator.expression"], settings: { foreground: c.atlas } },
+    { scope: ["string", "string.quoted", "string.template", "markup.inline.raw"], settings: { foreground: c.mint } },
+    { scope: ["constant.numeric", "constant.language", "constant.character", "support.constant", "variable.other.constant"], settings: { foreground: c.ochre } },
+    { scope: ["entity.name.function", "support.function", "meta.function-call", "variable.function"], settings: { foreground: c.open } },
+    { scope: ["entity.name.type", "entity.name.class", "support.type", "support.class", "entity.other.inherited-class"], settings: { foreground: c.navy } },
+    { scope: ["entity.name.tag", "support.type.property-name", "meta.object-literal.key", "support.type.property-name.json"], settings: { foreground: c.atlas } },
+    { scope: ["entity.other.attribute-name", "variable.parameter"], settings: { foreground: c.open } },
+    { scope: ["keyword.operator", "punctuation"], settings: { foreground: c.muted } },
+    { scope: ["markup.heading", "markup.bold"], settings: { foreground: c.ink, fontStyle: "bold" } },
+    { scope: ["markup.inserted"], settings: { foreground: c.mint } },
+    { scope: ["markup.deleted", "invalid"], settings: { foreground: c.bad } },
+  ],
+});
+// the tokens from web/src/index.css (light, then dark); every colour reads at 4.5:1 or better on its code background
+const IA_LIGHT = theme("ia-light", "light", { ink: "#0A0F1C", muted: "#586274", atlas: "#2453E0", mint: "#1F7A50", ochre: "#8A5A12", open: "#0B6E9E", navy: "#0B1F4D", bad: "#B42F35" });
+const IA_DARK = theme("ia-dark", "dark", { ink: "#F2F4F8", muted: "#9AA3B5", atlas: "#7EA2FF", mint: "#8FE0B5", ochre: "#E7B45C", open: "#5CC3F0", navy: "#C9D6FF", bad: "#FF8A8F" });
+
+/** The grammars we load, by every name a Markdown fence might use. Anything else shows as plain, styled text. */
+const LANGS: Record<string, () => Promise<any>> = {
+  bash: () => import("@shikijs/langs/bash"), python: () => import("@shikijs/langs/python"), typescript: () => import("@shikijs/langs/typescript"),
+  tsx: () => import("@shikijs/langs/tsx"), javascript: () => import("@shikijs/langs/javascript"), json: () => import("@shikijs/langs/json"),
+  sql: () => import("@shikijs/langs/sql"), yaml: () => import("@shikijs/langs/yaml"), toml: () => import("@shikijs/langs/toml"),
+  diff: () => import("@shikijs/langs/diff"), css: () => import("@shikijs/langs/css"), html: () => import("@shikijs/langs/html"),
+  dockerfile: () => import("@shikijs/langs/dockerfile"), ini: () => import("@shikijs/langs/ini"),
+};
+const ALIAS: Record<string, string> = { sh: "bash", shell: "bash", shellscript: "bash", zsh: "bash", console: "bash", py: "python", ts: "typescript",
+  js: "javascript", mjs: "javascript", jsx: "tsx", jsonc: "json", json5: "json", geojson: "json", ndjson: "json", yml: "yaml", docker: "dockerfile", env: "ini" };
+const langOf = (name: string | null | undefined) => { const n = (name ?? "").toLowerCase(); const l = ALIAS[n] ?? n; return l in LANGS ? l : null; };
+
+let core: Promise<HighlighterCore> | null = null;
+const loaded = new Map<string, Promise<void>>();
+const highlighter = () => (core ??= (async () => {
+  const [{ createHighlighterCore }, { createJavaScriptRegexEngine }] = await Promise.all([import("shiki/core"), import("shiki/engine/javascript")]);
+  return createHighlighterCore({ themes: [IA_LIGHT, IA_DARK], langs: [], engine: createJavaScriptRegexEngine() });
+})());
+
+/** Highlighted, sanitised HTML for code in a language (or plain text when we don't have its grammar). */
+export async function highlight(code: string, lang: string | null): Promise<string> {
+  const h = await highlighter();
+  const l = langOf(lang);
+  if (l && !loaded.has(l)) loaded.set(l, LANGS[l]().then((m) => h.loadLanguage(m.default ?? m)));
+  if (l) await loaded.get(l);
+  const html = h.codeToHtml(code, { lang: l ?? "text", themes: { light: "ia-light", dark: "ia-dark" }, defaultColor: false });
+  const { sanitize } = await import("./markdown");
+  return sanitize(html);
+}
+
+/** Give a plain <pre><code> block the site's code-block frame: a header with its language and a copy button, then
+ * the highlighted code. Idempotent: a block is done once. */
+export async function decorate(pre: HTMLPreElement) {
+  if (pre.dataset.highlighted) return;
+  pre.dataset.highlighted = "1";
+  const code = pre.querySelector("code") ?? pre;
+  const text = code.textContent ?? "";
+  const named = [...code.classList, ...pre.classList].find((c) => c.startsWith("language-"))?.slice(9) ?? pre.dataset.lang ?? null;
+  const lang = named ?? (/^\s*[[{]/.test(text) && (() => { try { JSON.parse(text); return true; } catch { return false; } })() ? "json" : null);
+  if (named === "mermaid") return;   // a diagram's source stays as written
+  const html = await highlight(text.replace(/\n$/, ""), lang);
+  const frame = document.createElement("div");
+  frame.className = "code-block not-prose my-4 overflow-hidden rounded-xl border bg-muted/60";
+  const head = document.createElement("div");
+  head.className = "flex items-center gap-2 border-b px-3 py-1.5 text-[11px] font-medium text-muted-foreground";
+  const name = document.createElement("span"); name.className = "font-mono"; name.textContent = named ?? (lang ?? "text");
+  const copy = document.createElement("button");
+  copy.type = "button"; copy.className = "ml-auto rounded-full px-2 py-0.5 font-semibold hover:bg-muted"; copy.textContent = "Copy";
+  copy.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(text); copy.textContent = "Copied"; } catch { copy.textContent = "Select and copy"; }
+    setTimeout(() => (copy.textContent = "Copy"), 2000);
+  });
+  head.append(name, copy);
+  const body = document.createElement("div");
+  body.className = "overflow-x-auto p-3 text-xs leading-relaxed";
+  body.innerHTML = html;
+  (body.firstElementChild as HTMLElement | null)?.setAttribute("data-highlighted", "1");
+  frame.append(head, body);
+  pre.replaceWith(frame);
+}

@@ -46,13 +46,13 @@ export function SwitchesPanel() {
                 </Show>
               </div>
               <p class="mt-2 text-xs"><span class="font-medium">When off: </span>{s.off}</p>
-              <Show when={s.ready}><input aria-label={`Reason for ${s.label}`} class="mt-2 w-full max-w-md rounded-lg border bg-background px-2 py-1 text-xs" placeholder="Reason (e.g. written exemption, 2026-11-20)"
+              <Show when={s.ready}><input aria-label={`Reason for ${s.label}`} class="field field-sm mt-2 w-full max-w-md" placeholder="Reason (e.g. written exemption, 2026-11-20)"
                 value={reason()[s.key] ?? ""} onInput={(e) => setReason({ ...reason(), [s.key]: e.currentTarget.value })} /></Show>
               <p class="mt-1 text-xs text-muted-foreground">Stored now: {s.stored == null ? "unknown" : s.stored.toLocaleString()}</p>
               <Show when={!s.on && s.purgeable && s.stored}>
                 <div class="mt-2 flex flex-wrap items-center gap-2">
                   <label class="flex items-center gap-2 text-xs">Type PURGE to delete it for every member
-                    <input class="w-24 rounded-lg border bg-background px-2 py-1" value={confirm()[s.key] ?? ""}
+                    <input class="field field-sm w-24" value={confirm()[s.key] ?? ""}
                       onInput={(e) => setConfirm({ ...confirm(), [s.key]: e.currentTarget.value })} /></label>
                   <button type="button" disabled={!!busy() || confirm()[s.key] !== "PURGE"} onClick={() => purge(s.key)}
                     class="rounded-full bg-bad/90 px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-40">

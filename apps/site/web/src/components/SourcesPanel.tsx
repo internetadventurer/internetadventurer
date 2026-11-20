@@ -60,7 +60,7 @@ export function SourcesPanel() {
                   <button type="button" disabled={busy() || s.levels.length === 1} onClick={() => level(s.id, lv)}
                     class={`rounded-full px-2.5 py-1 ring-1 ${s.level === lv ? "bg-primary text-primary-foreground ring-primary" : "ring-border hover:bg-muted"}`}>{lv}</button>)}</For></div></td>
                 <td class="py-2 pr-3"><Show when={s.levels.length > 1 || s.kind !== "open"}>
-                  <input aria-label={`Reason for ${s.name}`} class="w-56 rounded-lg border bg-background px-2 py-1" placeholder="e.g. written exemption, 2026-11-20" value={reason()[s.id] ?? ""} onInput={(e) => setReason({ ...reason(), [s.id]: e.currentTarget.value })} /></Show></td>
+                  <input aria-label={`Reason for ${s.name}`} class="field field-sm w-56" placeholder="e.g. written exemption, 2026-11-20" value={reason()[s.id] ?? ""} onInput={(e) => setReason({ ...reason(), [s.id]: e.currentTarget.value })} /></Show></td>
                 <td class="py-2"><Show when={s.kind !== "open" && s.claims > 0}><Button size="sm" variant="outline" disabled={busy() || s.level !== "link"} onClick={() => purge(s.id)}>Purge</Button></Show></td>
               </tr>)}</For></tbody>
           </table></div>
@@ -78,7 +78,7 @@ export function SourcesPanel() {
                   <td class="py-1.5 pr-3">{r.domain}</td><td class="pr-3">{r.source_id}</td>
                   <td class="pr-3">{r.raw}{r.seen ? <span class="text-muted-foreground"> (seen {r.seen}×)</span> : ""}</td>
                   <td class="pr-3">{r.canonical == null ? <b class="text-warn">needs mapping</b> : JSON.stringify(r.canonical)}<span class="text-muted-foreground">{r.origin === "admin" ? ` · by ${r.updated_by}` : ""}</span></td>
-                  <td class="flex gap-1 py-1"><input aria-label={`Map ${r.raw}`} class="w-40 rounded-lg border bg-background px-2 py-1" placeholder={r.domain === "continent" ? '["Europe"]' : "canonical value"}
+                  <td class="flex gap-1 py-1"><input aria-label={`Map ${r.raw}`} class="field field-sm w-40" placeholder={r.domain === "continent" ? '["Europe"]' : "canonical value"}
                     value={edit()[mkey(r)] ?? ""} onInput={(e) => setEdit({ ...edit(), [mkey(r)]: e.currentTarget.value })} />
                     <Button size="sm" variant="outline" disabled={busy()} onClick={() => saveMap(r)}>Save</Button></td>
                 </tr>)}</For></tbody></table></div>

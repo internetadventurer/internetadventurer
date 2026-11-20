@@ -4,6 +4,7 @@ import { RouterProvider } from "@tanstack/solid-router";
 import { router } from "./router";
 import { injectSpeedInsights } from "@vercel/speed-insights";
 import "./index.css";
+import { watchCode } from "./lib/highlight-watch";
 
 // After a deploy, a tab opened earlier may ask for a page chunk that no longer exists: reload once to pick up the new build.
 addEventListener("vite:preloadError", (e) => {
@@ -28,6 +29,9 @@ render(() => (
     <RouterProvider router={router} />
   </QueryClientProvider>
 ), document.getElementById("root")!);
+
+// Code blocks from Markdown anywhere on the site get the site's highlighting (lib/highlight.ts loads on the first one).
+watchCode();
 
 // Every link that leaves the site opens in a new window (covers links rendered from data, popups and markdown too).
 document.addEventListener("click", (e) => {

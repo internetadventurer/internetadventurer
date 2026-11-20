@@ -942,7 +942,8 @@ test("the admin's sections open under Admin in the sidebar, grouped, with the cu
   const sub = page.getByTestId("subnav-admin");
   await expect(sub).toBeVisible();
   await expect(sub).toContainText("Start");
-  await expect(sub).toContainText("Protect");
+  await expect(sub).toContainText("Insight");
+  await expect(sub).toContainText("Configure");
   await expect(sub.getByRole("link", { name: "Costs" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Costs");
   await sub.getByRole("link", { name: "Backups" }).click();

@@ -75,13 +75,13 @@ function Incidents(props: { list: Incident[]; onChange: () => void }) {
               </li>)}</For>
           </ul>
         </Show>
-        <form class="grid gap-2 sm:grid-cols-[1fr_1fr_8rem_auto]" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
-          <label class="text-sm"><span class="sr-only">What was shown, to whom</span>
-            <input class="w-full rounded-lg border bg-background px-3 py-2" placeholder="What was shown, and to whom" value={what()} onInput={(e) => setWhat(e.currentTarget.value)} required data-testid="incident-what" /></label>
-          <label class="text-sm"><span class="sr-only">Cause</span>
-            <input class="w-full rounded-lg border bg-background px-3 py-2" placeholder="Cause, if known" value={cause()} onInput={(e) => setCause(e.currentTarget.value)} /></label>
-          <label class="text-sm"><span class="sr-only">People affected</span>
-            <input class="w-full rounded-lg border bg-background px-3 py-2" inputmode="numeric" pattern="[0-9]*" placeholder="Affected" value={affected()} onInput={(e) => setAffected(e.currentTarget.value)} /></label>
+        <form class="grid items-end gap-3 sm:grid-cols-[1fr_1fr_8rem_auto]" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
+          <label class="field-label">What was shown, to whom
+            <input class="field w-full" placeholder="What was shown, and to whom" value={what()} onInput={(e) => setWhat(e.currentTarget.value)} required data-testid="incident-what" /></label>
+          <label class="field-label">Cause
+            <input class="field w-full" placeholder="Cause, if known" value={cause()} onInput={(e) => setCause(e.currentTarget.value)} /></label>
+          <label class="field-label">People affected
+            <input class="field w-full" inputmode="numeric" pattern="[0-9]*" placeholder="Affected" value={affected()} onInput={(e) => setAffected(e.currentTarget.value)} /></label>
           <Button type="submit" disabled={add.isPending || !what().trim()} data-testid="incident-add">Record</Button>
         </form>
         <Show when={add.error}><p role="alert" class="text-sm text-destructive">{errText(add.error)}</p></Show>
