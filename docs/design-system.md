@@ -65,7 +65,7 @@ Text on a coloured fill uses `primary-foreground`, never `text-white`. In dark m
 | `Audience`, `AudienceRings` | `ui/audience.tsx` | who sees something: a dot for only me, then a ring each for circles, members and public, always with the words |
 | Source chip | `Place.tsx` facts | sun `provenance` on `provenance-soft`, beside every sourced fact |
 | `Input`, `Textarea`, `Field` | `ui/input.tsx` | every form field: 40px high, 12px corners, a 3:1 edge; `Field` gives each a label, help and an error the same way |
-| `Code`, `CodeTabs`, `CopyButton` | `features/platform/code.tsx` | code Solid renders (the developer docs, the dashboard): a copy button on every block, tabs for curl, Python and TypeScript |
+| `Code`, `CodeTabs`, `CopyButton` | `features/platform/code.tsx` | code Solid renders (the developer docs, the dashboard): a copy button on every block, language tabs whose choice holds across the page; `tone="dark"` puts it on the night panel (the API reference's code column, in both themes) |
 | Syntax highlighting | `lib/highlight.ts`, `lib/highlight-watch.ts` | every code block on the site, Markdown ones included, in the site's own themes (`ia-light`, `ia-dark`): keywords violet, functions indigo, strings teal, numbers sun, comments ink-muted; grammars load on first use |
 | `SecretDialog` | `features/platform/secret.tsx` | a new secret: a modal with one-click copy and the warning that it's shown once |
 | `.md-content` | `index.css` | Markdown in Admin › Docs and Content, site pages and journeys (add `paper-prose` for serif reading) |

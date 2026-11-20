@@ -10,11 +10,11 @@ One section, `/platform`, with the site's width and header, a sub-navigation and
 
 | Page | What it is |
 | --- | --- |
-| `/platform` | The landing page: use cases (each naming the parts of the API it uses), then Get started, what we offer, our promises and the showcase |
-| `/platform/documentation` | Getting started: base URL and versions, credentials, scopes and precision, OAuth 2.1, requests and errors, rate limits, idempotency, MCP and SDKs |
+| `/platform` | The landing page: code showing the API at work, what it can do (everything the site does), use cases (each naming the parts of the API it uses), Get started, what we offer, our promises and the showcase |
+| `/platform/documentation` | Getting started: base URL and versions, credentials, scopes and precision, OAuth 2.1, requests and errors, rate limits, idempotency, MCP and the client libraries |
 | `/platform/documentation/quickstart` | Five steps from no account to reading and writing your own data |
-| `/platform/documentation/reference` | Every operation, rendered from the OpenAPI 3.1 document (`/api/external/v1/openapi.json`), so the docs can't drift from the code |
-| `/platform/documentation/examples` | Common recipes: incremental sync, connecting a member, checking in, sending location, export, verifying a webhook |
+| `/platform/documentation/reference` | Every operation, rendered from the OpenAPI 3.1 document (`/api/external/v1/openapi.json`) so the docs can't drift from the code: a filterable list on the left, the operation and its parameters in the middle, and a dark panel with the example in seven languages, the response and a live console |
+| `/platform/documentation/examples` | Recipes: incremental sync, connecting a member, checking in, sending location, export, verifying a webhook, searching and filtering a history, proposing corrections, and mirroring the site in your own app |
 | `/platform/documentation/webhooks` | Every event (from the document's `webhooks`), the payload, the signing secret, verifying and retries |
 | `/platform/guidelines` | The app guidelines and developer terms, versioned |
 | `/platform/gallery` | Approved apps that chose to be listed, filtered by category |
@@ -24,15 +24,17 @@ One section, `/platform`, with the site's width and header, a sub-navigation and
 | `/platform/dashboard/apps/{id}` | One app, with breadcrumbs back to the dashboard and tabs: Overview, Credentials, Webhooks, Usage, Settings |
 | `/oauth/authorize` | The consent screen members see, with the app's category, privacy policy and terms |
 | Account › Connected apps | A member's connected apps (also in the privacy center), with Disconnect |
+| Account › Suggestions | Changes apps proposed to the member's places and check-ins, to accept or decline |
 | Admin › Developers | Every app, the review queue (a badge on Admin's menu) and the levers |
 
 Every older address (`/developers`, `/platform/developers/…`) redirects to its new page. Code examples are highlighted
-with Shiki (`web/src/features/platform/code.tsx`: four grammars, HTTP as plain text, the JavaScript regex engine,
-loaded on first use), and each has a copy button.
+with Shiki (`web/src/lib/highlight.ts`: grammars loaded on first use, a small built-in Ruby grammar, HTTP as plain
+text, the JavaScript regex engine), and each has a copy button.
 
 ## How it is built
 
-One list of operations, `server/features/extapi-spec.ts`, drives three things:
+One list of operations, `server/features/extapi-spec.ts`, drives three things (and, through the OpenAPI document,
+the client libraries and the Postman collection):
 
 | Surface | Where | Notes |
 | --- | --- | --- |
@@ -48,15 +50,14 @@ Add an operation to `OPS` and it appears in all three. The data access is in `se
 
 - **Open (no credential):** `/open/search`, `/open/places/{slug}`, `/open/journeys`. Cached for five minutes, limited
   per network address like the rest of the public site.
-- **Member (credential):** `/me`, `/places`, `/places.geojson`, `/checkins` (read, create, delete),
-  `/checkins/places`, `/lists`, `/lists/{id}`, `/trips`, `/stats`, `/location/points` (read the trail, at most 31 days
-  a request; add points, up to 5,000), and the streamed exports `/export/checkins.ndjson` and `/export/places.ndjson`.
+- **Member (credential):** everything in [What the API can do](#what-the-api-can-do); the location trail is read at
+  most 31 days a request and takes up to 5,000 points a request.
 
 ## Apps
 
 Any member can make an **app** in the dashboard's wizard and gets the Developer badge. Each app has a client id
 (`ia_app_` and 32 random hex characters: 128 bits that say nothing about the app or its owner), an optional client
-secret (`ia_cs_…`, for server apps), up to ten redirect URIs (https, or http on localhost), a listing (tagline,
+secret (`ia_cs_…`, for server apps), up to ten redirect URIs (see [Credentials](#credentials)), a listing (tagline,
 description, website, a category from a fixed list, a logo), links to its own privacy policy and terms of service, and
 a state:
 
