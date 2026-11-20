@@ -6,7 +6,8 @@
 **Cost:** about $47 a month today on Vercel, Neon and R2, plus about $0.09 for the Hetzner cold standby (see Costs below).
 
 ## Sign-in and accounts
-- Sign in with Foursquare (OAuth); magic-link email sign-in for when Foursquare is down or for direct links.
+- Our own accounts: email and password, or a one-time email link. Import sources (check-in apps, Strava, photo
+  libraries) connect from Account › Connections once signed in; none of them is a way in.
 - Beta approval by the administrator; banned and pending states explained on every page.
 - Delete your account anytime: removed immediately from the live site, from backups within 30 days.
 

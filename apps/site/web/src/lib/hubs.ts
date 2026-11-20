@@ -26,7 +26,7 @@ export const HUBS: Hub[] = [
     { to: "/journeys", label: "Next journeys", icon: Navigation, blurb: "Saved places clustered into trips worth taking." },
     { to: "/tours", label: "Tours", icon: Flag, blurb: "Themed tours to finish: national parks, battlefields and forts, ballparks, Route 66 and more.", public: true },
     { to: "/plans", label: "Planner", icon: CalendarDays, blurb: "Day-by-day agendas and checklists, alone or with friends, at the best time to go." },
-    { to: "/lists", label: "Lists", icon: List, blurb: "Your Foursquare lists, plus the best-of lists we keep for you." },
+    { to: "/lists", label: "Lists", icon: List, blurb: "Your saved lists from any import, plus the best-of lists we keep for you." },
     { to: "/checkins", label: "Checkins", icon: Globe2, blurb: "Your whole history, searchable and exportable." },
     { to: "/location", label: "Location map", icon: MapIcon, blurb: "Your points, routes, heatmap, fog of war, areas and a day replayed, on a map or a globe. Only you see it." },
     { to: "/seasons", label: "Where people go", icon: Sun, blurb: "Where explorers from each region go each month, from the community's own trips.", public: true },

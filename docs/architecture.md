@@ -108,8 +108,8 @@ flowchart LR
 
 ### Signing up and the first sync
 
-1. The member taps *Sign in with Foursquare*. Better Auth runs OAuth and stores the token in Neon (encrypted, never
-   sent to the browser).
+1. The member creates an account with their email (Better Auth), then connects an import source such as Swarm from
+   Account › Connections. The source's OAuth token is stored in Neon (encrypted, never sent to the browser).
 2. The administrator approves the request in Admin › Members, and an email goes out.
 3. The sync engine plans the work as small, idempotent, resumable steps (checkins page by page, venues, lists,
    photos, tips, friends) and runs them as budgeted passes from Vercel Queues: a librarian copying a book one chapter

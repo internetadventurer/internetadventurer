@@ -1,16 +1,17 @@
 <img src="assets/banner-getting-started.svg" alt="Getting started: Sign in, let your history arrive, and find your way around." width="100%" />
 
-Internet Adventurer is free, and everything it shows comes from your own Foursquare and Swarm history. Running the
+Internet Adventurer is free, and everything it shows comes from your own location history, imported from the apps
+and devices you've used, plus open data about places. Running the
 site yourself instead? Start with [Development](development.md).
 
 ## Six steps
 
-1. Go to [internetadventurer.com](https://internetadventurer.com) and tap **Sign in with Foursquare**. You'll be asked to
-   let the app read your Foursquare and Swarm history; it never posts unless you turn that on. No Foursquare account?
-   Sign up with an email address instead and bring your history in later (GPS files, Strava, photo libraries), or
-   start fresh by checking in here.
+1. Go to [internetadventurer.com](https://internetadventurer.com) and create an account with your email address.
+   Then bring your history in from **Account › Connections**: connect a check-in app such as Swarm, or upload
+   files (Google Timeline, GPX, KML, GeoJSON), Strava and photo libraries. Or start fresh by checking in here.
+   Nothing is posted anywhere unless you turn that on.
 2. The beta is invite-gated: the administrator approves new accounts, usually within a day. You'll get an email.
-3. Your history downloads in the background. A few thousand checkins take minutes; tens of thousands, an hour or two.
+3. Your history imports in the background. A few thousand check-ins take minutes; tens of thousands, an hour or two.
    The sidebar shows progress; you can browse while it runs.
 4. Find your way around with the five hubs (on phones, the bar at the bottom):
    - **Home**: your atlas at a glance, and where to jump back in.
@@ -21,8 +22,8 @@ site yourself instead? Start with [Development](development.md).
    Press **⌘K** (or **/**) anywhere to search places, neighborhoods, landmarks, explorers, lists and pages.
 5. **Check in** from the button in the sidebar (or the header on phones): pick a place, add a note and who you were
    with, and choose who sees it. Nobody does unless you pick a circle.
-6. In **Account** you can download everything (CSV, JSON, KML, a photo ZIP, a full archive and a PDF of your life on
-   Foursquare), save an offline copy on your device, make your explorer page public, or delete your account.
+6. In **Account** you can download everything (CSV, JSON, KML, a photo ZIP, a full archive and a PDF of your life in
+   places), save an offline copy on your device, choose who sees your profile page, or delete your account.
 
 ## Then explore
 
@@ -56,6 +57,6 @@ flowchart LR
 - **Your data stays yours.** You start private. If you turn on your public page, only totals show, and one switch on
   Account turns it off again. See
   [Accounts & privacy](account-guide.md) and the [Privacy Policy](https://internetadventurer.com/privacy-policy).
-- **It keeps working when things break.** If Foursquare or the database has a bad day, the site shows a saved copy
+- **It keeps working when things break.** If an import source or the database has a bad day, the site shows a saved copy
   and says plainly what's wrong; changes wait until it's back.
 - **Something odd?** [Troubleshooting](troubleshooting.md) lists what you might see and what to do.

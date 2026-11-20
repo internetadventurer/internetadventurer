@@ -17,7 +17,7 @@ with fresh secrets. Add your Foursquare app's id and secret to `.env`, then:
 mise run dev     # http://localhost:8000
 ```
 
-Sign in with Foursquare: the first account becomes the administrator, and **Admin › Setup** shows what's left to
+Create an account with your email: the first account becomes the administrator, and **Admin › Setup** shows what's left to
 configure. `mise run dev` runs Vite on `:8000` with hot reload and the API on `:8001` behind it; background work (the
 sync queue) runs in the same process.
 

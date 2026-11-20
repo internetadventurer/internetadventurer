@@ -28,7 +28,7 @@ const Hero = (p: { eyebrow: string; title: string; text: string }) => (
 );
 
 const CASES = [
-  { icon: Archive, title: "Bring your history, keep it forever", text: "Your checkins, location history, photos, lists and tips from Foursquare and Swarm, Google Timeline, GPX, KML, GeoJSON and your photo library, merged into one timeline that's yours: export it as CSV, JSON, KML, GPX, a ZIP with your photos or a PDF of your life on the map.",
+  { icon: Archive, title: "Bring your history, keep it forever", text: "Your check-ins, location history, photos, lists and tips from the apps and devices you've used: Google Timeline, check-in apps like Swarm, GPX, KML, GeoJSON and your photo library, merged into one timeline that's yours: export it as CSV, JSON, KML, GPX, a ZIP with your photos or a PDF of your life on the map.",
     points: ["Full export in one click", "Photos in your download", "Backed up daily to separate storage"] },
   { icon: Globe2, title: "See your whole world at once", text: "One map of everywhere you've been and everywhere you've saved. An atlas that colours in countries, states and cities. A passport with a stamp for every country, and the numbers behind it all.",
     points: ["Visited vs still-to-go map", "Countries, regions and cities", "Shareable passport"] },

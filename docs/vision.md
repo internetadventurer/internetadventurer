@@ -50,7 +50,7 @@ Each needs at least two of: more than one source, decades of span, open place id
 
 ## What exists today
 
-Archive (Foursquare/Swarm sync, GPS files, Strava, photo libraries), map, timeline, trips, stats and games; check-ins
+Archive (imports from check-in apps, GPS files, Strava and photo libraries), map, timeline, trips, stats and games; check-ins
 here, alone or with friends; places you add and correct; circles and a privacy center; ActivityPub federation; open
 place pages at every level; published journeys with editorial review; the newsletter; the photo library; KPIs; the
 contact page; and the developer platform (open and member APIs, OpenAPI, MCP, SDKs, apps and credentials).

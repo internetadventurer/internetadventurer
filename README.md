@@ -12,9 +12,12 @@
 </p>
 
 Internet Adventurer is a free, open-data home for your location history, going open source with its first public release. Today it turns years of
-Foursquare and Swarm checkins into a world atlas, trips with journals, best-of lists, a story of your travels, games
-built from real places, and a complete archive you can take anywhere. Members sign in with Foursquare; the first account
-becomes the administrator and approves everyone else (the site is in beta). It is a free, strictly non-commercial
+check-ins, visits, GPS trails and photos, imported from the apps and devices you've used, into a world atlas, trips
+with journals, best-of lists, a story of your travels, games built from real places, and a complete archive you can
+take anywhere. Every source is just an import: check-in apps, Google Timeline, GPX, KML and GeoJSON files, Strava,
+photo libraries, and the platform's own API. Open data (OpenStreetMap, Wikidata, Overture, Foursquare Open Source
+Places and more) describes the places. Members create an account with their email; the first account becomes the
+administrator and approves everyone else (the site is in beta). It is a free, strictly non-commercial
 project by Dustin Whittle.
 
 Where it's going: every import in one timeline, place pages from the globe to the street, circles for friends and family,

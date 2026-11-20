@@ -11,8 +11,8 @@ journeys published from trips under editorial review, AI story drafts, journeys 
 a random day for members and readers, the newsletter, and the photo library. All 21 KPIs are measured in
 Admin › KPIs; one, historical source quality, only partly, because stories don't cite sources yet.
 
-Internet Adventurer started as a private-first archive: members import their Foursquare and Swarm history (plus GPS
-files, Strava and photo libraries) and get a map, a timeline, trips, stats and games. The MVP and KPI notes describe
+Internet Adventurer started as a private-first archive: members import their location history from any source
+(check-in apps, GPS files, Strava, photo libraries) and get a map, a timeline, trips, stats and games. The MVP and KPI notes describe
 the next step, a travel publication built on that archive. Journeys and destinations get published, stories are
 drafted with AI and approved by an editor, and readers return through maps and a newsletter.
 

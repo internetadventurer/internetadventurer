@@ -1,6 +1,6 @@
 # Internet Adventurer
 
-> A free, open-data home for location history and a community of explorers. Members create their own account, import their history (Foursquare and Swarm, Google Timeline, GPX, KML, GeoJSON, CSV, Arc and their photos), and see it as one map of real places: countries, cities, parks, UNESCO sites and wonders, with progress, badges and levels. Members start private; public pages show only what members chose to share. Going open source and federated (ActivityPub) with the first public release.
+> A free, open-data home for location history and a community of explorers. Members create their own account, import their history from any app or device (Google Timeline, check-in apps such as Swarm, GPX, KML, GeoJSON, CSV, Arc and their photos), and see it as one map of real places: countries, cities, parks, UNESCO sites and wonders, with progress, badges and levels. Members start private; public pages show only what members chose to share. Going open source and federated (ActivityPub) with the first public release.
 
 ## Public pages
 - [Home](https://internetadventurer.com/): what Internet Adventurer is and how it works

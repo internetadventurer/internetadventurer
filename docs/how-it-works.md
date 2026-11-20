@@ -12,7 +12,7 @@ sequenceDiagram
   participant Q as Queue
   participant F as Foursquare
   participant P as Postgres
-  M->>A: Sign in with Foursquare
+  M->>A: Connect an import source (here, Swarm)
   A->>F: OAuth
   F-->>A: token (stored encrypted)
   A->>Q: sync-member

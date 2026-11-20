@@ -69,14 +69,14 @@ function PlayStrip() {
 }
 
 const PILLARS = [
-  { t: "Bring your history", d: "Import years of checkins and location history from Foursquare and Swarm, Google Timeline, GPX, KML, GeoJSON and your photos. One timeline, yours to keep." },
+  { t: "Bring your history", d: "Import years of check-ins and location history from any app or device: Google Timeline, check-in apps, GPX, KML, GeoJSON and your photos. One timeline, yours to keep." },
   { t: "See it as one map", d: "Every visit becomes a real place: countries, cities, parks, UNESCO sites and wonders, with your progress on each." },
   { t: "Compare with the world", d: "Measure your map against the world's best places and lists, and against explorers who chose to share." },
   { t: "Plan what's next", d: "Themed tours, the best places this weekend, trips with friends, and the best time to go." },
 ];
 const STEPS = [
   { t: "Create your account", d: "Email and password. You start private." },
-  { t: "Connect your history", d: "Foursquare and Swarm in a click; files from anywhere soon." },
+  { t: "Connect your history", d: "Check-in apps in a click, and files from anywhere: timelines, GPS tracks and photos." },
   { t: "Explore, level up, join in", d: "Milestones, badges and levels from Local explorer to Legend, and the community when you choose." },
 ];
 

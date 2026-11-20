@@ -110,7 +110,7 @@ export default function Login(props: { mode?: Mode }) {
                   <span class="mt-1 block text-xs font-normal text-muted-foreground">At least 10 characters.</span></label>
                 <button type="submit" disabled={busy()} class={primary}>{busy() ? "Creating…" : "Create account"}</button>
               </form>
-              <p class="mt-4 text-xs text-muted-foreground">You start private. Import from Foursquare and other sources once you're in; nothing is public until you choose.</p>
+              <p class="mt-4 text-xs text-muted-foreground">You start private. Import your history from any app or file once you're in; nothing is public until you choose.</p>
               <p class="mt-6 border-t pt-4 text-sm text-muted-foreground">Already have an account? <button type="button" class="font-semibold text-primary hover:underline" onClick={() => go("signin")}>Sign in</button></p>
             </Match>
             <Match when={mode() === "link" || mode() === "forgot"}>

@@ -61,14 +61,15 @@ is the formal version; if the two ever disagree, the policy wins.
   counted as returning or new.
 
 ## Signing in
-- **Sign in with Foursquare** is the usual way. We never see your Foursquare password.
-- **Email and password:** sign up without a Foursquare account; your password is stored only as a one-way hash.
-- **Magic link:** a one-time sign-in link to the email on your account; offered automatically if Foursquare is down.
+- **Email and password:** your own Internet Adventurer account; your password is stored only as a one-way hash.
+- **Magic link:** a one-time sign-in link to the email on your account.
+- **Import sources aren't sign-ins:** connect a check-in app such as Swarm, Strava or a photo library from
+  Account › Connections, after you're in. We never see their passwords.
 - **Devices:** see every signed-in device and sign any of them out.
 
 ## Taking your data with you
 - **Exports:** CSV, JSON, GeoJSON and KML from each view; a ZIP of your photos; a full archive; a PDF overview of your
-  life on Foursquare; save straight to Google Drive. The full archive is a complete copy of your own Foursquare data:
+  life in places; save straight to Google Drive. The full archive is a complete copy of your own Foursquare data:
   your profile, checkins, venues, lists, tips, friends, mayorships, photo library, trips, companions and stickers,
   each exactly as Foursquare sent it.
 - **Offline copy:** save your data on this device and browse with no connection. It's removed when you sign out, and
