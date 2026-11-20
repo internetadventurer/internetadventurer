@@ -1,5 +1,5 @@
 /** The admin's sections, grouped by the job at hand. One list drives the sidebar's sub-menu, the mobile tabs and each page's header. */
-import { Activity, Archive, BookOpen, Cog, Coins, Database, FilePen, Gauge, LayoutDashboard, Library, ListChecks, Shield, Target, Users } from "@lucide/solid";
+import { Activity, Archive, BookOpen, Code2, Cog, Coins, Database, FilePen, Gauge, LayoutDashboard, Library, ListChecks, Shield, Target, Users } from "@lucide/solid";
 
 export type AdminSection = { id: string; label: string; icon: typeof Activity; what: string };
 export const ADMIN_GROUPS: { label: string; sections: AdminSection[] }[] = [
@@ -10,7 +10,8 @@ export const ADMIN_GROUPS: { label: string; sections: AdminSection[] }[] = [
   { label: "People", sections: [
     { id: "members", label: "Members", icon: Users, what: "Approve, deny and help explorers." },
     { id: "analytics", label: "Analytics", icon: Activity, what: "Anonymous page views, flows, errors and slow routes." },
-    { id: "kpis", label: "KPIs", icon: Target, what: "The product's measures: archive, editorial, audience and quality, the privacy incident log, and accuracy checks." }] },
+    { id: "kpis", label: "KPIs", icon: Target, what: "The product's measures: archive, editorial, audience and quality, the privacy incident log, and accuracy checks." },
+    { id: "developers", label: "Developers", icon: Code2, what: "Every app on the platform: the review queue, approve, reject, suspend, the allowlist, limits, the gallery and API usage." }] },
   { label: "Run", sections: [
     { id: "operations", label: "Operations", icon: Gauge, what: "Builds, the sync fleet, search engines, research, the map and CLI tokens." },
     { id: "data", label: "Data", icon: Database, what: "How fresh every dataset is, and refreshing it." },

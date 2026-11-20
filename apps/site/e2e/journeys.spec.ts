@@ -814,7 +814,7 @@ test("admin overview: a jump-off point with quick approve, cost mode, alerts and
   await expect(page).toHaveURL(/\/administration$/);
   const ov = page.getByTestId("admin-overview");
   await expect(ov).toBeVisible();
-  await expect(page.getByTestId("subnav-admin").getByRole("link")).toHaveCount(14);
+  await expect(page.getByTestId("subnav-admin").getByRole("link")).toHaveCount(15);
   await expect(page.getByTestId("admin-alerts")).toBeVisible();
   const quick = page.getByTestId("quick-approve");
   const row = quick.locator('[data-testid^="quick-"]').first();
@@ -1755,11 +1755,12 @@ test("contact: a visitor writes to us from the footer, a mistake is caught besid
   await ctx.close();
 });
 
-test("developers: read the docs signed out, make an app and a credential, use it from outside, and revoke it", async ({ page, browser, playwright }) => {
-  // a visitor reads the portal and calls the open API with no credential
+test("developers: read the docs signed out, make an app and a key, use it from outside, connect over OAuth, get it approved, and revoke", async ({ page, browser, playwright }) => {
+  // a visitor reads the platform and the portal, and calls the open API with no credential
   const ctx = await browser.newContext({ serviceWorkers: "block" });
   const v = await ctx.newPage();
   await v.goto("/developers");
+  await expect(v).toHaveURL(/\/platform\/developers$/);
   await expect(v.getByRole("heading", { name: "Reference" })).toBeVisible();
   await expect(v.getByTestId("api-op").filter({ hasText: "/checkins" }).first()).toBeVisible();
   await v.getByRole("button", { name: "Python" }).click();
@@ -1767,38 +1768,81 @@ test("developers: read the docs signed out, make an app and a credential, use it
   await expect(v.getByTestId("api-op").filter({ hasText: "Check in" }).first()).toContainText("httpx.post(");
   expect((await v.request.get("/api/external/v1/open/search?q=lis")).status()).toBe(200);
   expect((await v.request.get("/sdk/internetadventurer.py")).status()).toBe(200);
+  await v.goto("/platform");
+  await expect(v.getByRole("heading", { name: "Everything we offer" })).toBeVisible();
+  await v.goto("/platform/developers/case-studies/dustinwhittle-com");
+  await expect(v.getByTestId("case-study")).toContainText("left Foursquare");
   await ctx.close();
-  // a member makes an app and a credential
+  // a member makes an app and a key in the dashboard
   await signIn(page, "owner");
   if (!(await (await page.request.get("/api/v1/trips")).json()).trips?.length) {
     await page.request.post("/api/v1/sync/restart", { data: {} }); await settled(page);
   }
-  await page.goto("/developers");
-  const apps = page.getByTestId("developer-apps");
-  await apps.getByLabel("Name", { exact: true }).fill("My website");
-  await apps.getByTestId("app-create").click();
-  const app = apps.getByTestId("developer-app").filter({ hasText: "My website" });
-  await app.getByTestId("key-new").click();
-  await app.getByLabel("Credential name").fill("Production");
-  await app.getByRole("checkbox", { name: /^visits/ }).check();
-  await app.getByRole("checkbox", { name: /^checkin /, exact: false }).check();
-  await app.getByTestId("key-create").click();
-  const key = (await apps.getByTestId("api-key-value").innerText()).trim();
+  await page.goto("/platform/developers/dashboard");
+  const dash = page.getByTestId("developer-apps");
+  await dash.getByLabel("Name", { exact: true }).last().fill("My website");
+  await dash.getByTestId("app-create").click();
+  await expect(dash.getByTestId("developer-app")).toContainText("My website");
+  await expect(dash.getByTestId("app-state")).toHaveText("In development");
+  await dash.getByTestId("key-new").click();
+  await dash.getByLabel("Key name").fill("Production");
+  await dash.getByRole("checkbox", { name: /^visits/ }).first().check();
+  await dash.getByRole("checkbox", { name: /^checkin /, exact: false }).first().check();
+  await dash.getByTestId("key-create").click();
+  const key = (await dash.getByTestId("secret-value").innerText()).trim();
   expect(key).toMatch(/^ia_key_/);
-  // another app, with no cookies: only the credential
+  await dash.getByRole("button", { name: "Done" }).click();
+  // another app, with no cookies: only the key
   const outside = await playwright.request.newContext({ baseURL: new URL(page.url()).origin, extraHTTPHeaders: { authorization: `Bearer ${key}` } });
   const body = await (await outside.get("/api/external/v1/places?limit=5")).json();
   expect(body.places[0]).toMatchObject({ name: expect.any(String), visits: expect.any(Number) });
   expect((await outside.get("/api/external/v1/lists")).status()).toBe(403);
   const made = await outside.post("/api/external/v1/checkins", { data: { venue_id: body.places[0].id, note: "From my app" } });
   expect(made.status()).toBe(201);
-  // the privacy center shows it; revoking stops it at once
+  // usage shows up by endpoint
+  await page.reload();
+  await expect(page.getByTestId("usage-op").filter({ hasText: "listPlaces" })).toBeVisible();
+  // the developer connects their own app through the consent screen, unticking one scope
+  await dash.getByLabel(/Redirect addresses/).fill("http://localhost:5555/callback");
+  await dash.getByLabel(/What it does/).fill("Shows my places on my website.");
+  await dash.getByLabel("Website", { exact: true }).fill("https://example.com");
+  await dash.getByTestId("app-save").click();
+  await expect(dash.getByRole("status").first()).toContainText("Saved.");
+  const clientId = (await dash.getByTestId("client-id").innerText()).trim();
+  const verifier = "v".repeat(50);
+  const challenge = Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))).toString("base64url");
+  let back = "";
+  await page.route("http://localhost:5555/**", (r) => { back = r.request().url(); return r.fulfill({ body: "ok" }); });
+  await page.goto(`/oauth/authorize?response_type=code&client_id=${clientId}&redirect_uri=${encodeURIComponent("http://localhost:5555/callback")}&scope=places%20checkins&state=s1&code_challenge=${challenge}&code_challenge_method=S256`);
+  await expect(page.getByTestId("oauth-consent")).toContainText("My website");
+  await page.getByTestId("consent-checkins").uncheck();
+  await page.getByTestId("consent-allow").click();
+  await expect.poll(() => back).toContain("code=");
+  const code = new URL(back).searchParams.get("code")!;
+  const tok = await (await page.request.post("/api/oauth/token", { form: { grant_type: "authorization_code", code, client_id: clientId, redirect_uri: "http://localhost:5555/callback", code_verifier: verifier } })).json();
+  expect(tok.scope).toBe("places");
   await page.goto("/privacy-center");
+  await expect(page.getByTestId("privacy-apps")).toContainText("My website");
   await expect(page.getByTestId("privacy-api-keys")).toContainText("My website");
-  await page.goto("/developers");
-  await page.getByTestId("developer-app").filter({ hasText: "My website" }).getByRole("button", { name: "Revoke" }).click();
-  await page.getByRole("button", { name: "Revoke it?" }).click();
-  await expect(page.getByTestId("developer-app").filter({ hasText: "My website" })).toContainText("No credentials yet.");
+  // review: the developer asks, the administrator approves in Admin › Developers
+  await page.goto("/platform/developers/dashboard");
+  await dash.getByTestId("request-review").click();
+  await expect(dash.getByTestId("app-state")).toHaveText("Waiting for review");
+  await page.goto("/administration/developers");
+  await page.getByTestId("admin-app").filter({ hasText: "My website" }).getByTestId("admin-approve").click();
+  await expect(page.getByTestId("admin-app").filter({ hasText: "My website" })).toContainText("Approved");
+  // a webhook: Send test shows the attempt in the delivery log
+  await page.goto("/platform/developers/dashboard");
+  const hooks = page.getByTestId("app-webhooks");
+  await hooks.getByLabel("Endpoint (https)").fill("https://hooks.invalid/ia");
+  await hooks.getByTestId("webhook-create").click();
+  await expect(hooks.getByTestId("secret-value")).toContainText("whsec_");
+  await hooks.getByTestId("webhook-test").click();
+  await expect(hooks.getByTestId("delivery").first()).toContainText("ping");
+  // revoking the key stops it at once
+  await dash.getByRole("button", { name: "Revoke" }).click();
+  await dash.getByRole("button", { name: "Revoke it?" }).click();
+  await expect(dash).toContainText("No keys yet.");
   expect((await outside.get("/api/external/v1/places")).status()).toBe(401);
   await outside.dispose();
 });

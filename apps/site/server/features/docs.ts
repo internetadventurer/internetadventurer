@@ -22,6 +22,7 @@ const GUIDES: Record<string, { doc: string; anchor?: string; label: string }> = 
   members: { doc: "account-guide.md", label: "Accounts and privacy" },
   analytics: { doc: "specs/publishing.md", anchor: "kpis-server-features-kpis-ts-admin-kpis", label: "What is counted" },
   kpis: { doc: "prd/product.md", anchor: "kpis", label: "KPIs and how each is measured" },
+  developers: { doc: "api.md", label: "The API and developer platform" },
   operations: { doc: "troubleshooting.md", label: "Troubleshooting" },
   data: { doc: "architecture.md", label: "Architecture" },
   sources: { doc: "architecture.md", label: "Architecture" },

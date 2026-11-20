@@ -2,11 +2,11 @@
  * /privacy-center: who can see what of yours, on one page. Each section says where it's changed; links you've shared can be
  * revoked right here. Federation is switched on and managed here too, and is described only as "off" until it is.
  */
-import { useQuery } from "@tanstack/solid-query";
+import { useQuery, useQueryClient } from "@tanstack/solid-query";
 import { Link } from "@tanstack/solid-router";
-import { For, Show } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
 import { Globe2, Lock } from "@lucide/solid";
-import { del, get, post, put } from "~/lib/api";
+import { del, errText, get, post, put } from "~/lib/api";
 import { date } from "~/lib/utils";
 import { Card, CardContent, CardHeader } from "~/components/ui/card";
 import { Skeleton } from "~/components/ui/skeleton";
@@ -87,11 +87,36 @@ export default function PrivacyCenter() {
             </Show>
           </CardContent></Card>
 
+        <ConnectedApps />
+
         <Card data-testid="privacy-writes"><CardHeader title="Apps that can write" action={<Link to="/account" class={go}>Change in Account</Link>} />
           <CardContent class="text-sm"><p>Foursquare: {p().writes.foursquare ? "may save best-of places and publish the lists you choose." : "read only. Nothing is written to your Foursquare account."}</p></CardContent></Card>
         <ApiKeys />
       </div>
       <FederationCard circles={p().circles} />
     </Show>
+  );
+}
+
+/** Apps the member connected over OAuth, with what each may do, and a way to disconnect. */
+function ConnectedApps() {
+  const qc = useQueryClient();
+  const q = useQuery(() => ({ queryKey: ["oauth-connected"], queryFn: () => get<{ apps: any[] }>("/api/v1/oauth/connected") }));
+  const [note, setNote] = createSignal("");
+  return (
+    <Card data-testid="privacy-apps"><CardHeader title="Connected apps" subtitle="Apps you allowed on the consent screen. Each sees only what you ticked." />
+      <CardContent class="space-y-2 text-sm">
+        <Show when={(q.data?.apps ?? []).length} fallback={<p class="text-muted-foreground">None. <Link to="/platform/developers/apps" class="text-primary hover:underline">Apps you could connect</Link></p>}>
+          <ul class="space-y-2">
+            <For each={q.data!.apps}>{(c: any) => (
+              <li class="flex flex-wrap items-center gap-2" data-testid="connected-app"><b>{c.name}</b>
+                <span class="text-xs text-muted-foreground">{c.scopes.join(", ")} · {c.precision === "city" ? "cities only" : "exact places"} · since {date(c.created_at)}{c.last_used_at ? ` · last used ${date(c.last_used_at)}` : ""}</span>
+                <Sure class="ml-auto" label="Disconnect" sure={`Disconnect ${c.name}?`} onDo={async () => {
+                  try { await del(`/api/v1/oauth/connected/${c.id}`); setNote(`${c.name} is disconnected; its tokens no longer work.`); qc.invalidateQueries({ queryKey: ["oauth-connected"] }); }
+                  catch (e) { setNote(errText(e)); } }} /></li>)}</For>
+          </ul>
+        </Show>
+        <Show when={note()}><p role="status" class="text-xs text-muted-foreground">{note()}</p></Show>
+      </CardContent></Card>
   );
 }

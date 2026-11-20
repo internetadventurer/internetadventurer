@@ -21,7 +21,7 @@ const SECTIONS = [
   { group: "Engineering", to: "/open/platform", label: "Platform", icon: Layers, blurb: "How it's built and run, in full." },
   { group: "Engineering", to: "/open/source", label: "Source", icon: Code2, blurb: "The code, its license, and running your own copy." },
   { group: "Engineering", to: "/open/federated", label: "Federated", icon: Network, blurb: "Check-ins and friends across servers, over ActivityPub." },
-  { group: "Engineering", to: "/developers", label: "Developers", icon: Terminal, blurb: "The open API, MCP server and SDKs, and your apps." },
+  { group: "Engineering", to: "/platform/developers", label: "Developers", icon: Terminal, blurb: "The open API, OAuth, webhooks, MCP server and SDKs, and the app gallery." },
   { group: "Data", to: "/open/data", label: "Open data", icon: Database, blurb: "The open data we stand on, and what we'll give back." },
   { group: "Data", to: "/legal", label: "Legal & data flows", icon: Scale, blurb: "Every API and dataset, what we keep, and the terms behind each." },
   { group: "Research", to: "/open/research", label: "Research", icon: FlaskConical, blurb: "An open location project, or just ask an AI? Our honest comparison." },
@@ -327,7 +327,7 @@ export function Vision() {
         <List items={[["Answers that cite your records", "A question about your travels is answered with links to the check-ins it came from. No record, no answer."],
           ["Trips as shared projects", "Tasks, dates and goals for a trip, with your approval before anything is shared, exported or deleted."],
           ["A quiet assistant with narrow tools", "It stays silent unless something matters, and text it reads can never make it share or export for you."]]} />
-        <p>The open seam is already here: the <Link to="/developers" class="text-primary hover:underline">developer platform</Link> lets any app or assistant you authorize read your archive through scoped, revocable credentials. More in <Link to="/open/research" class="text-primary hover:underline">our research note</Link>.</p>
+        <p>The open seam is already here: the <Link to="/platform/developers" class="text-primary hover:underline">developer platform</Link> lets any app or assistant you authorize read your archive through scoped, revocable credentials. More in <Link to="/open/research" class="text-primary hover:underline">our research note</Link>.</p>
       </Card>
       <Card title="Roadmap" id="roadmap">
         <div class="overflow-x-auto"><table class="w-full min-w-[640px] text-left align-top" data-testid="open-roadmap"><caption class="sr-only">Roadmap by area</caption>
@@ -372,7 +372,7 @@ export function Research() {
       </Card>
       <Card title="Better together">
         <p>Research on long prompts and on planning benchmarks points the same way: models do better with a small, focused slice of facts and a reliable tool than with everything pasted in. So the archive should be the system of record, supplying facts, ids, totals and permissions, and the model should supply language, planning and one-off analysis.</p>
-        <p>That is how the <Link to="/developers" class="text-primary hover:underline">developer platform</Link> is built. An assistant you authorize connects over MCP with a credential that names exactly what it may read, at the precision you set, and that you can revoke. Only the slice a question needs ever leaves the archive.</p>
+        <p>That is how the <Link to="/platform/developers" class="text-primary hover:underline">developer platform</Link> is built. An assistant you authorize connects over MCP with a credential that names exactly what it may read, at the precision you set, and that you can revoke. Only the slice a question needs ever leaves the archive.</p>
         <p>Sources: <Src href="https://trychroma.com/research/context-rot">context rot</Src>, <Src href="https://arxiv.org/html/2512.22673v3">TravelBench</Src>.</p>
       </Card>
       <Card title="What we don't know">

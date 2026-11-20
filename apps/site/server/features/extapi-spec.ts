@@ -134,6 +134,7 @@ export function openapi(origin: string) {
       operationId: o.id, tags: [o.tag], summary: o.summary, ...(o.description ? { description: o.description } : {}),
       security: o.scope ? [{ bearer: o.scope === "any" ? [] : [o.scope] }, { oauth: o.scope === "any" ? [] : [o.scope] }] : [],
       ...(o.scope && o.scope !== "any" ? { "x-scope": o.scope } : {}),
+      ...(o.stream ? { "x-stream": true } : {}),
       parameters: o.params.filter((p) => p.in !== "body").map((p) => ({ name: p.name, in: p.in, required: Boolean(p.required), description: p.description, schema: schema(p) })),
       ...(body.length ? { requestBody: { required: true, content: { "application/json": { schema: { type: "object", properties: Object.fromEntries(body.map((p) => [p.name, { ...schema(p), description: p.description }])) } } } } } : {}),
       responses: { [String(o.status ?? 200)]: { description: "OK", content: { [o.stream ? "application/x-ndjson" : "application/json"]: { example: o.example } } },

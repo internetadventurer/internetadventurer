@@ -15,6 +15,7 @@ import { date } from "~/lib/utils";
 import { Toggle } from "./Account";
 import { ADMIN_GROUPS, ADMIN_SECTIONS, adminPath } from "~/lib/admin-nav";
 import { KpiPanel } from "~/features/admin/KpiPanel";
+import { DevelopersPanel } from "~/features/admin/DevelopersPanel";
 import { DocsPanel, GuideLink } from "~/features/admin/DocsPanel";
 import { External } from "~/components/Links";
 import { billingOf, PARTIES } from "~/lib/links";
@@ -84,6 +85,7 @@ function AdminPanel(props: { tab: string }) {
       <Show when={props.tab === "analytics"}><AnalyticsPanel /></Show>
       <Show when={props.tab === "kpis"}><KpiPanel /></Show>
       <Show when={props.tab === "docs"}><DocsPanel /></Show>
+      <Show when={props.tab === "developers"}><DevelopersPanel /></Show>
       <Show when={props.tab === "operations"}>
         <VercelPanel />
         <Card class="mb-6"><CardHeader title="Sync fleet" subtitle="Every member's sync: queue, Foursquare rate limits, calls and real-time pushes. Click a member to drill down." />
