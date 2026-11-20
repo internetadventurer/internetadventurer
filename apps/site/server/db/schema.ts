@@ -39,6 +39,7 @@ export const user = pgTable("user", {
   links: jsonb(),                                      // [{ label, url }] on the profile
   handleChangedAt: epoch(),                            // the last time the member chose a new username
   // Better Auth admin plugin
+  twoFactorEnabled: boolean().notNull().default(false),  // Better Auth two-factor: an authenticator app is set up
   role: text().notNull().default("pending"),           // admin | member | pending
   banned: boolean().notNull().default(false),          // declined beta applicants
   banReason: text(),
@@ -62,6 +63,33 @@ export const session = pgTable("session", {
   impersonatedBy: text(),
   userId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
 }, (t) => [index().on(t.userId)]);
+
+// Better Auth passkey plugin: one row per passkey (a device or a synced credential).
+export const passkey = pgTable("passkey", {
+  id: text().primaryKey(),
+  name: text(),
+  publicKey: text().notNull(),
+  userId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
+  credentialID: text("credential_id").notNull(),
+  counter: integer().notNull(),
+  deviceType: text().notNull(),
+  backedUp: boolean().notNull(),
+  transports: text(),
+  aaguid: text(),
+  createdAt: timestamp().defaultNow(),
+}, (t) => [index().on(t.userId), index().on(t.credentialID)]);
+
+// Better Auth two-factor plugin: an authenticator secret and backup codes per member, encrypted with the auth secret.
+// Optional for everyone; a passkey sign-in never asks for it.
+export const twoFactor = pgTable("two_factor", {
+  id: text().primaryKey(),
+  secret: text().notNull(),
+  backupCodes: text().notNull(),
+  userId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
+  verified: boolean().default(true),
+  failedVerificationCount: integer().default(0),
+  lockedUntil: timestamp(),
+}, (t) => [index().on(t.userId), index().on(t.secret)]);
 
 export const account = pgTable("account", {
   id: text().primaryKey(),

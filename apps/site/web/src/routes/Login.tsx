@@ -2,14 +2,17 @@
  * /authentication/login, /authentication/signup and /authentication/reset: our own accounts. Sign in with email and
  * password, create an account (a confirmation email follows), get a one-time email link, or reset a forgotten
  * password. Foursquare is no longer a way in: once signed in, connect it from Account › Connections to import.
+ * Members with a passkey sign in with it in one step; members with two-step sign-in on enter their authenticator
+ * app's code (or a backup code) after a password or an email link (the link lands here with ?two-step=1).
  */
 import { Link, useSearch } from "@tanstack/solid-router";
-import { createSignal, Match, Show, Switch } from "solid-js";
-import { Mail, ShieldCheck } from "@lucide/solid";
+import { createSignal, Match, onSettled, Show, Switch } from "solid-js";
+import { KeyRound, Mail, ShieldCheck } from "@lucide/solid";
+import { passkeyApi, twoStepApi } from "~/lib/auth";
 import { useSession } from "~/lib/session";
 import { Logo } from "~/components/Logo";
 
-type Mode = "signin" | "signup" | "link" | "forgot" | "reset";
+type Mode = "signin" | "signup" | "link" | "forgot" | "reset" | "two-step";
 const REASONS: Record<string, string> = {
   state_mismatch: "That link expired. Please try again.", state_not_found: "That link expired. Please try again.",
   please_restart_the_process: "That link expired. Please try again.",
@@ -38,7 +41,8 @@ const primary = "inline-flex w-full items-center justify-center gap-2 rounded-xl
 export default function Login(props: { mode?: Mode }) {
   const search = useSearch({ strict: false }) as () => Record<string, string>;
   const ses = useSession();
-  const [mode, setMode] = createSignal<Mode>(props.mode ?? (search().token ? "reset" : (search().mode as Mode) || (search().method === "email" ? "link" : "signin")));
+  const [mode, setMode] = createSignal<Mode>(props.mode ?? (search()["two-step"] ? "two-step" : search().token ? "reset" : (search().mode as Mode) || (search().method === "email" ? "link" : "signin")));
+  const [code, setCode] = createSignal(""), [useBackup, setUseBackup] = createSignal(false), [trust, setTrust] = createSignal(true);
   const [name, setName] = createSignal(""), [email, setEmail] = createSignal(""), [password, setPassword] = createSignal("");
   const [busy, setBusy] = createSignal(false), [err, setErr] = createSignal(""), [done, setDone] = createSignal("");
   const linkError = () => { const e = search().error; return e ? REASONS[e.split(":")[0]] ?? `Sign-in failed: ${e.replace(/_/g, " ")}. Try again.` : ""; };
@@ -50,11 +54,32 @@ export default function Login(props: { mode?: Mode }) {
     try { await fn(); } catch (x: any) { setErr(x.message); } finally { setBusy(false); }
   };
   const signIn = (e: Event) => run(e, async () => {
-    try { await post("/sign-in/email", { email: email().trim(), password: password(), callbackURL: next() }); }
+    try {
+      const j = await post("/sign-in/email", { email: email().trim(), password: password(), callbackURL: next() });
+      if (j?.twoFactorRedirect) { setMode("two-step"); return; }
+    }
     catch (x: any) {
       if (x.status === 403) throw new Error("Confirm your email first: open the link we sent you (or create your account again to get a new one).");
       throw new Error(x.status === 401 ? "That email and password don't match. Try again, or reset your password." : x.message);
     }
+    location.href = next();
+  });
+  const withPasskey = (e: Event) => run(e, async () => {
+    try { await passkeyApi.signIn(); }
+    catch (x: any) { throw new Error(x?.name === "NotAllowedError" ? "No passkey was used. Try again, or sign in with your email." : x.message); }
+    location.href = next();
+  });
+  // passkeys offered right in the email field's suggestions, where the browser supports it
+  onSettled(() => {
+    const P = (globalThis as any).PublicKeyCredential;
+    if (mode() === "signin" && P?.isConditionalMediationAvailable)
+      P.isConditionalMediationAvailable().then((ok: boolean) => ok && passkeyApi.signIn(true).then(() => { location.href = next(); }).catch(() => {}));
+  });
+  const secondStep = (e: Event) => run(e, async () => {
+    try {
+      if (useBackup()) await twoStepApi.verifyBackupCode(code().trim(), trust());
+      else await twoStepApi.verifyTotp(code(), trust());
+    } catch (x: any) { throw new Error(x?.code === "INVALID_TWO_FACTOR_COOKIE" ? "That sign-in timed out. Start again." : "That code didn't work. Check it and try again."); }
     location.href = next();
   });
   const signUp = (e: Event) => run(e, async () => {
@@ -73,7 +98,7 @@ export default function Login(props: { mode?: Mode }) {
     await post("/reset-password", { token: search().token, newPassword: password() });
     setDone("Your password is changed. Sign in with it now."); setMode("signin");
   });
-  const title = () => ({ signin: "Welcome back", signup: "Create your free account", link: "Sign in with an email link", forgot: "Reset your password", reset: "Choose a new password" })[mode()];
+  const title = () => ({ signin: "Welcome back", signup: "Create your free account", link: "Sign in with an email link", forgot: "Reset your password", reset: "Choose a new password", "two-step": "One more step" })[mode()];
   return (
     <div class="mx-auto mt-8 max-w-md" data-testid="auth">
       <div class="rounded-2xl border bg-card p-7 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_12px_32px_-18px_rgb(15_23_42/0.25)]">
@@ -84,15 +109,31 @@ export default function Login(props: { mode?: Mode }) {
             <Switch>
               <Match when={mode() === "signup"}>Bring your history from anywhere, see it as one map, and join the community when you choose. Free.</Match>
               <Match when={mode() === "signin"}>Sign in to your atlas.</Match>
+              <Match when={mode() === "two-step"}>{useBackup() ? "Enter one of your backup codes. Each one works once." : "Enter the 6-digit code from your authenticator app."}</Match>
               <Match when={true}>We'll email you a link.</Match>
             </Switch></p>
           <Show when={linkError()}><p role="alert" class="mt-4 rounded-xl bg-bad/10 px-3 py-2 text-sm text-bad">{linkError()}</p></Show>
           <Show when={done()}><p role="status" class="mt-4 rounded-xl bg-ok-soft px-3 py-2 text-sm text-ok-fg">{done()}</p></Show>
           <Show when={err()}><p role="alert" class="mt-4 rounded-xl bg-bad/10 px-3 py-2 text-sm text-bad">{err()}</p></Show>
           <Switch>
+            <Match when={mode() === "two-step"}>
+              <form onSubmit={secondStep} class="mt-5 space-y-3" data-testid="two-step">
+                <label class="block text-sm font-medium">{useBackup() ? "Backup code" : "Code"}
+                  <input required autocomplete="one-time-code" inputmode={useBackup() ? "text" : "numeric"} value={code()}
+                    onInput={(e) => setCode(useBackup() ? e.currentTarget.value : e.currentTarget.value.replace(/\D/g, "").slice(0, 6))} class={`${field} ${useBackup() ? "" : "text-center tracking-[0.4em] tabular-nums"}`} /></label>
+                <label class="flex items-center gap-2 text-sm"><input type="checkbox" checked={trust()} onChange={(e) => setTrust(e.currentTarget.checked)} />Don't ask again on this device for 30 days</label>
+                <button type="submit" disabled={busy() || (useBackup() ? code().trim().length < 6 : code().length !== 6)} class={primary}>{busy() ? "Checking…" : "Sign in"}</button>
+              </form>
+              <div class="mt-4 flex flex-wrap justify-between gap-2 text-sm">
+                <button type="button" class="text-primary hover:underline" onClick={() => { setUseBackup(!useBackup()); setCode(""); }}>{useBackup() ? "Use my authenticator app" : "Use a backup code"}</button>
+                <button type="button" class="text-primary hover:underline" onClick={() => go("signin")}>Start over</button>
+              </div>
+            </Match>
             <Match when={mode() === "signin"}>
-              <form onSubmit={signIn} class="mt-5 space-y-3">
-                <label class="block text-sm font-medium">Email<input type="email" required autocomplete="email" value={email()} onInput={(e) => setEmail(e.currentTarget.value)} class={field} /></label>
+              <button type="button" disabled={busy()} onClick={withPasskey} class={`${primary} mt-5`}><KeyRound class="h-4 w-4" />Sign in with a passkey</button>
+              <p class="mt-4 text-center text-xs text-muted-foreground">or with your email and password</p>
+              <form onSubmit={signIn} class="mt-3 space-y-3">
+                <label class="block text-sm font-medium">Email<input type="email" required autocomplete="email webauthn" value={email()} onInput={(e) => setEmail(e.currentTarget.value)} class={field} /></label>
                 <label class="block text-sm font-medium">Password<input type="password" required autocomplete="current-password" value={password()} onInput={(e) => setPassword(e.currentTarget.value)} class={field} /></label>
                 <button type="submit" disabled={busy()} class={primary}>{busy() ? "Signing in…" : "Sign in"}</button>
               </form>

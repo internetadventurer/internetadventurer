@@ -14,19 +14,27 @@
  *  - list-sessions / revoke-session / revoke-other-sessions; delete-user (fresh session; never the admin)
  *  - admin plugin: approval is the role (admin | member | pending); declining bans with a reason
  * The first account to sign in is the administrator (and can't be deleted); OWNER_EMAIL can name another.
+ *
+ * Passkeys and two-step sign-in, both optional for everyone, from Account › Security:
+ *  - passkey plugin: sign in with Face ID, Touch ID, Windows Hello or a security key; a passkey is two factors on
+ *    its own, so it never asks for a code
+ *  - two-factor plugin: an authenticator app (TOTP) and ten one-time backup codes; with it on, every sign-in but a
+ *    passkey (password, email link, Foursquare) asks for the app's code next. A link or an outside account lands on
+ *    the login page's code step (?two-step=1) through twoStepRedirect, which runs after the plugin's own gate.
  */
-import { betterAuth } from "better-auth";
+import { passkey as passkeys } from "@better-auth/passkey";
+import { type BetterAuthPlugin, betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { symmetricDecrypt } from "better-auth/crypto";
-import { admin, genericOAuth, magicLink } from "better-auth/plugins";
+import { admin, genericOAuth, magicLink, twoFactor as twoFactorPlugin } from "better-auth/plugins";
 import { createAccessControl } from "better-auth/plugins/access";
 import { adminAc, defaultStatements, userAc } from "better-auth/plugins/admin/access";
 import { and, asc, count, eq, inArray, isNull, ne, sql as sqlTag } from "drizzle-orm";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { timingSafeEqual } from "node:crypto";
 import { db } from "./db/client.js";
-import { account, session, user, verification } from "./db/schema.js";
+import { account, passkey, session, twoFactor, user, verification } from "./db/schema.js";
 import { env, fsq, key, LOGIN_PATH, secret, siteUrl } from "./env.js";
 import * as mailer from "./features/mailer.js";
 import { wake } from "./sync/queue.js";
@@ -118,6 +126,34 @@ export const statusOf = (u: Pick<Member, "role" | "banned">): Status => (u.banne
 /** The member's real address, or null for the placeholder. */
 export const contactEmail = (u: Pick<Member, "email">) => (u.email.endsWith(`@${PLACEHOLDER_DOMAIN}`) ? null : u.email);
 
+/** Every sign-in but a passkey asks for the second step when a member has turned it on. */
+const TWO_STEP_PATHS = ["/sign-in/email", "/magic-link/verify", "/oauth2/callback/:providerId", "/callback/:id"];
+/** These end in a browser redirect, so a pending second step goes to the login page's code step instead. */
+const TWO_STEP_REDIRECTS = ["/magic-link/verify", "/oauth2/callback/:providerId", "/callback/:id"];
+
+const twoStep = twoFactorPlugin({ issuer: "Internet Adventurer", allowPasswordless: true, backupCodeOptions: { amount: 10, length: 10 } });
+{
+  // widen the plugin's own sign-in gate (it stays first among the after hooks) beyond password sign-in
+  const gate = twoStep.hooks?.after?.[0];
+  if (gate) gate.matcher = (ctx) => TWO_STEP_PATHS.includes(ctx.path ?? "");
+}
+
+/** A link or Foursquare sign-in that still needs its second step: the gate answered with JSON, but the browser
+ * expects a redirect. A plugin of its own so it runs after the gate. */
+const twoStepRedirect = {
+  id: "two-step-redirect",
+  hooks: { after: [{
+    matcher: (ctx: { path?: string }) => TWO_STEP_REDIRECTS.includes(ctx.path ?? ""),
+    handler: createAuthMiddleware(async (ctx) => {
+      const r = ctx.context.returned as { twoFactorRedirect?: boolean } | undefined;
+      if (!(r && typeof r === "object" && "twoFactorRedirect" in r && r.twoFactorRedirect)) return;
+      const q = (ctx.query ?? {}) as { callbackURL?: string };
+      const next = q.callbackURL?.startsWith("/") && !q.callbackURL.startsWith("//") ? q.callbackURL : "/";
+      throw ctx.redirect(`${LOGIN_PATH}?two-step=1&next=${encodeURIComponent(next)}`);
+    }),
+  }] },
+} satisfies BetterAuthPlugin;
+
 const PROFILE_LIMITS = { name: 80, homeCity: 120 };
 const stripCtl = (v: string) => v.replace(/[\u0000-\u001f\u007f]/g, "").trim();
 
@@ -126,7 +162,7 @@ export const auth = betterAuth({
   baseURL: siteUrl(),
   basePath: "/api/authentication",
   secret: secret(),
-  database: drizzleAdapter(db(), { provider: "pg", schema: { user, session, account, verification } }),
+  database: drizzleAdapter(db(), { provider: "pg", schema: { user, session, account, verification, passkey, twoFactor } }),
   // no cookie cache: signing out a device, or declining an applicant, must take effect on the next request
   session: { expiresIn: 30 * 86400, updateAge: 86400, freshAge: 86400 },
   onAPIError: { errorURL: `${siteUrl()}${LOGIN_PATH}` },   // sign-in failures land on the login page with ?error=<code>
@@ -203,6 +239,10 @@ export const auth = betterAuth({
     }),
   },
   plugins: [
+    // passkeys are bound to the site's own host (internetadventurer.com in production, localhost in development)
+    passkeys({ rpID: new URL(siteUrl()).hostname, rpName: "Internet Adventurer", origin: new URL(siteUrl()).origin }),
+    twoStep,
+    twoStepRedirect,
     // email sign-in links: only for existing accounts with a real address (sign up with email and password)
     magicLink({
       // links sent with the archive email last a day; a link you ask for yourself lasts 15 minutes

@@ -9,8 +9,9 @@ import { historyUrl, userUrl } from "~/lib/fsq";
 import { Link, useRouter } from "@tanstack/solid-router";
 import { createSignal, For, onSettled, Show } from "solid-js";
 import { clearOffline } from "~/components/Layout";
-import { Activity, Camera, Download, Globe2, ListPlus, Lock, Mail, Monitor, ShieldCheck, Trash2, UserRound } from "@lucide/solid";
-import { AuthError, authApi } from "~/lib/auth";
+import { Activity, Camera, Download, Globe2, KeyRound, ListPlus, Lock, Mail, Monitor, ShieldCheck, Trash2, UserRound } from "@lucide/solid";
+import { renderSVG } from "uqr";
+import { AuthError, authApi, passkeyApi, twoStepApi } from "~/lib/auth";
 import { job, startJob } from "~/lib/jobs";
 import { del, get, put } from "~/lib/api";
 import { LOGIN, useSession } from "~/lib/session";
@@ -75,6 +76,7 @@ export default function Account() {
 
         <ProfileCard user={u()} />
         <EmailCard user={u()} />
+        <SecurityCard />
         <SessionsCard />
 
         <Card><CardHeader title="Privacy" subtitle="You choose what the community sees" />
@@ -230,6 +232,117 @@ const device = (ua?: string | null) => {
 };
 
 /** Where you're signed in, with sign-out per device. */
+/** Passkeys and two-step sign-in, both optional. A passkey never asks for a code; with two-step on, a password, an
+ * email link or Foursquare asks for the authenticator app's code next. */
+function SecurityCard() {
+  const qc = useQueryClient();
+  const state = useQuery(() => ({ queryKey: ["auth-security"], queryFn: async () => {
+    const [pk, accts, cur] = await Promise.all([passkeyApi.list(), authApi.listAccounts(), authApi.currentSession()]);
+    return { passkeys: pk, hasPassword: accts.some((a) => a.providerId === "credential"),
+      twoStep: Boolean((cur as any)?.user?.twoFactorEnabled) };
+  } }));
+  const refresh = () => qc.invalidateQueries({ queryKey: ["auth-security"] });
+  const [msg, setMsg] = createSignal(""), [busy, setBusy] = createSignal(false);
+  const [stage, setStage] = createSignal<"idle" | "scan" | "codes">("idle");
+  const [uri, setUri] = createSignal(""), [codes, setCodes] = createSignal<string[]>([]);
+  const [code, setCode] = createSignal(""), [password, setPassword] = createSignal("");
+  const act = async (fn: () => Promise<void>) => {
+    setBusy(true); setMsg("");
+    try { await fn(); } catch (e: any) { setMsg(e?.name === "NotAllowedError" ? "No passkey was created." : e?.message ?? String(e)); } finally { setBusy(false); }
+  };
+  const pw = () => (state.data?.hasPassword ? password() : undefined);
+  const secret = () => { try { return new URL(uri()).searchParams.get("secret") ?? ""; } catch { return ""; } };
+  const addPasskey = () => act(async () => {
+    const name = prompt("Name this passkey", /iPhone|iPad/.test(navigator.userAgent) ? "iPhone" : "This computer");
+    if (name === null) return;
+    await passkeyApi.add(name || undefined); setMsg("Passkey added."); await refresh();
+  });
+  const removePasskey = (id: string) => act(async () => {
+    if (!confirm("Delete this passkey?")) return;
+    await passkeyApi.remove(id); setMsg("Passkey deleted."); await refresh();
+  });
+  const start = () => act(async () => {
+    const r = await twoStepApi.enable(pw()); setUri(r.totpURI); setCodes(r.backupCodes); setCode(""); setStage("scan");
+  });
+  const confirmCode = () => act(async () => { await twoStepApi.verifyTotp(code()); setStage("codes"); await refresh(); });
+  const turnOff = () => act(async () => {
+    if (!confirm("Turn off two-step sign-in? A password or an email link will sign you in on their own again.")) return;
+    await twoStepApi.disable(pw()); setPassword(""); setMsg("Two-step sign-in is off."); await refresh();
+  });
+  const newCodes = () => act(async () => {
+    if (!confirm("Make new backup codes? The old ones stop working.")) return;
+    setCodes((await twoStepApi.newBackupCodes(pw())).backupCodes); setStage("codes");
+  });
+  const download = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([`Internet Adventurer backup codes\nEach one works once, in place of an authenticator code.\n\n${codes().join("\n")}\n`], { type: "text/plain" }));
+    a.download = "internet-adventurer-backup-codes.txt"; a.click(); URL.revokeObjectURL(a.href);
+  };
+  const passwordField = () => (
+    <Show when={state.data?.hasPassword}>
+      <label class="block text-sm font-medium">Your password
+        <Input type="password" autocomplete="current-password" value={password()} onInput={(e: any) => setPassword(e.currentTarget.value)} class="mt-1" /></label>
+    </Show>
+  );
+  return (
+    <Card data-testid="security"><CardHeader title={<><KeyRound class="mr-1.5 inline h-4 w-4" />Passkeys and two-step sign-in</>} subtitle="Optional ways to keep your account safe" />
+      <CardContent class="space-y-5 text-sm">
+        <Show when={msg()}><p role="status" class="rounded-xl bg-muted px-3 py-2">{msg()}</p></Show>
+        <section aria-labelledby="pk-h" class="space-y-2">
+          <h3 id="pk-h" class="font-semibold">Passkeys</h3>
+          <p class="text-muted-foreground">Sign in with Face ID, Touch ID, Windows Hello or a security key. The fastest way in, and it can't be phished.</p>
+          <ul class="divide-y">
+            <For each={state.data?.passkeys ?? []}>{(p) => (
+              <li class="flex items-center gap-3 py-2">
+                <div class="min-w-0 flex-1"><div class="font-medium">{p.name || "Passkey"}</div>
+                  <div class="text-xs text-muted-foreground">{p.deviceType === "multiDevice" ? "Synced" : "This device only"} · added {new Date(p.createdAt).toLocaleDateString()}</div></div>
+                <Button size="sm" variant="outline" disabled={busy()} onClick={() => removePasskey(p.id)}>Delete</Button>
+              </li>
+            )}</For>
+          </ul>
+          <Button size="sm" disabled={busy()} onClick={addPasskey}>Add a passkey</Button>
+        </section>
+        <section aria-labelledby="ts-h" class="space-y-2 border-t pt-4">
+          <h3 id="ts-h" class="font-semibold">Two-step sign-in <Show when={state.data?.twoStep && stage() === "idle"}><Badge variant="ok">On</Badge></Show></h3>
+          <p class="text-muted-foreground">With it on, signing in with your password, an email link or Foursquare also asks for a code from your authenticator app. Passkeys never ask: they already prove it's you and your device.</p>
+          <Show when={stage() === "idle" && state.data && !state.data.twoStep}>
+            {passwordField()}
+            <Button size="sm" disabled={busy() || (!!state.data?.hasPassword && !password())} onClick={start}>Set up an authenticator app</Button>
+          </Show>
+          <Show when={stage() === "scan"}>
+            <p>Scan this with your authenticator app (1Password, Bitwarden, Google Authenticator and others work).</p>
+            <div role="img" aria-label="QR code for your authenticator app" class="w-48 rounded-xl border bg-white p-2" innerHTML={renderSVG(uri(), { border: 1 })} />
+            <p class="text-xs text-muted-foreground">Can't scan? Enter this key instead: <code data-testid="totp-key" class="break-all">{secret()}</code></p>
+            <label class="block text-sm font-medium">Then enter the 6-digit code it shows
+              <Input inputmode="numeric" autocomplete="one-time-code" value={code()} onInput={(e: any) => setCode(e.currentTarget.value.replace(/\D/g, "").slice(0, 6))} class="mt-1" /></label>
+            <div class="flex flex-wrap gap-2">
+              <Button size="sm" disabled={busy() || code().length !== 6} onClick={confirmCode}>Turn on two-step sign-in</Button>
+              <Button size="sm" variant="outline" onClick={() => setStage("idle")}>Cancel</Button>
+            </div>
+          </Show>
+          <Show when={stage() === "codes"}>
+            <p><b>Two-step sign-in is on.</b> Save these backup codes somewhere safe, like your password manager. Each one signs you in once if you lose your phone. They won't be shown again.</p>
+            <ul aria-label="Backup codes" class="grid grid-cols-2 gap-2 font-mono sm:grid-cols-5">
+              <For each={codes()}>{(c) => <li class="rounded-lg bg-muted px-2 py-1 text-center">{c}</li>}</For>
+            </ul>
+            <div class="flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" onClick={() => navigator.clipboard?.writeText(codes().join("\n"))}>Copy codes</Button>
+              <Button size="sm" variant="outline" onClick={download}>Download codes</Button>
+              <Button size="sm" onClick={() => setStage("idle")}>I've saved them</Button>
+            </div>
+          </Show>
+          <Show when={stage() === "idle" && state.data?.twoStep}>
+            {passwordField()}
+            <div class="flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" disabled={busy() || (!!state.data?.hasPassword && !password())} onClick={newCodes}>Make new backup codes</Button>
+              <Button size="sm" variant="outline" disabled={busy() || (!!state.data?.hasPassword && !password())} onClick={turnOff}>Turn off</Button>
+            </div>
+          </Show>
+        </section>
+      </CardContent></Card>
+  );
+}
+
 function SessionsCard() {
   const qc = useQueryClient();
   const list = useQuery(() => ({ queryKey: ["auth-sessions"], queryFn: async () => {

@@ -21,6 +21,7 @@
     "start": "node --import tsx server/node.ts"
   },
   "dependencies": {
+    "@better-auth/passkey": "^1.7.26",
     "@duckdb/node-api": "^2.0.0-r.1",
     "@fedify/fedify": "^2.4.6",
     "@fedify/hono": "^2.4.6",
@@ -36,7 +37,7 @@
     "@vercel/functions": "^3.11.3",
     "@vercel/queue": "^0.11.0",
     "aws4fetch": "^1.0.20",
-    "better-auth": "^1.7.25",
+    "better-auth": "^1.7.26",
     "drizzle-orm": "^0.45.4",
     "flatbush": "^4.7.0",
     "hono": "^4.13.19",

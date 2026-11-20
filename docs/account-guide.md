@@ -63,6 +63,11 @@ is the formal version; if the two ever disagree, the policy wins.
 ## Signing in
 - **Email and password:** your own Internet Adventurer account; your password is stored only as a one-way hash.
 - **Magic link:** a one-time sign-in link to the email on your account.
+- **Passkeys:** add one from Account › Security and sign in with Face ID, Touch ID, Windows Hello or a security key,
+  with no password. A passkey is already two steps (your device plus your face, finger or PIN), so it skips the code.
+- **Two-step sign-in (optional):** turn it on in Account › Security and scan the code with an authenticator app. After a
+  password or emailed link, you'll then enter a 6-digit code. Save the 10 backup codes somewhere safe: each works once
+  if you lose your phone. You can tick "trust this device" to skip the code there for 30 days.
 - **Import sources aren't sign-ins:** connect a check-in app such as Swarm, Strava or a photo library from
   Account › Connections, after you're in. We never see their passwords.
 - **Devices:** see every signed-in device and sign any of them out.
