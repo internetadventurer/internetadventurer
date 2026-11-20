@@ -1,7 +1,9 @@
 # The external API and developer platform
 
 An open API for places and travel: open place data for anyone, and each member's own places, check-ins, location
-trail, lists and trips for the apps they authorize. The pages:
+trail, lists and trips for the apps they authorize.
+
+## The pages
 
 One section, `/platform`, with the site's width and header, a sub-navigation and a **Dashboard** button on every page
 (`web/src/features/platform/shell.tsx`):
@@ -25,8 +27,8 @@ One section, `/platform`, with the site's width and header, a sub-navigation and
 | Admin › Developers | Every app, the review queue (a badge on Admin's menu) and the levers |
 
 Every older address (`/developers`, `/platform/developers/…`) redirects to its new page. Code examples are highlighted
-with Shiki (`web/src/features/platform/code.tsx`: four grammars, HTTP as plain text, the JavaScript regex engine, loaded on first use) and
-each has a copy button.
+with Shiki (`web/src/features/platform/code.tsx`: four grammars, HTTP as plain text, the JavaScript regex engine,
+loaded on first use), and each has a copy button.
 
 ## How it is built
 
@@ -66,9 +68,9 @@ a state:
 | rejected | as development | the note says what to fix; request again |
 | suspended | nobody: keys and tokens answer 403 | an administrator restores it to development |
 
-Approving needs the privacy policy, the terms and the accepted guidelines; Admin › Developers shows them as a checklist
-with links. Administrators can also **verify** an app (the allowlist: a tick on the consent screen and in the gallery, listed
-first) and set its **hourly limit** (default 600 a key or token). Rejecting or suspending needs a note, which the
+Approving needs the privacy policy, the terms and the accepted guidelines; Admin › Developers shows them as a
+checklist with links. Administrators can also **verify** an app (the allowlist: a tick on the consent screen and in the
+gallery, listed first) and set its **hourly limit** (default 600 a key or token). Rejecting or suspending needs a note, which the
 developer sees.
 
 ## Credentials
@@ -81,8 +83,8 @@ developer sees.
 - **OAuth 2.1 access tokens** (`ia_at_…`, one hour) for members who connect an app on the consent screen. PKCE with
   S256 is required for every app. Refresh tokens (`ia_rt_…`) rotate on every use; presenting an old one again ends the
   grant. Codes last ten minutes and work once. A member can give less than an app asks for, never more, and
-  disconnects apps from Account (or the privacy center), which sends the app an `app.disconnected` webhook. Discovery: `/.well-known/oauth-authorization-server` (RFC 8414) and
-  `/.well-known/oauth-protected-resource` (RFC 9728); a 401 from the API carries `WWW-Authenticate` pointing at the
+  disconnects apps from Account (or the privacy center), which sends the app an `app.disconnected` webhook.
+  Discovery: `/.well-known/oauth-authorization-server` (RFC 8414) and `/.well-known/oauth-protected-resource` (RFC 9728); a 401 from the API carries `WWW-Authenticate` pointing at the
   latter, so MCP clients find the sign-in themselves. Token and revoke: `POST /api/oauth/token`, `/api/oauth/revoke`.
 
 Both have **scopes**: `places`, `visits`, `lists`, `checkins`, `trips`, `stats`, `location` (reading), `checkin`
