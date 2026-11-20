@@ -16,7 +16,7 @@ const GROUPS: [string, RegExp][] = [
   ["Specs", /^specs\//],
 ];
 /** The guide behind each admin section: a doc, and the heading to open it at when there is one. */
-export const GUIDES: Record<string, { doc: string; anchor?: string; label: string }> = {
+const GUIDES: Record<string, { doc: string; anchor?: string; label: string }> = {
   overview: { doc: "how-it-works.md", label: "How it works" },
   setup: { doc: "deploy-from-zero.md", label: "Deploy from zero" },
   members: { doc: "account-guide.md", label: "Accounts and privacy" },
