@@ -1,6 +1,6 @@
 /** The environment's canonical list (server/config.ts) stays true: every name the code reads is declared, every declared key
  * is read (or marked planned), docs/environment.md matches it, and every "steps" link lands on a real heading. */
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ENVIRONMENT, RUNTIME_ENV } from "../server/config.js";
@@ -47,9 +47,14 @@ describe("environment", () => {
 
   it("links each key to a heading that exists", () => {
     const slug = (h: string) => h.toLowerCase().trim().replace(/[^\w\s-]/g, "").replace(/\s/g, "-");
+    // Guides in the operations repository are checked against a checkout beside this one, when there is one.
+    const OPS = "https://github.com/dustinwhittle/internetadventurer-operations/blob/main/";
+    const opsRoot = join(ROOT, "..", "internetadventurer-operations");
     for (const e of ENVIRONMENT) {
       const [file, anchor] = e.guide.split("#");
-      const doc = readFileSync(join(ROOT, "docs", file), "utf8");
+      const path = file.startsWith(OPS) ? join(opsRoot, file.slice(OPS.length)) : join(ROOT, "docs", file);
+      if (file.startsWith(OPS) && !existsSync(path)) continue;
+      const doc = readFileSync(path, "utf8");
       if (anchor) expect(doc.split("\n").filter((l) => /^#{1,6} /.test(l)).map((l) => slug(l.replace(/^#+ /, ""))), `${e.name} → ${e.guide}`).toContain(anchor);
     }
   });
