@@ -1,0 +1,39 @@
+{
+  "name": "@internetadventurer/sdk",
+  "version": "2.0.0",
+  "description": "The Internet Adventurer API client for TypeScript and Node.js",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "homepage": "https://internetadventurer.com/platform/documentation",
+  "keywords": [
+    "internetadventurer",
+    "travel",
+    "check-ins",
+    "api",
+    "sdk"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "npm test"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.0"
+  }
+}

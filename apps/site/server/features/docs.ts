@@ -9,16 +9,16 @@ import { HTTPException } from "hono/http-exception";
 const ROOT = new URL("../../docs/", import.meta.url);
 const GROUPS: [string, RegExp][] = [
   ["Start here", /^(README|getting-started|how-it-works|vision)\.md$/],
-  ["Run it", /^(deploy-from-zero|bootstrap|environment|troubleshooting|self-hosting|development)\.md$/],
+  ["Run it", /^(environment|troubleshooting|development)\.md$/],
   ["Members and policy", /^(account-guide)\.md$/],
-  ["Build on it", /^(api|architecture|design-system)\.md$/],
+  ["Build on it", /^(api|sdks|mobile|architecture|design-system)\.md$/],
   ["Product requirements", /^prd\//],
   ["Specs", /^specs\//],
 ];
 /** The guide behind each admin section: a doc, and the heading to open it at when there is one. */
 const GUIDES: Record<string, { doc: string; anchor?: string; label: string }> = {
   overview: { doc: "how-it-works.md", label: "How it works" },
-  setup: { doc: "deploy-from-zero.md", label: "Deploy from zero" },
+  setup: { doc: "environment.md", label: "Environment and settings" },
   members: { doc: "account-guide.md", label: "Accounts and privacy" },
   analytics: { doc: "specs/publishing.md", anchor: "kpis-server-features-kpis-ts-admin-kpis", label: "What is counted" },
   kpis: { doc: "prd/product.md", anchor: "kpis", label: "KPIs and how each is measured" },
@@ -26,7 +26,7 @@ const GUIDES: Record<string, { doc: string; anchor?: string; label: string }> = 
   operations: { doc: "troubleshooting.md", label: "Troubleshooting" },
   data: { doc: "architecture.md", label: "Architecture" },
   sources: { doc: "architecture.md", label: "Architecture" },
-  costs: { doc: "deploy-from-zero.md", label: "Deploy from zero" },
+  costs: { doc: "architecture.md", label: "Architecture" },
   security: { doc: "architecture.md", label: "Architecture" },
   backups: { doc: "troubleshooting.md", label: "Troubleshooting" },
   content: { doc: "development.md", label: "Development" },

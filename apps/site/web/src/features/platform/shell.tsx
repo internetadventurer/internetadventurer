@@ -15,7 +15,7 @@ export const GUIDELINES_VERSION = "2026-11-20";
 
 export const P = {
   home: "/platform", docs: "/platform/documentation", quickstart: "/platform/documentation/quickstart",
-  reference: "/platform/documentation/reference", examples: "/platform/documentation/examples", webhooks: "/platform/documentation/webhooks",
+  libraries: "/platform/documentation/libraries", reference: "/platform/documentation/reference", examples: "/platform/documentation/examples", webhooks: "/platform/documentation/webhooks",
   gallery: "/platform/gallery", guidelines: "/platform/guidelines", dashboard: "/platform/dashboard", newApp: "/platform/dashboard/new",
   app: (id: string) => `/platform/dashboard/apps/${id}`,
 } as const;
@@ -24,6 +24,7 @@ const NAV: { to: string; label: string; exact?: boolean }[] = [
   { to: P.home, label: "Overview", exact: true },
   { to: P.docs, label: "Getting started", exact: true },
   { to: P.quickstart, label: "Quick start" },
+  { to: P.libraries, label: "Libraries" },
   { to: P.reference, label: "API reference" },
   { to: P.examples, label: "Examples" },
   { to: P.webhooks, label: "Webhooks" },

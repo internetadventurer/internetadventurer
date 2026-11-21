@@ -26,7 +26,18 @@ afterAll(async () => { await h.close(); });
 
 describe("client libraries", () => {
   it("are generated from the current OpenAPI document", () => {
-    for (const [name, text] of Object.entries(files())) expect(readFileSync(`web/public/sdk/${name}`, "utf8"), `${name} is stale: run npx tsx scripts/sdks.ts`).toBe(text);
+    for (const [path, text] of Object.entries(files())) expect(readFileSync(path, "utf8"), `${path} is stale: run mise run sdk`).toBe(text);
+  });
+
+  it("are packages with one shared version", () => {
+    const f = files();
+    const v = readFileSync("sdks/VERSION", "utf8").trim();
+    expect(JSON.parse(f["sdks/typescript/package.json"]).version).toBe(v);
+    expect(f["sdks/python/pyproject.toml"]).toContain(`version = "${v}"`);
+    expect(JSON.parse(f["sdks/php/composer.json"]).version).toBe(v);
+    expect(f["sdks/ruby/lib/internetadventurer.rb"]).toContain(`VERSION = "${v}"`);
+    expect(f["sdks/go/internetadventurer.go"]).toContain(`const Version = "${v}"`);
+    expect(f["web/public/sdk/internetadventurer.py"]).toBe(f["sdks/python/src/internetadventurer/__init__.py"]);
   });
 
   it("give every operation a method in every language", () => {
@@ -34,13 +45,13 @@ describe("client libraries", () => {
     const snake = (s: string) => s.replace(/[A-Z]/g, (m) => `_${m.toLowerCase()}`);
     const f = files();
     for (const o of ops) {
-      expect(f["internetadventurer.ts"]).toContain(`  ${o.id}(`);
-      expect(f["internetadventurer.py"]).toContain(`def ${snake(o.id)}(`);
-      expect(f["InternetAdventurer.php"]).toContain(`function ${o.id}(`);
-      expect(f["internetadventurer.go"]).toContain(`) ${o.id[0].toUpperCase()}${o.id.slice(1)}(`);
-      expect(f["internetadventurer.rb"]).toContain(`def ${snake(o.id)}(`);
+      expect(f["sdks/typescript/src/index.ts"]).toContain(`  ${o.id}(`);
+      expect(f["sdks/python/src/internetadventurer/__init__.py"]).toContain(`def ${snake(o.id)}(`);
+      expect(f["sdks/php/src/InternetAdventurer.php"]).toContain(`function ${o.id}(`);
+      expect(f["sdks/go/internetadventurer.go"]).toContain(`) ${o.id[0].toUpperCase()}${o.id.slice(1)}(`);
+      expect(f["sdks/ruby/lib/internetadventurer.rb"]).toContain(`def ${snake(o.id)}(`);
     }
-    const postman = JSON.parse(f["internetadventurer.postman_collection.json"]);
+    const postman = JSON.parse(f["sdks/postman/internetadventurer.postman_collection.json"]);
     expect(postman.item.flatMap((g: any) => g.item).length).toBe(ops.length);
   });
 

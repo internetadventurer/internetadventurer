@@ -144,7 +144,7 @@ const { access_token, refresh_token, expires_in } = await r.json();`)} />
           <p>Without a credential only the open-data tools work. Give an assistant a read-only key unless you want it to check in for you.</p>
         </DocSection>
 
-        <DocSection id="sdks" title="Client libraries" lead="Seven languages, generated from the OpenAPI document so they never drift from the API. Each is one file with no build step: copy it into your project. They send your token, retry 429s and 5xx with backoff (honouring Retry-After), put an Idempotency-Key on every POST so a retry never acts twice, raise problem details as errors, follow pages for you (the …All methods) and stream exports.">
+        <DocSection id="sdks" title="Client libraries" lead="Seven languages, generated from the OpenAPI document so they never drift from the API (install, errors and pages for each: the Libraries page). Each is one file with no build step: copy it into your project. They send your token, retry 429s and 5xx with backoff (honouring Retry-After), put an Idempotency-Key on every POST so a retry never acts twice, raise problem details as errors, follow pages for you (the …All methods) and stream exports.">
           <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="sdk-list">
             <For each={SDK_LANGS}>{(l) => (
               <li class="flex flex-col gap-1 rounded-2xl border bg-card p-4">
@@ -212,6 +212,91 @@ function Step(props: { n: number; title: string; children: any }) {
       <span class="grid h-10 w-10 place-items-center rounded-full bg-ice font-display text-lg font-semibold text-primary">{props.n}</span>
       <div class="min-w-0 space-y-3 text-[15px] leading-relaxed"><h2 class="font-display text-xl font-semibold">{props.title}</h2>{props.children}</div>
     </li>
+  );
+}
+
+// -------------------------------------------------------------------------------------------------------- libraries
+type LibDoc = { id: string; install: string; installLang: Lang; setup: string; errors: string; pages: string; test: string };
+/** Each library's page content: how to get it, sign in, handle errors and follow pages. Written with the libraries
+ * (web/public/sdk/ and sdks/), which scripts/sdks.ts generates from the OpenAPI document. */
+const LIBS: Record<string, LibDoc> = {
+  node: { id: "node", installLang: "bash", install: "curl -O https://internetadventurer.com/sdk/internetadventurer.mjs\n# once published: npm install @internetadventurer/sdk",
+    setup: `import { InternetAdventurer } from "./internetadventurer.mjs";\n\nconst ia = new InternetAdventurer({ token: process.env.IA_TOKEN, maxRetries: 2, timeoutMs: 30_000 });\nconst { name, scopes } = await ia.getMe();`,
+    errors: `import { ApiError } from "./internetadventurer.mjs";\n\ntry {\n  await ia.updateCheckin("ia_k3J9", { note: "Lunch with Ana" });\n} catch (e) {\n  if (!(e instanceof ApiError)) throw e;\n  // e.status, e.title, e.detail, e.hint, e.requestId (quote it to us)\n  if (e.status === 409) console.log("Made on Foursquare: propose a change instead");\n}`,
+    pages: `for await (const k of ia.listCheckinsAll({ q: "coffee", limit: 200 })) {\n  console.log(k.at_iso, k.place.name);\n}\nfor await (const row of ia.exportCheckins()) save(row);   // NDJSON, one at a time`,
+    test: "node --test" },
+  typescript: { id: "typescript", installLang: "bash", install: "curl -O https://internetadventurer.com/sdk/internetadventurer.ts\n# once published: npm install @internetadventurer/sdk",
+    setup: `import { InternetAdventurer, type ListCheckinsParams, type ListCheckinsResponse } from "./internetadventurer.js";\n\nconst ia = new InternetAdventurer({ token: process.env.IA_TOKEN });\nconst q: ListCheckinsParams = { city: "Lisboa", from: "2025-01-01" };\nconst { checkins, next_before } = await ia.listCheckins(q);   // typed from the OpenAPI document`,
+    errors: `try {\n  await ia.getPlace(id);\n} catch (e) {\n  if (e instanceof ApiError && e.status === 404) return null;\n  throw e;\n}`,
+    pages: `const all: NonNullable<ListCheckinsResponse["checkins"]> = [];\nfor await (const k of ia.listCheckinsAll({ source: "internetadventurer" })) all.push(k);`,
+    test: "tsc && node --test" },
+  python: { id: "python", installLang: "bash", install: "curl -O https://internetadventurer.com/sdk/internetadventurer.py   # needs: pip install httpx\n# once published: pip install internetadventurer",
+    setup: `import os\nfrom internetadventurer import Client\n\nwith Client(os.environ["IA_TOKEN"], timeout=30, max_retries=2) as ia:\n    me = ia.get_me()`,
+    errors: `from internetadventurer import ApiError\n\ntry:\n    ia.update_checkin("ia_k3J9", note="Lunch with Ana")\nexcept ApiError as e:\n    # e.status, e.title, e.detail, e.hint, e.request_id\n    if e.status == 409:\n        print("Made on Foursquare: propose a change instead")`,
+    pages: `for k in ia.list_checkins_all(q="coffee", from_="2025-01-01"):   # keyword names get a trailing _\n    print(k["at_iso"], k["place"]["name"])\nfor row in ia.export_checkins():   # NDJSON, streamed\n    save(row)`,
+    test: "pytest" },
+  php: { id: "php", installLang: "bash", install: "curl -O https://internetadventurer.com/sdk/InternetAdventurer.php\n# once published: composer require internetadventurer/sdk",
+    setup: `<?php\nrequire 'InternetAdventurer.php';\n\n$ia = new InternetAdventurer\\Client(getenv('IA_TOKEN'), maxRetries: 2, timeout: 30);\n$me = $ia->getMe();`,
+    errors: `try {\n    $ia->updateCheckin('ia_k3J9', ['note' => 'Lunch with Ana']);\n} catch (InternetAdventurer\\ApiError $e) {\n    // $e->status, $e->body['detail'], $e->requestId\n    if ($e->status === 409) echo "Made on Foursquare: propose a change instead\\n";\n}`,
+    pages: `foreach ($ia->listCheckinsAll(['q' => 'coffee']) as $k) {\n    echo $k['at_iso'], ' ', $k['place']['name'], PHP_EOL;\n}`,
+    test: "php tests/run.php" },
+  go: { id: "go", installLang: "bash", install: "curl -O https://internetadventurer.com/sdk/internetadventurer.go   # into a package of your own\n# once published: go get github.com/dustinwhittle/internetadventurer.com/sdks/go/v2",
+    setup: `c := ia.New(os.Getenv("IA_TOKEN"))\nc.MaxRetries = 2\nc.HTTP.Timeout = 30 * time.Second\nme, err := c.GetMe(ctx)`,
+    errors: `_, err := c.UpdateCheckin(ctx, "ia_k3J9", ia.Params{"note": "Lunch with Ana"})\nvar apiErr *ia.APIError\nif errors.As(err, &apiErr) && apiErr.Status == 409 {\n\tfmt.Println("Made on Foursquare: propose a change instead", apiErr.RequestID)\n}`,
+    pages: `err := c.ListCheckinsAll(ctx, ia.Params{"q": "coffee"}, func(k ia.Object) bool {\n\tfmt.Println(k["at_iso"])\n\treturn true   // false stops early\n})`,
+    test: "go test ./..." },
+  ruby: { id: "ruby", installLang: "bash", install: "curl -O https://internetadventurer.com/sdk/internetadventurer.rb\n# once published: gem install internetadventurer",
+    setup: `require_relative "internetadventurer"\n\nia = InternetAdventurer::Client.new(ENV.fetch("IA_TOKEN"), max_retries: 2, timeout: 30)\nme = ia.get_me`,
+    errors: `begin\n  ia.update_checkin("ia_k3J9", note: "Lunch with Ana")\nrescue InternetAdventurer::ApiError => e\n  # e.status, e.title, e.detail, e.hint, e.request_id\n  puts "Made on Foursquare: propose a change instead" if e.status == 409\nend`,
+    pages: `ia.list_checkins_all(q: "coffee") { |k| puts k["at_iso"] }\nia.list_checkins_all(q: "coffee").first(10)   # an Enumerator without a block`,
+    test: "ruby -Ilib test/test_client.rb" },
+};
+
+/** The libraries: one place for installing and using each, with the behaviour they share. */
+export function Libraries() {
+  const tab = (k: keyof LibDoc) => SDK_LANGS.filter((l) => LIBS[l.id]).map((l) => ({ id: l.id, label: l.label, lang: k === "install" ? LIBS[l.id].installLang : l.lang, code: LIBS[l.id][k] }));
+  return (
+    <PlatformPage testid="libraries" title="Client libraries" crumbs={[{ to: P.docs, label: "Documentation" }, { to: P.libraries, label: "Libraries" }]}
+      subtitle="Node.js, TypeScript, Python, PHP, Go and Ruby, plus curl and Postman: every operation as a method, generated from the API's OpenAPI document so they never drift from it.">
+      <div class="space-y-8">
+        <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="lib-list">
+          <For each={SDK_LANGS}>{(l) => (
+            <li class="flex flex-col gap-1 rounded-2xl border bg-card p-4">
+              <span class="font-semibold">{l.label}</span><span class="text-xs text-muted-foreground">{l.install}</span>
+              <a class="mt-1 text-sm text-primary hover:underline" href={`/sdk/${l.file}`} download>{l.file}</a>
+            </li>)}</For>
+          <li class="flex flex-col gap-1 rounded-2xl border bg-card p-4">
+            <span class="font-semibold">Postman</span><span class="text-xs text-muted-foreground">Every operation with its example; set the token variable.</span>
+            <a class="mt-1 text-sm text-primary hover:underline" href="/sdk/internetadventurer.postman_collection.json" download>Postman collection</a>
+          </li>
+        </ul>
+        <DocSection id="install" title="Install" lead="Each library is one file with no build step. Until the packages reach npm, PyPI, Packagist, the Go proxy and RubyGems, download the file into your project.">
+          <CodeTabs tabs={tab("install")} />
+        </DocSection>
+        <DocSection id="sign-in" title="Sign in" lead="Pass a personal key (your own data) or an OAuth access token (members who connected your app). Never put either in code: read it from the environment.">
+          <CodeTabs tabs={tab("setup")} />
+        </DocSection>
+        <DocSection id="errors" title="Errors" lead="Every refusal is a problem (RFC 9457), raised as the library's error with the status, title, detail, a hint when there's something to do, and the request id. Quote the id when you ask us about it.">
+          <CodeTabs tabs={tab("errors")} />
+        </DocSection>
+        <DocSection id="pages" title="Pages and exports" lead="Listing operations come in two forms: one page (with its cursor), or the …All form that follows the pages and yields each item. Exports stream one record at a time.">
+          <CodeTabs tabs={tab("pages")} />
+        </DocSection>
+        <DocSection id="behaviour" title="What every library does for you">
+          <ul class="grid gap-4 text-sm md:grid-cols-2">
+            <li class="rounded-2xl border p-4"><b>Retries.</b> 429 and 5xx are retried twice with backoff, waiting as long as <code>Retry-After</code> says (up to a minute). Edits (PATCH) are retried only on 429.</li>
+            <li class="rounded-2xl border p-4"><b>Idempotency.</b> Every POST carries an <code>Idempotency-Key</code>, kept across retries, so a retried check-in or proposal happens once.</li>
+            <li class="rounded-2xl border p-4"><b>Rate limits.</b> Each answer carries <code>RateLimit</code> and <code>RateLimit-Policy</code>; the libraries wait them out for you on 429.</li>
+            <li class="rounded-2xl border p-4"><b>Versions.</b> One version for every library, following the API: new operations are minor releases, a renamed method is a major one. The changelog is in the repository.</li>
+          </ul>
+        </DocSection>
+        <DocSection id="from-source" title="From the source" lead="The libraries are generated with the API, tested in their own languages, and released together. Building one yourself:">
+          <CodeTabs tabs={tab("test")} />
+          <p class="text-sm text-muted-foreground">In the repository: <code>mise run sdk</code> regenerates them from the OpenAPI document, <code>mise run sdk:test</code> runs each package's tests, and <code>mise run sdk:release -- &lt;version&gt;</code> versions and builds them.</p>
+        </DocSection>
+      </div>
+      <Next to={P.reference} label="API reference" text="Every operation, with its example in each of these libraries and a console to run it live." />
+    </PlatformPage>
   );
 }
 

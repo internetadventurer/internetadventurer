@@ -56,7 +56,7 @@ flowchart TB
 | [GitHub Actions](https://github.com/features/actions) | CI and the monthly data jobs | long-running work (the open-places enrichment, the 120 GB map copy) that doesn't fit in a function; the jobs live in internetadventurer-operations |
 
 Vercel is the primary and only live deployment. Hetzner Cloud is the cold standby: the same app as one container on
-Kubernetes ([self-hosting](self-hosting.md)), written down as code in the operations repository with nothing running, about
+Kubernetes ([self-hosting](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/self-hosting.md)), written down as code in the operations repository with nothing running, about
 an hour to stand up from the latest backup. GKE is a worked third option. All three keep the same R2 buckets.
 
 | Design | Role | A month today | At 10× today |

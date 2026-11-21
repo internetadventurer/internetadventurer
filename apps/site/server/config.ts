@@ -98,9 +98,10 @@ export type EnvVar = {
   targets: "production" | "production and preview";
   planned?: boolean;                // declared for an integration that nothing reads yet
 };
-const D = "deploy-from-zero.md#";
+/** The steps live in the operations repository's deploy-from-zero guide. */
+const D = "https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/deploy-from-zero.md#";
 const G = { db: `${D}6-the-database-neon-through-vercel`, boot: `${D}7-boot-settings-and-the-first-secrets`, storage: `${D}8-storage-and-backups-cloudflare-r2`,
-  email: `${D}9-email-resend-through-vercel`, fsq: `${D}10-sign-in-foursquare`, more: `${D}12-every-integration-in-order`, self: "self-hosting.md" } as const;
+  email: `${D}9-email-resend-through-vercel`, fsq: `${D}10-sign-in-foursquare`, more: `${D}12-every-integration-in-order`, self: "https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/self-hosting.md" } as const;
 
 /** The environment: secrets and boot settings, by what they're for. */
 export const ENVIRONMENT: EnvVar[] = [

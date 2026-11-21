@@ -11,7 +11,7 @@ describe("admin docs", () => {
   it("lists, reads and searches the docs", async () => {
     const l = await h.client.json("/api/v1/admin/docs");
     const paths = l.docs.map((d: any) => d.path);
-    expect(paths).toEqual(expect.arrayContaining(["README.md", "getting-started.md", "deploy-from-zero.md", "troubleshooting.md", "api.md", "vision.md", "prd/product.md"]));
+    expect(paths).toEqual(expect.arrayContaining(["README.md", "getting-started.md", "sdks.md", "mobile.md", "troubleshooting.md", "api.md", "vision.md", "prd/product.md"]));
     expect(l.docs.find((d: any) => d.path === "troubleshooting.md").group).toBe("Run it");
     const d = await h.client.json("/api/v1/admin/docs/read?path=getting-started.md");
     expect(d.markdown).toContain("## Six steps");

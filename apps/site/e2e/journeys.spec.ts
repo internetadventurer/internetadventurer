@@ -1811,6 +1811,10 @@ test("developers: read the docs signed out, create an app in the wizard, copy a 
   expect((await v.request.get("/api/external/v1/open/search?q=lis")).status()).toBe(200);
   for (const f of ["internetadventurer.py", "internetadventurer.mjs", "internetadventurer.go", "InternetAdventurer.php", "internetadventurer.rb", "internetadventurer.postman_collection.json"])
     expect((await v.request.get(`/sdk/${f}`)).status()).toBe(200);
+  await v.goto("/platform/documentation/libraries");
+  await expect(v.getByTestId("lib-list")).toContainText("Ruby");
+  await v.getByTestId("libraries").getByRole("tab", { name: "Go" }).first().click();
+  await expect(v.getByTestId("libraries").getByTestId("code").first()).toContainText("internetadventurer.go");
   await v.goto("/platform");
   await expect(v.getByRole("heading", { name: "What people build" })).toBeVisible();
   await expect(v.getByRole("heading", { name: "Get started" })).toBeVisible();

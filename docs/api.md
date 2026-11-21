@@ -13,6 +13,7 @@ One section, `/platform`, with the site's width and header, a sub-navigation and
 | `/platform` | The landing page: code showing the API at work, what it can do (everything the site does), use cases (each naming the parts of the API it uses), Get started, what we offer, our promises and the showcase |
 | `/platform/documentation` | Getting started: base URL and versions, credentials, scopes and precision, OAuth 2.1, requests and errors, rate limits, idempotency, MCP and the client libraries |
 | `/platform/documentation/quickstart` | Five steps from no account to reading and writing your own data |
+| `/platform/documentation/libraries` | The client libraries: install, use, errors, pages, retries and idempotency, per language, with downloads and the Postman collection |
 | `/platform/documentation/reference` | Every operation, rendered from the OpenAPI 3.1 document (`/api/external/v1/openapi.json`) so the docs can't drift from the code: a filterable list on the left, the operation and its parameters in the middle, and a dark panel with the example in seven languages, the response and a live console |
 | `/platform/documentation/examples` | Recipes: incremental sync, connecting a member, checking in, sending location, export, verifying a webhook, searching and filtering a history, proposing corrections, and mirroring the site in your own app |
 | `/platform/documentation/webhooks` | Every event (from the document's `webhooks`), the payload, the signing secret, verifying and retries |
@@ -30,6 +31,21 @@ One section, `/platform`, with the site's width and header, a sub-navigation and
 Every older address (`/developers`, `/platform/developers/…`) redirects to its new page. Code examples are highlighted
 with Shiki (`web/src/lib/highlight.ts`: grammars loaded on first use, a small built-in Ruby grammar, HTTP as plain
 text, the JavaScript regex engine), and each has a copy button.
+
+### The platform's frontend, in the code
+
+| Part | Where | What it holds |
+| --- | --- | --- |
+| The frame | `web/src/features/platform/shell.tsx` | `P` (every path), `PlatformPage` (poster header, breadcrumbs, the sub-navigation, the Dashboard button), `DocSection`, `GUIDELINES_VERSION` |
+| Code | `web/src/features/platform/code.tsx` · `snippets.ts` | `Code`, `CodeTabs` (the chosen language holds across the page), `CopyButton`; each operation's example in seven languages, written with the libraries |
+| Secrets and parts | `secret.tsx` · `parts.tsx` · `case-studies.ts` | the one-time secret dialog; app logos and usage charts; the case studies |
+| Pages | `web/src/routes/Platform.tsx` · `PlatformDocs.tsx` · `PlatformGuidelines.tsx` · `DevDashboard.tsx` | the landing, gallery and case studies · the documentation (getting started, quick start, libraries, reference with its console, examples, webhooks) · the guidelines · the dashboard and wizard |
+| Data | `/api/external/v1/openapi.json` | the reference and the libraries page read the live document (`useSpec()`), so they show what the API answers |
+| Routes | `web/src/router.tsx` | every `/platform…` path and the redirects from the old ones |
+
+To add a page: a path in `P`, a component in one of the route files using `PlatformPage`, the route in
+`router.tsx`, a link in the sub-navigation (`shell.tsx`), and a line in the table above. The browser journey in
+`e2e/journeys.spec.ts` (search "developer") walks the section end to end.
 
 ## How it is built
 
@@ -156,16 +172,16 @@ Tables (all server-owned, row-level security on with no member policy): `apps`, 
 
 ## Client libraries, curl and Postman
 
-Generated from the OpenAPI document by `scripts/sdks.ts` into `web/public/sdk/` (served from `/sdk/`): Node.js
-(`internetadventurer.mjs`), TypeScript (`.ts`, with parameter and response types from the document's examples),
-Python (httpx), PHP (curl), Go and Ruby (standard library only), every operation as a curl command (`curl.sh`), a
-Postman collection and a snapshot of `openapi.json`. Each library is one file: a hand-written core (bearer token,
-retries for 429 and 5xx with backoff that honours `Retry-After`, an `Idempotency-Key` on every POST so a retry acts
-once, PATCH retried only on 429, problem details raised as an error with the request id, pages followed by the
-`…All` methods, NDJSON exports streamed) and one method per operation named after its `operationId`.
+Seven, generated from the OpenAPI document by `scripts/sdks.ts`: packages for npm, PyPI, Packagist, Go and RubyGems in
+`sdks/`, and the same clients as single files to download from `/sdk/` (`web/public/sdk/`), with every operation as a
+curl command, a Postman collection and a snapshot of `openapi.json`. Each is a hand-written core (bearer token,
+retries for 429 and 5xx that honour `Retry-After`, an `Idempotency-Key` on every POST, PATCH retried only on 429,
+problem details raised as an error with the request id, pages followed by the `…All` methods, NDJSON exports
+streamed) and one method per operation named after its `operationId`. How they're made, tested, versioned and
+released: [Client libraries](sdks.md). For developers: `/platform/documentation/libraries` and each package's README.
 
-After changing an operation run `npx tsx scripts/sdks.ts`; `tests/sdks.test.ts` fails while the files are stale, and
-also runs the Node client end to end against the API. The libraries aren't published to package registries.
+After changing an operation run `mise run sdk`; `tests/sdks.test.ts` fails while any file is stale, and also runs the
+Node client end to end against the API. They aren't on the registries yet: [releasing them](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/release-sdks.md).
 
 The reference (`/platform/documentation/reference`) shows each operation's example in all seven, written with these
 libraries (`web/src/features/platform/snippets.ts`), beside its response and a live console that sends the request
@@ -178,3 +194,5 @@ To replace Swarm in an app of your own (what dustinwhittle.com does): make an ap
 keep in sync with `GET /checkins?after=<last seen time>`, woken by the `checkin.created` and `checkins.synced`
 webhooks; send points with `POST /location/points`. History synced from Foursquare keeps Foursquare's check-in ids and
 comes back in one list with check-ins made here, each marked with its `source`.
+
+Read next: [Client libraries](sdks.md) · [The phone app](mobile.md) · [Architecture](architecture.md) · [Development](development.md)

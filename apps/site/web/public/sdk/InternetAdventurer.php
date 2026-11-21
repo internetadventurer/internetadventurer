@@ -46,7 +46,7 @@ final class Client
             curl_close($ch);
             if ($status >= 200 && $status < 300) return $raw ? (string) $text : ($status === 204 ? null : json_decode((string) $text, true, 512, JSON_THROW_ON_ERROR));
             $again = $attempt < $this->maxRetries && ($status === 429 || ($status >= 500 && $method !== 'PATCH') || $status === 0);
-            if (!$again) throw new ApiError($status, json_decode((string) $text, true) ?: ['detail' => (string) $text], $respHeaders['x-request-id'] ?? null);
+            if (!$again) { $problem = json_decode((string) $text, true) ?: ['detail' => (string) $text]; throw new ApiError($status, $problem, $problem['request_id'] ?? $respHeaders['x-request-id'] ?? null); }
             $wait = (int) ($respHeaders['retry-after'] ?? 0);
             usleep($wait > 0 ? min($wait, 60) * 1_000_000 : (int) (500_000 * 2 ** $attempt));
         }

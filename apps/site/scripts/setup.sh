@@ -9,6 +9,7 @@
 #   3. npm packages (server and web) and Playwright's Chromium for the browser tests
 #   4. local services in containers (compose.yaml): Postgres 18 and an S3 store with both buckets
 #   5. .env with fresh local secrets (kept if it exists), then the database migrations
+#   6. the doctor (scripts/doctor.ts): anything still missing, and the command that fixes it
 # Options: --no-system (skip step 1), --no-browser (skip Playwright), --no-services (use your own Postgres: set DATABASE_URL first),
 #          --check (say what would run, change nothing).
 set -euo pipefail
@@ -100,7 +101,7 @@ OWNER_EMAIL=$(git config user.email || true)
 FOURSQUARE_CLIENT_ID=
 FOURSQUARE_CLIENT_SECRET=
 # local S3 (compose.yaml): the storage defaults until Admin › Backups › Storage is saved
-S3_ENDPOINT=http://127.0.0.1:${IA_S3_PORT:-9000}
+S3_ENDPOINT=${S3_ENDPOINT:-http://127.0.0.1:${IA_S3_PORT:-9000}}
 S3_BUCKET=internetadventurer
 S3_REGION=us-east-1
 S3_ACCESS_KEY_ID=ia-local
@@ -112,10 +113,14 @@ ENV
 fi
 if [ "$CHECK" = 1 ]; then echo "  would run: npm run db:migrate"; else set -a; . ./.env; set +a; npm run -s db:migrate; fi
 
+bold "Checking"
+if [ "$CHECK" = 1 ]; then echo "  would run: npx tsx scripts/doctor.ts"; else npx tsx scripts/doctor.ts || true; fi
+
 bold "Ready"
 cat <<'DONE'
-  mise run dev            the site on http://localhost:8000 (hot reload), the API behind it
+  mise run demo           the whole site with a demo member and stand-ins for every service: http://localhost:8090
+  mise run dev            the site on http://localhost:8000 (hot reload), signing in with your own Foursquare app
   mise run check          every check that gates a deploy
-  docker compose --profile app up --build   the production image on http://localhost:3000
-  Docs: README.md and docs/ (start with docs/development.md)
+  mise tasks              every task, with what it does
+  Docs: README.md, then docs/development.md
 DONE

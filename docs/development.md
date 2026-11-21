@@ -3,23 +3,65 @@
 Everything you need to work on Internet Adventurer: setting up a machine, the local services, how the code is laid out,
 the conventions the build enforces, and where to make each kind of change.
 
-## Set up
+## From zero
 
-```sh
-gh repo clone dustinwhittle/internetadventurer.com && cd internetadventurer.com && ./scripts/setup.sh
-```
+Pick one; each ends with the doctor (`mise run doctor`), which lists anything still missing and the command that
+fixes it, and is safe to run any time something seems off.
 
-The [README](../README.md#quick-start) covers macOS, Ubuntu and a managed machine. Setup leaves you with the
-toolchain from `mise.toml`, every package, Postgres and an S3 store in containers, a migrated database and a `.env`
-with fresh secrets. Add your Foursquare app's id and secret to `.env`, then:
+| Way in | Needs | Then |
+|---|---|---|
+| [The dev container](#the-dev-container) | Docker, and VS Code, Cursor or Codespaces | **Reopen in Container**: everything installed, services running beside you |
+| [Your own machine](../README.md#your-own-machine) | macOS 15+ or Ubuntu 24.04+ | `./scripts/setup.sh` (from nothing: `gh repo clone dustinwhittle/internetadventurer.com && cd internetadventurer.com && ./scripts/setup.sh`) |
+| [The demo](#the-demo) | either of the above | `mise run demo`: the whole site with a demo member, offline |
+
+Starting from a brand-new laptop? [Your laptop from zero](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/laptop-from-zero.md) locks it down first and ends
+here; [A new developer from zero](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/developer-from-zero.md) covers access and accounts.
+
+Setup leaves you with the toolchain from `mise.toml`, every package, Postgres and an S3 store in containers, a migrated
+database and a `.env` with fresh secrets. To sign in with your own history, add your Foursquare app's id and secret
+to `.env`, then:
 
 ```sh
 mise run dev     # http://localhost:8000
 ```
 
-Create an account with your email: the first account becomes the administrator, and **Admin › Setup** shows what's left to
-configure. `mise run dev` runs Vite on `:8000` with hot reload and the API on `:8001` behind it; background work (the
-sync queue) runs in the same process.
+Create an account with your email: the first account becomes the administrator, and **Admin › Setup** shows what's
+left to configure. `mise run dev` runs Vite on `:8000` with hot reload and the API on `:8001` behind it; background
+work (the sync queue) runs in the same process.
+
+### The dev container
+
+[`.devcontainer/`](../.devcontainer) adds a workspace container to [`compose.yaml`](../compose.yaml): Postgres, the S3
+store and its buckets start beside it, the database and storage addresses point at them (`db:5432`, `storage:9000`),
+and [`post-create.sh`](../.devcontainer/post-create.sh) installs mise, runs `./scripts/setup.sh --no-system
+--no-services` and the doctor. Ports 8000 (the site), 8090 (the demo) and 9001 (the S3 console) are forwarded. It
+works the same in GitHub Codespaces. The client libraries' Go, PHP and Ruby toolchains aren't in it; `mise run
+sdk:test` skips what's missing.
+
+### The demo
+
+`mise run demo` ([`scripts/demo.ts`](../scripts/demo.ts)) runs the app exactly as the browser tests do
+([`e2e/server.ts`](../e2e/server.ts)): a stand-in Foursquare and stand-ins for every open-data service, mail caught in
+`/_fake/outbox`, background work in-process, and a fresh `ia_demo` database each start, on
+[http://localhost:8090](http://localhost:8090). Sign in with Foursquare and you're Dana Owner, the administrator, with
+about 600 check-ins across Europe and Japan that sync in under a minute. Use it to see every page with real-looking
+data, to try a change against a full history, or to show the site with no accounts and no network.
+
+### Every task
+
+`mise tasks` lists them with what each does; every doc uses these names.
+
+| Task | What it does |
+|---|---|
+| `setup` · `doctor` | from a fresh clone to ready · what's missing and the fix |
+| `demo` · `dev` | the site with a demo member, offline (:8090) · the site with hot reload (:8000) |
+| `services` | Postgres and the S3 store in containers |
+| `test` · `build` · `e2e` · `check` | server tests · the web build · browser tests (after `build`) · every gate, in order |
+| `db:generate -- --name <what>` · `db:migrate` | a migration from `server/db/schema.ts` · apply them |
+| `sdk` · `sdk:test` · `sdk:release -- <version>` | regenerate the client libraries · test each in its language · version and build them ([Client libraries](sdks.md)) |
+| `mobile` | the phone app's dev server ([The phone app](mobile.md)) |
+| `docs` | banners, the environment list, every link checked |
+| `ia -- <command>` | the operations CLI (`ia help`) |
 
 ### Local services, in containers
 
@@ -137,7 +179,7 @@ environment; tests point them at fakes with `override()` (see `tests/setup.ts`).
 <summary><b>A key (secret, token, client id)</b></summary>
 
 Add it to `ENVIRONMENT` in `server/config.ts`, the one canonical list: name, kind, what for, where it comes from, the
-page that creates it, and its step in [From zero to production](deploy-from-zero.md). Then run `mise run docs`:
+page that creates it, and its step in [From zero to production](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/deploy-from-zero.md). Then run `mise run docs`:
 [environment.md](environment.md#every-key) and Admin › Settings both come from that list, and `tests/env.test.ts` fails if
 the code reads a name that isn't declared, or the doc is stale. A name that isn't a key (set by the platform, an
 integration, the tests or the CLI) goes in `RUNTIME_ENV` beside it. Name keys `<SERVICE>_<THING>`. Renaming one: set the

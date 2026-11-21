@@ -1,11 +1,15 @@
 /**
  * Generates the client libraries, the curl examples and the Postman collection from the OpenAPI document
- * (server/features/extapi-spec.ts openapi()), into web/public/sdk/. Each library is one file: a small hand-written
- * core (auth, retries with backoff and Retry-After, an Idempotency-Key on every POST so retries never act twice,
- * problem-details errors, pages followed for you, NDJSON exports streamed) and one generated method per operation.
+ * (server/features/extapi-spec.ts openapi()), in two forms (docs/sdks.md):
+ *   - sdks/<language>/   a package for each registry: TypeScript and Node (npm), Python (PyPI), PHP (Packagist),
+ *                        Go (a module in this repository) and Ruby (RubyGems), with its manifest, README and tests
+ *   - web/public/sdk/    the same clients as single files to download, plus curl.sh, the Postman collection, openapi.json
+ * Each client is a small hand-written core (auth, retries with backoff and Retry-After, an Idempotency-Key on every
+ * POST so retries never act twice, problem-details errors, pages followed for you, NDJSON exports streamed) and one
+ * generated method per operation.
  *
- *   npx tsx scripts/sdks.ts           write the files
- *   npx tsx scripts/sdks.ts --check   fail if they are out of date (the docs check and tests/sdks.test.ts run this)
+ *   mise run sdk           write them (npx tsx scripts/sdks.ts)
+ *   mise run sdk -- --check   fail if any is out of date (tests/sdks.test.ts runs this too)
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -15,8 +19,12 @@ process.env.DATABASE_URL ??= "postgres://sdk@127.0.0.1:1/none";   // the spec mo
 const { openapi } = await import("../server/features/extapi-spec.js");
 
 const ORIGIN = "https://internetadventurer.com";
-const VERSION = "2.0.0";
-const OUT = join(dirname(fileURLToPath(import.meta.url)), "../web/public/sdk");
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+/** One version for every library, kept in sdks/VERSION and moved by `mise run sdk:release -- <version>`. */
+const VERSION = readFileSync(join(ROOT, "sdks/VERSION"), "utf8").trim();
+/** Go puts a major version of 2 or more in the module path (go.dev/ref/mod#major-version-suffixes). */
+const MAJOR = Number(VERSION.split(".")[0]);
+const GO_MODULE = `github.com/dustinwhittle/internetadventurer.com/sdks/go${MAJOR >= 2 ? `/v${MAJOR}` : ""}`;
 
 type P = { name: string; in: "path" | "query" | "body"; required: boolean; type: string; description: string };
 export type Operation = { id: string; method: string; path: string; tag: string; summary: string; scope: string | null; stream: boolean;
@@ -346,7 +354,7 @@ final class Client
             curl_close($ch);
             if ($status >= 200 && $status < 300) return $raw ? (string) $text : ($status === 204 ? null : json_decode((string) $text, true, 512, JSON_THROW_ON_ERROR));
             $again = $attempt < $this->maxRetries && ($status === 429 || ($status >= 500 && $method !== 'PATCH') || $status === 0);
-            if (!$again) throw new ApiError($status, json_decode((string) $text, true) ?: ['detail' => (string) $text], $respHeaders['x-request-id'] ?? null);
+            if (!$again) { $problem = json_decode((string) $text, true) ?: ['detail' => (string) $text]; throw new ApiError($status, $problem, $problem['request_id'] ?? $respHeaders['x-request-id'] ?? null); }
             $wait = (int) ($respHeaders['retry-after'] ?? 0);
             usleep($wait > 0 ? min($wait, 60) * 1_000_000 : (int) (500_000 * 2 ** $attempt));
         }
@@ -767,35 +775,412 @@ function postman(ops: Operation[]) {
     item: [...folders].map(([name, item]) => ({ name, item })) };
 }
 
-/** Every generated file, by its name under web/public/sdk/. */
+const README = (lang: string, install: string, usage: string, test: string, extra = "") => `# Internet Adventurer API for ${lang}
+
+The client for the [Internet Adventurer API](${ORIGIN}/platform/documentation): every operation as a method, with your
+token sent for you, retries for 429s and 5xx (honouring \`Retry-After\`), an \`Idempotency-Key\` on every POST so a
+retried write acts once, problem details raised as errors with the request id, pages followed by the \`…All\` methods,
+and exports streamed. Version ${VERSION}, generated from the OpenAPI document; don't edit the client by hand.
+
+## Install
+
+${install}
+
+## Use
+
+${usage}
+
+Get a key at ${ORIGIN}/platform/dashboard (your own data), or connect other members with OAuth 2.1
+(${ORIGIN}/platform/documentation#oauth). Every operation and its parameters: ${ORIGIN}/platform/documentation/reference.
+
+## Develop
+
+${test}
+${extra}
+Built by \`mise run sdk\` in the internetadventurer.com repository (\`scripts/sdks.ts\`); how the libraries are made,
+tested, versioned and released: \`docs/sdks.md\`. Changes: [CHANGELOG](../CHANGELOG.md).
+`;
+
+/** Every generated file, by its path from the repository's root. */
 export function files(): Record<string, string> {
   const spec = openapi(ORIGIN);
   const ops = operations(spec);
+  const ts = typescript(ops), mjs = typescript(ops, true), py = python(ops), ph = php(ops), go = golang(ops), rb = ruby(ops);
+  const json = (o: unknown) => JSON.stringify(o, null, 2) + "\n";
   return {
-    "internetadventurer.ts": typescript(ops),
-    "internetadventurer.mjs": typescript(ops, true),
-    "internetadventurer.py": python(ops),
-    "InternetAdventurer.php": php(ops),
-    "internetadventurer.go": golang(ops),
-    "internetadventurer.rb": ruby(ops),
-    "curl.sh": curl(ops),
-    "internetadventurer.postman_collection.json": JSON.stringify(postman(ops), null, 2) + "\n",
-    "openapi.json": JSON.stringify(spec, null, 2) + "\n",
+    // the downloads (/sdk/ on the site)
+    "web/public/sdk/internetadventurer.ts": ts,
+    "web/public/sdk/internetadventurer.mjs": mjs,
+    "web/public/sdk/internetadventurer.py": py,
+    "web/public/sdk/InternetAdventurer.php": ph,
+    "web/public/sdk/internetadventurer.go": go,
+    "web/public/sdk/internetadventurer.rb": rb,
+    "web/public/sdk/curl.sh": curl(ops),
+    "web/public/sdk/internetadventurer.postman_collection.json": json(postman(ops)),
+    "web/public/sdk/openapi.json": json(spec),
+
+    // TypeScript and Node: one npm package, ES modules with types
+    "sdks/typescript/src/index.ts": ts,
+    "sdks/typescript/package.json": json({
+      name: "@internetadventurer/sdk", version: VERSION, description: "The Internet Adventurer API client for TypeScript and Node.js",
+      license: "MIT", type: "module", main: "./dist/index.js", types: "./dist/index.d.ts",
+      exports: { ".": { types: "./dist/index.d.ts", import: "./dist/index.js" } }, files: ["dist", "README.md"], sideEffects: false,
+      engines: { node: ">=20" }, homepage: `${ORIGIN}/platform/documentation`, keywords: ["internetadventurer", "travel", "check-ins", "api", "sdk"],
+      scripts: { build: "tsc -p tsconfig.json", test: "npm run build && node --test test/*.test.mjs", prepublishOnly: "npm test" },
+      devDependencies: { typescript: "^7.0.0" },
+    }),
+    "sdks/typescript/tsconfig.json": json({ compilerOptions: { target: "es2022", module: "es2022", moduleResolution: "bundler", lib: ["es2022", "dom", "dom.iterable", "dom.asynciterable"],
+      strict: true, declaration: true, outDir: "dist", rootDir: "src", skipLibCheck: true }, include: ["src"] }),
+    "sdks/typescript/test/client.test.mjs": TS_TEST,
+    "sdks/typescript/README.md": README("TypeScript and Node.js", "```sh\nnpm install @internetadventurer/sdk\n```",
+      "```ts\nimport { InternetAdventurer, ApiError } from \"@internetadventurer/sdk\";\n\nconst ia = new InternetAdventurer({ token: process.env.IA_TOKEN });\nfor await (const k of ia.listCheckinsAll({ q: \"coffee\", from: \"2026-01-01\" })) console.log(k.at_iso, k.place?.name);\n\ntry {\n  await ia.proposePlaceChange(placeId, { changes: { name: \"Café Central\" }, note: \"Renamed in May.\" });\n} catch (e) {\n  if (e instanceof ApiError) console.error(e.status, e.detail, e.requestId);\n}\n```\n\nNode 20+, Deno, Bun and browsers; no dependencies. Parameter and response types come from the OpenAPI document.",
+      "```sh\nnpm install && npm test   # builds dist/ and runs test/ against a stand-in fetch\n```"),
+    "sdks/typescript/LICENSE": MIT,
+
+    // Python: a PyPI package
+    "sdks/python/src/internetadventurer/__init__.py": py,
+    "sdks/python/src/internetadventurer/py.typed": "",
+    "sdks/python/pyproject.toml": `[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "internetadventurer"
+version = "${VERSION}"
+description = "The Internet Adventurer API client for Python"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = ["httpx>=0.27"]
+keywords = ["internetadventurer", "travel", "check-ins", "api", "sdk"]
+classifiers = ["Programming Language :: Python :: 3", "Typing :: Typed"]
+
+[project.urls]
+Documentation = "${ORIGIN}/platform/documentation"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+`,
+    "sdks/python/tests/test_client.py": PY_TEST,
+    "sdks/python/README.md": README("Python", "```sh\npip install internetadventurer   # or: uv add internetadventurer\n```",
+      "```python\nimport os\nfrom internetadventurer import ApiError, Client\n\nwith Client(os.environ[\"IA_TOKEN\"]) as ia:\n    for k in ia.list_checkins_all(q=\"coffee\", from_=\"2026-01-01\"):\n        print(k[\"at_iso\"], k[\"place\"][\"name\"])\n    try:\n        ia.propose_place_change(place_id, changes={\"name\": \"Café Central\"}, note=\"Renamed in May.\")\n    except ApiError as e:\n        print(e.status, e.detail, e.request_id)\n```\n\nPython 3.10+, on httpx. Parameters that are Python keywords take a trailing underscore (\`from_\`, \`with_\`).",
+      "```sh\nuv run --with httpx --with pytest pytest   # or: pip install -e . pytest && pytest\n```"),
+    "sdks/python/LICENSE": MIT,
+
+    // PHP: a Composer package
+    "sdks/php/src/InternetAdventurer.php": ph,
+    "sdks/php/composer.json": json({ name: "internetadventurer/sdk", description: "The Internet Adventurer API client for PHP", type: "library", license: "MIT",
+      version: VERSION, keywords: ["internetadventurer", "travel", "check-ins", "api", "sdk"], homepage: `${ORIGIN}/platform/documentation`,
+      require: { php: ">=8.1", "ext-curl": "*", "ext-json": "*" }, autoload: { files: ["src/InternetAdventurer.php"] },
+      scripts: { test: "php tests/run.php" } }),
+    "sdks/php/tests/run.php": PHP_TEST,
+    "sdks/php/README.md": README("PHP", "```sh\ncomposer require internetadventurer/sdk\n```",
+      "```php\n<?php\nrequire 'vendor/autoload.php';\n\n$ia = new InternetAdventurer\\Client(getenv('IA_TOKEN'));\nforeach ($ia->listCheckinsAll(['q' => 'coffee', 'from' => '2026-01-01']) as $k) {\n    echo $k['at_iso'], ' ', $k['place']['name'], PHP_EOL;\n}\ntry {\n    $ia->proposePlaceChange($placeId, ['changes' => ['name' => 'Café Central'], 'note' => 'Renamed in May.']);\n} catch (InternetAdventurer\\ApiError $e) {\n    echo $e->status, ' ', $e->getMessage(), ' ', $e->requestId, PHP_EOL;\n}\n```\n\nPHP 8.1+ with the curl and json extensions; no other dependencies.",
+      "```sh\ncomposer test   # php tests/run.php: the client against a local stand-in server\n```"),
+    "sdks/php/LICENSE": MIT,
+
+    // Go: a module inside this repository (tagged sdks/go/vX.Y.Z)
+    "sdks/go/internetadventurer.go": go,
+    "sdks/go/go.mod": `module ${GO_MODULE}\n\ngo 1.22\n`,
+    "sdks/go/internetadventurer_test.go": GO_TEST,
+    "sdks/go/README.md": README("Go", "```sh\ngo get " + GO_MODULE + "@v" + VERSION + "\n```",
+      "```go\nimport ia \"" + GO_MODULE + "\"\n\nc := ia.New(os.Getenv(\"IA_TOKEN\"))\nerr := c.ListCheckinsAll(ctx, ia.Params{\"q\": \"coffee\"}, func(k ia.Object) bool {\n\tfmt.Println(k[\"at_iso\"], k[\"place\"].(ia.Object)[\"name\"])\n\treturn true\n})\nvar apiErr *ia.APIError\nif errors.As(err, &apiErr) {\n\tfmt.Println(apiErr.Status, apiErr.Detail, apiErr.RequestID)\n}\n```\n\nGo 1.22+, standard library only.",
+      "```sh\ngo test ./...   # the client against an httptest server\n```"),
+    "sdks/go/LICENSE": MIT,
+
+    // Ruby: a gem
+    "sdks/ruby/lib/internetadventurer.rb": rb,
+    "sdks/ruby/internetadventurer.gemspec": `# frozen_string_literal: true
+
+require_relative "lib/internetadventurer"
+
+Gem::Specification.new do |s|
+  s.name = "internetadventurer"
+  s.version = InternetAdventurer::VERSION
+  s.summary = "The Internet Adventurer API client for Ruby"
+  s.homepage = "${ORIGIN}/platform/documentation"
+  s.license = "MIT"
+  s.authors = ["Internet Adventurer"]
+  s.files = ["lib/internetadventurer.rb", "README.md", "LICENSE"]
+  s.required_ruby_version = ">= 3.1"
+  s.metadata = { "documentation_uri" => "${ORIGIN}/platform/documentation/reference", "rubygems_mfa_required" => "true" }
+end
+`,
+    "sdks/ruby/test/test_client.rb": RB_TEST,
+    "sdks/ruby/README.md": README("Ruby", "```sh\ngem install internetadventurer   # or in a Gemfile: gem \"internetadventurer\"\n```",
+      "```ruby\nrequire \"internetadventurer\"\n\nia = InternetAdventurer::Client.new(ENV.fetch(\"IA_TOKEN\"))\nia.list_checkins_all(q: \"coffee\", from: \"2026-01-01\") { |k| puts \"#{k[\"at_iso\"]} #{k[\"place\"][\"name\"]}\" }\nbegin\n  ia.propose_place_change(place_id, changes: { name: \"Café Central\" }, note: \"Renamed in May.\")\nrescue InternetAdventurer::ApiError => e\n  puts \"#{e.status} #{e.detail} #{e.request_id}\"\nend\n```\n\nRuby 3.1+, standard library only.",
+      "```sh\nruby -Ilib test/test_client.rb   # the client against a local stand-in server\n```"),
+    "sdks/ruby/LICENSE": MIT,
+
+    // curl and Postman, also in the package tree
+    "sdks/curl/curl.sh": curl(ops),
+    "sdks/postman/internetadventurer.postman_collection.json": json(postman(ops)),
   };
 }
+
+const MIT = `MIT License
+
+Copyright (c) 2026 Internet Adventurer
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+`;
+
+// ---------------------------------------------------------------------------------------------- package tests
+// Each runs its client against a stand-in of the API: a page that follows, a POST that must carry an Idempotency-Key,
+// a 429 then success (the retry), and a problem-details 404 that becomes the library's error.
+
+const TS_TEST = `import { test } from "node:test";
+import assert from "node:assert/strict";
+import { InternetAdventurer, ApiError } from "../dist/index.js";
+
+function standIn() {
+  const seen = [];
+  let tries = 0;
+  const fetch = async (url, init = {}) => {
+    const u = new URL(url); seen.push({ method: init.method, path: u.pathname, headers: init.headers ?? {} });
+    const json = (status, body, headers = {}) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
+    if (u.pathname.endsWith("/checkins") && init.method === "GET") return json(200, u.searchParams.get("before") ? { checkins: [{ id: "b" }], next_before: null } : { checkins: [{ id: "a" }], next_before: 5 });
+    if (u.pathname.endsWith("/lists") && init.method === "POST") return json(201, { list: { id: "ia_l_1" } });
+    if (u.pathname.endsWith("/stats")) return ++tries === 1 ? json(429, { title: "Slow down" }, { "retry-after": "0" }) : json(200, { stats: { countries: 3 } });
+    return json(404, { title: "Not found", detail: "No such place.", request_id: "req_1" });
+  };
+  return { seen, fetch };
+}
+
+test("follows pages, sends idempotency keys, retries 429 and raises problems", async () => {
+  const s = standIn();
+  const ia = new InternetAdventurer({ token: "ia_key_test", baseUrl: "https://api.test/v1", fetch: s.fetch });
+  const ids = [];
+  for await (const k of ia.listCheckinsAll()) ids.push(k.id);
+  assert.deepEqual(ids, ["a", "b"]);
+  await ia.createList({ name: "To try" });
+  assert.ok(s.seen.find((r) => r.method === "POST").headers["idempotency-key"]);
+  assert.equal(s.seen[0].headers.authorization, "Bearer ia_key_test");
+  assert.equal((await ia.getStats()).stats.countries, 3);
+  await assert.rejects(ia.getPlace("nope"), (e) => e instanceof ApiError && e.status === 404 && e.requestId === "req_1");
+});
+`;
+
+const PY_TEST = `"""The client against a stand-in of the API (httpx.MockTransport)."""
+import httpx
+import pytest
+
+from internetadventurer import ApiError, Client
+
+
+def make() -> tuple[Client, list[httpx.Request]]:
+    seen: list[httpx.Request] = []
+    tries = {"stats": 0}
+
+    def handler(r: httpx.Request) -> httpx.Response:
+        seen.append(r)
+        if r.url.path.endswith("/checkins"):
+            return httpx.Response(200, json={"checkins": [{"id": "b"}], "next_before": None} if "before" in r.url.params else {"checkins": [{"id": "a"}], "next_before": 5})
+        if r.url.path.endswith("/lists") and r.method == "POST":
+            return httpx.Response(201, json={"list": {"id": "ia_l_1"}})
+        if r.url.path.endswith("/stats"):
+            tries["stats"] += 1
+            return httpx.Response(429, json={"title": "Slow down"}, headers={"retry-after": "0"}) if tries["stats"] == 1 else httpx.Response(200, json={"stats": {"countries": 3}})
+        return httpx.Response(404, json={"title": "Not found", "detail": "No such place.", "request_id": "req_1"})
+
+    c = Client("ia_key_test", base_url="https://api.test/v1")
+    c._http = httpx.Client(base_url="https://api.test/v1", transport=httpx.MockTransport(handler), headers=c._http.headers)
+    return c, seen
+
+
+def test_pages_keys_retries_and_errors() -> None:
+    ia, seen = make()
+    assert [k["id"] for k in ia.list_checkins_all()] == ["a", "b"]
+    ia.create_list(name="To try")
+    assert any(r.method == "POST" and r.headers.get("idempotency-key") for r in seen)
+    assert seen[0].headers["authorization"] == "Bearer ia_key_test"
+    assert ia.get_stats()["stats"]["countries"] == 3
+    with pytest.raises(ApiError) as e:
+        ia.get_place("nope")
+    assert e.value.status == 404 and e.value.request_id == "req_1"
+`;
+
+const PHP_TEST = `<?php
+// The client against a stand-in of the API: PHP's built-in server answering from tests/stand-in.php.
+declare(strict_types=1);
+require __DIR__ . '/../src/InternetAdventurer.php';
+
+$port = 18000 + random_int(0, 999);
+$server = proc_open([PHP_BINARY, '-S', "127.0.0.1:$port", __DIR__ . '/stand-in.php'], [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $pipes);
+for ($i = 0; $i < 50 && !@fsockopen('127.0.0.1', $port); $i++) usleep(100_000);
+$fail = function (string $why) use ($server) { proc_terminate($server); fwrite(STDERR, "FAIL: $why\n"); exit(1); };
+
+$ia = new InternetAdventurer\\Client('ia_key_test', "http://127.0.0.1:$port/v1", 1);
+$ids = [];
+foreach ($ia->listCheckinsAll() as $k) $ids[] = $k['id'];
+if ($ids !== ['a', 'b']) $fail('pages');
+if (($ia->createList(['name' => 'To try'])['list']['id'] ?? '') !== 'ia_l_1') $fail('POST without an Idempotency-Key');
+try { $ia->getPlace('nope'); $fail('no error'); } catch (InternetAdventurer\\ApiError $e) { if ($e->status !== 404 || $e->requestId !== 'req_1') $fail('error'); }
+proc_terminate($server);
+echo "ok\n";
+`;
+
+const PHP_STANDIN = `<?php
+// tests/run.php's stand-in of the API
+header('Content-Type: application/json');
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+if (str_ends_with($path, '/checkins')) { echo json_encode(isset($_GET['before']) ? ['checkins' => [['id' => 'b']], 'next_before' => null] : ['checkins' => [['id' => 'a']], 'next_before' => 5]); return; }
+if (str_ends_with($path, '/lists') && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (empty($_SERVER['HTTP_IDEMPOTENCY_KEY'])) { http_response_code(400); echo '{"detail":"no key"}'; return; }
+    http_response_code(201); echo '{"list":{"id":"ia_l_1"}}'; return;
+}
+http_response_code(404);
+echo '{"title":"Not found","detail":"No such place.","request_id":"req_1"}';
+`;
+
+const GO_TEST = `package internetadventurer
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+// TestClient runs the client against a stand-in of the API: pages, an idempotent POST, a retried 429 and a problem.
+func TestClient(t *testing.T) {
+	tries := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case strings.HasSuffix(r.URL.Path, "/checkins"):
+			if r.URL.Query().Get("before") != "" {
+				_ = json.NewEncoder(w).Encode(map[string]any{"checkins": []any{map[string]any{"id": "b"}}, "next_before": nil})
+			} else {
+				_ = json.NewEncoder(w).Encode(map[string]any{"checkins": []any{map[string]any{"id": "a"}}, "next_before": 5})
+			}
+		case strings.HasSuffix(r.URL.Path, "/lists") && r.Method == http.MethodPost:
+			if r.Header.Get("Idempotency-Key") == "" {
+				w.WriteHeader(400)
+				return
+			}
+			w.WriteHeader(201)
+			_, _ = w.Write([]byte(\`{"list":{"id":"ia_l_1"}}\`))
+		case strings.HasSuffix(r.URL.Path, "/stats"):
+			tries++
+			if tries == 1 {
+				w.Header().Set("Retry-After", "0")
+				w.WriteHeader(429)
+				return
+			}
+			_, _ = w.Write([]byte(\`{"stats":{"countries":3}}\`))
+		default:
+			w.WriteHeader(404)
+			_, _ = w.Write([]byte(\`{"title":"Not found","detail":"No such place.","request_id":"req_1"}\`))
+		}
+	}))
+	defer srv.Close()
+	c := New("ia_key_test")
+	c.BaseURL = srv.URL + "/v1"
+	ctx := context.Background()
+	var ids []string
+	if err := c.ListCheckinsAll(ctx, nil, func(k Object) bool { ids = append(ids, k["id"].(string)); return true }); err != nil || strings.Join(ids, ",") != "a,b" {
+		t.Fatalf("pages: %v %v", ids, err)
+	}
+	if _, err := c.CreateList(ctx, Params{"name": "To try"}); err != nil {
+		t.Fatalf("POST: %v", err)
+	}
+	if s, err := c.GetStats(ctx); err != nil || s["stats"].(Object)["countries"].(float64) != 3 {
+		t.Fatalf("retry: %v %v", s, err)
+	}
+	_, err := c.GetPlace(ctx, "nope")
+	var apiErr *APIError
+	if !errors.As(err, &apiErr) || apiErr.Status != 404 || apiErr.RequestID != "req_1" {
+		t.Fatalf("problem: %v", err)
+	}
+}
+`;
+
+const RB_TEST = `# frozen_string_literal: true
+
+# The client against a stand-in of the API: a tiny HTTP server on a local port.
+require "minitest/autorun"
+require "socket"
+require "json"
+require_relative "../lib/internetadventurer"
+
+class TestClient < Minitest::Test
+  def setup
+    @server = TCPServer.new("127.0.0.1", 0)
+    @port = @server.addr[1]
+    @thread = Thread.new { loop { handle(@server.accept) } rescue nil }
+  end
+
+  def teardown
+    @server.close
+    @thread.kill
+  end
+
+  def handle(sock)
+    line = sock.gets or return
+    method, target = line.split
+    headers = {}
+    while (h = sock.gets) && h != "\\r\\n"
+      k, v = h.split(":", 2)
+      headers[k.downcase] = v.to_s.strip
+    end
+    sock.read(headers["content-length"].to_i) if headers["content-length"]
+    status, body =
+      if target.include?("/checkins")
+        [200, target.include?("before=") ? { checkins: [{ id: "b" }], next_before: nil } : { checkins: [{ id: "a" }], next_before: 5 }]
+      elsif target.end_with?("/lists") && method == "POST"
+        headers["idempotency-key"] ? [201, { list: { id: "ia_l_1" } }] : [400, { detail: "no key" }]
+      else
+        [404, { title: "Not found", detail: "No such place.", request_id: "req_1" }]
+      end
+    text = JSON.generate(body)
+    sock.write("HTTP/1.1 #{status} X\\r\\nContent-Type: application/json\\r\\nContent-Length: #{text.bytesize}\\r\\nConnection: close\\r\\n\\r\\n#{text}")
+    sock.close
+  end
+
+  def test_pages_keys_and_errors
+    ia = InternetAdventurer::Client.new("ia_key_test", base_url: "http://127.0.0.1:#{@port}/v1", max_retries: 0)
+    ids = []
+    ia.list_checkins_all { |k| ids << k["id"] }
+    assert_equal %w[a b], ids
+    assert_equal "ia_l_1", ia.create_list(name: "To try")["list"]["id"]
+    err = assert_raises(InternetAdventurer::ApiError) { ia.get_place("nope") }
+    assert_equal 404, err.status
+    assert_equal "req_1", err.request_id
+  end
+end
+`;
+
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const check = process.argv.includes("--check");
   const stale: string[] = [];
-  mkdirSync(OUT, { recursive: true });
-  for (const [name, text] of Object.entries(files())) {
-    const path = join(OUT, name);
-    let now = "";
+  const all = { ...files(), "sdks/php/tests/stand-in.php": PHP_STANDIN };
+  for (const [rel, text] of Object.entries(all)) {
+    const path = join(ROOT, rel);
+    let now: string | null = null;
     try { now = readFileSync(path, "utf8"); } catch { /* new */ }
     if (now === text) continue;
-    if (check) stale.push(name); else writeFileSync(path, text);
+    if (check) stale.push(rel); else { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, text); }
   }
-  if (check && stale.length) { console.error(`SDKs are out of date (${stale.join(", ")}): run npx tsx scripts/sdks.ts`); process.exit(1); }
-  console.log(check ? "SDKs are up to date." : `Wrote the SDKs to ${OUT}.`);
+  if (check && stale.length) { console.error(`The client libraries are out of date (${stale.join(", ")}): run mise run sdk`); process.exit(1); }
+  console.log(check ? "The client libraries are up to date." : "Wrote the client libraries to sdks/ and web/public/sdk/.");
   process.exit(0);
 }

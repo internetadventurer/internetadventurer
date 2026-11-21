@@ -20,21 +20,36 @@ Pick the shelf for what you're doing. Each guide stands on its own, and links to
 
 | Guide | What's in it |
 |---|---|
-| [Your laptop from zero](bootstrap.md) | a new Mac or Ubuntu laptop: disk encryption, Bitwarden for passwords, passkeys, one-time codes and SSH keys, signed commits, the toolchain with Node LTS |
-| [Development](development.md) | from a fresh clone to a running site; containers; conventions; where to change things; tests |
-| [Architecture](architecture.md) | the platforms, the code by layer, data flows, storage, security, cost control and fault tolerance, with diagrams |
+| [Development](development.md) | **start here**: from zero to a running site (the dev container, `./scripts/setup.sh` or `mise run demo`), every task, the code, conventions, where to change things, tests |
+| [Architecture](architecture.md) | the platforms, the code by layer, data flows, storage, security, cost control and fault tolerance, and the end state |
 | [How it works](how-it-works.md) | the sync engine, trips, favourites and best-of lists, regions, the API layout |
-| [Design system](design-system.md) | the tokens, type, components and rules that keep the site, the docs and the admin looking like one product |
+| [Design system](design-system.md) | the tokens, type, page layout and components that keep the site, the docs and the admin one product |
+| [Environment](environment.md) | every key and boot setting: where to get it, its status, what to do |
 
-## Running it
+## Building on it
 
 | Guide | What's in it |
 |---|---|
-| [From zero to production](deploy-from-zero.md) | a new production site from nothing: accounts and shared credentials, domain, Vercel, Neon, R2, Resend, Foursquare, every integration, hardening |
-| [Environment](environment.md) | every key and boot setting: where to get it, its status, what to do |
-| [Self-hosting](self-hosting.md) | the container, the Helm chart, the Hetzner standby and Google, with what each costs |
-| [Operations guide](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/operations.md) | dependencies, costs and cost modes, storage, offline mode, backups (in internetadventurer-operations) |
-| [Runbook](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/runbook.md) | incidents, step by step (in internetadventurer-operations) |
+| [The API and developer platform](api.md) | open data and member APIs, apps and credentials, OAuth 2.1, webhooks, proposals, MCP, and the platform's pages (`/platform`) and how they're built |
+| [Client libraries](sdks.md) | Node, TypeScript, Python, PHP, Go, Ruby, curl and Postman: generated from the OpenAPI document, tested in their own languages, one version, releasing |
+| [The phone app](mobile.md) | the Expo app for iPhone and Android: screens, sign-in, the API it uses, running and building it |
+| Package READMEs | [sdks/](../sdks/README.md) · [TypeScript](../sdks/typescript/README.md) · [Python](../sdks/python/README.md) · [PHP](../sdks/php/README.md) · [Go](../sdks/go/README.md) · [Ruby](../sdks/ruby/README.md) · [mobile/](../mobile/README.md) |
+| On the site | [Developer platform](https://internetadventurer.com/platform) · [Getting started](https://internetadventurer.com/platform/documentation) · [Reference](https://internetadventurer.com/platform/documentation/reference) · [Client libraries](https://internetadventurer.com/platform/documentation/libraries) |
+
+## Running it
+
+Every operational how-to lives in [internetadventurer-operations](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/README.md), beside the infrastructure it
+describes:
+
+| Guide | What's in it |
+|---|---|
+| [From zero to production](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/deploy-from-zero.md) | a new production site from nothing: accounts and shared credentials, domain, Vercel, Neon, R2, Resend, Foursquare, every integration, hardening |
+| [Your laptop from zero](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/laptop-from-zero.md) | a new Mac or Ubuntu laptop: disk encryption, passwords, passkeys, SSH and signing keys, the toolchain, then this repository |
+| [A new developer from zero](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/developer-from-zero.md) | access, accounts and the first change, in order |
+| [Self-hosting](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/self-hosting.md) | the container, the Helm chart, the Hetzner standby and Google, with what each costs |
+| [Releasing the client libraries](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/release-sdks.md) · [the phone app](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/release-mobile.md) | npm, PyPI, Packagist, Go and RubyGems · EAS builds, TestFlight and Google Play |
+| [Operations guide](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/operations.md) · [Runbook](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/runbook.md) | dependencies, costs and modes, storage, offline mode, backups · incidents, step by step |
+| [Hosting](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/hosting.md) · [DNS](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/dns-migration.md) | the three designs and failing over · the registrar and DNS |
 
 ## Specs
 
@@ -52,7 +67,6 @@ One per hub: its promise, who it's for, what it does, and the tests that prove i
 | [Community](specs/community.md) | how far everyone has gone, totals only |
 | [Platform](specs/platform.md) | your history is safe, yours to take anywhere, and keeps working when things break |
 | [Check-ins, circles and privacy: the frontend](specs/frontend-social.md) | one audience model for check-ins, places, circles, federation and the privacy center |
-| [The external API and developer platform](api.md) | open data and member APIs, apps and credentials, OpenAPI, MCP and SDKs |
 | [Publishing, newsletter, photo library and KPIs](specs/publishing.md) | journeys under editorial review, AI drafts, the newsletter, the photo library and Admin › KPIs |
 
 **Vision and roadmap:** [Open product vision](vision.md) (the vision, use cases only we can solve, what to add next
@@ -69,7 +83,9 @@ measured) · [Check-ins, places, circles and privacy](prd/checkins-circles-priva
 This repository is the product: the app and its runtime operations (Admin, the `ia` CLI, the cost guard, offline
 mode, backups, storage). [internetadventurer-operations](https://github.com/dustinwhittle/internetadventurer-operations)
 is the organisation layer on the shared operations core: infrastructure as code (R2, Vercel, GitHub, DNS), the monthly
-data jobs (open places, map tiles), the Kubernetes examples, machine setup, the operations guide and the runbook.
+data jobs (open places, map tiles), the Kubernetes examples, machine setup, and every operational how-to (above).
+Engineering docs (how a thing is built and changed) live here, next to the code; how-tos for running, releasing and
+recovering it live there, next to the infrastructure. Each links to the other where they meet.
 
 ## How these docs are written
 

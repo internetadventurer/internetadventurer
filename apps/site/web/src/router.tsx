@@ -78,6 +78,7 @@ const Contact = page(() => import("./routes/Contact"));
 const DocsHome = page(() => import("./routes/PlatformDocs"), "DocsHome");
 const Quickstart = page(() => import("./routes/PlatformDocs"), "Quickstart");
 const Reference = page(() => import("./routes/PlatformDocs"), "Reference");
+const Libraries = page(() => import("./routes/PlatformDocs"), "Libraries");
 const Examples = page(() => import("./routes/PlatformDocs"), "Examples");
 const WebhooksDoc = page(() => import("./routes/PlatformDocs"), "WebhooksDoc");
 const PlatformGuidelines = page(() => import("./routes/PlatformGuidelines"));
@@ -201,6 +202,7 @@ const routes = {
   docsHome: r("/platform/documentation", DocsHome),
   quickstart: r("/platform/documentation/quickstart", Quickstart),
   reference: r("/platform/documentation/reference", Reference),
+  libraries: r("/platform/documentation/libraries", Libraries),
   examples: r("/platform/documentation/examples", Examples),
   webhooksDoc: r("/platform/documentation/webhooks", WebhooksDoc),
   guidelines: r("/platform/guidelines", PlatformGuidelines),

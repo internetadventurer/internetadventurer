@@ -31,7 +31,7 @@ our own check-ins over ActivityPub, open data given back as an API, and iOS, And
 
 ## Contents
 
-- [Quick start](#quick-start) · [macOS](#macos) · [Ubuntu](#ubuntu) · [A managed machine](#a-managed-machine)
+- [Start here](#start-here): [the dev container](#the-dev-container) · [your own machine](#your-own-machine) · [the demo](#the-demo)
 - [Everyday commands](#everyday-commands)
 - [What's in the repository](#whats-in-the-repository)
 - [How it fits together](#how-it-fits-together)
@@ -41,7 +41,24 @@ our own check-ins over ActivityPub, open data given back as an API, and iOS, And
 - [Operating it](#operating-it)
 - [Documentation](#documentation)
 
-## Quick start
+## Start here
+
+Three ways in, from nothing. Each ends with the doctor (`mise run doctor`), which lists anything still missing and the
+command that fixes it.
+
+| You have | Do | You get |
+|---|---|---|
+| Docker and VS Code, Cursor or Codespaces | open the repository **in its dev container** | everything installed and running beside you |
+| a Mac or Ubuntu machine | `./scripts/setup.sh` | the same, on your machine |
+| five minutes | `mise run demo` | the whole site with a demo member, offline |
+
+### The dev container
+
+Open the repository and choose **Reopen in Container** (or create a Codespace). [`.devcontainer/`](.devcontainer)
+starts Postgres and the S3 store beside you, installs the toolchain from [`mise.toml`](mise.toml), every package and
+Playwright, writes a `.env` and migrates the database. Then `mise run demo` or `mise run dev`.
+
+### Your own machine
 
 One line, from nothing to a running site (the repository is private, so the GitHub CLI signs you in):
 
@@ -58,74 +75,50 @@ gh repo clone dustinwhittle/internetadventurer.com && cd internetadventurer.com 
 | Packages | npm packages for the server and the web app, and Playwright's Chromium for the browser tests |
 | Services | in containers ([`compose.yaml`](compose.yaml)): Postgres 18, and MinIO as the S3 store with both buckets |
 | Settings | a `.env` with fresh local secrets (kept if one exists), then the database migrations |
-
-Then add your Foursquare app's client id and secret to `.env`
-([developer console](https://foursquare.com/developers/home); redirect URI
-`http://localhost:8000/api/v1/integrations/swarm/callback`) and start it:
-
-```sh
-mise run dev        # http://localhost:8000, with hot reload
-```
+| Doctor | [`scripts/doctor.ts`](scripts/doctor.ts): what's still missing, and how to fix it |
 
 Options: `--check` prints what it would do, `--no-system` skips installing system packages, `--no-browser` skips
-Playwright, and `--no-services` uses your own Postgres (set `DATABASE_URL` first, for example a Neon branch).
+Playwright, and `--no-services` uses your own Postgres (set `DATABASE_URL` first, for example a Neon branch). macOS 15+
+on Apple silicon or Intel (Homebrew, then OrbStack or Docker Desktop) and Ubuntu 24.04+ or Debian 13 (apt and Docker
+Engine; the first run adds you to the `docker` group, so log out and back in if it asks, and run it again).
 
-### macOS
+A whole new laptop, locked down first (disk encryption, passwords, passkeys, SSH and signing keys)? Follow
+[Your laptop from zero](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/laptop-from-zero.md) in internetadventurer-operations, which ends here.
 
-Works on Apple silicon and Intel, macOS 15 or later. The script installs [Homebrew](https://brew.sh) if it's missing,
-then `git`, `gh`, `mise` and [OrbStack](https://orbstack.dev) (Docker Desktop works too; start either before running
-the script). Nothing else is installed system-wide: Node, Python and the rest live under mise.
-
-```sh
-xcode-select --install          # once, if git isn't there yet
-brew install gh && gh auth login
-gh repo clone dustinwhittle/internetadventurer.com && cd internetadventurer.com && ./scripts/setup.sh
-```
-
-### Ubuntu
-
-Ubuntu 24.04 LTS or later (Debian 13 works the same). The script uses `apt` for `git`, `gh`, build tools and Docker
-Engine (`docker.io`, `docker-compose-v2`), installs mise in `~/.local/bin`, and installs Playwright's system libraries.
+### The demo
 
 ```sh
-sudo apt update && sudo apt install -y gh && gh auth login
-gh repo clone dustinwhittle/internetadventurer.com && cd internetadventurer.com && ./scripts/setup.sh
+mise run demo       # http://localhost:8090
 ```
 
-The first run adds you to the `docker` group. If it asks, log out and back in (or run `newgrp docker`) and run the
-script again: it carries on where it stopped.
+The whole site with stand-ins for Foursquare and every open-data service, a fresh database each start, and mail
+caught instead of sent: sign in with Foursquare and you're **Dana Owner**, the administrator, with about 600
+check-ins, trips, lists and photos across Europe and Japan. Nothing reaches the internet. It's the quickest way to see
+every page, and what the browser tests run against.
 
-### A managed machine
-
-For a fully set-up, hardened developer machine (dotfiles, the vault, every stack), use the operations bootstrap
-instead. It installs mise and the toolchains, and `w project add` clones this repository and runs its setup:
-
-```sh
-# the operations-bootstrap one-liner with --role developer, pointed at internetadventurer-operations, then:
-w project add https://github.com/dustinwhittle/internetadventurer.com
-cd ~/code/internetadventurer.com && direnv allow     # dev keys from the vault, in memory only
-./scripts/setup.sh --no-system                        # containers, .env and the database
-```
-
-See [operations-bootstrap](https://github.com/dustinwhittle/operations-bootstrap) and
-[internetadventurer-operations](https://github.com/dustinwhittle/internetadventurer-operations).
+To sign in with your own history instead, add your Foursquare app's client id and secret to `.env`
+([developer console](https://foursquare.com/developers/home); redirect URI
+`http://localhost:8000/api/v1/integrations/swarm/callback`) and run `mise run dev`.
 
 ## Everyday commands
 
+Every task is a `mise run` name (`mise tasks` lists them with what each does); the docs use the same names.
+
 | Command | What it does |
 |---|---|
+| `mise run setup` · `mise run doctor` | set up from a fresh clone · what's missing and how to fix it |
+| `mise run demo` | the whole site with a demo member and stand-ins, offline, on `http://localhost:8090` |
 | `mise run dev` | the site on `http://localhost:8000` (Vite, hot reload) with the API behind it; background work runs in-process |
+| `mise run services` | start Postgres and the S3 store in containers (`docker compose down` stops them; `down -v` starts clean) |
+| `mise run test` | the server tests (Vitest) against Postgres and stand-ins for Foursquare, S3 and mail |
+| `mise run build` then `mise run e2e` | the browser tests (Playwright): every journey through the whole app |
 | `mise run check` | every check that gates a deploy, in order, stopping at the first failure (`ia check`) |
-| `docker compose up -d --wait` | start Postgres and the S3 store (setup does this; `docker compose down` stops them) |
+| `mise run db:generate -- --name <what>` · `mise run db:migrate` | a migration from `server/db/schema.ts` · apply them |
+| `mise run sdk` · `mise run sdk:test` | regenerate the client libraries from the OpenAPI document · run each one's own tests ([docs/sdks.md](docs/sdks.md)) |
+| `mise run mobile` | the phone app's dev server ([mobile/](mobile/README.md)) |
+| `mise run docs` | redraw the docs' banners, regenerate the environment list, check every link |
 | `docker compose --profile app up --build` | the production container image on `http://localhost:3000` |
-| `npm test` | the server tests (Vitest) against Postgres and fake Foursquare, S3 and mail |
-| `(cd web && npm run build) && npm run e2e` | the browser tests (Playwright): 49 journeys through the whole app |
-| `npm run db:generate` | a new migration from changes to `server/db/schema.ts` |
-| `npm run db:migrate` | apply migrations to `DATABASE_URL` |
-| `npm run unused` | knip: unused files, exports and dependencies (fails the build) |
-| `npx tsx scripts/docs.ts` | redraw the docs' banners; `--check` finds missing banners and broken links |
-| `npm start` | the self-hosted server (`server/node.ts`) on `:3000`, as a container runs it |
-| `npx ia help` | the operations CLI (below) |
+| `mise run ia -- help` | the operations CLI (below) |
 
 ## What's in the repository
 
@@ -135,7 +128,8 @@ internetadventurer.com/
 │   ├── src/routes/       one file per page (Atlas, Trips, Story, Games, Admin, …)
 │   ├── src/components/   shared UI (maps, charts, the sidebar, links, error boundaries)
 │   ├── src/lib/          the API client, navigation (hubs.ts, admin-nav.ts), third-party links, the basemap
-│   └── public/           icons, the service worker, the topo pattern
+│   ├── src/features/     larger areas with their own parts (platform/: the developer docs and dashboard; admin/)
+│   └── public/           icons, the service worker, the topo pattern, and sdk/ (the client libraries to download)
 ├── server/               the API: Hono on Node 26
 │   ├── app.ts            middleware (request ids, settings, cost meter, sessions, offline mode) and routes
 │   ├── routes/           thin HTTP handlers
@@ -153,7 +147,10 @@ internetadventurer.com/
 ├── drizzle/              SQL migrations (0000 is the squashed baseline)
 ├── tests/                Vitest: features, scenarios and security, against fakes (tests/fake-foursquare.ts)
 ├── e2e/                  Playwright journeys and the read-only production smoke test
-├── scripts/              setup.sh, deploy-time snapshots, the docs' banners, link audit, admin-1 refresh
+├── sdks/                 the client libraries as packages: typescript, python, php, go, ruby, plus curl and Postman (sdks/README.md)
+├── mobile/               the iPhone and Android app (Expo, React Native): sign in, check in, check-ins (mobile/README.md)
+├── scripts/              setup.sh, doctor, demo, the client library generator and releases, snapshots, the docs' banners, link audit
+├── .devcontainer/        the dev container: the toolchain and services, ready (README: Start here)
 ├── deploy/               the container image and the Helm chart (the private-cloud path)
 ├── docs/                 every guide (start at docs/README.md); docs/assets holds the banners
 ├── compose.yaml          local services in containers (Postgres 18, MinIO)
@@ -161,8 +158,9 @@ internetadventurer.com/
 └── mise.toml             the toolchain and task shortcuts
 ```
 
-The infrastructure as code (R2, Vercel, GitHub, DNS), the monthly data jobs, the operations guide and the runbook
-live in [internetadventurer-operations](https://github.com/dustinwhittle/internetadventurer-operations).
+The operational how-tos (from zero to production, your laptop from zero, self-hosting, releasing the client
+libraries and the phone app, the runbook), the infrastructure as code (R2, Vercel, GitHub, DNS) and the monthly data
+jobs live in [internetadventurer-operations](https://github.com/dustinwhittle/internetadventurer-operations).
 
 ## How it fits together
 
@@ -220,7 +218,7 @@ build runs migrations, builds the app and writes deploy-time snapshots and prere
 
 **Hetzner is the cold standby.** The same app runs as one container (`server/node.ts` reads `vercel.json`, so routing and
 headers match) on Kubernetes with CloudNativePG and the same R2 buckets. Talos on Hetzner Cloud is kept as code with nothing
-running, about an hour from the latest backup; GKE is a worked third option. See [docs/self-hosting.md](docs/self-hosting.md).
+running, about an hour from the latest backup; GKE is a worked third option. See [Self-hosting](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/self-hosting.md) in internetadventurer-operations.
 
 | Design | Role | A month today |
 |---|---|---:|
@@ -250,17 +248,19 @@ When something breaks: [docs/troubleshooting.md](docs/troubleshooting.md) for sy
 
 ## Documentation
 
+Every guide is listed, by what you're doing, in [docs/README.md](docs/README.md). The ones most people need first:
+
 | Guide | For |
 |---|---|
-| [Getting started](docs/getting-started.md) | explorers using the site |
-| [Development](docs/development.md) | running it locally, conventions, where to change things |
-| [Architecture](docs/architecture.md) | how it's built and why, with diagrams |
-| [How it works](docs/how-it-works.md) | sync, trips, scores, regions, the API in detail |
+| [Getting started](docs/getting-started.md) · [Accounts & privacy](docs/account-guide.md) | explorers using the site |
+| [Development](docs/development.md) | from zero to a running site, conventions, where to change things, tests |
+| [Architecture](docs/architecture.md) · [How it works](docs/how-it-works.md) | how it's built and why · sync, trips, scores, regions |
+| [The API and developer platform](docs/api.md) | the external API, apps, OAuth, webhooks, the platform's pages |
+| [Client libraries](docs/sdks.md) | how the seven libraries are generated, tested, versioned and released |
+| [The phone app](docs/mobile.md) | the Expo app: how it's built, signs in and talks to the API |
 | [Environment](docs/environment.md) | every key and boot setting |
-| [Self-hosting](docs/self-hosting.md) | the container and Kubernetes path |
 | [Troubleshooting](docs/troubleshooting.md) | symptoms, causes and fixes |
-| [Accounts & privacy](docs/account-guide.md) | accounts, exports and deletion, in plain words |
-| [Specs](docs/README.md#specs) | each hub's promise and what proves it |
+| [Operations](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/README.md) (internetadventurer-operations) | every operational how-to: production from zero, laptop from zero, self-hosting, releases, the runbook |
 | [Foursquare compliance](COMPLIANCE.md) | how we stay within Foursquare's terms |
 
 Nothing personal is ever committed: tokens and keys never reach logs, and production keys live only in the

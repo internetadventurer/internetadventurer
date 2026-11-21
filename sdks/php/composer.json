@@ -1,0 +1,28 @@
+{
+  "name": "internetadventurer/sdk",
+  "description": "The Internet Adventurer API client for PHP",
+  "type": "library",
+  "license": "MIT",
+  "version": "2.0.0",
+  "keywords": [
+    "internetadventurer",
+    "travel",
+    "check-ins",
+    "api",
+    "sdk"
+  ],
+  "homepage": "https://internetadventurer.com/platform/documentation",
+  "require": {
+    "php": ">=8.1",
+    "ext-curl": "*",
+    "ext-json": "*"
+  },
+  "autoload": {
+    "files": [
+      "src/InternetAdventurer.php"
+    ]
+  },
+  "scripts": {
+    "test": "php tests/run.php"
+  }
+}
