@@ -25,7 +25,7 @@ export default function SharedJournal() {
             <p class="text-sm text-white/70">A travel journal by {d().author.name}</p>
             <h1 class="font-display mt-1 text-4xl font-semibold">{d().journal.trip.name}</h1>
             <p class="mt-2 text-white/80">{d().journal.trip.start} → {d().journal.trip.end} · {d().journal.trip.days} days · {d().journal.trip.countries.join(", ")}</p>
-            <Show when={d().author.handle}><Link to="/u/$handle" params={{ handle: d().author.handle }} class="mt-4 inline-block text-sm text-mint hover:underline">See {d().author.name}'s explorer profile →</Link></Show>
+            <Show when={d().author.handle}><Link to="/users/$handle" params={{ handle: d().author.handle }} class="mt-4 inline-block text-sm text-mint hover:underline">See {d().author.name}'s explorer profile →</Link></Show>
           </div>
           <Journal journal={d().journal} photoUrl={photoUrl} />
         </div>

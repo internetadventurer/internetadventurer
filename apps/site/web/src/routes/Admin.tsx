@@ -134,7 +134,7 @@ function AdminPanel(props: { tab: string }) {
                   <Show when={x.photo} fallback={<div class="h-9 w-9 rounded-full bg-muted" />}><img src={x.photo} alt="" class="h-9 w-9 rounded-full" referrerpolicy="no-referrer" /></Show>
                   <div class="min-w-0 flex-1">
                     <div class="truncate font-medium">{x.name} <span class="text-muted-foreground">@{x.handle}</span>
-                      <Show when={x.status === "approved" && x.public}><Link to={`/u/${x.handle}` as any} class="ml-2 text-xs font-normal text-primary hover:underline">public page</Link></Show>
+                      <Show when={x.status === "approved" && x.public}><Link to={`/users/${x.handle}` as any} class="ml-2 text-xs font-normal text-primary hover:underline">public page</Link></Show>
                       <Show when={x.fsq_id}><External href={`https://foursquare.com/user/${x.fsq_id}`} class="ml-2 text-xs font-normal">Foursquare</External></Show></div>
                     <div class="text-xs text-muted-foreground">{[x.email ?? "no email on file", x.home_city, `joined ${date(x.created_at)}`, x.sync_state].filter(Boolean).join(" · ")}</div>
                     <Show when={x.status === "rejected" && x.status_reason}><div class="mt-0.5 text-xs text-bad">Denied: {x.status_reason}</div></Show>

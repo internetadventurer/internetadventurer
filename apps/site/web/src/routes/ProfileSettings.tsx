@@ -50,10 +50,10 @@ function Editor(props: { d: any }) {
       <Show when={msg()}><p role="status" class="text-sm text-muted-foreground">{msg()}</p></Show>
       <Show when={err()}><p role="alert" class="text-sm text-bad">{err()}</p></Show>
       <Card><CardHeader title="Username" subtitle="Your page's address. Your old one keeps redirecting, and stays yours for a year. You can change it once a day."
-        action={<Show when={d().handle}><Link to="/u/$handle" params={{ handle: d().handle }} class="text-sm text-primary hover:underline" data-testid="profile-open">See your page</Link></Show>} />
+        action={<Show when={d().handle}><Link to="/users/$handle" params={{ handle: d().handle }} class="text-sm text-primary hover:underline" data-testid="profile-open">See your page</Link></Show>} />
         <CardContent>
           <form class="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); run(() => put("/api/v1/profile/handle", { handle: handle() }), "Username saved."); }}>
-            <div class="min-w-0 flex-1"><label for="p-handle" class={label}>{location.host}/u/</label>
+            <div class="min-w-0 flex-1"><label for="p-handle" class={label}>{location.host}/users/</label>
               <Input id="p-handle" value={handle()} maxlength={30} autocomplete="username" spellcheck={false} onInput={(e) => setHandle(e.currentTarget.value.toLowerCase())} /></div>
             <Button type="submit" size="sm" disabled={!handle() || handle() === d().handle} data-testid="profile-handle-save">Save username</Button>
           </form>

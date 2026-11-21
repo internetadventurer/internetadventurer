@@ -289,7 +289,7 @@ export function Impact() {
               <For each={d().leaderboard}>{(r: any, i) => (
                 <li class="flex flex-wrap items-center gap-3 py-2.5">
                   <span class="w-6 text-right font-semibold tabular-nums text-muted-foreground">{i() + 1}</span>
-                  <Link to="/u/$handle" params={{ handle: r.handle }} class="font-medium text-foreground hover:text-primary">{r.name}</Link>
+                  <Link to="/users/$handle" params={{ handle: r.handle }} class="font-medium text-foreground hover:text-primary">{r.name}</Link>
                   <span class="text-xs">{r.badges.join(" · ")}</span>
                   <span class="ml-auto text-sm tabular-nums">{n(r.since)} since joining{r.osm != null ? ` · ${n(r.osm)} OSM` : ""}{r.wikidata != null ? ` · ${n(r.wikidata)} Wikidata` : ""}</span>
                 </li>)}</For>

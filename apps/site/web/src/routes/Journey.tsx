@@ -29,7 +29,7 @@ export default function JourneyPage() {
     <Show when={q.data} fallback={<Skeleton class="h-96" />}>{(r) =>
       <Show when={r().j} fallback={<Card class="p-6 text-sm" data-testid="journey-gone">{r().gone} <Link to="/" class="text-primary hover:underline">Back home</Link></Card>}>{(j) => <div class="space-y-8">
         <PageHeader eyebrow="Journey" title={j().title}
-          subtitle={<>by {j().author.handle ? <Link to="/u/$handle" params={{ handle: j().author.handle }} class="hover:underline">{j().author.name}</Link> : j().author.name} · published {date(j().published_at)}</>} />
+          subtitle={<>by {j().author.handle ? <Link to="/users/$handle" params={{ handle: j().author.handle }} class="hover:underline">{j().author.name}</Link> : j().author.name} · published {date(j().published_at)}</>} />
         <Show when={j().correction}><p role="note" class="mb-4 rounded-xl bg-muted px-3 py-2 text-sm" data-testid="correction">Corrected on {date(j().corrected_at)}: {j().correction}</p></Show>
         <JourneyView journey={j().journey} summary={j().summary} body={j().body} slug={j().slug} />
         <Show when={j().journey.photos}><p class="mt-4 text-xs text-muted-foreground">Photos: the author's own, from their Foursquare history.</p></Show>

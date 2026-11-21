@@ -66,7 +66,7 @@ export const HUBS: Hub[] = [
 
 const owner = (path: string) => {
   for (const h of HUBS) if (h.id !== "home" && (path === h.to || h.pages.some((p) => path.startsWith(p.to.split("?")[0])))) return h;
-  if (path.startsWith("/u/") || path.startsWith("/story/compare")) return HUBS[4];
+  if (path.startsWith("/users/") || path.startsWith("/u/") || path.startsWith("/story/compare")) return HUBS[4];
   if (path.startsWith("/games") || path.startsWith("/j/")) return path.startsWith("/games") ? HUBS[3] : HUBS[2];
   return HUBS[0];
 };

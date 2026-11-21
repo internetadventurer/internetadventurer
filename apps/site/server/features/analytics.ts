@@ -3,7 +3,7 @@
  * page → page steps (UI flows), and the app's own runtime errors and slow routes.
  *
  * Like a turnstile counter, not a camera: we count passes per day and route, never who passed. No IP addresses, no
- * user ids, no cookies; only whether the viewer was signed in. Paths are reduced to their route pattern (/u/:handle)
+ * user ids, no cookies; only whether the viewer was signed in. Paths are reduced to their route pattern (/users/:handle)
  * so nothing identifying is stored. Browsers that send Do Not Track or Global Privacy Control are not counted at all.
  * Counts collect in memory and flush every 30 seconds with the cost meter, so a page view costs no extra database write.
  */
@@ -19,7 +19,7 @@ function route(path: unknown): string | null {
   if (typeof path !== "string" || !path.startsWith("/") || path.length > 200) return null;
   const p = path.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
   const rules: [RegExp, string][] = [
-    [/^\/u\/[^/]+$/, "/u/:handle"], [/^\/journey\/[^/]+$/, "/journey/:slug"], [/^\/place\/[^/]+$/, "/place/:slug"],
+    [/^\/(?:users|u)\/[^/]+$/, "/users/:handle"], [/^\/journey\/[^/]+$/, "/journey/:slug"], [/^\/place\/[^/]+$/, "/place/:slug"],
     [/^\/my-journeys\/[^/]+$/, "/my-journeys/:id"], [/^\/my-places\/[^/]+$/, "/my-places/:id"], [/^\/circles\/[^/]+$/, "/circles/:id"], [/^\/story\/compare\/[^/]+$/, "/story/compare/:handle"], [/^\/lists\/[^/]+$/, "/lists/:id"],
     [/^\/j\/[^/]+$/, "/j/:token"], [/^\/games\/room\/[^/]+$/, "/games/room/:code"], [/^\/games\/challenge\/[^/]+$/, "/games/challenge/:id"],
     [/^\/(admin|administration)\/[a-z-]+$/, p], [/^\/api\/v1\/.*$/, apiRoute(p)],

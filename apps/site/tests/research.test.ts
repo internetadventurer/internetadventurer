@@ -43,7 +43,7 @@ describe("weekly research", () => {
   it("keeps search engines out by default, with admin switches for the site and for people pages", async () => {
     let t = await (await h.client.get("/robots.txt")).text();
     expect(t).toMatch(/Disallow: \/\n/);
-    expect(await h.client.json("/api/v1/public/indexing")).toMatchObject({ site: false, people: false, people_paths: expect.arrayContaining(["/u/"]) });
+    expect(await h.client.json("/api/v1/public/indexing")).toMatchObject({ site: false, people: false, people_paths: expect.arrayContaining(["/users/", "/u/"]) });
     await h.signIn("owner");
     await h.client.req("/api/v1/admin/settings/indexing", { method: "PUT", json: { site: true } });
     t = await (await h.client.get("/robots.txt")).text();
@@ -67,7 +67,7 @@ describe("weekly research", () => {
     await h.client.req("/api/v1/admin/settings/indexing", { method: "PUT", json: { people: false } });
     const { sitemapXml } = await import("../server/features/settings.js");
     expect(sitemapXml({ site: true, people: true }, "https://x.test", [{ handle: "ann b", updated: 1_700_000_000 }]))
-      .toContain("<loc>https://x.test/u/ann%20b</loc><lastmod>2023-11-14</lastmod>");   // public explorers, with when their stats last changed
+      .toContain("<loc>https://x.test/users/ann%20b</loc><lastmod>2023-11-14</lastmod>");   // public explorers, with when their stats last changed
     expect(sitemapXml({ site: true, people: false }, "https://x.test", [{ handle: "ann", updated: 1 }])).not.toMatch(/\/u\/ann|x\.test\/community</);
     expect(sitemapXml({ site: false, people: false }, "https://x.test", [])).not.toMatch(/<url>/);
   });

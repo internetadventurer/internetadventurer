@@ -25,7 +25,7 @@ export const indexing = (): Promise<Indexing> => {
 };
 
 /** Pages about members: public profiles, community boards, comparisons, shared journals. */
-const PEOPLE_PATHS = ["/u/", "/community", "/story/compare/"];
+const PEOPLE_PATHS = ["/users/", "/u/", "/community", "/story/compare/"];
 /** Never indexed: private share links and signed-in pages. */
 const PRIVATE_PATHS = ["/api/", "/integrations/", "/j/", "/account", "/admin", "/administration", "/authentication/"];
 
@@ -79,7 +79,7 @@ export function sitemapXml(ix: Indexing, origin: string, explorers: { handle: st
   const url = (loc: string, extra = "") => `<url><loc>${x(origin + loc)}</loc>${extra}</url>`;
   const urls = !ix.site ? [] : [
     ...CONTENT_PAGES.filter((p) => !p.people || ix.people).map((p) => url(p.path, `<changefreq>${p.changefreq}</changefreq><priority>${p.priority}</priority>`)),
-    ...(ix.people ? explorers.map((e) => url(`/u/${encodeURIComponent(e.handle)}`,
+    ...(ix.people ? explorers.map((e) => url(`/users/${encodeURIComponent(e.handle)}`,
       `${e.updated ? `<lastmod>${new Date(e.updated * 1000).toISOString().slice(0, 10)}</lastmod>` : ""}<changefreq>weekly</changefreq><priority>0.4</priority>`)) : []),
     ...pages.map((p) => url(p, "<changefreq>monthly</changefreq><priority>0.5</priority>")),   // landing pages built from data (world.ts)
     ...places.map((p) => url(`/place/${encodeURIComponent(p.slug)}`, `${p.updated ? `<lastmod>${new Date(p.updated * 1000).toISOString().slice(0, 10)}</lastmod>` : ""}<changefreq>weekly</changefreq><priority>0.5</priority>`)),

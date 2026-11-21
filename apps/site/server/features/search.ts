@@ -38,7 +38,7 @@ export async function search(raw: string, uid: string | null): Promise<{ q: stri
   const world = await mapboxWorld(q, uid);
   const num = (x: unknown) => Math.round(Number(x) * 100) / 100;
   return { q, hits: {
-    explorer: explorers.map((r) => ({ kind: "explorer", id: r.handle, title: r.name || r.handle, subtitle: [`@${r.handle}`, r.home_city].filter(Boolean).join(" · "), href: `/u/${r.handle}`, score: num(r.s) })),
+    explorer: explorers.map((r) => ({ kind: "explorer", id: r.handle, title: r.name || r.handle, subtitle: [`@${r.handle}`, r.home_city].filter(Boolean).join(" · "), href: `/users/${r.handle}`, score: num(r.s) })),
     place: mine.places.map((r: any) => ({ kind: "place", id: r.id, title: r.name, subtitle: [r.landmark, r.neighborhood, r.city, r.country].filter(Boolean).join(" · "), href: `https://foursquare.com/v/${r.id}`, score: num(r.s) })),
     list: mine.lists.map((r: any) => ({ kind: "list", id: r.id, title: r.name, subtitle: r.item_count != null ? `${r.item_count} places` : null, href: `/lists/${r.id}`, score: num(r.s) })),
     world,

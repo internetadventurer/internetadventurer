@@ -13,7 +13,7 @@
 - **Edge cases:** no public explorers yet; a member turning their page off (gone from every board within minutes).
 - **Marketing line:** *A world map drawn by explorers.*
 
-## Profile pages (`/u/<username>`) · Live
+## Profile pages (`/users/<username>`, short alias `/u/<username>`) · Live
 - **How:** one page per member that each viewer sees differently (`server/features/profile.ts`, edited at `/profile`).
   Fifteen parts, in four groups:
   - **About:** name and photo, bio, home city, links.

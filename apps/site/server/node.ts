@@ -60,7 +60,12 @@ export async function selfHosted(opts: { root?: string; local?: boolean } = {}) 
       else if (/^(cache-control|x-robots-tag|x-ia-answered-by)$/.test(k) && to) c.res.headers.set(k, v);
     }
   });
-  for (const r of vercel.redirects ?? []) app.get(r.source, (c) => c.redirect(r.destination!, r.permanent ? 308 : 307));
+  // as on Vercel: ":name" in the destination takes the source's value, and the query string carries over
+  for (const r of vercel.redirects ?? []) app.get(r.source, (c) => {
+    const to = r.destination!.replace(/:(\w+)/g, (_, k) => encodeURIComponent(c.req.param(k) ?? ""));
+    const q = new URL(c.req.url).search;
+    return c.redirect(to + (q && !to.includes("?") ? q : ""), r.permanent ? 308 : 307);
+  });
   app.get("/_vercel/*", (c) => c.body("", 200, { "Content-Type": "text/javascript" }));   // Speed Insights exists only on Vercel
   app.all("*", async (c, next) => (toApi.some((re) => re.test(c.req.path)) ? api.fetch(c.req.raw) : next()));
   app.use("/*", serveStatic({ root: dist, dotfiles: true } as any));

@@ -1,5 +1,5 @@
 /**
- * Member profiles at /u/<username>: one page that each viewer sees differently. Every part of it (a "block") has its own
+ * Member profiles at /users/<username> (/u/<username> redirects there): one page that each viewer sees differently. Every part of it (a "block") has its own
  * audience: public, signed-in members, chosen circles, or only the member. Circle audiences respect the circles
  * themselves: a block that maps to a circle setting (countries, cities, places, lists, trips, live location) shows to a
  * circle only as far as that circle's own settings allow, so a circle set to cities never sees places here either.

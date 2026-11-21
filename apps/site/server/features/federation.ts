@@ -66,7 +66,7 @@ export function federation(): Federation<void> {
     return new Person({
       id: ctx.getActorUri(identifier), preferredUsername: u.handle, name: u.name, icon,
       summary: u.homeCity ? `Explorer from ${esc(u.homeCity)} on Internet Adventurer.` : "Explorer on Internet Adventurer.",
-      url: new URL(u.isPublic ? `/u/${u.handle}` : "/", origin()),
+      url: new URL(u.isPublic ? `/users/${u.handle}` : "/", origin()),
       inbox: ctx.getInboxUri(identifier), outbox: ctx.getOutboxUri(identifier),
       followers: ctx.getFollowersUri(identifier), following: ctx.getFollowingUri(identifier),
       endpoints: new Endpoints({ sharedInbox: ctx.getInboxUri() }),

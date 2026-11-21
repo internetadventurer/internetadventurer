@@ -67,7 +67,7 @@ export async function lifePdf(tx: Tx, who: { name: string | null; handle: string
   }
   doc.fillOpacity(1);
   doc.fillColor("#FFFFFF").fontSize(11).text(`${n(t.checkins)} checkins · ${n(t.venues)} places · ${n(t.cities)} cities · ${n(t.countries)} countries · ${n(t.years)} years`, M, my + mh + 18);
-  doc.fillColor("#C9C2FF").fontSize(9).text(`Made ${new Date().toISOString().slice(0, 10)} from the Internet Adventurer archive${who.handle ? ` · internetadventurer.com/u/${who.handle}` : ""}`, M, H - 80);
+  doc.fillColor("#C9C2FF").fontSize(9).text(`Made ${new Date().toISOString().slice(0, 10)} from the Internet Adventurer archive${who.handle ? ` · internetadventurer.com/users/${who.handle}` : ""}`, M, H - 80);
 
   // the numbers
   page(); doc.rect(0, 0, W, H).fill(PAPER); doc.x = M; doc.y = M;

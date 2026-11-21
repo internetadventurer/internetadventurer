@@ -30,7 +30,7 @@ export default function StoryCompare() {
         <p class="mt-1 text-sm text-muted-foreground">Only explorers with a public profile can be compared.</p></Card>}>
         <Show when={d()} fallback={<Skeleton class="h-96" />}>
           <PageHeader title={<>You <span class="text-muted-foreground">&</span> <span class="vibrant-text">{d().them.name ?? d().them.handle}</span></>}
-            subtitle={<>{d().countries.shared.length} countries and {n(d().cities.shared_total)} cities in common · <Link to="/u/$handle" params={{ handle: d().them.handle }} class="text-primary">@{d().them.handle}</Link></>} />
+            subtitle={<>{d().countries.shared.length} countries and {n(d().cities.shared_total)} cities in common · <Link to="/users/$handle" params={{ handle: d().them.handle }} class="text-primary">@{d().them.handle}</Link></>} />
           <div class="grid gap-4 lg:grid-cols-2">
             <Card><CardHeader title="Side by side" />
               <CardContent class="space-y-3">

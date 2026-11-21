@@ -59,7 +59,7 @@ describe("content security policy", () => {
     expect(res.headers.get("content-security-policy-report-only")).toContain("require-trusted-types-for 'script'");
     delete process.env.MAPBOX_PUBLIC_TOKEN;
     const m = new RegExp(`^${mw.config.matcher[0]}$`);
-    for (const page of ["/", "/atlas", "/u/someone", "/features"]) expect(m.test(page), page).toBe(true);
+    for (const page of ["/", "/atlas", "/users/someone", "/u/someone", "/features"]) expect(m.test(page), page).toBe(true);
     for (const other of ["/api/v1/session", "/tiles/planet.pmtiles", "/assets/index-abc.js", "/sw.js", "/manifest.webmanifest", "/snapshot/x.json"]) expect(m.test(other), other).toBe(false);
   });
   it("allows Mapbox only while MAPBOX_PUBLIC_TOKEN is set", () => {

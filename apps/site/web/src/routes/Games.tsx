@@ -441,7 +441,7 @@ function Boards() {
             <li class={`flex items-center justify-between gap-2 py-2 text-sm ${r.you ? "font-semibold" : ""}`}>
               <span class="flex min-w-0 items-center gap-2"><span class="w-6 text-right tabular-nums text-muted-foreground">{r.rank}</span>
                 <Show when={r.photo}><img src={r.photo} alt="" class="h-6 w-6 rounded-full" /></Show>
-                <Show when={r.handle} fallback={<span>{r.name}</span>}><Link to="/u/$handle" params={{ handle: r.handle }} class="truncate hover:underline">{r.name}</Link></Show>
+                <Show when={r.handle} fallback={<span>{r.name}</span>}><Link to="/users/$handle" params={{ handle: r.handle }} class="truncate hover:underline">{r.name}</Link></Show>
                 <Show when={r.you}><span class="text-xs text-muted-foreground">(you)</span></Show></span>
               <span class="tabular-nums">{n(r.score)}</span>
             </li>)}</For>

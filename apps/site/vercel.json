@@ -275,6 +275,11 @@
   ],
   "redirects": [
     {
+      "source": "/u/:handle",
+      "destination": "/users/:handle",
+      "permanent": true
+    },
+    {
       "source": "/privacy",
       "destination": "/privacy-policy",
       "permanent": true

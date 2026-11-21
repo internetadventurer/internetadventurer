@@ -257,7 +257,7 @@ test("admin: search-engine switches and the weekly research panel", async ({ pag
   await expect(box.getByRole("switch", { name: "Index people pages" })).toBeDisabled();
   await site.click();
   await expect(site).toHaveAttribute("aria-checked", "true");
-  expect(await (await page.request.get("/robots.txt")).text()).toContain("Disallow: /u/");
+  expect(await (await page.request.get("/robots.txt")).text()).toContain("Disallow: /users/");
   await expect(box.getByTestId("robots-preview")).toContainText("Allow: /");   // the preview reflects the switch at once
   await site.click();
   await expect(site).toHaveAttribute("aria-checked", "false");
@@ -283,7 +283,11 @@ test("a profile starts private; each part gets its own audience; circles see no 
   // public totals list the member on the community board
   await expect.poll(async () => (await page.request.get(`/api/v1/community/explorers/${handle}`)).status(), { timeout: 60_000 }).toBe(200);
   const anon = await browser.newPage();
-  await anon.goto(`${new URL(page.url()).origin}/u/${handle}`);
+  const short = await page.request.get(`/u/${handle}?as=public`, { maxRedirects: 0 });   // the short alias, on the server
+  expect(short.status()).toBe(308);
+  expect(short.headers()["location"]).toBe(`/users/${handle}?as=public`);
+  await anon.goto(`${new URL(page.url()).origin}/u/${handle}`);   // the short alias
+  await expect(anon).toHaveURL(new RegExp(`/users/${handle}$`));
   await expect(anon.getByTestId("profile-name")).toHaveText("Dana Owner");
   await expect(anon.getByTestId("profile-stats")).toBeVisible();
   await expect(anon.getByTestId("explorer-progress")).toContainText("Level");
@@ -294,7 +298,7 @@ test("a profile starts private; each part gets its own audience; circles see no 
   expect(csvHref).toMatch(/^\/community\/export\.csv\?(cc=[A-Z]{2}(&state=[^&]+)?)?$/);
   expect((await anon.request.get(`${new URL(page.url()).origin}${csvHref}`)).status()).toBe(200);
   // the owner sees everything and previews the public view
-  await page.goto(`/u/${handle}`);
+  await page.goto(`/users/${handle}`);
   await expect(page.getByTestId("profile-bio")).toHaveText("Maps and coffee.");
   await page.getByTestId("profile-view-as").getByLabel("View as").selectOption("public");
   await expect(page.getByTestId("profile-bio")).toHaveCount(0);
@@ -305,7 +309,7 @@ test("a profile starts private; each part gets its own audience; circles see no 
   await ed.getByTestId("profile-blocks-save").click();
   await expect(ed.getByRole("status")).toContainText("Saved");
   await expect.poll(async () => (await page.request.get(`/api/v1/community/explorers/${handle}`)).status(), { timeout: 20_000 }).toBe(404);
-  await anon.goto(`${new URL(page.url()).origin}/u/${handle}?fresh=1`);
+  await anon.goto(`${new URL(page.url()).origin}/users/${handle}?fresh=1`);
   await expect(anon.getByRole("heading", { name: "Nothing to see here" })).toBeVisible();
   await anon.close();
 });

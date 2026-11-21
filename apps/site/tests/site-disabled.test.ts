@@ -51,7 +51,7 @@ describe("disabled public site", () => {
     expect(home.headers.get("x-middleware-rewrite")).toBe("https://internetadventurer.com/off.html");
     expect(home.headers.get("x-robots-tag")).toBe("noindex, nofollow");
     expect(home.headers.get("content-security-policy")).toBeTruthy();   // pages keep their security policy
-    for (const p of ["/community", "/games", "/features", "/u/someone", "/privacy-policy", "/atlas"]) {
+    for (const p of ["/community", "/games", "/features", "/users/someone", "/u/someone", "/privacy-policy", "/atlas"]) {
       const r = await visit(p);
       expect(r.status, p).toBe(307);
       expect(r.headers.get("location"), p).toBe("/");

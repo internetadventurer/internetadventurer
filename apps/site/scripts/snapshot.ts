@@ -102,7 +102,7 @@ async function main() {
   const lead = (boards.countries?.rows ?? []).slice(0, 20);
   page("/community", { description: `${n(t.members)} explorers, ${n(t.checkins)} checkins across ${n(t.countries)} countries: leaderboards, the community's best places and stickers.`,
     body: `${nav}<h1>Explorers</h1><p>${n(t.members)} explorers · ${n(t.checkins)} checkins · ${n(t.countries)} countries</p><h2>Most countries</h2><ol>`
-      + (Array.isArray(lead) ? lead : []).map((r: any) => `<li><a href="/u/${esc(r.handle)}">${esc(r.name)}</a>: ${n(r.countries)} countries</li>`).join("")
+      + (Array.isArray(lead) ? lead : []).map((r: any) => `<li><a href="/users/${esc(r.handle)}">${esc(r.name)}</a>: ${n(r.countries)} countries</li>`).join("")
       + `</ol><h2>The community's best places</h2><ol>${((places?.rows ?? places?.places ?? []) as any[]).slice(0, 20).map((p: any) => `<li>${esc(p.Name ?? p.name)}${p.City || p.city ? `, ${esc(p.City ?? p.city)}` : ""}</li>`).join("")}</ol>`
       + (stickers?.rarest?.length ? `<h2>Rarest stickers</h2><p>${stickers.rarest.slice(0, 12).map((s: any) => esc(s.name)).join(" · ")}</p>` : "") });
   page("/games", { body: `${nav}<h1>Play the world</h1><ul><li>Spin the globe for your next adventure</li><li>Place of the day: one mystery place, same for everyone</li><li>Guess where: pin five famous places</li><li>Higher or lower: taller, older, farther north?</li><li>Race friends live</li></ul>` });
@@ -137,7 +137,7 @@ async function main() {
   for (const [handle, p] of Object.entries(profiles)) {
     if (!p) continue;
     const u = p.explorer ?? {}, s = { ...u, ...(p.headline?.reach ?? {}) };
-    page(`/u/${handle}`, { people: true, image: u.photo ?? undefined, title: u.name ?? handle, person: { name: u.name ?? handle, image: u.photo, homeCity: u.home_city },
+    page(`/users/${handle}`, { people: true, image: u.photo ?? undefined, title: u.name ?? handle, person: { name: u.name ?? handle, image: u.photo, homeCity: u.home_city },
       description: `${u.name ?? handle}'s travels: ${n(s.countries)} countries, ${n(s.cities)} cities, ${n(s.checkins)} checkins.`,
       body: `${nav}<h1>${esc(u.name ?? handle)}</h1>${u.home_city ? `<p>${esc(u.home_city)}</p>` : ""}<ul><li>${n(s.countries)} countries</li><li>${n(s.cities)} cities</li><li>${n(s.checkins)} checkins</li></ul>` });
   }

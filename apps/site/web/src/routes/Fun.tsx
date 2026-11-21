@@ -266,7 +266,7 @@ function TravelTwin() {
           <div class="grid gap-4 md:grid-cols-[240px_minmax(0,1fr)]">
             <div class="text-center">
               <Show when={t().photo}><img src={t().photo} alt="" class="mx-auto h-20 w-20 rounded-full" /></Show>
-              <div class="font-display mt-2 text-2xl font-semibold"><Link to="/u/$handle" params={{ handle: t().handle }} class="hover:underline">{t().name}</Link></div>
+              <div class="font-display mt-2 text-2xl font-semibold"><Link to="/users/$handle" params={{ handle: t().handle }} class="hover:underline">{t().name}</Link></div>
               <div class="text-4xl font-bold vibrant-text">{t().match}% match</div>
               <div class="text-xs text-muted-foreground">{t().shared_sites} places in common · {t().shared_countries.length} countries</div>
               <Link to="/story/compare/$handle" params={{ handle: t().handle }} class="mt-2 inline-block text-xs text-primary underline">Compare side by side</Link>

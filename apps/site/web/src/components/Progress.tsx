@@ -43,7 +43,7 @@ export function CommunityLevels() {
           <ol class="mt-4 grid gap-1 text-sm sm:grid-cols-2">
             <For each={q.data.top}>{(t: any, i) => (
               <li class="flex items-center gap-2"><span class="w-6 text-right text-muted-foreground">{i() + 1}.</span>
-                <Link to="/u/$handle" params={{ handle: t.handle }} class="font-medium hover:underline">{t.name}</Link>
+                <Link to="/users/$handle" params={{ handle: t.handle }} class="font-medium hover:underline">{t.name}</Link>
                 <span class="text-xs text-muted-foreground">Level {t.level} · {t.title} · {t.badges} badges</span></li>)}</For>
           </ol>
         </Show>

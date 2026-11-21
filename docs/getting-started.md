@@ -54,7 +54,7 @@ flowchart LR
 
 ## Good to know
 
-- **Your data stays yours.** You start private. Your profile page (`/u/<username>`) shows each part only to the
+- **Your data stays yours.** You start private. Your profile page (`/users/<username>`) shows each part only to the
   audience you pick for it (public, members, chosen circles or only you), and you can preview it as each one. See
   [Accounts & privacy](account-guide.md) and the [Privacy Policy](https://internetadventurer.com/privacy-policy).
 - **It keeps working when things break.** If an import source or the database has a bad day, the site shows a saved copy

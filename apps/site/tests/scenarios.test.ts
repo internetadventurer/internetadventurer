@@ -331,7 +331,7 @@ describe("scenarios", () => {
     await owner();
     const analytics = await import("../server/features/analytics.js");
     const v = h.newClient();
-    for (const [path, from] of [["/features", "/"], ["/use-cases", "/features"], ["/u/someone", "/use-cases"], ["/lists/abc123", "/u/someone"]])
+    for (const [path, from] of [["/features", "/"], ["/use-cases", "/features"], ["/users/someone", "/use-cases"], ["/lists/abc123", "/users/someone"]])
       expect((await v.post("/api/v1/public/beacon", { path, from })).status).toBe(204);
     await v.req("/api/v1/public/beacon", { method: "POST", json: { path: "/secret-dnt" }, headers: { dnt: "1" } });
     await v.req("/api/v1/public/beacon", { method: "POST", json: { path: "/gpc-page" }, headers: { "sec-gpc": "1" } });
@@ -340,7 +340,7 @@ describe("scenarios", () => {
     analytics.request("/api/v1/slow", 200, 2500);
     const r = await h.client.json("/api/v1/admin/analytics?days=7");
     const pages = r.pages.map((p: any) => p.page);
-    expect(pages).toEqual(expect.arrayContaining(["/features", "/use-cases", "/u/:handle", "/lists/:id"]));
+    expect(pages).toEqual(expect.arrayContaining(["/features", "/use-cases", "/users/:handle", "/lists/:id"]));
     expect(pages.join(" ")).not.toMatch(/someone|abc123|dnt|gpc|evil/);           // no identifiers, no opted-out views
     expect(r.flows).toEqual(expect.arrayContaining([expect.objectContaining({ from: "/features", to: "/use-cases" })]));
     expect(r.pages.find((p: any) => p.page === "/features")).toMatchObject({ visitors: 1, members: 0 });

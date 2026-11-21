@@ -76,7 +76,7 @@ export default function Privacy() {
               checkins are passed through to you from Foursquare when you view or download them; we don't keep copies (the one
               exception is the administrator's own photos, archived so the site keeps working without Foursquare).</li>
             <li>If your profile is public: to show your name, photo, home city and summary stats on your public profile
-              (internetadventurer.com/u/&lt;handle&gt;), the community leaderboards and the community globe (never your individual
+              (internetadventurer.com/users/&lt;handle&gt;), the community leaderboards and the community globe (never your individual
               checkins, times or current location).</li>
             <li>To email you about your account: whether your beta access was approved or declined (with the reason), and
               essential service notices.</li>

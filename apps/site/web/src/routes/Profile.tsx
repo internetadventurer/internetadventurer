@@ -1,5 +1,5 @@
 /**
- * /u/<username>: a member's profile, exactly as much as this viewer may see. Each part has its own audience (public,
+ * /users/<username> (and its short alias /u/<username>): a member's profile, exactly as much as this viewer may see. Each part has its own audience (public,
  * members, chosen circles or only them), and circles see no more than their own settings allow. The member sees
  * everything, can preview the page as the public, as members or as any circle, and edits it at /profile.
  * Server: features/profile.ts. /people/<handle> redirects here.
@@ -28,12 +28,12 @@ export default function Profile() {
   // an error reads as "nothing to see", never the error screen: q.data throws once the query has failed
   const data = () => (q.isSuccess ? q.data : undefined);
   // an old username: go to the new one
-  createEffect(() => data()?.redirect, (to) => { if (to) nav({ to: "/u/$handle", params: { handle: to }, replace: true } as any); });
+  createEffect(() => data()?.redirect, (to) => { if (to) nav({ to: "/users/$handle", params: { handle: to }, replace: true } as any); });
   const self = () => Boolean(data()?.viewer?.self);
   const mine = useQuery(() => ({ queryKey: ["profile-settings"], enabled: self(), queryFn: () => get<any>("/api/v1/profile") }));
   const b = () => data()?.blocks ?? {};
   const p = () => data()?.profile ?? {};
-  const setAs = (as: string) => nav({ to: "/u/$handle", params: { handle: params().handle }, search: (as === "me" ? {} : { as }) as any, replace: true } as any);
+  const setAs = (as: string) => nav({ to: "/users/$handle", params: { handle: params().handle }, search: (as === "me" ? {} : { as }) as any, replace: true } as any);
   return (
     <div class="space-y-6" data-testid="profile">
       <Link to="/community" class="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft class="h-4 w-4" />Community</Link>

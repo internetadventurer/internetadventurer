@@ -56,7 +56,7 @@ test("search engines are kept out unless the administrator allows them @smoke", 
   const ix = await (await request.get("/api/v1/public/indexing")).json();
   const robots = await (await request.get("/robots.txt")).text();
   if (!ix.site) expect(robots).toMatch(/Disallow: \/\n/);
-  await page.goto("/u/someone");
+  await page.goto("/users/someone");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", ix.site && ix.people ? "index, follow" : "noindex, nofollow");
 });
 

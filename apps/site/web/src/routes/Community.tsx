@@ -120,7 +120,7 @@ export default function Community() {
                 <li class="flex items-center gap-3 py-3">
                   <span class={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-bold ${r.rank === 1 ? "bg-mint text-night" : r.rank === 2 ? "bg-sky text-night" : r.rank === 3 ? "bg-ice text-primary" : "bg-muted text-muted-foreground"}`}>{r.rank}</span>
                   <Avatar photo={r.photo} name={r.name} />
-                  <Link to="/u/$handle" params={{ handle: r.handle }} class="min-w-0 flex-1 group">
+                  <Link to="/users/$handle" params={{ handle: r.handle }} class="min-w-0 flex-1 group">
                     <div class="truncate font-semibold group-hover:text-primary">{r.name}</div>
                     <div class="truncate text-xs text-muted-foreground">{[r.home_city, `${n(r.countries)} countries`, r.cities != null ? `${n(r.cities)} cities` : null, `${compact(r.checkins || 0)} checkins`].filter(Boolean).join(" · ")}</div>
                   </Link>
