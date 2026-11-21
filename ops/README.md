@@ -20,10 +20,18 @@ ia/
     places/enrich.py             open places enrichment (monthly)
     places/fsq_os_to_r2.py       Foursquare Open Source Places, the whole world, into the bucket (monthly)
     protomaps-to-r2.sh           map tiles refresh (monthly)
-  docs/
+  docs/                          every operational how-to (index: docs/README.md)
+    README.md                    the index, and links to the app's engineering docs
+    laptop-from-zero.md          a new laptop, locked down and ready to build
+    developer-from-zero.md       a new developer: access, accounts, the repository, a first change
+    deploy-from-zero.md          a new production site from nothing, in order
+    self-hosting.md              off Vercel: the container, Helm, Hetzner, Google
+    release-sdks.md              the client libraries to npm, PyPI, Packagist, Go and RubyGems
+    release-mobile.md            the phone app through EAS to the stores, and over-the-air fixes
     hosting.md                   the three designs, what each costs, failing over to Hetzner and the quarterly drill
     operations.md                running the service: dependencies, cost modes, storage, offline mode, backups, the ia CLI, scheduled work
     runbook.md                   symptom → cause → fix, for whoever is on call
+    dns-migration.md             the registrar and DNS for every domain
     models/                      cost models: hosting.py (designs), forecast.py (growth), paid_places_model.py
 .github/workflows/ia-*.yml       ia-places, ia-protomaps, ia-fsq-os (the jobs), ia-ci (checks for this layer), ia-upstream (weekly core merge)
 ```
