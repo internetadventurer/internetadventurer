@@ -139,7 +139,7 @@ Write the function in `server/features/extapi.ts` or `extapi2.ts` (check the sco
 member's RLS with `withMember`), add the operation to `OPS` in `server/features/extapi-spec.ts` with its parameters
 and an example (that one entry makes the route, the OpenAPI document, the reference page, the MCP tool and the
 Postman request), a new scope to `SCOPES`, `SCOPE_HELP` and the consent screen's `HELP`, then regenerate the client
-libraries with `npx tsx scripts/sdks.ts` and add a test to `tests/platform-v2.test.ts`.
+libraries with `mise run sdk` ([Client libraries](sdks.md)) and add a test to `tests/platform-v2.test.ts`.
 </details>
 
 <details>
@@ -220,8 +220,9 @@ Everything runs against a real Postgres and fakes for Foursquare, S3, mail and t
 (`tests/fake-foursquare.ts`), so the suites are fast and need no network.
 
 ```sh
-npm test                                   # Vitest: 136 tests (features, scenarios, security, settings, storage)
-(cd web && npm run build) && npm run e2e   # Playwright: 55 journeys, through server/node.ts like a container
+mise run test                              # Vitest: features, scenarios, security, settings, storage, docs, layout
+mise run build && mise run e2e             # Playwright: every journey, through server/node.ts like a container
+mise run sdk:test                          # each client library's own tests, in its language
 BASE_URL=https://internetadventurer.com npm run e2e -- e2e/smoke.spec.ts   # read-only production smoke
 npx tsx scripts/check-links.ts             # outside links (needs the internet)
 ```
@@ -237,7 +238,10 @@ mise run check   # types, unused code, server tests, build, browser tests, in or
 ia deploy        # the same checks, then push main (Vercel deploys it)
 ```
 
-Commit messages say what changed and why. A change in behaviour updates its doc in the same commit.
+Commit messages say what changed and why. A change in behaviour updates its doc in the same commit. Releasing the
+client libraries and the phone app are separate, in the operations how-tos:
+[the libraries](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/release-sdks.md) ·
+[the phone app](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/release-mobile.md).
 
 ### Patched dependencies
 
@@ -247,5 +251,6 @@ during a transition and fetched again, so every public page made each API call t
 [the fix](https://github.com/TanStack/query/pull/12034), upgrade and delete the patch; `patch-package` fails the install
 if the patch no longer applies, so the upgrade can't silently drop it.
 
-Read next: [Architecture](architecture.md) · [How it works](how-it-works.md) · [Environment](environment.md) ·
-[Troubleshooting](troubleshooting.md)
+Read next: [Architecture](architecture.md) · [How it works](how-it-works.md) · [The API](api.md) ·
+[Client libraries](sdks.md) · [The phone app](mobile.md) · [Environment](environment.md) ·
+[Troubleshooting](troubleshooting.md) · [Operational how-tos](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/README.md)
