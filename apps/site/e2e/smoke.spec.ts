@@ -8,7 +8,7 @@ test("health @smoke", async ({ request }) => {
 for (const [path, heading] of [["/", "Everywhere you.ve been"], ["/community", "Explorers"], ["/privacy-policy", "Privacy Policy"],
   ["/terms-of-use", "Terms of Use"], ["/built-with", "How Internet Adventurer is made"], ["/open", "The member-owned record of a life's places"],
   ["/open/philosophy", "Why I'm building this"], ["/open/community", "A community you choose to join"], ["/open/data", "Standing on open data"],
-  ["/open/platform", "How it's built, in full"], ["/open/source", "Open source, from the first public release"],
+  ["/open/platform", "How it's built, in full"], ["/open/source", "Open source, and how to help"],
   ["/open/federated", "Check-ins without a gatekeeper"], ["/open/vision", "The record of a life.s places"], ["/open/research", "An open location project, or just ask an AI"], ["/platform/documentation", "Getting started"], ["/platform", "Build on Internet Adventurer"], ["/platform/gallery", "The app gallery"], ["/platform/documentation/quickstart", "Quick start"], ["/platform/guidelines", "App guidelines"],
   ["/legal", "Where every byte comes from"], ["/data", "The canonical data and API reference"]] as const) {
   test(`public page ${path} renders @smoke`, async ({ page }) => {
