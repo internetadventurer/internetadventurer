@@ -28,6 +28,7 @@ ia/
     self-hosting.md              off Vercel: the container, Helm, Hetzner, Google
     release-sdks.md              the client libraries to npm, PyPI, Packagist, Go and RubyGems
     release-mobile.md            the phone app through EAS to the stores, and over-the-air fixes
+    release-open-data.md         the open data release: build, pull into the app, ship, and contributions back
     hosting.md                   the three designs, what each costs, failing over to Hetzner and the quarterly drill
     operations.md                running the service: dependencies, cost modes, storage, offline mode, backups, the ia CLI, scheduled work
     runbook.md                   symptom → cause → fix, for whoever is on call

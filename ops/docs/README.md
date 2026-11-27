@@ -19,6 +19,7 @@ describes. How the app is built and changed lives with the code, in the
 |---|---|
 | [Releasing the client libraries](release-sdks.md) | npm, PyPI, Packagist, the Go proxy and RubyGems, together |
 | [Releasing the phone app](release-mobile.md) | EAS builds, TestFlight and the App Store, Google Play, over-the-air updates |
+| [Releasing the open data](release-open-data.md) | building the research release, pulling it into the app, shipping it, and the site's contributions back as a run file |
 | Deploying the site | `ia deploy` in the app repository: every check, then a push to main that Vercel deploys ([Development › Shipping](https://github.com/dustinwhittle/internetadventurer.com/blob/main/docs/development.md#shipping)) |
 
 ## Running it
