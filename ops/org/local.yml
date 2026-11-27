@@ -13,7 +13,7 @@ org_internal_domain: internal.internetadventurer.com   # laptop-01 becomes lapto
 org_git:
   provider: github
   host: github.com
-  project: dustinwhittle/internetadventurer-operations
+  project: internetadventurer/operations
   visibility: private
   auth: token
   ref: main

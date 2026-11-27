@@ -1,7 +1,7 @@
 # Releasing the phone app
 
 How the Expo app in the app repository's `mobile/` reaches TestFlight, the App Store and Google Play, and how a
-fix reaches phones without a store review. How it's built: [The phone app](https://github.com/dustinwhittle/internetadventurer.com/blob/main/docs/mobile.md).
+fix reaches phones without a store review. How it's built: [The phone app](https://github.com/internetadventurer/internetadventurer.com/blob/main/docs/mobile.md).
 
 ## Once: the accounts
 

@@ -45,7 +45,7 @@ assumes:
 - git signing your commits, the GitHub CLI signed in, and mise with Node at the latest LTS (26, the version Vercel runs);
 - the repository's checks passing locally (`mise run check`).
 
-Every key this guide creates is listed, with where it comes from, in [Environment](https://github.com/dustinwhittle/internetadventurer.com/blob/main/docs/environment.md#every-key).
+Every key this guide creates is listed, with where it comes from, in [Environment](https://github.com/internetadventurer/internetadventurer.com/blob/main/docs/environment.md#every-key).
 
 ## 2. Accounts and shared credentials
 
@@ -74,7 +74,7 @@ once, before the first signup, and everything after fits into them.
    jobs also send) or that you can't get back.
 5. **Least privilege, one key per job.** Each R2 token can see one bucket; each OAuth app has one callback; read-only
    tokens where read is enough. A leak then costs one key, not the site.
-6. **Names in the repo, values never.** [Environment](https://github.com/dustinwhittle/internetadventurer.com/blob/main/docs/environment.md#every-key) is the inventory, generated from the code:
+6. **Names in the repo, values never.** [Environment](https://github.com/internetadventurer/internetadventurer.com/blob/main/docs/environment.md#every-key) is the inventory, generated from the code:
    every name, what it's for, where it comes from and how to create it. Whether each one is set is live in Admin ›
    Settings. No value ever goes in git, an issue, a chat or a log.
 7. **Rotate on schedule and on departure.** Yearly for API keys, at once when an admin leaves or a key may have leaked.
@@ -134,7 +134,7 @@ end of this step.
 2. Create the **machine account** `platforms+github@internetadventurer.com` (GitHub allows one per purpose). Add it to the
    organization as a member. It owns the fine-grained tokens the site uses, so they keep working when a person leaves.
 3. Create a **private** repository and push the code to it. Protect `main`: pull requests only, and the checks required.
-4. Keep CI running the same gate as locally ([Development](https://github.com/dustinwhittle/internetadventurer.com/blob/main/docs/development.md)): types, knip, vitest, the web build and the
+4. Keep CI running the same gate as locally ([Development](https://github.com/internetadventurer/internetadventurer.com/blob/main/docs/development.md)): types, knip, vitest, the web build and the
    browser suite.
 
 ## 5. Hosting (Vercel)
@@ -182,7 +182,7 @@ printf 'platforms@internetadventurer.com' | vercel env add OWNER_EMAIL productio
   else may be one.
 - Preview's `BETTER_AUTH_URL` is left unset on purpose: previews use their own deployment address.
 - The two boot settings are stored as Secrets too, because the team policy from step 5 makes every Production value one.
-  [Environment](https://github.com/dustinwhittle/internetadventurer.com/blob/main/docs/environment.md) still lists them by name, which is all anyone needs to see.
+  [Environment](https://github.com/internetadventurer/internetadventurer.com/blob/main/docs/environment.md) still lists them by name, which is all anyone needs to see.
 
 ## 8. Storage and backups (Cloudflare R2)
 
@@ -316,7 +316,7 @@ Then the in-app settings that go with them:
 | Security headers | the browser's devtools, or securityheaders.com | the CSP, HSTS and the rest from `vercel.json` |
 | Errors | Vercel › Logs, errors only | nothing after a full click-through |
 
-Run the local gate on every change before it ships ([Development](https://github.com/dustinwhittle/internetadventurer.com/blob/main/docs/development.md)); production only gets green code.
+Run the local gate on every change before it ships ([Development](https://github.com/internetadventurer/internetadventurer.com/blob/main/docs/development.md)); production only gets green code.
 
 ## Rotating keys
 

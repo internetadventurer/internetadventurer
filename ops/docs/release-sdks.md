@@ -1,7 +1,7 @@
 # Releasing the client libraries
 
 How a new version of the client libraries reaches npm, PyPI, Packagist, the Go module proxy and RubyGems. How they're
-made and tested is in the app repository: [Client libraries](https://github.com/dustinwhittle/internetadventurer.com/blob/main/docs/sdks.md).
+made and tested is in the app repository: [Client libraries](https://github.com/internetadventurer/internetadventurer.com/blob/main/docs/sdks.md).
 
 ## Once: the accounts
 
@@ -11,7 +11,7 @@ made and tested is in the app repository: [Client libraries](https://github.com/
 | PyPI | `internetadventurer` | a PyPI project with a scoped API token (`UV_PUBLISH_TOKEN`), in the vault |
 | RubyGems | `internetadventurer` | a RubyGems account with MFA required; an API key with push only (`GEM_HOST_API_KEY`), in the vault |
 | Packagist | `internetadventurer/sdk` | Packagist reads a repository whose root is the package: create `dustinwhittle/internetadventurer-php` (public), submit it on packagist.org, and add Packagist's GitHub hook |
-| Go | `github.com/dustinwhittle/internetadventurer.com/sdks/go/v2` | nothing to register: the module proxy reads tags from the repository once it's public |
+| Go | `github.com/internetadventurer/internetadventurer.com/sdks/go/v2` | nothing to register: the module proxy reads tags from the repository once it's public |
 
 Until `internetadventurer.com` is public, Go can't fetch the module; publish the other four and keep the Go
 download (`/sdk/internetadventurer.go`) as the way in.
