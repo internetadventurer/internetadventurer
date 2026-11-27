@@ -3,7 +3,7 @@
 How the API's client libraries are made, tested, versioned and released. Using them is on the site:
 [Client libraries](https://internetadventurer.com/platform/documentation/libraries), and in each package's README.
 Releasing them to the registries is an operational how-to:
-[Releasing the client libraries](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/release-sdks.md).
+[Releasing the client libraries](https://github.com/internetadventurer/operations/blob/main/ia/docs/release-sdks.md).
 
 ## What there is
 
@@ -12,7 +12,7 @@ Releasing them to the registries is an operational how-to:
 | TypeScript and Node.js | `@internetadventurer/sdk` (npm) | [`sdks/typescript`](../sdks/typescript/README.md) | Node 20+, Deno, Bun or a browser | `node --test` against a stand-in `fetch` |
 | Python | `internetadventurer` (PyPI) | [`sdks/python`](../sdks/python/README.md) | Python 3.10+, httpx | pytest with `httpx.MockTransport` |
 | PHP | `internetadventurer/sdk` (Packagist) | [`sdks/php`](../sdks/php/README.md) | PHP 8.1+, curl, json | against PHP's built-in server |
-| Go | `github.com/dustinwhittle/internetadventurer.com/sdks/go/v2` | [`sdks/go`](../sdks/go/README.md) | Go 1.22+ | `go test` with `httptest` |
+| Go | `github.com/internetadventurer/internetadventurer.com/sdks/go/v2` | [`sdks/go`](../sdks/go/README.md) | Go 1.22+ | `go test` with `httptest` |
 | Ruby | `internetadventurer` (RubyGems) | [`sdks/ruby`](../sdks/ruby/README.md) | Ruby 3.1+ | minitest against a local server |
 | curl | every operation as a command | [`sdks/curl/curl.sh`](../sdks/curl/curl.sh) | curl | `bash -n` |
 | Postman | a collection with every example | [`sdks/postman`](../sdks/postman/internetadventurer.postman_collection.json) | Postman or Bruno | the collection's item count |
@@ -96,7 +96,7 @@ mise run sdk:release -- 2.1.0 --publish    # the same, then npm, PyPI, RubyGems,
 The first form is safe anywhere and shows exactly what publishing would run. Publishing needs a clean tree and the
 registry tokens in the environment (`NPM_TOKEN`, `UV_PUBLISH_TOKEN`, `GEM_HOST_API_KEY`), never in a file. The
 accounts, tokens, the PHP split repository and the order of a release are in the operations how-to:
-[Releasing the client libraries](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/release-sdks.md).
+[Releasing the client libraries](https://github.com/internetadventurer/operations/blob/main/ia/docs/release-sdks.md).
 Until the repository is public, Go and Packagist can't fetch from it; npm, PyPI and RubyGems don't need it.
 
 Read next: [The API and developer platform](api.md) · [Development](development.md) · [The phone app](mobile.md)

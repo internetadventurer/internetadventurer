@@ -2,7 +2,7 @@
 
 How the iPhone and Android app in [`mobile/`](../mobile/README.md) is built and changed. Building and shipping it to
 the stores is an operational how-to:
-[Releasing the phone app](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/release-mobile.md).
+[Releasing the phone app](https://github.com/internetadventurer/operations/blob/main/ia/docs/release-mobile.md).
 
 ## What it is
 
@@ -59,4 +59,4 @@ plugins, never in those folders. Adding a library with native code needs a devel
 (`npx expo run:ios`, or `eas build --profile development`) instead of Expo Go. Expo moves fast: check the docs for the
 SDK in `mobile/package.json` before changing an Expo API ([`mobile/AGENTS.md`](../mobile/AGENTS.md)).
 
-Read next: [The API and developer platform](api.md) · [Client libraries](sdks.md) · [Releasing the phone app](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/release-mobile.md)
+Read next: [The API and developer platform](api.md) · [Client libraries](sdks.md) · [Releasing the phone app](https://github.com/internetadventurer/operations/blob/main/ia/docs/release-mobile.md)

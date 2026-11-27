@@ -1,6 +1,6 @@
 <img src="assets/banner-troubleshooting.svg" alt="Troubleshooting: Symptoms, causes and fixes." width="100%" />
 
-Symptoms first, then the likely cause and the fix. Running the service (site down, bill rising, offline mode, data jobs, infrastructure): the [runbook](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/runbook.md) in internetadventurer-operations.
+Symptoms first, then the likely cause and the fix. Running the service (site down, bill rising, offline mode, data jobs, infrastructure): the [runbook](https://github.com/internetadventurer/operations/blob/main/ia/docs/runbook.md) in internetadventurer-operations.
 
 ## For explorers
 

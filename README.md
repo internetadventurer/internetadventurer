@@ -63,7 +63,7 @@ Playwright, writes a `.env` and migrates the database. Then `mise run demo` or `
 One line, from nothing to a running site (the repository is private, so the GitHub CLI signs you in):
 
 ```sh
-gh repo clone dustinwhittle/internetadventurer.com && cd internetadventurer.com && ./scripts/setup.sh
+gh repo clone internetadventurer/internetadventurer.com && cd internetadventurer.com && ./scripts/setup.sh
 ```
 
 [`scripts/setup.sh`](scripts/setup.sh) installs everything, and is safe to run again at any time:
@@ -83,7 +83,7 @@ on Apple silicon or Intel (Homebrew, then OrbStack or Docker Desktop) and Ubuntu
 Engine; the first run adds you to the `docker` group, so log out and back in if it asks, and run it again).
 
 A whole new laptop, locked down first (disk encryption, passwords, passkeys, SSH and signing keys)? Follow
-[Your laptop from zero](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/laptop-from-zero.md) in internetadventurer-operations, which ends here.
+[Your laptop from zero](https://github.com/internetadventurer/operations/blob/main/ia/docs/laptop-from-zero.md) in internetadventurer-operations, which ends here.
 
 ### The demo
 
@@ -160,7 +160,7 @@ internetadventurer.com/
 
 The operational how-tos (from zero to production, your laptop from zero, self-hosting, releasing the client
 libraries and the phone app, the runbook), the infrastructure as code (R2, Vercel, GitHub, DNS) and the monthly data
-jobs live in [internetadventurer-operations](https://github.com/dustinwhittle/internetadventurer-operations).
+jobs live in [internetadventurer-operations](https://github.com/internetadventurer/operations).
 
 ## How it fits together
 
@@ -218,7 +218,7 @@ build runs migrations, builds the app and writes deploy-time snapshots and prere
 
 **Hetzner is the cold standby.** The same app runs as one container (`server/node.ts` reads `vercel.json`, so routing and
 headers match) on Kubernetes with CloudNativePG and the same R2 buckets. Talos on Hetzner Cloud is kept as code with nothing
-running, about an hour from the latest backup; GKE is a worked third option. See [Self-hosting](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/self-hosting.md) in internetadventurer-operations.
+running, about an hour from the latest backup; GKE is a worked third option. See [Self-hosting](https://github.com/internetadventurer/operations/blob/main/ia/docs/self-hosting.md) in internetadventurer-operations.
 
 | Design | Role | A month today |
 |---|---|---:|
@@ -244,7 +244,7 @@ ia --direct status            # when the site itself is down: the same routes, i
 ```
 
 When something breaks: [docs/troubleshooting.md](docs/troubleshooting.md) for symptoms and fixes, and the
-[runbook](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/runbook.md) for incidents.
+[runbook](https://github.com/internetadventurer/operations/blob/main/ia/docs/runbook.md) for incidents.
 
 ## Documentation
 
@@ -261,7 +261,7 @@ Every guide is listed, by what you're doing, in [docs/README.md](docs/README.md)
 | [Open place research](docs/open-data.md) | our own data repository: researched facts, the atlas, rankings, moving, licences and who does what |
 | [Environment](docs/environment.md) | every key and boot setting |
 | [Troubleshooting](docs/troubleshooting.md) | symptoms, causes and fixes |
-| [Operations](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/README.md) (internetadventurer-operations) | every operational how-to: production from zero, laptop from zero, self-hosting, releases, the runbook |
+| [Operations](https://github.com/internetadventurer/operations/blob/main/ia/docs/README.md) (internetadventurer-operations) | every operational how-to: production from zero, laptop from zero, self-hosting, releases, the runbook |
 | [Foursquare compliance](COMPLIANCE.md) | how we stay within Foursquare's terms |
 
 Nothing personal is ever committed: tokens and keys never reach logs, and production keys live only in the

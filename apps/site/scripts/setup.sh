@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Set up Internet Adventurer for development on macOS or Ubuntu, from a fresh clone, in one go:
-#   gh repo clone dustinwhittle/internetadventurer.com && cd internetadventurer.com && ./scripts/setup.sh
+#   gh repo clone internetadventurer/internetadventurer.com && cd internetadventurer.com && ./scripts/setup.sh
 #
 # What it does (each step is skipped when already done, so it is safe to run again):
 #   1. system tools: Homebrew (macOS) or apt (Ubuntu) for git, gh, curl and a container runtime (OrbStack on macOS,

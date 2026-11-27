@@ -26,7 +26,7 @@ writeFileSync(path.join(root, "server/data/opendata.json.gz"), gzipSync(text, { 
 const manifestPath = path.join(root, "server/data/manifest.json");
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
 const entry = { id: "opendata", name: "Open place research (criteria, researched values, profiles, visas, authorities)", file: "server/data/opendata.json.gz",
-  source: `internetadventurer-data release ${rel.version}`, license: "CC0 1.0 (each value cites its source)", upstream: "https://github.com/dustinwhittle/internetadventurer-data",
+  source: `internetadventurer-data release ${rel.version}`, license: "CC0 1.0 (each value cites its source)", upstream: "https://github.com/internetadventurer/internetadventurer-data",
   refreshed: new Date().toISOString().slice(0, 10), cadence_days: 30, refresh: "mise run opendata:pull   (after `uv run ia-data build` in internetadventurer-data), then commit and deploy" };
 const i = manifest.datasets.findIndex((d: any) => d.id === "opendata");
 if (i >= 0) manifest.datasets[i] = entry; else manifest.datasets.push(entry);

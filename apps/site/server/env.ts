@@ -13,7 +13,7 @@ export const key = (name: string, e: Record<string, string | undefined> = proces
 export const BRAND = {
   name: "Internet Adventurer", tagline: "Open atlas", slug: "internetadventurer", short: "ia",
   domain: "internetadventurer.com", devHost: "internetadventurer-com.vercel.app",
-  repo: "dustinwhittle/internetadventurer.com", opsRepo: "dustinwhittle/internetadventurer-operations", vercelProject: "internetadventurer-com", contact: "privacy@internetadventurer.com",
+  repo: "internetadventurer/internetadventurer.com", opsRepo: "internetadventurer/operations", vercelProject: "internetadventurer-com", contact: "privacy@internetadventurer.com",
 } as const;
 /** Every outbound request says who we are and how to reach us (OpenStreetMap, Wikimedia and others ask for this). */
 export const USER_AGENT = `${BRAND.slug}/1.0 (+https://${BRAND.domain}/built-with; ${BRAND.contact})`;

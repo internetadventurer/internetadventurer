@@ -24,7 +24,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const VERSION = readFileSync(join(ROOT, "sdks/VERSION"), "utf8").trim();
 /** Go puts a major version of 2 or more in the module path (go.dev/ref/mod#major-version-suffixes). */
 const MAJOR = Number(VERSION.split(".")[0]);
-const GO_MODULE = `github.com/dustinwhittle/internetadventurer.com/sdks/go${MAJOR >= 2 ? `/v${MAJOR}` : ""}`;
+const GO_MODULE = `github.com/internetadventurer/internetadventurer.com/sdks/go${MAJOR >= 2 ? `/v${MAJOR}` : ""}`;
 
 type P = { name: string; in: "path" | "query" | "body"; required: boolean; type: string; description: string };
 export type Operation = { id: string; method: string; path: string; tag: string; summary: string; scope: string | null; stream: boolean;

@@ -181,7 +181,7 @@ streamed) and one method per operation named after its `operationId`. How they'r
 released: [Client libraries](sdks.md). For developers: `/platform/documentation/libraries` and each package's README.
 
 After changing an operation run `mise run sdk`; `tests/sdks.test.ts` fails while any file is stale, and also runs the
-Node client end to end against the API. They aren't on the registries yet: [releasing them](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/release-sdks.md).
+Node client end to end against the API. They aren't on the registries yet: [releasing them](https://github.com/internetadventurer/operations/blob/main/ia/docs/release-sdks.md).
 
 The reference (`/platform/documentation/reference`) shows each operation's example in all seven, written with these
 libraries (`web/src/features/platform/snippets.ts`), beside its response and a live console that sends the request

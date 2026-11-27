@@ -66,9 +66,9 @@
 
   List prices from November 2026. Vercel passes Hetzner somewhere below 10× today's traffic; the cost guard and the low-cost modes
   are what keep Vercel cheap until then. The reasons and the failover steps are in the operations repository's
-  [hosting guide](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/hosting.md).
+  [hosting guide](https://github.com/internetadventurer/operations/blob/main/ia/docs/hosting.md).
 - **Running costs:** a built-in meter and automatic cost modes keep the bill under the budget (Admin › Costs). Storage is priced by
   folder and bucket in Admin › Backups › Storage. Daily and weekly backups stay in Standard in the primary bucket; only monthly and
   yearly ones go to the backup bucket in Infrequent Access, whose 30-day minimum would otherwise make short-lived backups dearer.
 - **Signed-out visitors** cost almost nothing: static prerendered pages, CDN-cached data, and the session check answered at the edge.
-- The [operations guide](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/operations.md) has the forecast to a million members.
+- The [operations guide](https://github.com/internetadventurer/operations/blob/main/ia/docs/operations.md) has the forecast to a million members.

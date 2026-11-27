@@ -48,7 +48,7 @@ describe("environment", () => {
   it("links each key to a heading that exists", () => {
     const slug = (h: string) => h.toLowerCase().trim().replace(/[^\w\s-]/g, "").replace(/\s/g, "-");
     // Guides in the operations repository are checked against a checkout beside this one, when there is one.
-    const OPS = "https://github.com/dustinwhittle/internetadventurer-operations/blob/main/";
+    const OPS = "https://github.com/internetadventurer/operations/blob/main/";
     const opsRoot = join(ROOT, "..", "internetadventurer-operations");
     for (const e of ENVIRONMENT) {
       const [file, anchor] = e.guide.split("#");

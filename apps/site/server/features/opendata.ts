@@ -34,7 +34,7 @@ export type Release = { format: string; version: string; licence: string; about:
 
 const nowS = () => Math.floor(Date.now() / 1000);
 export const SOURCE = "research";
-export const DATA_REPO = "https://github.com/dustinwhittle/internetadventurer-data";
+export const DATA_REPO = "https://github.com/internetadventurer/internetadventurer-data";
 
 let cached: Release | null = null;
 /** The bundled release, read once. An empty one when the file isn't there (a fresh checkout before `opendata:pull`). */

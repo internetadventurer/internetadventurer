@@ -240,7 +240,7 @@ const LIBS: Record<string, LibDoc> = {
     errors: `try {\n    $ia->updateCheckin('ia_k3J9', ['note' => 'Lunch with Ana']);\n} catch (InternetAdventurer\\ApiError $e) {\n    // $e->status, $e->body['detail'], $e->requestId\n    if ($e->status === 409) echo "Made on Foursquare: propose a change instead\\n";\n}`,
     pages: `foreach ($ia->listCheckinsAll(['q' => 'coffee']) as $k) {\n    echo $k['at_iso'], ' ', $k['place']['name'], PHP_EOL;\n}`,
     test: "php tests/run.php" },
-  go: { id: "go", installLang: "bash", install: "curl -O https://internetadventurer.com/sdk/internetadventurer.go   # into a package of your own\n# once published: go get github.com/dustinwhittle/internetadventurer.com/sdks/go/v2",
+  go: { id: "go", installLang: "bash", install: "curl -O https://internetadventurer.com/sdk/internetadventurer.go   # into a package of your own\n# once published: go get github.com/internetadventurer/internetadventurer.com/sdks/go/v2",
     setup: `c := ia.New(os.Getenv("IA_TOKEN"))\nc.MaxRetries = 2\nc.HTTP.Timeout = 30 * time.Second\nme, err := c.GetMe(ctx)`,
     errors: `_, err := c.UpdateCheckin(ctx, "ia_k3J9", ia.Params{"note": "Lunch with Ana"})\nvar apiErr *ia.APIError\nif errors.As(err, &apiErr) && apiErr.Status == 409 {\n\tfmt.Println("Made on Foursquare: propose a change instead", apiErr.RequestID)\n}`,
     pages: `err := c.ListCheckinsAll(ctx, ia.Params{"q": "coffee"}, func(k ia.Object) bool {\n\tfmt.Println(k["at_iso"])\n\treturn true   // false stops early\n})`,

@@ -39,18 +39,18 @@ Pick the shelf for what you're doing. Each guide stands on its own, and links to
 
 ## Running it
 
-Every operational how-to lives in [internetadventurer-operations](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/README.md), beside the infrastructure it
+Every operational how-to lives in [internetadventurer-operations](https://github.com/internetadventurer/operations/blob/main/ia/docs/README.md), beside the infrastructure it
 describes:
 
 | Guide | What's in it |
 |---|---|
-| [From zero to production](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/deploy-from-zero.md) | a new production site from nothing: accounts and shared credentials, domain, Vercel, Neon, R2, Resend, Foursquare, every integration, hardening |
-| [Your laptop from zero](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/laptop-from-zero.md) | a new Mac or Ubuntu laptop: disk encryption, passwords, passkeys, SSH and signing keys, the toolchain, then this repository |
-| [A new developer from zero](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/developer-from-zero.md) | access, accounts and the first change, in order |
-| [Self-hosting](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/self-hosting.md) | the container, the Helm chart, the Hetzner standby and Google, with what each costs |
-| [Releasing the client libraries](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/release-sdks.md) · [the phone app](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/release-mobile.md) · [the open data](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/release-open-data.md) | npm, PyPI, Packagist, Go and RubyGems · EAS builds, TestFlight and Google Play · building and pulling the research release |
-| [Operations guide](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/operations.md) · [Runbook](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/runbook.md) | dependencies, costs and modes, storage, offline mode, backups · incidents, step by step |
-| [Hosting](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/hosting.md) · [DNS](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/dns-migration.md) | the three designs and failing over · the registrar and DNS |
+| [From zero to production](https://github.com/internetadventurer/operations/blob/main/ia/docs/deploy-from-zero.md) | a new production site from nothing: accounts and shared credentials, domain, Vercel, Neon, R2, Resend, Foursquare, every integration, hardening |
+| [Your laptop from zero](https://github.com/internetadventurer/operations/blob/main/ia/docs/laptop-from-zero.md) | a new Mac or Ubuntu laptop: disk encryption, passwords, passkeys, SSH and signing keys, the toolchain, then this repository |
+| [A new developer from zero](https://github.com/internetadventurer/operations/blob/main/ia/docs/developer-from-zero.md) | access, accounts and the first change, in order |
+| [Self-hosting](https://github.com/internetadventurer/operations/blob/main/ia/docs/self-hosting.md) | the container, the Helm chart, the Hetzner standby and Google, with what each costs |
+| [Releasing the client libraries](https://github.com/internetadventurer/operations/blob/main/ia/docs/release-sdks.md) · [the phone app](https://github.com/internetadventurer/operations/blob/main/ia/docs/release-mobile.md) · [the open data](https://github.com/internetadventurer/operations/blob/main/ia/docs/release-open-data.md) | npm, PyPI, Packagist, Go and RubyGems · EAS builds, TestFlight and Google Play · building and pulling the research release |
+| [Operations guide](https://github.com/internetadventurer/operations/blob/main/ia/docs/operations.md) · [Runbook](https://github.com/internetadventurer/operations/blob/main/ia/docs/runbook.md) | dependencies, costs and modes, storage, offline mode, backups · incidents, step by step |
+| [Hosting](https://github.com/internetadventurer/operations/blob/main/ia/docs/hosting.md) · [DNS](https://github.com/internetadventurer/operations/blob/main/ia/docs/dns-migration.md) | the three designs and failing over · the registrar and DNS |
 
 ## Specs
 
@@ -82,7 +82,7 @@ measured) · [Check-ins, places, circles and privacy](prd/checkins-circles-priva
 ## Where things live
 
 This repository is the product: the app and its runtime operations (Admin, the `ia` CLI, the cost guard, offline
-mode, backups, storage). [internetadventurer-operations](https://github.com/dustinwhittle/internetadventurer-operations)
+mode, backups, storage). [internetadventurer-operations](https://github.com/internetadventurer/operations)
 is the organisation layer on the shared operations core: infrastructure as code (R2, Vercel, GitHub, DNS), the monthly
 data jobs (open places, map tiles), the Kubernetes examples, machine setup, and every operational how-to (above).
 Engineering docs (how a thing is built and changed) live here, next to the code; how-tos for running, releasing and

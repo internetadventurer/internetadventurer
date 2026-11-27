@@ -11,11 +11,11 @@ fixes it, and is safe to run any time something seems off.
 | Way in | Needs | Then |
 |---|---|---|
 | [The dev container](#the-dev-container) | Docker, and VS Code, Cursor or Codespaces | **Reopen in Container**: everything installed, services running beside you |
-| [Your own machine](../README.md#your-own-machine) | macOS 15+ or Ubuntu 24.04+ | `./scripts/setup.sh` (from nothing: `gh repo clone dustinwhittle/internetadventurer.com && cd internetadventurer.com && ./scripts/setup.sh`) |
+| [Your own machine](../README.md#your-own-machine) | macOS 15+ or Ubuntu 24.04+ | `./scripts/setup.sh` (from nothing: `gh repo clone internetadventurer/internetadventurer.com && cd internetadventurer.com && ./scripts/setup.sh`) |
 | [The demo](#the-demo) | either of the above | `mise run demo`: the whole site with a demo member, offline |
 
-Starting from a brand-new laptop? [Your laptop from zero](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/laptop-from-zero.md) locks it down first and ends
-here; [A new developer from zero](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/developer-from-zero.md) covers access and accounts.
+Starting from a brand-new laptop? [Your laptop from zero](https://github.com/internetadventurer/operations/blob/main/ia/docs/laptop-from-zero.md) locks it down first and ends
+here; [A new developer from zero](https://github.com/internetadventurer/operations/blob/main/ia/docs/developer-from-zero.md) covers access and accounts.
 
 Setup leaves you with the toolchain from `mise.toml`, every package, Postgres and an S3 store in containers, a migrated
 database and a `.env` with fresh secrets. To sign in with your own history, add your Foursquare app's id and secret
@@ -187,7 +187,7 @@ environment; tests point them at fakes with `override()` (see `tests/setup.ts`).
 <summary><b>A key (secret, token, client id)</b></summary>
 
 Add it to `ENVIRONMENT` in `server/config.ts`, the one canonical list: name, kind, what for, where it comes from, the
-page that creates it, and its step in [From zero to production](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/deploy-from-zero.md). Then run `mise run docs`:
+page that creates it, and its step in [From zero to production](https://github.com/internetadventurer/operations/blob/main/ia/docs/deploy-from-zero.md). Then run `mise run docs`:
 [environment.md](environment.md#every-key) and Admin › Settings both come from that list, and `tests/env.test.ts` fails if
 the code reads a name that isn't declared, or the doc is stale. A name that isn't a key (set by the platform, an
 integration, the tests or the CLI) goes in `RUNTIME_ENV` beside it. Name keys `<SERVICE>_<THING>`. Renaming one: set the
@@ -248,8 +248,8 @@ ia deploy        # the same checks, then push main (Vercel deploys it)
 
 Commit messages say what changed and why. A change in behaviour updates its doc in the same commit. Releasing the
 client libraries and the phone app are separate, in the operations how-tos:
-[the libraries](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/release-sdks.md) ·
-[the phone app](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/release-mobile.md).
+[the libraries](https://github.com/internetadventurer/operations/blob/main/ia/docs/release-sdks.md) ·
+[the phone app](https://github.com/internetadventurer/operations/blob/main/ia/docs/release-mobile.md).
 
 ### Patched dependencies
 
@@ -261,4 +261,4 @@ if the patch no longer applies, so the upgrade can't silently drop it.
 
 Read next: [Architecture](architecture.md) · [How it works](how-it-works.md) · [The API](api.md) ·
 [Client libraries](sdks.md) · [The phone app](mobile.md) · [Environment](environment.md) ·
-[Troubleshooting](troubleshooting.md) · [Operational how-tos](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/README.md)
+[Troubleshooting](troubleshooting.md) · [Operational how-tos](https://github.com/internetadventurer/operations/blob/main/ia/docs/README.md)

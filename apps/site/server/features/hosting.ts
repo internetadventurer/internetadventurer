@@ -63,5 +63,5 @@ export function overview() {
   const today = designs("today"), tenx = designs("tenx");
   const running = round(today.find((d) => d.id === "vercel")!.total + today.find((d) => d.id === "hetzner-cold")!.total);
   return { priced: "2026-11", eur_usd: EUR_USD, running, today, tenx,
-    docs: "https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/hosting.md" };
+    docs: "https://github.com/internetadventurer/operations/blob/main/ia/docs/hosting.md" };
 }

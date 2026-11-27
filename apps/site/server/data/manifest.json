@@ -62,7 +62,7 @@
       "file": "server/data/opendata.json.gz",
       "source": "internetadventurer-data release 7d1a3cad91ce",
       "license": "CC0 1.0 (each value cites its source)",
-      "upstream": "https://github.com/dustinwhittle/internetadventurer-data",
+      "upstream": "https://github.com/internetadventurer/internetadventurer-data",
       "refreshed": "2026-11-27",
       "cadence_days": 30,
       "refresh": "mise run opendata:pull   (after `uv run ia-data build` in internetadventurer-data), then commit and deploy"

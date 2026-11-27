@@ -1,7 +1,7 @@
 <img src="assets/banner-open-data.svg" alt="Open place research: Criteria, sourced values, rankings, moving, authorities and the atlas, from our own open data repository." width="100%" />
 
 Our own place research lives in a separate repository,
-[internetadventurer-data](https://github.com/dustinwhittle/internetadventurer-data) (private until the first public
+[internetadventurer-data](https://github.com/internetadventurer/internetadventurer-data) (private until the first public
 release). Its built release is bundled with each deploy and powers six things on the site. This page covers how the
 release gets in, what each part does and where its code lives.
 
@@ -87,6 +87,6 @@ explanation.
 
 Tests: `tests/opendata.test.ts`. The data repository has its own (`uv run pytest`).
 
-Read next: [The data repository's contributing guide](https://github.com/dustinwhittle/internetadventurer-data/blob/main/CONTRIBUTING.md) ·
-[Releasing the open data](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/release-open-data.md) ·
+Read next: [The data repository's contributing guide](https://github.com/internetadventurer/internetadventurer-data/blob/main/CONTRIBUTING.md) ·
+[Releasing the open data](https://github.com/internetadventurer/operations/blob/main/ia/docs/release-open-data.md) ·
 [Architecture](architecture.md) · [The API](api.md)
