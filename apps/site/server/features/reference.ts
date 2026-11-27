@@ -27,7 +27,7 @@ type PlaceRow = { id: string; kind: "country" | "region" | "city" | "neighbourho
 
 /** Which source wins for a property when several state it (earlier wins); unlisted sources come after. */
 const ORDER: Record<string, string[]> = {
-  population: ["worldbank", "wikidata"], gdp_per_capita: ["worldbank", "wikidata"], life_expectancy: ["worldbank", "wikidata"],
+  population: ["research", "worldbank", "wikidata"], gdp_per_capita: ["worldbank", "wikidata"], life_expectancy: ["research", "worldbank", "wikidata"],
   area_km2: ["wikidata", "factbook"], highest_point: ["factbook", "wikidata"], coastline_km: ["factbook"],
 };
 /** Place types (from the place_type mapping) that make a neighbourhood or a street-level page rather than a place. */
@@ -90,7 +90,9 @@ export async function assertMany(rows: (Claim & { placeId: string })[]) {
       and c.superseded_at is null and c.status <> 'rejected'`;
     const unchanged = sql`c.value = i.value and coalesce(c.as_of, '') = coalesce(i.as_of, '')`;
     await db().transaction(async (tx) => {
-      const a1 = await tx.execute(sql`update claims c set retrieved_at = ${t}, revision = coalesce(i.revision, c.revision) from (${incoming}) i where ${match} and ${unchanged}`);
+      // the same statement again: note we saw it, and keep its newest qualifiers (a research value re-checked on a new date)
+      const a1 = await tx.execute(sql`update claims c set retrieved_at = ${t}, revision = coalesce(i.revision, c.revision), qualifiers = coalesce(i.qualifiers, c.qualifiers)
+        from (${incoming}) i where ${match} and ${unchanged}`);
       const a2 = await tx.execute(sql`update claims c set superseded_at = ${t} from (${incoming}) i where ${match} and not (${unchanged})`);
       const a3 = await tx.execute(sql`insert into claims(place_id, property, value, unit, as_of, source_id, source_ref, revision, retrieved_at, license, rank, status, qualifiers)
         select i.place_id, i.property, i.value, i.unit, i.as_of, i.source_id, i.source_ref, i.revision, ${t}, i.license, coalesce(i.rank, 'normal'), 'live', i.qualifiers
@@ -421,7 +423,16 @@ const WB = [["SP.POP.TOTL", "population", null], ["NY.GDP.PCAP.CD", "gdp_per_cap
   ["EG.ELC.ACCS.ZS", "electricity_access_pct", "%"], ["SH.H2O.SMDW.ZS", "safe_water_pct", "%"], ["IT.NET.BBND.P2", "broadband_per_100", "per 100 people"],
   ["IT.CEL.SETS.P2", "mobile_per_100", "per 100 people"], ["SH.MED.PHYS.ZS", "physicians_per_1000", "per 1,000 people"], ["SH.MED.BEDS.ZS", "hospital_beds_per_1000", "per 1,000 people"],
   ["SP.DYN.IMRT.IN", "infant_mortality_per_1000", "per 1,000 live births"], ["EG.FEC.RNEW.ZS", "renewable_energy_pct", "%"],
-  ["EN.ATM.PM25.MC.M3", "pm25", "µg/m³"], ["VC.IHR.PSRC.P5", "homicides_per_100k", "per 100,000 people"]] as const;
+  ["EN.ATM.PM25.MC.M3", "pm25", "µg/m³"], ["VC.IHR.PSRC.P5", "homicides_per_100k", "per 100,000 people"],
+  // prices compared with the US at market rates (1 = US prices): the cost side of "best places to move to"
+  ["PA.NUS.PPPC.RF", "price_level", "ratio"],
+  // the canonical record's people, economy, business, health and education themes
+  ["SP.POP.GROW", "population_growth_pct", "%"], ["SP.POP.65UP.TO.ZS", "aged_65_plus_pct", "%"], ["SP.DYN.TFRT.IN", "fertility_rate", "births per woman"],
+  ["SM.POP.TOTL.ZS", "migrants_pct", "%"], ["NY.GNP.PCAP.PP.CD", "gni_per_capita_ppp", "international $"], ["NY.GDP.MKTP.KD.ZG", "gdp_growth_pct", "%"],
+  ["FP.CPI.TOTL.ZG", "inflation_pct", "%"], ["SL.UEM.TOTL.ZS", "unemployment_pct", "%"], ["SL.TLF.CACT.FE.ZS", "women_in_work_pct", "%"], ["SI.POV.GINI", "gini", "index 0-100"],
+  ["NE.EXP.GNFS.ZS", "exports_pct_gdp", "%"], ["GC.TAX.TOTL.GD.ZS", "tax_revenue_pct_gdp", "%"], ["IC.BUS.NDNS.ZS", "new_business_density", "per 1,000 people aged 15-64"],
+  ["SH.XPD.CHEX.GD.ZS", "health_spending_pct_gdp", "%"], ["SE.ADT.LITR.ZS", "literacy_pct", "%"], ["SE.TER.ENRR", "tertiary_enrolment_pct", "%"],
+  ["SE.XPD.TOTL.GD.ZS", "education_spending_pct_gdp", "%"]] as const;
 /** The latest value of one indicator for every country, pinned to the World Bank's own last-updated date. One indicator
  * a refresh step, so each saves on its own and a slow answer never loses the others. */
 async function loadWorldBank(code: string, prop: string, unit: string | null) {
@@ -553,6 +564,9 @@ async function runTick(end: number) {
     if (!n.startsWith("error")) { cities[c.id] = nowS(); st.cities = cities; await stateSet("reference_progress", st); }
     ran.push(`cities ${c.id}: ${n}`);
   }
+  // our own research (the open data release bundled with this deploy), once the places it's about are loaded: only does
+  // work when the release changed or more of its places have arrived
+  await step("opendata", async () => (await import("./opendata.js")).sync());
   if (Date.now() < end - 8_000) ran.push(`climate: ${JSON.stringify(await (await import("./seasons.js")).tick(end - 5_000).catch((e) => ({ error: String(e?.message ?? e).slice(0, 80) })))}`);
   // neighbourhoods, famous streets, Michelin stars and awards: the countries whose cities are loaded, least recent first,
   // monthly each; a country the deadline cuts short is tried again next time
@@ -634,6 +648,7 @@ function recordUrl(r: ClaimRow) {
   if (r.source_id === "worldbank" && r.source_ref) return `https://data.worldbank.org/indicator/${r.source_ref}`;
   if (r.source_id === "factbook" && r.source_ref) return `https://github.com/factbook/factbook.json/blob/${r.revision ?? "master"}/${r.source_ref}`;
   if (byId.get(r.source_id)?.kind === "aggregate") return r.source_ref;
+  if ((r.source_id === "research" || r.source_id === "community") && r.qualifiers?.url) return r.qualifiers.url;
   return null;
 }
 

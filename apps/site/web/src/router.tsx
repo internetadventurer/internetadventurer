@@ -110,6 +110,11 @@ const RoomPage = page(() => import("./routes/Games"), "RoomPage");
 const ChallengePage = page(() => import("./routes/Games"), "ChallengePage");
 const HigherLowerPage = page(() => import("./routes/Games"), "HigherLowerPage");
 const Heritage = page(() => import("./routes/World"));
+const BestPlaces = page(() => import("./routes/BestPlaces"));
+const MovePlaces = page(() => import("./routes/MovePlaces"));
+const Licences = page(() => import("./routes/Licences"));
+const LicenceTopic = page(() => import("./routes/Licences"), "LicenceTopic");
+const OpenPlacesData = page(() => import("./routes/OpenPlacesData"));
 const HeritageCategory = page(() => import("./routes/World"), "HeritageCategory");
 const Parks = page(() => import("./routes/World"), "Parks");
 const ParkSystem = page(() => import("./routes/World"), "ParkSystem");
@@ -249,6 +254,11 @@ const routes = {
   sharedPlan: r("/t/$token", SharedPlanPage),
   seasons: r("/seasons", Seasons, true),
   heritage: r("/places/heritage", Heritage),
+  bestPlaces: r("/places/best", BestPlaces, true),
+  movePlaces: r("/places/move", MovePlaces, true),
+  licences: r("/places/licences", Licences),
+  licenceTopic: r("/places/licences/$topic", LicenceTopic),
+  openPlacesData: r("/open/data/places", OpenPlacesData),
   heritageCategory: r("/places/heritage/$category", HeritageCategory, true),
   parks: r("/places/parks", Parks),
   parkSystem: r("/places/parks/system/$system", ParkSystem),
@@ -261,7 +271,7 @@ const routeTree = root.addChildren([routes.timeline, routes.circles, routes.circ
   routes.games, routes.guess, routes.room, routes.challenge, routes.higherLower,
   routes.passport, routes.year, routes.timeMachine, routes.day, routes.bingo, routes.labs, routes.location,
   routes.sharedPlan, routes.seasons,
-  routes.heritage, routes.heritageCategory, routes.parks, routes.parkSystem, routes.parkCountry, routes.trails]);
+  routes.heritage, routes.heritageCategory, routes.bestPlaces, routes.movePlaces, routes.licences, routes.licenceTopic, routes.openPlacesData, routes.parks, routes.parkSystem, routes.parkCountry, routes.trails]);
 /** Any page that fails to load or render: a stale build after a deploy, no network, or a plain failure. */
 function ErrorView(props: { error: Error; reset: () => void }) {
   const e = props.error as Error & { requestId?: string | null };

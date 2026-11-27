@@ -511,6 +511,14 @@ the same city, and only with at least 3 peers.
   (`st_<athlete>_<id>`): a sync reads activities oldest first and each one's GPS stream into numbered batches, tokens are
   refreshed (and stored encrypted) when they expire, and unlinking removes the import (hidden at once, purged nightly).
 
+### Our own research
+
+Beside the open sources, the reference carries our own research. It is an open data repository
+(internetadventurer-data: criteria, researched values, profiles, the visa relation and the authorities archive), built
+into a release that each deploy bundles. Its values become claims with source `research`, so they sit on place pages
+beside Wikidata and the World Bank, with the same history. The rankings, best places to move to, the licences pages and
+each place's canonical record (the atlas) are computed from all of it. See [Open place research](open-data.md).
+
 ## 14b. Circles
 
 Our own social graph (`server/features/circles.ts`, spec in [Circles](specs/circles.md); the interface, with one

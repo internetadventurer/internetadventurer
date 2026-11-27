@@ -69,6 +69,8 @@ export const SOURCES: Source[] = [
   // Tags only, never geometry; each length keeps the relation it came from.
   { id: "overpass", name: "OpenStreetMap route relations (via Overpass)", url: "https://www.openstreetmap.org/copyright", kind: "open", license: "ODbL-1.0",
     attribution: "© OpenStreetMap contributors (ODbL): route lengths only", levels: ["store"], level: "store", cadenceDays: 90 },
+  { id: "research", name: "Internet Adventurer open data", url: "https://github.com/dustinwhittle/internetadventurer-data", kind: "open", license: "CC0-1.0",
+    attribution: "Internet Adventurer open data (CC0), each value citing its own source", levels: ["store"], level: "store", cadenceDays: 30 },
   { id: "community", name: "Internet Adventurer community", url: "https://internetadventurer.com/open/impact", kind: "open", license: "CC0-1.0",
     attribution: "Internet Adventurer members (CC0)", levels: ["store"], level: "store" },
   // ----------------------------------------------------------------------- aggregate: rank, year and source only

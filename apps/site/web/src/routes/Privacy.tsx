@@ -8,8 +8,8 @@ export default function Privacy() {
       page="privacy"
       title="Privacy Policy"
       intro={<>
-        <b>The short version:</b> we read your own Foursquare &amp; Swarm data, with your permission, <b>only</b> to show you personal
-        travel insights. <b>Foursquare owns that data.</b> We never sell it, never advertise, never use it commercially and never share it
+        <b>The short version:</b> we read your own check-in data, with your permission, <b>only</b> to show you personal
+        travel insights. <b>Check-ins you import stay owned by the app they came from.</b> We never sell them, never advertise, never use them commercially and never share them
         except as described here. Your profile and travel stats are <b>public by default</b>; you can make them private at any time.
         Disconnect and we delete your data.
       </>}
@@ -152,8 +152,8 @@ export default function Privacy() {
           <p>We may disclose information if required by law or to protect the Service and its users. If the Service is discontinued, data
             is deleted, not transferred.</p>
         </> },
-        { id: "foursquare-data", h: "Foursquare data & retention", body: <>
-          <p>Foursquare owns its data and its terms come first. We keep your Foursquare-sourced data only while your account is connected,
+        { id: "checkin-data", h: "Check-in data & retention", body: <>
+          <p>Check-ins you import belong to the app that holds them (Foursquare, for check-ins from Foursquare and Swarm), and its terms come first. We keep imported check-ins only while that account is connected,
             use it only to provide the Service, and refresh it from Foursquare rather than treating our copy as a permanent record.</p>
           <p>When you disconnect or ask us to delete your account, we revoke and delete your token immediately and delete your data and
             derived statistics within 30 days. Backups may hold a deleted account for at most 30 days; after that it is removed from every

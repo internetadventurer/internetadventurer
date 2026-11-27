@@ -40,6 +40,7 @@ import { funRoutes } from "./routes/fun.js";
 import { archiveRoutes } from "./routes/archive.js";
 import { pointRoutes } from "./routes/points.js";
 import { referenceRoutes } from "./routes/reference.js";
+import { opendataRoutes } from "./routes/opendata.js";
 import { discoverRoutes } from "./routes/discover.js";
 import { circleRoutes } from "./routes/circles.js";
 import { publishingRoutes } from "./routes/publishing.js";
@@ -292,6 +293,7 @@ export function createApp(extra?: (app: Hono<Env>) => void) {
   app.route("/", assetRoutes());
   app.route("/", pointRoutes());
   app.route("/", referenceRoutes());
+  app.route("/", opendataRoutes());
   app.route("/", discoverRoutes());
   app.route("/", circleRoutes());
   app.route("/", publishingRoutes());

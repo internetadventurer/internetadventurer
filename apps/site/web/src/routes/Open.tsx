@@ -191,6 +191,14 @@ export function OpenData() {
         </ul>
         <p>The full list, including the services we call and the sites we only link to, is on <Link to="/data" class="text-primary underline">/data</Link>.</p>
       </Card>
+      <Card title="Our own dataset: place research and the atlas">
+        <p>Criteria, researched values (each with its source, read or found, and when it's next due), ranking profiles, the visa
+          relation and the authorities archive, CC0, with its coverage criterion by criterion; and the atlas, every country's
+          canonical record with each fact in context.</p>
+        <p><Link to="/open/data/places" class="text-primary underline" data-testid="open-data-places-link">Our place research, its coverage and how to add to it</Link> ·
+          {" "}<a class="text-primary underline" href="/api/v1/public/opendata/download">download the release</a> ·
+          {" "}<a class="text-primary underline" href="/api/v1/public/canonical/countries">download the atlas of countries</a></p>
+      </Card>
       <Card title="Giving it back">
         <List items={[
           ["Public API", "Our resolved place index by id, nearby, search and designation, free.", false],
@@ -232,21 +240,55 @@ export function Platform() {
 
 /** @public loaded by name from the router */
 export function Source() {
+  const q = useQuery(() => ({ queryKey: ["contribute"], queryFn: () => get("/api/v1/public/contribute") }));
   return (
-    <Shell page="open-source" eyebrow="Open · Source" title="Open source, from the first public release" lead="The code will be published under the GNU Affero General Public License v3.0, so anyone can run, study and improve it, and hosted copies stay open too.">
-      <Card title="The license">
-        <p>The GNU AGPL v3.0 lets anyone use, change and run the code. If you run a modified copy for other people, you share your
-          changes with them. That keeps every hosted copy as open as this one.</p>
-        <p><a class="text-primary underline" href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">Read the AGPL v3.0</a></p>
+    <Shell page="open-source" eyebrow="Open · Source" title="Open source, and how to help" lead="Three repositories make Internet Adventurer: the site, the open place research and how it runs. Here is what each holds, the work waiting to be picked up, and who has helped so far.">
+      <Card title="The repositories">
+        <ul class="grid gap-3 md:grid-cols-3" data-testid="repositories">
+          <For each={q.data?.repositories ?? []}>{(r: any) => (
+            <li class="rounded-2xl border p-4"><div class="font-semibold text-foreground"><Code2 class="mr-1 inline h-4 w-4 text-primary" />{r.name}</div>
+              <p class="mt-1">{r.what}</p><p class="mt-1 text-xs">Start with {r.start} · {r.licence}</p></li>)}</For>
+        </ul>
+        <p>The repositories are private while we prepare the first public release; they open with their full history. Until then you can
+          help through the site, as below. The code is licensed under the <a class="text-primary underline" href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">GNU AGPL v3.0</a>,
+          so anyone can run, study and improve it, and every hosted copy stays as open as this one; the research data is CC0.</p>
       </Card>
-      <Card title="Today">
-        <p>The repository is private while we prepare the first public release. When it opens, it comes with the full history, the
-          documentation, and everything needed to run your own copy: a Docker Compose setup for a laptop, and the same playbooks we
-          use in production.</p>
+      <Card title="Ways to contribute">
+        <List items={[
+          ["Suggest a fact", "On any place page: a researched fact needs the page that shows it. An editor checks it, then it joins the open data (CC0).", true],
+          ["Research a batch", "Take a list of gaps below and follow the research prompt, by hand or with an agent; submit the run file as a pull request.", false],
+          ["Add an authority", "Who issues driving, boating and pilot licences, who runs taxes and company registration: one file per jurisdiction, from official pages.", false],
+          ["Improve the code", "Issues and pull requests, every change through the same tests we use (server tests, browser tests and an unused-code check).", false],
+          ["Fix upstream", "Link your OpenStreetMap and Wikidata accounts in Account; your edits count here.", true],
+        ]} />
+        <p>Every source we stand on is credited on <Link to="/built-with" class="text-primary underline">Built with</Link>; the research and its coverage are on <Link to="/open/data/places" class="text-primary underline">our place research</Link>.</p>
       </Card>
-      <Card title="Contributing">
-        <p>Once the code is public: issues and pull requests on GitHub, every change through the same tests we use (server tests,
-          browser tests and an unused-code check), and the open data sources credited on <Link to="/built-with" class="text-primary underline">Built with</Link>.</p>
+      <Card title="Work to pick up">
+        <Show when={q.data} fallback={<p>Loading…</p>}>{(d) => (
+          <div class="space-y-3" data-testid="work">
+            <div class="grid gap-3 sm:grid-cols-3">
+              <div class="rounded-2xl border p-4"><div class="text-xs">Facts still missing</div><div class="font-display text-2xl font-semibold text-foreground">{n(d().work.missing)}</div></div>
+              <div class="rounded-2xl border p-4"><div class="text-xs">Found, waiting to be read on the source</div><div class="font-display text-2xl font-semibold text-foreground">{n(d().work.found)}</div></div>
+              <div class="rounded-2xl border p-4"><div class="text-xs">Countries with no authorities yet</div><div class="font-display text-2xl font-semibold text-foreground">{n(d().work.countries_without_authorities)} <span class="text-sm font-normal">of {d().work.countries}</span></div></div>
+            </div>
+            <div><div class="mb-1 text-sm font-semibold text-foreground">The biggest gaps</div>
+              <ul class="space-y-1 text-sm"><For each={d().work.gaps}>{(g: any) => <li class="flex justify-between gap-2 border-b py-1"><span>{g.label} <span class="text-xs">· {g.level}</span></span><span class="tabular-nums">{n(g.missing)} of {n(g.places)} missing</span></li>}</For></ul></div>
+            <p class="text-xs">Countries without authorities include {d().work.sample_without_authorities.join(", ")}. {d().work.pending_suggestions} suggestions are waiting for an editor.</p>
+          </div>)}</Show>
+      </Card>
+      <Card title="Contributors and impact">
+        <Show when={q.data} fallback={<p>Loading…</p>}>{(d) => (
+          <div class="space-y-3" data-testid="impact">
+            <div class="grid gap-3 sm:grid-cols-4">
+              <div class="rounded-2xl border p-4"><div class="text-xs">Members' facts accepted</div><div class="font-display text-2xl font-semibold text-foreground">{n(d().impact.community_facts?.approved ?? 0)}</div></div>
+              <div class="rounded-2xl border p-4"><div class="text-xs">OpenStreetMap edits since linking</div><div class="font-display text-2xl font-semibold text-foreground">{n(d().impact.totals?.osm_since ?? 0)}</div></div>
+              <div class="rounded-2xl border p-4"><div class="text-xs">Wikidata edits since linking</div><div class="font-display text-2xl font-semibold text-foreground">{n(d().impact.totals?.wikidata_since ?? 0)}</div></div>
+              <div class="rounded-2xl border p-4"><div class="text-xs">Research runs</div><div class="font-display text-2xl font-semibold text-foreground">{d().impact.research.reduce((s: number, r: any) => s + r.runs, 0)}</div></div>
+            </div>
+            <div><div class="mb-1 text-sm font-semibold text-foreground">Research by author</div>
+              <ul class="space-y-1 text-sm"><For each={d().impact.research}>{(r: any) => <li class="flex justify-between gap-2 border-b py-1"><span>{r.by}</span><span class="tabular-nums">{r.runs} run{r.runs === 1 ? "" : "s"} · {n(r.values)} values</span></li>}</For></ul></div>
+            <Show when={d().impact.leaderboard?.length}><p class="text-sm">Top contributors: {d().impact.leaderboard.slice(0, 10).map((x: any) => `@${x.handle}`).join(", ")}. The full board is on <Link to="/open/impact" class="text-primary underline">Impact</Link>.</p></Show>
+          </div>)}</Show>
       </Card>
     </Shell>
   );

@@ -49,23 +49,27 @@ const priceCents = (inTok: number, outTok: number) =>
  * One message to the model, metered against the cap. `what` names the feature in errors ("The AI draft").
  * Returns the text and what it cost; throws a 409 with the reason when AI can't run, a 502 when the service fails.
  */
-export async function complete(prompt: string | any[], maxOut: number, what = "The AI draft"): Promise<{ text: string; cents: number; model: string }> {
+export async function complete(prompt: string | any[], maxOut: number, what = "The AI draft", opts: { webSearches?: number } = {}): Promise<{ text: string; cents: number; model: string }> {
   const why = await blocked();
   if (why) throw bad(`${what} isn't available: ${why}.`);
   // the worst case to hold: text at ~3 characters a token, each image at most ~1,600 tokens
   const textLen = typeof prompt === "string" ? prompt.length : prompt.filter((b) => b.type === "text").reduce((n, b) => n + String(b.text).length, 0);
   const images = typeof prompt === "string" ? 0 : prompt.filter((b) => b.type === "image").length;
-  const reserved = priceCents(Math.ceil(textLen / 3) + 50 + images * 1_600, maxOut);
+  // web search (research): each search adds its fee and the pages it reads, about 6,000 input tokens, to the hold
+  const searches = opts.webSearches ?? 0;
+  const searchCents = (n: number) => Math.ceil(n * Number(setting("ai.web_search_usd_per_1000")) / 10);
+  const reserved = priceCents(Math.ceil(textLen / 3) + 50 + images * 1_600 + searches * 6_000, maxOut) + searchCents(searches);
   if (!(await reserve(reserved))) throw bad(`${what} isn't available: this month's AI cap is reached.`);
   let used = reserved, body: any;
   try {
-    const r = await fetch(`${setting("services.anthropic")}/v1/messages`, { method: "POST", signal: AbortSignal.timeout(60_000),
+    const r = await fetch(`${setting("services.anthropic")}/v1/messages`, { method: "POST", signal: AbortSignal.timeout(searches ? 180_000 : 60_000),
       headers: { "x-api-key": KEY()!, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: setting("ai.model"), max_tokens: maxOut, messages: [{ role: "user", content: prompt }] }) });
+      body: JSON.stringify({ model: setting("ai.model"), max_tokens: maxOut, messages: [{ role: "user", content: prompt }],
+        ...(searches ? { tools: [{ type: "web_search_20250305", name: "web_search", max_uses: searches }] } : {}) }) });
     body = await r.json().catch(() => null);
     if (!r.ok) throw bad(`The AI service answered ${r.status}; try again later.`, 502);
     const u = body?.usage;
-    if (u) used = priceCents(Number(u.input_tokens) || 0, Number(u.output_tokens) || 0);
+    if (u) used = priceCents(Number(u.input_tokens) || 0, Number(u.output_tokens) || 0) + searchCents(Number(u.server_tool_use?.web_search_requests) || 0);
   } catch (e) {
     await refund(reserved);   // a failed call isn't billed: the whole hold goes back
     if (e instanceof HTTPException) throw e;

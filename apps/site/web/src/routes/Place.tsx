@@ -15,6 +15,7 @@ import { Flag } from "~/components/Flag";
 import { BestTime } from "~/components/BestTime";
 import { Awards, PlaceLocal } from "~/components/PlaceLocal";
 import { PlaceWorld } from "~/components/PlaceWorld";
+import { DeepDiscover, HowItWorks, PlaceAtlas, PlaceRanks, ResearchFacts, WhoDoesWhat } from "~/components/PlaceResearch";
 
 type Cite = { value: any; unit: string | null; as_of: string | null; source: string; source_name: string; record: string | null; revision: string | null;
   retrieved_at: number; license: string | null; url: string | null; qualifiers: any; superseded_at: number | null };
@@ -159,7 +160,9 @@ export default function PlacePage() {
             </Section>
           </Show>
 
-          <Show when={have(KEY).length}><Section title="At a glance"><div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><For each={have(KEY)}>{(k) => <FactRow prop={k} f={facts()[k]} />}</For></div></Section></Show>
+          <PlaceRanks ranks={d().ranks ?? []} kind={d().place.kind} labels={Object.fromEntries((d().research?.groups ?? []).flatMap((g: any) => g.items.map((i: any) => [i.id, i.label])))} />
+          <PlaceAtlas c={d().canonical} slug={params().slug} />
+          <Show when={have(KEY).length}><Section title="At a glance" note="Wikidata, the World Bank and the final World Factbook; open any value for its source"><div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><For each={have(KEY)}>{(k) => <FactRow prop={k} f={facts()[k]} />}</For></div></Section></Show>
           <Show when={season.isSuccess && season.data && d().place.kind !== "place" && d().place.kind !== "neighbourhood"}>
             <Section title="When to go" note="From climate normals and when explorers visit" id="best-time"><BestTime season={season.data} /></Section>
           </Show>
@@ -184,7 +187,7 @@ export default function PlacePage() {
           </Show>
           <Awards awards={facts().awards} />
           <Show when={have(NATURE).length}><Section title="Nature and heritage" note="Counted from Wikidata"><div class="grid gap-3 sm:grid-cols-3"><For each={have(NATURE)}>{(k) => <FactRow prop={k} f={facts()[k]} />}</For></div></Section></Show>
-          <Show when={have(LAND).length}><Section title="The land"><div class="grid gap-3 sm:grid-cols-2"><For each={have(LAND)}>{(k) => <FactRow prop={k} f={facts()[k]} wide={String(facts()[k].value).length > 80} />}</For></div></Section></Show>
+          <Show when={have(LAND).length}><Section title="The land" note="Wikidata and the final World Factbook"><div class="grid gap-3 sm:grid-cols-2"><For each={have(LAND)}>{(k) => <FactRow prop={k} f={facts()[k]} wide={String(facts()[k].value).length > 80} />}</For></div></Section></Show>
           <Show when={LIFE.some(([, ks]) => have(ks).length)}>
             <Section title={`Life in ${d().place.name}`} note="World Bank indicators and the final World Factbook edition, each with its year and source" id="life">
               <div class="space-y-4" data-testid="life">
@@ -194,7 +197,10 @@ export default function PlacePage() {
               </div>
             </Section>
           </Show>
-          <Show when={have(CULTURE).length}><Section title="People and culture"><div class="grid gap-3 sm:grid-cols-2"><For each={have(CULTURE)}>{(k) => <FactRow prop={k} f={facts()[k]} />}</For></div></Section></Show>
+          <ResearchFacts r={d().research} />
+          <HowItWorks a={d().authorities} />
+          <WhoDoesWhat a={d().authorities} name={d().place.name} />
+          <Show when={have(CULTURE).length}><Section title="People and culture" note="The final CIA World Factbook (public domain)"><div class="grid gap-3 sm:grid-cols-2"><For each={have(CULTURE)}>{(k) => <FactRow prop={k} f={facts()[k]} />}</For></div></Section></Show>
           <Show when={have(COMMUNITY).length}><Section title="From the community" note="Members' own knowledge, reviewed and shared as open data (CC0)"><div class="grid gap-3 sm:grid-cols-2"><For each={have(COMMUNITY)}>{(k) => <FactRow prop={k} f={facts()[k]} />}</For></div></Section></Show>
 
           <Show when={d().community}>
@@ -237,8 +243,9 @@ export default function PlacePage() {
                   <Show when={d().ids.osm_relation}><a href={`https://www.openstreetmap.org/relation/${d().ids.osm_relation}`} target="_blank" rel="noopener" class="ml-2 text-primary hover:underline">See on OpenStreetMap ↗</a></Show></p>
               </Show>
               <Show when={ses.data?.user} fallback={<p class="text-muted-foreground"><Link to="/authentication/signup" class="text-primary hover:underline">Create a free account</Link> to add what you know: a local tip, the best time to visit, what it's known for.</p>}>
-                <Suggest placeId={d().place.id} pending={d().pending} />
+                <Suggest placeId={d().place.id} pending={d().pending} criteria={(d().research?.groups ?? []).flatMap((g: any) => g.items.filter((i: any) => i.value == null || i.status === "found" || i.overdue))} />
               </Show>
+              <Show when={ses.data?.user?.is_owner}><DeepDiscover placeId={d().place.id} /></Show>
               <p class="text-xs text-muted-foreground">Link your OpenStreetMap or Wikidata account from your Account page to become a Contributor. <Link to="/open/impact" class="text-primary hover:underline">See our impact →</Link></p>
             </div>
           </Section>
@@ -255,8 +262,9 @@ export default function PlacePage() {
   );
 }
 
-function Suggest(p: { placeId: string; pending: number }) {
+function Suggest(p: { placeId: string; pending: number; criteria: { id: string; label: string; unit: string }[] }) {
   const [property, setProperty] = createSignal("local_tip"), [value, setValue] = createSignal(""), [url, setUrl] = createSignal("");
+  const researched = () => p.criteria.find((c) => c.id === property());
   const [msg, setMsg] = createSignal(""), [err, setErr] = createSignal("");
   const send = async (e: Event) => {
     e.preventDefault(); setErr(""); setMsg("");
@@ -270,9 +278,10 @@ function Suggest(p: { placeId: string; pending: number }) {
       <div class="font-medium">Add what you know</div>
       <div class="flex flex-wrap gap-2">
         <select aria-label="What kind of fact" class="rounded-xl border bg-background px-3 py-2" value={property()} onChange={(e) => setProperty(e.currentTarget.value)}>
-          <For each={COMMUNITY}>{(k) => <option value={k}>{LABELS[k]}</option>}</For></select>
-        <input aria-label="Your fact" required minlength={2} maxlength={500} placeholder="What should visitors know?" class="min-w-60 flex-1 rounded-xl border bg-background px-3 py-2" value={value()} onInput={(e) => setValue(e.currentTarget.value)} />
-        <input aria-label="Source link (optional)" type="url" placeholder="https:// source (optional)" class="min-w-48 rounded-xl border bg-background px-3 py-2" value={url()} onInput={(e) => setUrl(e.currentTarget.value)} />
+          <optgroup label="What visitors should know"><For each={COMMUNITY}>{(k) => <option value={k}>{LABELS[k]}</option>}</For></optgroup>
+          <Show when={p.criteria.length}><optgroup label="A researched fact (needs its source)"><For each={p.criteria}>{(c) => <option value={c.id}>{c.label}</option>}</For></optgroup></Show></select>
+        <input aria-label="Your fact" required minlength={1} maxlength={500} placeholder={researched() ? `The value, in ${researched()!.unit}` : "What should visitors know?"} class="min-w-60 flex-1 rounded-xl border bg-background px-3 py-2" value={value()} onInput={(e) => setValue(e.currentTarget.value)} />
+        <input aria-label={researched() ? "Source link" : "Source link (optional)"} type="url" required={Boolean(researched())} placeholder={researched() ? "https:// the page that shows it" : "https:// source (optional)"} class="min-w-48 rounded-xl border bg-background px-3 py-2" value={url()} onInput={(e) => setUrl(e.currentTarget.value)} />
         <button type="submit" class="rounded-xl bg-primary px-4 py-2 font-semibold text-primary-foreground">Suggest</button>
       </div>
       <Show when={msg()}><p role="status" class="text-ok-fg">{msg()}</p></Show>

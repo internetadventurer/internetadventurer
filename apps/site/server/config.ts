@@ -74,6 +74,7 @@ const SETTINGS: Def[] = [
   { key: "ai.model", group: "ai", label: "AI model", help: "The Claude model the planner's first-draft agenda uses.", type: "string", default: "claude-sonnet-5-5" },
   { key: "ai.input_usd_per_mtok", group: "ai", label: "AI input price (USD per million tokens)", help: "The model's list price for input, used to meter spend against the monthly cap.", type: "number", default: 3, min: 0, max: 1000 },
   { key: "ai.output_usd_per_mtok", group: "ai", label: "AI output price (USD per million tokens)", help: "The model's list price for output, used to meter spend against the monthly cap.", type: "number", default: 15, min: 0, max: 1000 },
+  { key: "ai.web_search_usd_per_1000", group: "ai", label: "AI web search price (USD per 1,000 searches)", help: "What the model's web search costs, used by Discover to meter research against the monthly cap.", type: "number", default: 10, min: 0, max: 1000 },
   { key: "cleanup.monthly", group: "cleanup", label: "Monthly clean-up", help: "Remove stale resources on the 1st of each month (deployments, backups past retention, old caches, CI runs, database branches) and email a report.", type: "bool", default: true },
   { key: "cleanup.keep_deployments", group: "cleanup", label: "Deployments to keep", help: "The live deployment plus this many minus one to roll back to.", type: "int", default: 10, min: 2, max: 100 },
   { key: "cleanup.preview_days", group: "cleanup", label: "Preview deployments, days", help: "Preview deployments older than this go.", type: "int", default: 14, min: 0, max: 365 },

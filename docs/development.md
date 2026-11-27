@@ -143,6 +143,14 @@ libraries with `mise run sdk` ([Client libraries](sdks.md)) and add a test to `t
 </details>
 
 <details>
+<summary><b>A researched fact, a criterion, a profile or an authority</b></summary>
+
+They live in the data repository (internetadventurer-data), not here: add them there following its CONTRIBUTING.md,
+run `uv run ia-data build`, then `mise run opendata:pull` here and commit `server/data/opendata.json.gz`. The next
+deploy syncs them into claims; [Open place research](open-data.md) explains where each part shows.
+</details>
+
+<details>
 <summary><b>A page or a hub</b></summary>
 
 Add the route in `web/src/router.tsx` (lazy, with `page(() => import(...))`), the file in `web/src/routes/`, and the

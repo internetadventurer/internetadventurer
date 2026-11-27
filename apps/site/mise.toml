@@ -60,6 +60,10 @@ description = "Write a migration from server/db/schema.ts: mise run db:generate 
 run = "npm run db:generate"
 
 # ---- client libraries, phone app, docs
+[tasks."opendata:pull"]
+description = "Bring in the open data release from ../internetadventurer-data (build it there first: uv run ia-data build)"
+run = "npx tsx scripts/opendata-pull.ts"
+
 [tasks.sdk]
 description = "Regenerate the client libraries, curl examples and Postman collection from the OpenAPI document (--check to verify)"
 run = "npx tsx scripts/sdks.ts"

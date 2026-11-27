@@ -984,6 +984,43 @@ test("links run both ways: site pages jump to their admin section, admin views l
   await expect(page.getByTestId("env-RESEND_API_KEY").getByRole("link", { name: /Resend/ })).toHaveAttribute("href", "https://vercel.com/marketplace/resend");
 });
 
+test("open place research: the atlas, researched facts and who does what on a place, the rankings, moving, licences, the data page and how to contribute", async ({ page, browser }) => {
+  await signIn(page, "owner");
+  expect((await page.request.post("/api/v1/admin/reference/refresh", { headers: { origin: new URL(page.url()).origin } })).status()).toBe(200);
+  expect((await page.request.post("/api/v1/admin/opendata/sync", { headers: { origin: new URL(page.url()).origin } })).status()).toBe(200);
+  await page.goto("/place/spain-q29");
+  await expect(page.getByTestId("deep-discover")).toBeVisible();   // editors only
+  const v = await (await browser.newContext()).newPage();   // a visitor
+  await v.goto("/place/spain-q29");
+  await expect(v.getByTestId("atlas")).toContainText("People");
+  await expect(v.getByTestId("atlas-facts")).toContainText("Population");
+  await expect(v.getByTestId("research-facts")).toContainText("Visa for remote workers");
+  await expect(v.getByTestId("research-facts")).toContainText("read on the source");
+  await expect(v.getByTestId("who-does-what")).toContainText("Dirección General de Tráfico");
+  await expect(v.getByTestId("how-it-works")).toContainText("8,132");
+  await expect(v.getByTestId("deep-discover")).toHaveCount(0);
+  await v.goto("/places/best");
+  await expect(v.getByTestId("summary")).toContainText("Criteria scored");
+  await expect(v.getByTestId("weights")).toBeVisible();
+  await v.getByRole("tab", { name: "US states" }).click();
+  await expect(v).toHaveURL(/level=region/);
+  await v.goto("/places/move?passport=ES&home=IT");
+  await expect(v.getByTestId("move-inputs")).toContainText("ES");
+  await expect(v.getByTestId("move-weights")).toContainText("Getting in with your passport");
+  await v.goto("/places/licences");
+  await v.getByTestId("licence-topics").getByRole("link", { name: /Driving licence/ }).click();
+  await expect(v.getByTestId("licence-topic")).toContainText("Dirección General de Tráfico");
+  await v.goto("/open/data/places");
+  await expect(v.getByTestId("opendata-totals")).toContainText("Read on the source");
+  await expect(v.getByTestId("coverage")).toContainText("Visa for remote workers");
+  await v.goto("/open/data");
+  await expect(v.getByTestId("open-data-places-link")).toBeVisible();
+  await v.goto("/open/source");
+  await expect(v.getByTestId("repositories")).toContainText("internetadventurer-data");
+  await expect(v.getByTestId("work")).toContainText("Countries with no authorities yet");
+  await expect(v.getByTestId("impact")).toContainText("Research by author");
+});
+
 test("place reference: the world index, a country with sourced facts and fun facts, a city, admin sources and the impact page", async ({ page, browser }) => {
   await signIn(page, "owner");
   const r = await page.request.post("/api/v1/admin/reference/refresh", { headers: { origin: new URL(page.url()).origin } });

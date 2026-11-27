@@ -1,5 +1,5 @@
 {
-  "_about": "Every dataset bundled with Internet Adventurer: where it comes from, when it was last refreshed, and how to refresh it. Read by server/features/freshness.ts (Admin \u203a Data, `ia data`). Update `refreshed` whenever you rebuild a file.",
+  "_about": "Every dataset bundled with Internet Adventurer: where it comes from, when it was last refreshed, and how to refresh it. Read by server/features/freshness.ts (Admin › Data, `ia data`). Update `refreshed` whenever you rebuild a file.",
   "datasets": [
     {
       "id": "admin1",
@@ -36,7 +36,7 @@
     },
     {
       "id": "collections",
-      "name": "Curated collections (national parks, wonders, \u2026)",
+      "name": "Curated collections (national parks, wonders, …)",
       "file": "server/data/collections.json",
       "source": "Curated (NPS, UNESCO and others); Wikidata collections refresh on their own",
       "license": "Facts; see each collection's source",
@@ -55,6 +55,17 @@
       "refreshed": "2026-11-16",
       "cadence_days": 730,
       "refresh": "ia data refresh globe   (re-simplify the latest world-atlas, commit and deploy)"
+    },
+    {
+      "id": "opendata",
+      "name": "Open place research (criteria, researched values, profiles, visas, authorities)",
+      "file": "server/data/opendata.json.gz",
+      "source": "internetadventurer-data release 7d1a3cad91ce",
+      "license": "CC0 1.0 (each value cites its source)",
+      "upstream": "https://github.com/dustinwhittle/internetadventurer-data",
+      "refreshed": "2026-11-27",
+      "cadence_days": 30,
+      "refresh": "mise run opendata:pull   (after `uv run ia-data build` in internetadventurer-data), then commit and deploy"
     }
   ]
 }

@@ -258,6 +258,7 @@ Every guide is listed, by what you're doing, in [docs/README.md](docs/README.md)
 | [The API and developer platform](docs/api.md) | the external API, apps, OAuth, webhooks, the platform's pages |
 | [Client libraries](docs/sdks.md) | how the seven libraries are generated, tested, versioned and released |
 | [The phone app](docs/mobile.md) | the Expo app: how it's built, signs in and talks to the API |
+| [Open place research](docs/open-data.md) | our own data repository: researched facts, the atlas, rankings, moving, licences and who does what |
 | [Environment](docs/environment.md) | every key and boot setting |
 | [Troubleshooting](docs/troubleshooting.md) | symptoms, causes and fixes |
 | [Operations](https://github.com/dustinwhittle/internetadventurer-operations/blob/main/ia/docs/README.md) (internetadventurer-operations) | every operational how-to: production from zero, laptop from zero, self-hosting, releases, the runbook |

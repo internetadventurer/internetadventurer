@@ -13,9 +13,33 @@ import * as sup from "../features/superlatives.js";
 import * as discover from "../features/discover.js";
 import { cdn, PUBLIC_MEMBER } from "./helpers.js";
 import { user, userCountries } from "../db/schema.js";
+import * as od from "../features/opendata.js";
+import * as rankings from "../features/rankings.js";
+import * as authoritiesFor from "../features/authorities.js";
+import * as canonical from "../features/canonical.js";
 import type { Env } from "./types.js";
 
 const SUGGESTABLE = new Set(["nickname", "known_for", "best_time_to_visit", "local_tip", "pronunciation", "fun_fact"]);
+
+/** The researched criteria for a place's level, grouped, each with its value and every note a reader needs to trust it
+ * (source, read or found, the date it describes, when it was checked and when it's next due), or marked as a gap. */
+async function researchBlock(place: { id: string; kind: string; cc: string | null }) {
+  const level = place.kind === "venue" ? "place" : place.kind;
+  const r = od.release();
+  const crits = r.criteria.filter((c) => od.appliesAt(c, level, place.cc) && !od.fromClaims(c, level));
+  if (!crits.length) return null;
+  const vals = (await od.valuesFor([place.id], crits, level)).get(place.id) ?? {};
+  const today = new Date().toISOString().slice(0, 10);
+  const groups = r.groups.map((g) => ({ ...g, items: crits.filter((c) => c.group === g.id).map((c) => {
+    const v = vals[c.id], q = v?.qualifiers ?? {};
+    return { id: c.id, label: c.label, description: c.description, unit: c.unit, better: c.better ?? null, read: c.read ?? null, set_by: c.set_by ?? null,
+      value: v?.value ?? null, as_of: v?.as_of ?? null, note: q.note ?? null, source_url: q.url ?? null, publisher: q.publisher ?? null, status: q.status ?? null,
+      checked: q.checked ?? null, next_check: q.next_check ?? null, overdue: Boolean(q.next_check && q.next_check < today), run: q.run ?? null, by: q.by ?? null, inherited: v?.inherited ?? null };
+  }) })).filter((g) => g.items.length);
+  const filled = groups.flatMap((g) => g.items).filter((i) => i.value != null);
+  return { release: r.version, repository: od.DATA_REPO, groups, filled: filled.length, total: crits.length,
+    read: filled.filter((i) => i.status === "read").length, found: filled.filter((i) => i.status === "found").length };
+}
 
 export function referenceRoutes() {
   const app = new Hono<Env>();
@@ -45,7 +69,33 @@ export function referenceRoutes() {
       : null;
     // Discover: the outline, what's there by group, what's inside, the community's favourites and every list covering it
     const local = await discover.localView(pg.place, pg.chain, pg.children);
-    return c.json({ ...pg, superlatives, community, local });
+    // our own research: the researched criteria for this level (with their sources, or a gap to fill), its ranks under
+    // each profile, and who does what here
+    const research = await researchBlock(pg.place);
+    const ranks = await rankings.forPlace(pg.place).catch(() => []);
+    const authorities = authoritiesFor.forPlace(pg.place, pg.chain);
+    const record = await canonical.forPlace(pg, { research, authorities, ranks });
+    return c.json({ ...pg, superlatives, community, local, research, ranks, authorities, canonical: record });
+  });
+
+  // the canonical record alone: one place, or every country (the downloadable atlas), each fact with its source and context
+  app.get("/api/v1/public/place/:slug/canonical", async (c) => {
+    cdn(c, 3600);
+    const pg = await ref.page(c.req.param("slug"));
+    if (!pg) throw new HTTPException(404, { message: "We don't have a page for that place yet." });
+    const research = await researchBlock(pg.place), authorities = authoritiesFor.forPlace(pg.place, pg.chain);
+    return c.json(await canonical.forPlace(pg, { research, authorities, ranks: await rankings.forPlace(pg.place).catch(() => []) }));
+  });
+  app.get("/api/v1/public/canonical/countries", async (c) => {
+    cdn(c, 86_400);
+    const ids = await queryRows<{ id: string }>(db(), sql`select id from places where kind = 'country' order by name`);
+    const out: any[] = [];
+    for (const { id } of ids) {
+      const pg = await ref.page(id);
+      if (pg) out.push(await canonical.forPlace(pg, { research: await researchBlock(pg.place), authorities: authoritiesFor.forPlace(pg.place, pg.chain) }));
+    }
+    c.header("Content-Disposition", `attachment; filename="internet-adventurer-atlas-countries.json"`);
+    return c.json({ format: "ia-canonical/1", licence: "Each fact carries its source's licence; our research is CC0", generated: new Date().toISOString(), places: out });
   });
 
   app.get("/api/v1/public/impact", async (c) => { cdn(c, 300); return c.json(await (await import("../features/contributors.js")).impact()); });
@@ -55,7 +105,22 @@ export function referenceRoutes() {
     const u = c.get("user"), id = c.req.param("id");
     const b = await c.req.json().catch(() => ({}));
     const property = String(b.property ?? ""), value = String(b.value ?? "").trim(), cite = String(b.source_url ?? "").trim();
-    if (!SUGGESTABLE.has(property)) throw new HTTPException(400, { message: `Suggest one of: ${[...SUGGESTABLE].join(", ")}.` });
+    // a researched criterion: it needs a source, and it joins the open data (exported to the data repository once accepted)
+    const crit = od.criterion(property);
+    if (crit) {
+      const place = await queryOne<{ kind: string; cc: string | null }>(db(), sql`select kind, cc from places where id = ${id}`);
+      if (!place) throw new HTTPException(404, { message: "No such place." });
+      if (!od.appliesAt(crit, place.kind, place.cc) || od.fromClaims(crit, place.kind)) throw new HTTPException(400, { message: `${crit.label} isn't researched for this place.` });
+      if (!/^https:\/\/\S+$/.test(cite)) throw new HTTPException(400, { message: "A researched fact needs its source: the https:// page that shows it." });
+      if (!value || value.length > 500) throw new HTTPException(400, { message: "Write the value (up to 500 characters)." });
+      const parsed = crit.read === "number" ? Number(value.replace(/[, ]/g, "")) : crit.read === "count" ? value.split(/[;\n]/).map((s) => s.trim()).filter(Boolean) : value;
+      if (crit.read === "number" && !Number.isFinite(parsed)) throw new HTTPException(400, { message: `${crit.label} is a number (in ${crit.unit}).` });
+      await db().execute(sql`insert into claims(place_id, property, value, unit, as_of, source_id, source_ref, retrieved_at, license, status, contributor, qualifiers)
+        values (${id}, ${property}, ${JSON.stringify(parsed)}::jsonb, ${crit.unit}, ${String(b.as_of ?? "").slice(0, 20) || null}, 'community', ${u.id}, ${Math.floor(Date.now() / 1000)}, 'CC0-1.0', 'pending', ${u.id},
+          ${JSON.stringify({ criterion: property, url: cite, reference_url: cite, status: "found", checked: new Date().toISOString().slice(0, 10) })}::jsonb)`);
+      return c.json({ pending: true, note: "Thanks! An editor checks the source, then it shows on the page and joins the open data (CC0)." }, 201);
+    }
+    if (!SUGGESTABLE.has(property)) throw new HTTPException(400, { message: `Suggest one of: ${[...SUGGESTABLE].join(", ")}, or a researched fact.` });
     if (value.length < 2 || value.length > 500) throw new HTTPException(400, { message: "Write between 2 and 500 characters." });
     if (cite && !/^https:\/\/\S+$/.test(cite)) throw new HTTPException(400, { message: "A source must be an https:// link." });
     if (!(await queryOne(db(), sql`select 1 from places where id = ${id}`))) throw new HTTPException(404, { message: "No such place." });
