@@ -1,6 +1,6 @@
 # Releasing the open data
 
-How a change in the open data repository (internetadventurer-data: criteria, research runs, profiles, the visa
+How a change in the open data repository (internetadventurer/data: criteria, research runs, profiles, the visa
 relation, the authorities archive) reaches internetadventurer.com. How it's built and where each part shows:
 [Open place research](../../docs/open-data.md).
 

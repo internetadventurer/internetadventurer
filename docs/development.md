@@ -145,7 +145,7 @@ libraries with `mise run sdk` ([Client libraries](sdks.md)) and add a test to `t
 <details>
 <summary><b>A researched fact, a criterion, a profile or an authority</b></summary>
 
-They live in the data repository (internetadventurer-data), not here: add them there following its CONTRIBUTING.md,
+They live in the data repository (internetadventurer/data), not here: add them there following its CONTRIBUTING.md,
 run `uv run ia-data build`, then `mise run opendata:pull` here and commit `server/data/opendata.json.gz`. The next
 deploy syncs them into claims; [Open place research](open-data.md) explains where each part shows.
 </details>
@@ -219,7 +219,7 @@ A page becomes editable by wrapping its content in `<Overridable page="key">`.
 <summary><b>Costs and modes</b></summary>
 
 `server/features/costs.ts` meters requests and CPU, prices the month, and picks normal, low-cost or minimal mode; a
-feature reads `effectsNow()` to scale itself down. The cost models live.
+feature reads `effectsNow()` to scale itself down. The cost models live in [`ops/docs/models/`](../ops/docs/models).
 </details>
 
 ## Tests

@@ -1,7 +1,7 @@
 <img src="assets/banner-open-data.svg" alt="Open place research: Criteria, sourced values, rankings, moving, authorities and the atlas, from our own open data repository." width="100%" />
 
 Our own place research lives in a separate repository,
-[internetadventurer-data](https://github.com/internetadventurer/data) (private until the first public
+[internetadventurer/data](https://github.com/internetadventurer/data) (private until the first public
 release). Its built release is bundled with each deploy and powers six things on the site. This page covers how the
 release gets in, what each part does and where its code lives.
 
@@ -20,7 +20,7 @@ release gets in, what each part does and where its code lives.
 ## How the release gets in
 
 ```sh
-cd ../internetadventurer-data && uv run ia-data build   # check every file, write dist/ia-research.json
+cd ../data && uv run ia-data build             # check every file, write dist/ia-research.json
 cd ../internetadventurer.com && mise run opendata:pull  # gzip it into server/data/opendata.json.gz, date it in the manifest
 ```
 

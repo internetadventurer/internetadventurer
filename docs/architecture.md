@@ -514,7 +514,7 @@ the same city, and only with at least 3 peers.
 ### Our own research
 
 Beside the open sources, the reference carries our own research. It is an open data repository
-(internetadventurer-data: criteria, researched values, profiles, the visa relation and the authorities archive), built
+(internetadventurer/data: criteria, researched values, profiles, the visa relation and the authorities archive), built
 into a release that each deploy bundles. Its values become claims with source `research`, so they sit on place pages
 beside Wikidata and the World Bank, with the same history. The rankings, best places to move to, the licences pages and
 each place's canonical record (the atlas) are computed from all of it. See [Open place research](open-data.md).
