@@ -63,7 +63,9 @@ sequenceDiagram
   conditional GETs (ETag from the member's data version and last pass, `304` when nothing changed, revalidated after
   every pass and every real-time push); community pages use Vercel Runtime Cache (tagged, cleared when a member's
   stats change) and CDN `s-maxage` headers.
-* **Email:** beta approvals and denials (with the reason) and email-change confirmations through Resend.
+* **Email:** through Resend: beta approvals and denials (with the reason), account and email-change confirmations,
+  sign-in links, password resets, archive-ready notices, safety alerts and newsletter confirmations
+  (`server/features/email-templates.ts`).
 * **Performance metrics:** Vercel Speed Insights (cookieless), skipped for Do Not Track / Global Privacy Control.
 
 ## API layout
@@ -79,7 +81,8 @@ sequenceDiagram
 * **Account:** sync progress, *Sync now* / *Re-sync everything* (re-fetches all history; data stays in place),
   display name and home city, email (changed with a confirmation link), signed-in devices (sign out any or all
   others), public or private profile, export everything as a ZIP (every table as JSON Lines including the raw Foursquare
-  responses, summary stats, GeoJSON + KML of checkins and saved places), delete account and data.
+  responses, summary stats, GeoJSON + KML of checkins and saved places, and `everything-else.json`: every other table
+  that names the member, without secrets, from `/api/v1/account/export-more`), delete account and data.
 * **Writes to Foursquare** only with *Save & publish on my Foursquare account* on (off by default): best-of places
   are added to Saved, and best-of lists are published only for what the member picks (Best of the World, Best of my
   saved places, or a country with its region and province lists). Turning it off parks everything queued at once.

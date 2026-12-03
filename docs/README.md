@@ -94,8 +94,10 @@ One repository holds everything that runs Internet Adventurer: the site and its 
 infrastructure as code (R2, Vercel, GitHub, DNS), the monthly data jobs (open places, map tiles), the Kubernetes examples
 and every operational how-to (above). Engineering docs (how a thing is built and changed) live here in `docs/`; how-tos
 for running, releasing and recovering it live in `ops/docs/`, next to the infrastructure. Each links to the other where
-they meet. The open place research is its own repository, [internetadventurer/data](https://github.com/internetadventurer/data).
-Machine setup comes from the shared operations core, not from here.
+they meet. The open place research is its own repository, [internetadventurer/data](https://github.com/internetadventurer/data):
+check it out beside this one and bring its release in with `mise run opendata:pull`. GitHub Actions is paused for now,
+so the checks run locally (`mise run check`) and the monthly data jobs run by hand. Machine setup comes from the shared
+operations core, not from here.
 
 ## How these docs are written
 

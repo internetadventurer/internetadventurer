@@ -16,7 +16,7 @@ Signing keys and store credentials live in EAS; nobody keeps them on a laptop.
 
 ## A store release
 
-1. **Check** in `apps/mobile/`: `pnpm exec tsc --noEmit`, `pnpm exec expo-doctor`, `pnpm exec expo export --platform ios`.
+1. **Check** in `apps/mobile/`: `pnpm exec tsc --noEmit`, `pnpm dlx expo-doctor`, `pnpm exec expo export --platform ios`.
 2. **Version:** raise `version` in `apps/mobile/app.json` (what people see); EAS raises the build numbers.
 3. **Build** both platforms in the cloud:
 

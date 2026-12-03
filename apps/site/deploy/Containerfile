@@ -7,7 +7,6 @@ FROM node:26-slim AS build
 WORKDIR /app
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-COPY patches patches
 COPY apps/site/package.json apps/site/
 COPY apps/site/web/package.json apps/site/web/
 RUN pnpm install --frozen-lockfile --filter @internetadventurer/site --filter @internetadventurer/web

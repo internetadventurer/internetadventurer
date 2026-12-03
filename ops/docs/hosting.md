@@ -11,7 +11,7 @@ door is before the night you're locked out. That's why there's a quarterly drill
 | Database | Neon (serverless, scales to zero) | CloudNativePG, 3 instances | CloudNativePG, 3 instances |
 | Object storage | R2: `internetadventurer`, `internetadventurer-backup` | the same R2 buckets | the same R2 buckets |
 | Secrets | Vercel environment | SOPS in this repository (Flux decrypts) | SOPS, or Secret Manager |
-| Code | the app repository (Git deploys) | the app's container and Helm chart (`deploy/`) | same as B |
+| Code | this repository, built from `apps/site` (Git deploys) | the app's container and Helm chart (`apps/site/deploy/`) | same as B |
 | Infrastructure | `ops/infra/vercel`, `ops/infra/storage` | `ops/infra/hetzner` (`active = false`), `ops/infra/kubernetes` | `ops/infra/kubernetes/gke` |
 | Cost a month, today | **≈ $47** | **≈ $0.09** while cold; ≈ $84 active (≈ $36 if Hetzner sells CX23 again) | ≈ $124 |
 | Cost a month, 10× today | ≈ $347 | ≈ $85 active | ≈ $125 |
@@ -44,7 +44,7 @@ age key for the SOPS secrets.
 1. **Decide.** Fail over when Vercel or Neon has been down for more than an hour, with no fix time given (vercel-status.com,
    neonstatus.com), or when the decision is to move. If Neon is still readable, take a fresh backup first (`ia backup start`), so
    the restore loses nothing.
-2. **Build.** `cd ia && direnv allow && mise run plan hetzner`, then apply with the cluster on:
+2. **Build.** `cd ops && direnv allow && mise run plan hetzner`, then apply with the cluster on:
    `tofu -chdir=infra/hetzner apply -var active=true -var 'admin_cidrs=["<your address>/32"]'`. That's about 2 minutes; `monthly_eur`
    in the output is what it now costs.
 3. **Bootstrap Talos and the platform.** Follow [`infra/kubernetes/hetzner-talos/README.md`](../infra/kubernetes/hetzner-talos/README.md)

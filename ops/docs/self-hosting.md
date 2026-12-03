@@ -14,14 +14,14 @@ Like a franchise kit: the recipe (the code, `vercel.json`) is the same everywher
 
 | On Vercel | Self-hosted | Where |
 |---|---|---|
-| Functions + routing (`vercel.json`) | one container, `server/node.ts`, reading the same `vercel.json` (rewrites, header rules, redirects) and adding the computed CSP | `deploy/Containerfile` |
-| Vercel Cron (`*/30 * * * *`) | a Kubernetes CronJob calling `/api/v1/vercel/cron/schedule` with `CRON_SECRET` | `deploy/helm/…/scheduler.yaml` |
+| Functions + routing (`vercel.json`) | one container, `server/node.ts`, reading the same `vercel.json` (rewrites, header rules, redirects) and adding the computed CSP | `apps/site/deploy/Containerfile` |
+| Vercel Cron (`*/30 * * * *`) | a Kubernetes CronJob calling `/api/v1/vercel/cron/schedule` with `CRON_SECRET` | `apps/site/deploy/helm/…/scheduler.yaml` |
 | Vercel Queues | `QUEUE_MODE=local`: the database queue, drained in-process | set by the image |
-| Build step `pnpm run db:migrate` | an init container running the same migration | `deploy/helm/…/deployment.yaml` |
-| Neon | CloudNativePG in the cluster (three instances, restored from the app's latest backup, WAL archived to the backup bucket) | ops repo |
+| Build step `pnpm run db:migrate` | an init container running the same migration | `apps/site/deploy/helm/…/deployment.yaml` |
+| Neon | CloudNativePG in the cluster (three instances, restored from the app's latest backup, WAL archived to the backup bucket) | `ops/infra/kubernetes/cnpg` |
 | Cloudflare R2 | the same R2 buckets and keys: nothing to move on a failover, and no egress fees (any S3 store works too: Admin › Backups › Storage) | Admin |
-| Vercel environment variables | a Kubernetes Secret, written by Flux from SOPS-encrypted files in the ops repo | ops repo |
-| Vercel's CDN and TLS | the Gateway (Gateway API) with cert-manager; a CDN in front is optional | ops repo |
+| Vercel environment variables | a Kubernetes Secret, written by Flux from SOPS-encrypted files | `ops/infra/kubernetes/secrets` |
+| Vercel's CDN and TLS | the Gateway (Gateway API) with cert-manager; a CDN in front is optional | `ops/infra/kubernetes` |
 
 Everything that isn't a key is set in **Admin › Setup** after the first start, exactly as on Vercel.
 
@@ -35,7 +35,7 @@ DATABASE_URL=… BETTER_AUTH_URL=https://your.site BETTER_AUTH_SECRET=… pnpm s
 ```
 
 Container, from the repository root: `docker build -f apps/site/deploy/Containerfile -t ghcr.io/<owner>/internetadventurer:<sha> .` (or run the
-**Container image** workflow by hand: it builds and pushes to GHCR; it never runs on its own). Kubernetes: the chart in
+**Container image** workflow by hand once GitHub Actions is back: it builds and pushes to GHCR; it never runs on its own). Kubernetes: the chart in
 `apps/site/deploy/helm/internetadventurer` (values: image, `siteUrl`, `ownerEmail`, `existingSecret`); the cluster, database,
 storage and secrets for Hetzner and Google are in `ops/infra/kubernetes/`.
 

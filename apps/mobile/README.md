@@ -17,12 +17,13 @@ the "Powered by Foursquare" credit its terms require.
 ## Run it
 
 1. Register the app at `/platform/dashboard` (no client secret: a native app is a public client) with the redirect
-   URI `com.internetadventurer.app:/oauth`, and for Expo Go also the `exp://…/--/oauth` address `npx expo start`
+   URI `com.internetadventurer.app:/oauth`, and for Expo Go also the `exp://…/--/oauth` address the dev server
    prints (local network only).
 2. `cp .env.example .env` and set `EXPO_PUBLIC_IA_CLIENT_ID` to its client id.
-3. `npm install`, then `npx expo start` (Expo Go or a development build).
+3. `pnpm install` at the repository root (one workspace, one lockfile), then `mise run mobile` (Expo Go or a development
+   build).
 
-Checks: `npm run typecheck`, `npx expo export --platform ios` (bundles without a device). Builds and store
+Checks: `pnpm --filter @internetadventurer/mobile typecheck` (or `pnpm turbo run typecheck`), `pnpm exec expo export --platform ios` (bundles without a device). Builds and store
 submissions go through EAS (`npx eas-cli@latest build`); the bundle id and package are `com.internetadventurer.app`.
 
 The app asks for `checkins`, `checkin` and `places`; the member can untick any of them on the consent screen.

@@ -78,7 +78,9 @@ One line, from nothing to a running site (the repository is private, so the GitH
 gh repo clone internetadventurer/internetadventurer && cd internetadventurer && mise run setup
 ```
 
-[`apps/site/scripts/setup.sh`](apps/site/scripts/setup.sh) (`mise run setup`) installs everything, and is safe to run again at any time:
+[`apps/site/scripts/setup.sh`](apps/site/scripts/setup.sh) installs everything, and is safe to run again at any time.
+`mise run setup` runs it without the System step (you have mise already); on a machine without mise, run
+`apps/site/scripts/setup.sh` from the clone instead:
 
 | Step | What happens |
 |---|---|
@@ -124,12 +126,13 @@ Every task is a `mise run` name (`mise tasks` lists them with what each does); t
 | `mise run services` | start Postgres and the S3 store in containers (`docker compose down` stops them; `down -v` starts clean) |
 | `mise run test` | the server tests (Vitest) against Postgres and stand-ins for Foursquare, S3 and mail |
 | `mise run build` then `mise run e2e` | the browser tests (Playwright): every journey through the whole app |
-| `mise run check` | every check that gates a deploy, in order, stopping at the first failure (`ia check`) |
+| `mise run check` | every check that gates a deploy, in order, stopping at the first failure (`ia check` runs the same, without the ops checks) |
+| `mise run opendata:pull` | bring in the open data release from a checkout of `internetadventurer/data` beside this one |
 | `mise run db:generate -- --name <what>` · `mise run db:migrate` | a migration from `server/db/schema.ts` · apply them |
 | `mise run sdk` · `mise run sdk:test` | regenerate the client libraries from the OpenAPI document · run each one's own tests ([docs/sdks.md](docs/sdks.md)) |
 | `mise run mobile` | the phone app's dev server ([mobile/](apps/mobile/README.md)) |
 | `mise run docs` | redraw the docs' banners, regenerate the environment list, check every link |
-| `docker compose --profile app up --build` | the production container image on `http://localhost:3000` |
+| `docker compose --profile app up --build` | the production container image on `http://localhost:3000` (from `apps/site`) |
 | `mise run ia -- help` | the operations CLI (below) |
 
 ## What's in the repository
@@ -154,16 +157,16 @@ internetadventurer/
 ├── ops/                      how it runs in production: infrastructure as code, the monthly data jobs, every operational how-to (ops/README.md)
 ├── docs/                     every product and engineering guide (start at docs/README.md); docs/assets holds the banners
 ├── .devcontainer/            the dev container: the toolchain and services, ready
-├── .github/workflows/        ci (every check), ops-* (the scheduled data jobs and ops checks), image, links
+├── .github/workflows/        ci, ops-* (the scheduled data jobs), image, links: dormant while GitHub Actions is paused
 ├── mise.toml                 the toolchain and every task (mise tasks)
-├── package.json  pnpm-workspace.yaml  turbo.json    the pnpm workspace and Turborepo's tasks
-└── patches/                  fixes carried for dependencies until upstream ships them (none today)
+└── package.json  pnpm-workspace.yaml  turbo.json    the pnpm workspace and Turborepo's tasks
 ```
 
 The operational how-tos (from zero to production, your laptop from zero, self-hosting, releasing the client
 libraries and the phone app, the runbook), the infrastructure as code (R2, Vercel, GitHub, DNS) and the monthly data
 jobs live in [`ops/`](ops/README.md). The open place research is its own repository,
-[internetadventurer/data](https://github.com/internetadventurer/data).
+[internetadventurer/data](https://github.com/internetadventurer/data): check it out beside this one (as `../data` or
+`../internetadventurer-data`), build it there (`uv run ia-data build`), then `mise run opendata:pull` here.
 
 ## How it fits together
 
@@ -201,7 +204,8 @@ and never shows a value.
 
 ## Quality gates
 
-Nothing ships unless all of these pass, locally (`mise run check`) and in CI ([`ci.yml`](.github/workflows/ci.yml)):
+Nothing ships unless all of these pass. GitHub Actions is paused (billing), so they run on your machine with
+`mise run check` before you push; the workflows in `.github/workflows/` are kept but don't run.
 
 | Gate | Command |
 |---|---|
@@ -210,15 +214,15 @@ Nothing ships unless all of these pass, locally (`mise run check`) and in CI ([`
 | The builds (the web app, the docs staged into the site) | `pnpm turbo run build` |
 | Server tests against fakes | `pnpm turbo run test` |
 | Browser journeys, through the self-hosted server | `pnpm turbo run e2e` |
-| Docs: banners and links | `mise run docs` (also a test) |
+| Docs: banners and links | `pnpm --filter @internetadventurer/site exec tsx scripts/docs.ts --check` (`mise run docs` also redraws and regenerates) |
 | The ops layer: OpenTofu format, the jobs' code, the cost table | `mise run ops:check` |
 
 ## Deploying
 
-**Vercel is the primary.** Pushing to `main` deploys to production at
+**Vercel is the primary.** It builds from Root Directory `apps/site`, with files outside it included. Pushing to `main` deploys to production at
 [internetadventurer.com](https://internetadventurer.com) (the Vercel host is internetadventurer-com.vercel.app); the
 build runs migrations, builds the app and writes deploy-time snapshots and prerendered pages. Branches get previews.
-`ia deploy` runs every check first, then pushes.
+Nothing checks a push for you, so run `mise run check` first; `ia deploy` runs `ia check`, then pushes.
 
 **Hetzner is the cold standby.** The same app runs as one container (`apps/site/server/node.ts` reads `vercel.json`, so routing and
 headers match) on Kubernetes with CloudNativePG and the same R2 buckets. Talos on Hetzner Cloud is kept as code with nothing
@@ -238,7 +242,7 @@ The administrator runs the site from **Admin** (Setup, Members, Analytics, Opera
 Settings) or from a terminal with **`ia`**, which calls the same admin API with a personal ops token:
 
 ```sh
-ia status                     # health, mode, sync fleet, latest deploy
+ia status                     # health, cost mode, spend, offline cache, data that needs attention
 ia costs mode low             # spend, forecast; switch to low-cost mode now
 ia data refresh tiles         # data freshness; start a refresh
 ia members pending            # sign-ups waiting; ia approve <id>
@@ -262,6 +266,7 @@ Every guide is listed, by what you're doing, in [docs/README.md](docs/README.md)
 | [The API and developer platform](docs/api.md) | the external API, apps, OAuth, webhooks, the platform's pages |
 | [Client libraries](docs/sdks.md) | how the seven libraries are generated, tested, versioned and released |
 | [The phone app](docs/mobile.md) | the Expo app: how it's built, signs in and talks to the API |
+| [Contributing](docs/contributing.md) · [Localization](docs/localization.md) · [Governance](docs/governance.md) · [Giving back](docs/giving-back.md) | adding who handles what in a place · the five languages · who owns and runs it · what we give back to open data |
 | [Open place research](docs/open-data.md) | our own data repository: researched facts, the atlas, rankings, moving, licences and who does what |
 | [Environment](docs/environment.md) | every key and boot setting |
 | [Troubleshooting](docs/troubleshooting.md) | symptoms, causes and fixes |

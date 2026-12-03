@@ -16,7 +16,7 @@ export default defineConfig({
   plugins: [solid(), tailwindcss(), servedByApi],
   resolve: { alias: { "~": "/src" } },
   server: {
-    // `npm run dev` at the repo root starts this on :8000 and the API on :8001.
+    // `mise run dev` at the repository root starts this on :8000 and the API on :8001.
     port: 8000,
     strictPort: true,
     proxy: Object.fromEntries(["/api", "/checkins/export", "/top/export", "/best/export", "/atlas/export", "/trips/export", "/lists/export", "/collections/export", "/journeys/export", "/story/export", "/community/export", "/tripplaces/export", ...SERVED_BY_API.map((f) => `/${f}`)]

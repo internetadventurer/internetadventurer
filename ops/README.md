@@ -33,20 +33,24 @@ ops/
     runbook.md                   symptom → cause → fix, for whoever is on call
     dns-migration.md             the registrar and DNS for every domain
     models/                      cost models: hosting.py (designs), forecast.py (growth), paid_places_model.py
-../.github/workflows/ops-*.yml   ops-places, ops-protomaps, ops-fsq-os (the jobs) and ops-ci (checks for this folder)
+../.github/workflows/ops-*.yml   ops-places, ops-protomaps, ops-fsq-os (the jobs) and ops-ci (checks for this folder); dormant while Actions is paused
 ```
 
 ## Where it fits
 
 | Part | Where | Owns |
 |---|---|---|
-| Machines | the operations core, [Alyrova](https://github.com/dustinwhittle/operations) (generic, not in this repository) | hardening, packages, stacks, dotfiles, the bootstrap |
+| Machines | the operations core, [dustinwhittle/operations](https://github.com/dustinwhittle/operations) (generic, not in this repository) | hardening, packages, stacks, dotfiles, the bootstrap |
 | Production | `ops/` (here) | infrastructure, scheduled data jobs, runbooks |
 | Product | `apps/site` (here) | the app and its runtime operations: Admin, the `ia` CLI, cost guard, offline mode, backups, storage layout |
 
 The app never depends on `ops/` at run time: it reads its settings from Vercel and its data from Postgres and R2. `ops/` creates those
 resources and runs the long jobs; the app's Admin › Data starts the jobs through the GitHub API (the repository is set in
 Admin › Settings › Operations repository: `internetadventurer/internetadventurer`).
+
+GitHub Actions is paused (billing), so the workflows don't run: a job started from Admin › Data waits until Actions is
+back. Meanwhile run the jobs by hand (`uv run ops/jobs/places/enrich.py`, `uv run ops/jobs/places/fsq_os_to_r2.py`,
+`bash ops/jobs/protomaps-to-r2.sh`, from the repository root); [docs/operations.md](docs/operations.md) has the schedule.
 
 ## Where it runs
 
@@ -57,7 +61,7 @@ reasons, the failover steps and the drill.
 
 ## A new machine
 
-Start with [docs/laptop-from-zero.md](docs/laptop-from-zero.md) (the operations core's bootstrap, then this repository), then
+Start with [docs/laptop-from-zero.md](docs/laptop-from-zero.md) (a locked-down laptop, then this repository), then
 [docs/developer-from-zero.md](docs/developer-from-zero.md). From a ready machine:
 
 ```sh
@@ -89,5 +93,7 @@ is in [docs/dns-migration.md](docs/dns-migration.md).
 ## Checks
 
 `mise run ops:check` from the repository root (also part of `mise run check`): OpenTofu formatting, the jobs' Python (ruff) and shell
-(shellcheck), and the hosting cost table against its model. `ops-ci` runs the same, plus `tofu validate` per stack and `dnscontrol check`.
+(shellcheck), and the hosting cost table against its model. `ops-ci` adds `tofu validate` per stack and `dnscontrol check`; while
+Actions is paused, run those yourself after changing a stack (`tofu -chdir=infra/<stack> init -backend=false && tofu -chdir=infra/<stack> validate`,
+`cd infra/dns && dnscontrol check`).
 Every file here starts with `@purpose` and `@why`.

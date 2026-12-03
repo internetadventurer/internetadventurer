@@ -9,3 +9,8 @@ packages:
 allowBuilds:
   esbuild: true
 
+# Security floors for transitive dependencies (pnpm reads overrides here, not from a package's package.json).
+overrides:
+  "@vercel/queue>minimatch": ^11.0.9
+  "@vercel/queue>@vercel/oidc": ^4.0.9
+  "@esbuild-kit/core-utils>esbuild": ^0.25.12

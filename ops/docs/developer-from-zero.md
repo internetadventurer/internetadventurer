@@ -33,7 +33,9 @@ gh repo clone internetadventurer/internetadventurer && cd internetadventurer && 
 
 Setup installs the toolchain, packages, browsers and local services, writes a `.env` with fresh local secrets,
 migrates the database and ends with the doctor (`mise run doctor`), which lists anything still missing with the
-command that fixes it. Details: [Development › From zero](../../docs/development.md#from-zero).
+command that fixes it. Details: [Development › From zero](../../docs/development.md#from-zero). Working on the open data too? Clone
+`internetadventurer/data` beside this one (`gh repo clone internetadventurer/data`); `mise run opendata:pull` reads its
+release from there.
 
 ## 4. Or the dev container
 
@@ -59,8 +61,10 @@ API: [The API](../../docs/api.md) and [Client libraries](../../docs/sdks.md).
 **You.** Pick something small, make it on a branch, and before asking for review run every gate:
 
 ```sh
-mise run check    # types, unused code, docs, build, server and browser tests
+mise run check    # types, unused code, docs, build, server and browser tests, the ops checks
 ```
+
+GitHub Actions is paused (billing), so nothing runs these for you on a pull request: run them yourself and say so.
 
 A change in behaviour updates its doc in the same commit. **An admin** reviews and merges; deploying is
 `ia deploy` (every check again, then a push that Vercel deploys).

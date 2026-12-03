@@ -3,8 +3,8 @@
 #       which CI downloads; nothing here touches a real account (no backend, no credentials).
 name: ops-ci
 on:
-  push: { paths: ["ia/**", "org/local.yml", ".github/workflows/ia-*.yml"] }
-  pull_request: { paths: ["ia/**", "org/local.yml", ".github/workflows/ia-*.yml"] }
+  push: { paths: ["ops/**", ".github/workflows/ops-*.yml"] }
+  pull_request: { paths: ["ops/**", ".github/workflows/ops-*.yml"] }
 permissions: { contents: read }
 jobs:
   infra:

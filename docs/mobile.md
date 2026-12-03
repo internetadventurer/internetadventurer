@@ -51,7 +51,7 @@ network (the phone can't reach `localhost`), and register the `exp://…/--/oaut
 cd apps/mobile
 pnpm exec tsc --noEmit                 # types
 pnpm exec expo export --platform ios   # bundles without a device or simulator
-pnpm exec expo-doctor                  # dependency and config problems
+pnpm dlx expo-doctor                   # dependency and config problems (not a dependency, so dlx fetches it)
 ```
 
 `ios/` and `android/` are generated (continuous native generation): configure native behaviour in `app.json` and its

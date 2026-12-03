@@ -131,13 +131,15 @@ change all five together in one commit.
 ## 5. Clone and set up the repository
 
 ```sh
-gh repo clone <owner>/internetadventurer && cd internetadventurer
+gh repo clone internetadventurer/internetadventurer && cd internetadventurer
 mise run setup
 ```
 
-`setup.sh` is safe to run again and skips whatever is done already. It installs a container runtime (OrbStack on macOS,
-Docker Engine on Ubuntu), the toolchain from `mise.toml` (Node 26, Python, uv, the Vercel and GitHub CLIs), every npm
-package and Playwright's browser. It starts Postgres and an S3 store in containers, writes `.env` with fresh local secrets,
+`setup.sh` is safe to run again and skips whatever is done already. `mise run setup` skips its system step, so install a
+container runtime first (OrbStack on macOS: `brew install --cask orbstack`; Docker Engine on Ubuntu:
+`sudo apt install -y docker.io docker-compose-v2`), or run `apps/site/scripts/setup.sh` directly, which does it for you.
+It installs the toolchain from `mise.toml` (Node 26, pnpm, Python, uv, the Vercel and GitHub CLIs), every package in the
+pnpm workspace and Playwright's browser. It starts Postgres and an S3 store in containers, writes `.env` with fresh local secrets,
 and runs the migrations. On Ubuntu it may add you to the `docker` group; log out and back in, then run it again.
 
 Then sign in to Vercel as **yourself** (a team member, not the role account): `vercel login`.
@@ -145,7 +147,7 @@ Then sign in to Vercel as **yourself** (a team member, not the role account): `v
 ## 6. Prove it works
 
 ```sh
-mise run check    # types, unused code, the build, unit and browser tests
+mise run check    # types, unused code, the build, docs, unit and browser tests, the ops checks
 mise run dev      # http://localhost:8000
 ```
 

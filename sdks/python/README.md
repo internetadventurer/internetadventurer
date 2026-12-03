@@ -37,5 +37,5 @@ Get a key at https://internetadventurer.com/platform/dashboard (your own data), 
 uv run --with httpx --with pytest pytest   # or: pip install -e . pytest && pytest
 ```
 
-Built by `mise run sdk` in the internetadventurer.com repository (`scripts/sdks.ts`); how the libraries are made,
+Built by `mise run sdk` in the internetadventurer/internetadventurer repository (`scripts/sdks.ts`); how the libraries are made,
 tested, versioned and released: `docs/sdks.md`. Changes: [CHANGELOG](../CHANGELOG.md).

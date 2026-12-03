@@ -29,7 +29,7 @@
   },
   "customizations": {
     "vscode": {
-      "extensions": ["dbaeumer.vscode-eslint", "bradlc.vscode-tailwindcss", "ms-playwright.playwright", "vitest.explorer", "hverlin.mise-vscode", "github.vscode-github-actions"]
+      "extensions": ["bradlc.vscode-tailwindcss", "ms-playwright.playwright", "vitest.explorer", "hverlin.mise-vscode", "github.vscode-github-actions"]
     }
   }
 }

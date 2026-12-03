@@ -2,7 +2,7 @@
 
 Our own place research lives in a separate repository,
 [internetadventurer/data](https://github.com/internetadventurer/data) (private until the first public
-release). Its built release is bundled with each deploy and powers six things on the site. This page covers how the
+release). Its built release is bundled with each deploy and powers the parts of the site below. This page covers how the
 release gets in, what each part does and where its code lives.
 
 ## What it feeds
@@ -22,8 +22,8 @@ release gets in, what each part does and where its code lives.
 ## How the release gets in
 
 ```sh
-cd ../data && uv run ia-data build             # check every file, write dist/ia-research.json
-cd ../internetadventurer.com && mise run opendata:pull  # gzip it into server/data/opendata.json.gz, date it in the manifest
+cd ../data && uv run ia-data build             # check every file, write dist/ia-research.json (or ../internetadventurer-data)
+cd ../internetadventurer && mise run opendata:pull  # gzip it into server/data/opendata.json.gz, date it in the manifest
 ```
 
 Commit and deploy. On the next reference tick, `opendata.sync()` turns every value into a claim with source `research`.

@@ -21,6 +21,17 @@ for (const [path, heading] of [["/", "Everywhere you.ve been"], ["/community", "
   });
 }
 
+// TanStack/query#12031: on Solid 2, solid-query rc.5 marked a successful query as failed during a transition and fetched
+// it again, so every public page made each API call twice. rc.6 fixed it; this keeps it fixed.
+test("a public page asks the API once per query @smoke", async ({ page }) => {
+  const hits: string[] = [];
+  page.on("request", (r) => { if (new URL(r.url()).pathname === "/api/v1/public/numbers") hits.push(r.url()); });
+  await page.goto("/");
+  await expect(page.getByTestId("home-numbers")).toBeVisible();
+  await page.waitForTimeout(1500);
+  expect(hits).toHaveLength(1);
+});
+
 test("built-with shows live numbers @smoke", async ({ page }) => {
   await page.goto("/built-with");
   await expect(page.getByTestId("numbers")).toContainText("checkins");

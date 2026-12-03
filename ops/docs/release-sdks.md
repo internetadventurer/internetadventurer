@@ -1,7 +1,7 @@
 # Releasing the client libraries
 
 How a new version of the client libraries reaches npm, PyPI, Packagist, the Go module proxy and RubyGems. How they're
-made and tested is in the app repository: [Client libraries](../../docs/sdks.md).
+made and tested: [Client libraries](../../docs/sdks.md).
 
 ## Once: the accounts
 
@@ -20,7 +20,7 @@ download (`/sdk/internetadventurer.go`) as the way in.
 
 1. **Decide the version.** New operations or parameters: a minor release (2.1.0). A renamed or reshaped method: a
    major one (3.0.0), which also moves Go's module path to `…/sdks/go/v3`. Fixes only: a patch.
-2. **Prepare** in the app repository, on main, up to date:
+2. **Prepare** in this repository, on main, up to date:
 
    ```sh
    mise run sdk:release -- 2.1.0
@@ -30,7 +30,7 @@ download (`/sdk/internetadventurer.go`) as the way in.
    regenerates every library, runs each one's tests in its own language and builds the packages. It publishes nothing,
    and ends by printing exactly what publishing will run. All five toolchains must be installed: a release can't skip
    a language.
-3. **Review and commit** the new version, the changelog and the regenerated files, then deploy (`ia deploy`) so the
+3. **Review and commit** the new version, the changelog and the regenerated files, then deploy (`mise run check` and push, or `ia deploy`) so the
    site's downloads and libraries page match.
 4. **Publish**, with the tokens in your shell's memory only (`direnv` loads them from the vault):
 

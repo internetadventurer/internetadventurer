@@ -53,7 +53,10 @@ flowchart TB
 | [Cloudflare R2](https://developers.cloudflare.com/r2/) | object storage, two buckets | S3-compatible with **no egress fees**, so serving map tiles and downloading backups costs nothing per byte; any S3 store works instead |
 | [Foursquare](https://foursquare.com/developers/home) | identity and data | the source of each member's history; OAuth gives a token per member; push announces new checkins |
 | [Resend](https://resend.com) | email | approvals, sign-in links and notices |
-| [GitHub Actions](https://github.com/features/actions) | CI and the monthly data jobs | long-running work (the open-places enrichment, the 120 GB map copy) that doesn't fit in a function; the jobs live |
+| [GitHub Actions](https://github.com/features/actions) | the monthly data jobs (paused for now, see below) | long-running work (the open-places enrichment, the 120 GB map copy) that doesn't fit in a function; the jobs live in `ops/jobs/` |
+
+GitHub Actions is paused (billing): the workflows stay in `.github/workflows/` but don't run, and every check runs
+locally with `mise run check` before a push.
 
 Vercel is the primary and only live deployment. Hetzner Cloud is the cold standby: the same app as one container on
 Kubernetes ([self-hosting](../ops/docs/self-hosting.md)), written down as code in `ops/` with nothing running, about
@@ -93,6 +96,7 @@ flowchart LR
 |---|---|
 | `web/src/routes/` | one file per page, lazy-loaded |
 | `web/src/lib/` | `api.ts` (one `get`/`post`, snapshot fallback for public pages, `ApiError` and `errText`), `hubs.ts` (the five hubs: sidebar, tab bar, search and "More in…" all follow it), `admin-nav.ts` (the admin's sections), `links.ts` (every third party: site, console, keys, billing), `basemap.ts` (one place decides the map tiles, falling back to OpenFreeMap), `maplibre.ts` (the map library, loaded only when a map nears the screen) |
+| `web/src/lib/i18n.ts`, `web/src/locales/` | translations: English, Spanish, Catalan, French and German, one dictionary each ([Localization](localization.md)) |
 | `web/src/components/` | shared UI: maps, charts, `Safe` error boundaries, `External`/`AdminLink`, the layout |
 | `web/src/features/platform/` | the developer platform section: its frame and sub-navigation (`shell.tsx`), highlighted code (`code.tsx`), each operation's example in seven languages (`snippets.ts`), the one-time secret dialog (`secret.tsx`), app logo and usage (`parts.tsx`), case studies |
 | `web/public/sdk/` | the client libraries, curl examples and Postman collection, generated from the OpenAPI document by `scripts/sdks.ts` |
@@ -213,12 +217,12 @@ server serves both pages itself and fills in the token. Motion lasts a few secon
   boundaries.
 - **Best of / scores** blend ratings, the member's own visits and lists, and popularity.
 - **Wonders / collections** match venues to curated landmark sets (UNESCO, national parks, wonders…) by distance.
-- **Open places enrichment** (monthly, `ia-places`): DuckDB reads only the Parquet
+- **Open places enrichment** (monthly, `ops-places`): DuckDB reads only the Parquet
   row groups whose bounding boxes touch our venues in Overture and Foursquare Open Source Places; Nominatim
   reverse-geocodes each venue once at one request a second. Facts are merged (sources fill gaps, never blank each
   other) into the shared `place_facts`. The job holds no database credentials: it pulls the venue list and posts facts
   back through two endpoints guarded by the cron secret.
-- **Foursquare Open Source Places, the whole world** (monthly, `ia-fsq-os`): every
+- **Foursquare Open Source Places, the whole world** (monthly, `ops-fsq-os`): every
   place (about 100M), the category tree, what changed since the last release and merge redirects, copied into the
   primary bucket's `places/fsq-os/<release>/` as Parquet shelved twice: by id (256 files, sorted) and by country (thin
   latitude strips). It never enters Postgres: `server/features/fsqos.ts` reads a file's footer once, then only the row
@@ -335,14 +339,15 @@ exact Maps links aren't paid, so they run in every cost mode, limited only by a 
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"primaryColor": "#EEEDFF", "primaryTextColor": "#0B0B1A", "primaryBorderColor": "#5B4BFF", "lineColor": "#5A5B70", "secondaryColor": "#E3F8F2", "tertiaryColor": "#F5F5FA", "fontFamily": "Inter, system-ui, sans-serif"}}}%%
 flowchart LR
-  DEV["mise run check"] --> PUSH["push main"]
-  PUSH --> CI["GitHub Actions CI<br/>types · knip · tests · build · e2e"]
+  DEV["mise run check<br/>types · knip · build · docs · tests · e2e"] --> PUSH["push main"]
   PUSH --> VB["Vercel build<br/>migrate · build · snapshots"]
   VB --> PROD["internetadventurer.com"]
   PUSH -. "manual" .-> IMG["Container image (GHCR)"] -.-> K8S["Kubernetes<br/>Hetzner standby (cold) · GKE"]
 ```
 
-Vercel deploys every push to `main`; branches get previews. The container path builds the same code into one image
+Vercel builds from Root Directory `apps/site`, with files outside it included (the workspace, `docs/`), and deploys
+every push to `main`; branches get previews. Nothing checks a push for you while GitHub Actions is paused, so run
+`mise run check` (or `ia deploy`) first. The container path builds the same code into one image
 (`deploy/Containerfile`), with a Helm chart for Kubernetes; `server/node.ts` reads `vercel.json`, so routing and
 headers match, and the browser tests run through it on every change.
 
@@ -363,8 +368,8 @@ pins a notice over it, and "reset to default" takes the notice down. What can be
 
 | Group | Items | Default | Served |
 |---|---|---|---|
-| Site pages | Privacy, Terms, the eight Open pages (Markdown) | the built-in page | the page reads `/api/v1/public/content/page/:key`, renders and sanitises it (`web/src/components/Overridable.tsx`) |
-| Email templates | approval, denial, sign-in, archive, confirm, verify, reset, SOS, overdue | `server/features/email-templates.ts` | `server/features/mailer.ts` |
+| Site pages | Privacy, Terms, the ten Open pages (Markdown) | the built-in page | the page reads `/api/v1/public/content/page/:key`, renders and sanitises it (`web/src/components/Overridable.tsx`) |
+| Email templates | approval, denial, sign-in, archive, confirm, verify, reset, SOS, overdue, newsletter confirm | `server/features/email-templates.ts` | `server/features/mailer.ts` |
 | Public text files | `llms.txt`, `humans.txt`, extra `robots.txt` rules | `web/public/`; robots from `server/features/settings.ts` | the API (see below) |
 | Images | logo, social preview (`og.png`), favicon, home-screen and app icons | `web/public/`; the logo is built in | the API; the logo's address is in `/api/v1/public/config` |
 | Data files | rankings, mappings, curated collections (JSON) | `server/data/` | the loaders read `content.text(key)` |
@@ -510,6 +515,16 @@ the same city, and only with at least 3 peers.
   Auth for the link request and sends it to the configured authorize address. Each linked account is one import
   (`st_<athlete>_<id>`): a sync reads activities oldest first and each one's GPS stream into numbered batches, tokens are
   refreshed (and stored encrypted) when they expire, and unlinking removes the import (hidden at once, purged nightly).
+- **The place guide** (`server/features/guide.ts`, `/place/<slug>/guide`, `GET /api/v1/public/place/:slug/guide`): the
+  research's authorities for a place in the order a newcomer needs them (moving, home and utilities, property, taxes,
+  business…), with the key facts and what's still missing.
+- **The street lookup** (`server/features/street.ts`, `/places/street`, `POST /api/v1/public/street`): a US address is
+  geocoded by the Census Geocoder, matched to our state and city guides, and each provider is asked about the point.
+  Nothing is stored or logged: the address comes in a POST body and the answer is `no-store`.
+- **Contributing** (`server/features/contribute.ts`, `/open/contribute`, `/open/solutions`): members say what they know
+  (`/api/v1/me/expertise`) and suggest who handles what for a guide, with the official page
+  (`POST /api/v1/places/:id/guide-suggest`). An editor reviews each one; accepted ones export for the data repository
+  (`GET /api/v1/admin/opendata/guide-export`). See [Contributing](contributing.md).
 
 ### Our own research
 

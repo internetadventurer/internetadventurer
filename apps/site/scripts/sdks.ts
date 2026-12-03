@@ -799,7 +799,7 @@ Get a key at ${ORIGIN}/platform/dashboard (your own data), or connect other memb
 
 ${test}
 ${extra}
-Built by \`mise run sdk\` in the internetadventurer.com repository (\`scripts/sdks.ts\`); how the libraries are made,
+Built by \`mise run sdk\` in the internetadventurer/internetadventurer repository (\`scripts/sdks.ts\`); how the libraries are made,
 tested, versioned and released: \`docs/sdks.md\`. Changes: [CHANGELOG](../CHANGELOG.md).
 `;
 

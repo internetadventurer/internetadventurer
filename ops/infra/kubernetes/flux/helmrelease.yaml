@@ -6,7 +6,7 @@ metadata: { name: internetadventurer, namespace: internetadventurer }
 spec:
   interval: 10m
   chart:
-    spec: { chart: deploy/helm/internetadventurer, sourceRef: { kind: GitRepository, name: internetadventurer, namespace: flux-system } }
+    spec: { chart: apps/site/deploy/helm/internetadventurer, sourceRef: { kind: GitRepository, name: internetadventurer, namespace: flux-system } }
   values:
     image: { repository: ghcr.io/OWNER/internetadventurer, tag: main }
     siteUrl: https://internetadventurer.com

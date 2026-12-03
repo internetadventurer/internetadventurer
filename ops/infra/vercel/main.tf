@@ -5,6 +5,7 @@ resource "vercel_project" "app" {
   framework                  = null # the app's own build (vercel.json), not a framework preset
   node_version               = "26.x"
   serverless_function_region = "iad1"
+  root_directory             = "apps/site" # the monorepo: the app builds from here, with the workspace root included
   git_repository = {
     type              = "github"
     repo              = var.app_repository

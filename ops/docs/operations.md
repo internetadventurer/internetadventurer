@@ -1,7 +1,7 @@
 # Operations guide
 
 How Internet Adventurer runs in production, what it costs, what it depends on, and what to do when something breaks.
-Read `docs/architecture.md` in the app repository first for how the pieces fit together; the infrastructure itself is code in `ops/infra/`.
+Read [Architecture](../../docs/architecture.md) first for how the pieces fit together; the infrastructure itself is code in `ops/infra/`.
 
 > **The short version.** One Vercel project serves the site and the API. One Neon Postgres database holds everything
 > live. Two Cloudflare R2 buckets, each with its own key: `internetadventurer` (media/, cache/, tiles/) and `internetadventurer-backup` (long-term backups/, Infrequent Access). A 30-minute cron drives all
@@ -133,12 +133,12 @@ one month of sign-ups; a quarter of them stay. Backups follow the retention belo
 | Provider | Yearly cost at 10k / 100k / 1M members | Notes |
 |---|---|---|
 | OpenFreeMap (default) | $0 / $0 / $0 | Free, hosted, no key; a third party we depend on |
-| Protomaps on R2 | ≈$22 / ≈$22 / ≈$22 | 120 GB planet × $0.015/GB-month; served by Cloudflare's CDN with $0 egress; refreshed monthly by `.github/workflows/ops-protomaps.yml` |
+| Protomaps on R2 | ≈$22 / ≈$22 / ≈$22 | 120 GB planet × $0.015/GB-month, $0 egress from R2; served by the site itself (below); refreshed monthly by `.github/workflows/ops-protomaps.yml` |
 | Mapbox vector | ≈$8,400 / ≈$89,400 / ≈$899,400 | 200,000 vector tiles a month free, then ≈$0.25 per 1,000; ~15 vector tiles per map view, ~20 map views per member a month (estimates). Only for small audiences |
 
 Protomaps setup: the app serves the tiles itself at `internetadventurer.com/tiles/planet.pmtiles`, streaming byte ranges
 from the primary bucket's `tiles/` folder, so nothing is public, no CORS rule or public domain is needed, the
-Content-Security-Policy gains no host and DNS doesn't change. Run `ia-protomaps` once (it writes `tiles/planet.pmtiles`),
+Content-Security-Policy gains no host and DNS doesn't change. Run `ops-protomaps` once (it writes `tiles/planet.pmtiles`),
 set the tiles path to `/tiles/planet.pmtiles` in Admin › Settings › Map, and pick Protomaps in Admin › Operations › Map
 tiles. Serving costs about one function call per tile request plus Vercel data transfer (metered as `tile_requests` and
 `tile_bytes` in Admin › Costs); minimal cost mode switches maps to OpenFreeMap.
@@ -244,7 +244,7 @@ variable naming the primary bucket (Protomaps writes `tiles/planet.pmtiles` ther
 The optional `FSQ_DELTAS` variable points the import at Foursquare's own delta files (a path DuckDB can read, such as a
 Places Portal download); without it the import works out what changed by comparing the new release with the last one.
 
-**Foursquare Open Source Places, the whole world.** `ia-fsq-os` copies each monthly release (about 100M places,
+**Foursquare Open Source Places, the whole world.** `ops-fsq-os` copies each monthly release (about 100M places,
 10 GB, Apache 2.0) into the primary bucket's `places/fsq-os/<release>/` as Parquet, shelved twice: by id (256 files by
 the first two hex characters, sorted, 4,096-row groups) and by country (thin latitude strips run west to east), plus the
 category tree, what changed since the last release (added, updated, removed, merged) and merge redirects carried
@@ -263,7 +263,11 @@ and Data freshness has Import now.
 | Protomaps planet to R2 | `.github/workflows/ops-protomaps.yml` | monthly, 3rd |
 | Foursquare Open Source Places (the whole world) to R2 | `.github/workflows/ops-fsq-os.yml` (or `uv run ops/jobs/places/fsq_os_to_r2.py`) | monthly, 12th |
 | External link audit | `.github/workflows/links.yml` (the app) | weekly, Mondays |
-| Tests, types, lint, e2e | `.github/workflows/ci.yml` | every push |
+| Tests, types, lint, e2e | `.github/workflows/ci.yml`, and `mise run check` before every push | every push |
+
+GitHub Actions is paused for billing, so the jobs above that run on Actions (enrichment, Protomaps, Foursquare Open
+Source Places, the link audit and CI) are dormant until it's back. Run them by hand meanwhile: `mise run check` for the
+gates, `uv run ops/jobs/places/enrich.py` and `uv run ops/jobs/places/fsq_os_to_r2.py` for the data jobs.
 
 ## 9. The admin dashboard
 
@@ -293,8 +297,8 @@ and `ia offline` show how much is saved. What it can't cover: Vercel itself or R
 
 `ia` (`apps/site/bin/ia.ts`; `mise run ia -- help`, or `pnpm --filter @internetadventurer/site link --global` for a global `ia`) does from a terminal what Admin does: `status`,
 `costs` (`mode`, `set`, `clear-spike`), `data` (`refresh <id>`), `offline`, `members`, `approve`/`deny`, `sync`,
-`backup`, `tokens`, `api` for anything else under `/api/v1/admin/`, plus `check` (every check that gates a deploy) and
-`deploy` (check, then push `main`). It authenticates with a personal ops token (Admin › Operations › Ops tokens;
+`backup`, `storage`, `cleanup`, `tokens`, `content`, `api` for anything else under `/api/v1/admin/`, plus `check` (the
+checks that gate a deploy, without the ops checks) and `deploy` (check, then push `main`). It authenticates with a personal ops token (Admin › Operations › Ops tokens;
 shown once, stored as a SHA-256 hash; works on the admin API only; `ia login` keeps it in the macOS keychain).
 `--url https://internetadventurer-com.vercel.app` targets the Vercel host; `--direct` runs the same routes in-process
 against `DATABASE_URL` for when the app itself is down.
@@ -311,14 +315,15 @@ against `DATABASE_URL` for when the app itself is down.
 - **Backup failed**: Admin › Backups shows the error; Stop it (deletes partial files) and start a new one.
 - **Restore**: pick a backup, confirm; a safety backup runs first. Expect a few minutes per 100k rows.
 - **Maps blank**: switch Admin › Map tiles back to OpenFreeMap; check the tiles path in Admin › Settings › Map and that `tiles/planet.pmtiles` exists in the primary bucket (Admin › Backups › Storage).
-- **Dead external links**: the weekly issue lists each with the file it's in.
+- **Dead external links**: `pnpm --filter @internetadventurer/site exec tsx scripts/check-links.ts` lists each with the
+  file it's in (the weekly workflow that opened an issue is paused with GitHub Actions).
 
 ## Paid place data (Foursquare Places API): policy and cost analysis
 
 **Policy: don't pay for place data.** Everything members sync with their own Foursquare login (checkins, venues with
 ratings and prices, lists, tips, photos) is free, and open data (Nominatim, Overture, Foursquare Open Source Places,
 Wikidata) fills in neighborhoods, categories and collections. The paid Places API is only for three extras, and only
-when Admin › Operations › Places allows it:
+when Admin › Data › Paid APIs allows it:
 
 | Extra | Call | When it would run |
 |---|---|---|
@@ -336,7 +341,7 @@ How it's kept to a minimum (`server/features/paidplaces.ts`):
 - **Monthly dollar cap, default $40**, priced with Foursquare's tiers on the month's running total, shared atomically by
   all members (`service_quota` rows `places_pro` / `places_premium`). A $0 cap means no calls at all. Low-cost and minimal
   cost modes also make no paid calls.
-- **Re-sync only with an estimate.** Admin › Places shows what re-fetching each scope (city lists, site matches, place
+- **Re-sync only with an estimate.** Admin › Data › Paid APIs shows what re-fetching each scope (city lists, site matches, place
   details, everything) would cost at this month's rates, and how many months the cap spreads it over; the request must
   quote that estimate (`RESYNC <scope> $<amount>`). Re-sync clears the stored answers so each is fetched again, once,
   when needed, with the switches and cap still applying.
@@ -371,9 +376,10 @@ free) in `ops/jobs/places/enrich.py`, which would remove the site searches entir
 ## Keeping the stack current
 
 Like servicing a car on a schedule rather than when it breaks: Dependabot (`.github/dependabot.yml`) opens grouped
-weekly pull requests for npm (root and `web/`) and GitHub Actions, and CI (types, knip, unit and e2e tests) gates each
-one before it can ship. The Node version lives in one place, `.node-version` (read by `setup-node`, mise and fnm), and
+weekly pull requests for the pnpm workspace (one lockfile for every package) and GitHub Actions. CI (types, knip, unit
+and e2e tests) gates each one once GitHub Actions is back; while it's paused, check out the branch and run
+`mise run check` before merging. The Node version lives in one place, `.node-version` (read by `setup-node`, mise and fnm), and
 must match `engines.node` in `package.json` (Vercel reads that). Type-checking uses TypeScript 7 (the native compiler)
 with `erasableSyntaxOnly`, so the source also runs under Node's built-in type stripping: no enums, namespaces or
 constructor parameter properties. The open-places script (`ops/jobs/places/enrich.py`) pins its own Python deps in its
-inline script header; bump those by hand, then run the Places workflow once.
+inline script header; bump those by hand, then run the job once.

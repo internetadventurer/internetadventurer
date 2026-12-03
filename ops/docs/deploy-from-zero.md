@@ -133,9 +133,11 @@ end of this step.
    **two owners**, and require two-factor authentication for members (**Settings › Authentication security**).
 2. Create the **machine account** `platforms+github@internetadventurer.com` (GitHub allows one per purpose). Add it to the
    organization as a member. It owns the fine-grained tokens the site uses, so they keep working when a person leaves.
-3. Create a **private** repository and push the code to it. Protect `main`: pull requests only, and the checks required.
-4. Keep CI running the same gate as locally ([Development](../../docs/development.md)): types, knip, vitest, the web build and the
-   browser suite.
+3. Create a **private** repository and push the code to it. Protect `main` (no force pushes or deletions; the `github`
+   stack in `ops/infra/github` does it).
+4. The gate is `mise run check` on your machine ([Development](../../docs/development.md)): types, knip, the builds, the docs,
+   vitest, the browser suite and the ops checks. The CI workflow (`.github/workflows/ci.yml`) runs the same once GitHub
+   Actions is on; it's paused today (billing), so run the gate yourself before every push to `main`.
 
 ## 5. Hosting (Vercel)
 
@@ -178,8 +180,8 @@ printf 'platforms@internetadventurer.com' | vercel env add OWNER_EMAIL productio
 
 - `BETTER_AUTH_SECRET` signs sessions and seals members' federation keys. Changing it signs everyone out and gives members
   new federation keys, so set it once.
-- `CRON_SECRET` is the scheduler's password. Vercel Cron sends it. Copy it into the vault too, because the operations
-  repository's jobs send it as well. It's the one secret that lives in two places.
+- `CRON_SECRET` is the scheduler's password. Vercel Cron sends it. Copy it into the vault too, because the data jobs in
+  `ops/jobs/` send it as well. It's the one secret that lives in two places.
 - `OWNER_EMAIL` names the administrator. The **first account to sign in** becomes the administrator anyway; this names who
   else may be one.
 - Preview's `BETTER_AUTH_URL` is left unset on purpose: previews use their own deployment address.
@@ -244,8 +246,8 @@ Members sign in with Foursquare, and their history comes from it, so the site ca
    CNAME to a `…vercel-dns-0xx.com` target; Cloudflare flattens a CNAME at the apex). Set each one to **DNS only** (the
    grey cloud): Cloudflare's proxy in front of Vercel blocks verification and the certificate. Vercel issues the
    certificate once the records propagate, usually within minutes.
-3. **Check health:** `https://internetadventurer.com/healthz` answers for the process, and `/api/v1/health` for the
-   database too.
+3. **Check health:** `https://internetadventurer.com/api/v1/health` answers once the function and the database are up.
+   (`/healthz`, for the process alone, exists only on the self-hosted server.)
 4. **Become the administrator:** sign in with Foursquare. The first account to sign in is the administrator.
 5. **Admin › Setup** walks through what's left and shows exactly what's missing for each item:
    - **Site and sign-in sessions**, **Foursquare sign-in**, **Scheduler** and **Email**: already done by steps 7, 9 and 10.
@@ -277,15 +279,16 @@ put the account's login in the vault, and paste the keys straight into Vercel (P
 | 12.10 | AI trip drafts | console.anthropic.com: create the organization, set a **monthly spend limit** to match Admin › Settings › AI, then **API keys** | a key in a workspace named `production` | `ANTHROPIC_API_KEY` (Production only) |
 | 12.11 | Builds, domains and spend in Admin | Vercel › Account › Tokens, as the role account | scoped to the team, read-only | `VERCEL_API_TOKEN` |
 | 12.12 | Removing old deployments | Vercel › Tokens | scoped to the team, full access (it deletes), 1-year expiry | `VERCEL_CLEANUP_TOKEN` |
-| 12.13 | Source in backups, starting data jobs | GitHub, signed in as the machine account › fine-grained token | this repository (and the operations one) only: Contents read, Actions write; 1-year expiry | `GITHUB_TOKEN` |
+| 12.13 | Source in backups, starting data jobs | GitHub, signed in as the machine account › fine-grained token | this repository only: Contents read, Actions write; 1-year expiry | `GITHUB_TOKEN` |
 | 12.14 | Removing old database branches | Neon console (open it from Vercel › Storage) › API keys | a project-scoped key where offered; the integration already set `NEON_PROJECT_ID` | `NEON_API_KEY` (Production and Preview) |
+| 12.15 | The street lookup's police agency (optional) | api.data.gov › Sign up (free, email only) | none | `DATA_GOV_API_KEY` (Production and Preview) |
 
 After the keys are in, redeploy (`vercel --prod` or push to `main`): new environment values reach only new deployments.
 
 Then the in-app settings that go with them:
 
 - **Map tiles of your own (optional):** upload a Protomaps `planet.pmtiles` to the primary bucket's `tiles/` folder (the
-  ops-protomaps job does this monthly), then set Admin › Settings › Map › Protomaps tiles to
+  ops-protomaps job does this monthly; while GitHub Actions is paused, run `bash ops/jobs/protomaps-to-r2.sh` by hand), then set Admin › Settings › Map › Protomaps tiles to
   `/tiles/planet.pmtiles`.
 - **Paid APIs:** Admin › Data › Paid APIs, one switch per provider, with daily caps.
 - **Cost mode:** Admin › Costs decides when paid extras (AI drafts, paid place calls) switch off as the month's spend

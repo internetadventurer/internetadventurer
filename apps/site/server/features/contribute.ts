@@ -3,7 +3,7 @@
  * what" for a place's guide, always with the official page that shows it. An editor reviews each suggestion (claims,
  * status pending), and accepted ones export for the open data repository (internetadventurer/data) to add as authorities.
  * Expertise is self-declared, shown to reviewers only, and counted publicly with a floor of 5.
- * Read by server/routes/contribute.ts and the pages web/src/routes/Contribute.tsx.
+ * Served by server/routes/reference.ts; the pages are Contribute and Solutions in web/src/routes/Open.tsx.
  */
 import { sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";

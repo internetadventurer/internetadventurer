@@ -11,7 +11,7 @@ spec:
       imagePullSecrets: {{- toYaml .Values.imagePullSecrets | nindent 8 }}
       securityContext: { runAsNonRoot: true, runAsUser: 1000, fsGroup: 1000, seccompProfile: { type: RuntimeDefault } }
       initContainers:
-        - name: migrate                       # the same step Vercel's build runs (npm run db:migrate)
+        - name: migrate                       # the same step Vercel's build runs (pnpm run db:migrate)
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           command: ["node", "--import", "tsx", "server/db/migrate.ts"]
           envFrom: [{ secretRef: { name: {{ .Values.existingSecret }} } }]

@@ -59,9 +59,11 @@ data, to try a change against a full history, or to show the site with no accoun
 | `test` · `build` · `e2e` · `check` | server tests · the web build · browser tests (after `build`) · every gate, in order |
 | `db:generate -- --name <what>` · `db:migrate` | a migration from `server/db/schema.ts` · apply them |
 | `sdk` · `sdk:test` · `sdk:release -- <version>` | regenerate the client libraries · test each in its language · version and build them ([Client libraries](sdks.md)) |
+| `opendata:pull` | bring in the open data release from a checkout of internetadventurer/data beside this one ([Open place research](open-data.md)) |
 | `mobile` | the phone app's dev server ([The phone app](mobile.md)) |
 | `docs` | banners, the environment list, every link checked |
 | `ia -- <command>` | the operations CLI (`ia help`) |
+| `ops:check` · `ops:plan <stack>` | the ops layer's checks · plan one OpenTofu stack ([ops/](../ops/README.md)) |
 
 ### Local services, in containers
 
@@ -128,7 +130,7 @@ flowchart TB
 | Outside links open in a new tab and say so | consistent, accessible | `External` in `web/src/components/Links.tsx` |
 | Every doc starts with its banner; relative links resolve; diagrams use the shared palette | the docs stay whole and look like the site | `scripts/docs.ts --check`, `tests/docs.test.ts` |
 | Colours come from the design system's tokens, never a page's own hex or Tailwind palette; text on a status fill is `primary-foreground` | the site, docs and admin look like one product and pass contrast in both themes | review; [Design system](design-system.md) |
-| A fix to a dependency is a patch file, not an edit in `node_modules` | it survives every install, Vercel's included | `patches/`, applied by pnpm (`patchedDependencies` in `pnpm-workspace.yaml`) |
+| A fix to a dependency is a patch file, not an edit in `node_modules` | it survives every install, Vercel's included | `patches/`, applied by pnpm (`patchedDependencies` in `pnpm-workspace.yaml`); none today, see [Patched dependencies](#patched-dependencies) |
 
 ## Where to change things
 
@@ -145,8 +147,9 @@ libraries with `mise run sdk` ([Client libraries](sdks.md)) and add a test to `t
 <details>
 <summary><b>A researched fact, a criterion, a profile or an authority</b></summary>
 
-They live in the data repository (internetadventurer/data), not here: add them there following its CONTRIBUTING.md,
-run `uv run ia-data build`, then `mise run opendata:pull` here and commit `server/data/opendata.json.gz`. The next
+They live in the data repository (internetadventurer/data), not here. Check it out beside this one (as `../data` or
+`../internetadventurer-data`), add them there following its CONTRIBUTING.md, run `uv run ia-data build`, then
+`mise run opendata:pull` here and commit `server/data/opendata.json.gz` and `server/data/manifest.json`. The next
 deploy syncs them into claims; [Open place research](open-data.md) explains where each part shows.
 </details>
 
@@ -231,7 +234,7 @@ Everything runs against a real Postgres and fakes for Foursquare, S3, mail and t
 mise run test                              # Vitest: features, scenarios, security, settings, storage, docs, layout
 mise run build && mise run e2e             # Playwright: every journey, through server/node.ts like a container
 mise run sdk:test                          # each client library's own tests, in its language
-BASE_URL=https://internetadventurer.com pnpm e2e -- e2e/smoke.spec.ts       # read-only production smoke
+BASE_URL=https://internetadventurer.com pnpm e2e e2e/smoke.spec.ts          # from apps/site: read-only production smoke
 pnpm --filter @internetadventurer/site exec tsx scripts/check-links.ts   # outside links (needs the internet)
 ```
 
@@ -243,8 +246,11 @@ environment variables after start-up.
 
 ```sh
 mise run check   # types, unused code, builds, docs, server and browser tests, then the ops checks (Turborepo skips what hasn't changed)
-ia deploy        # the same checks, then push main (Vercel deploys it)
+ia deploy        # ia check (the same, without the ops checks), then push main (Vercel deploys it)
 ```
+
+GitHub Actions is paused (billing): the workflows in `.github/workflows/` stay but don't run, so nothing checks a push
+for you. Run `mise run check` before every push to `main`, which deploys production.
 
 Commit messages say what changed and why. A change in behaviour updates its doc in the same commit. Releasing the
 client libraries and the phone app are separate, in the operations how-tos:
@@ -260,9 +266,9 @@ only with that journey passing.
 ### Patched dependencies
 
 None today. A fix to a dependency goes in `patches/` as a pnpm patch, listed under `patchedDependencies` in
-`pnpm-workspace.yaml`; pnpm fails the install if a patch no longer applies, so an upgrade can't silently drop it. The last
-one (`@tanstack/solid-query` rc.5, [TanStack/query#12031](https://github.com/TanStack/query/issues/12031)) was removed when
-rc.6 shipped the fix.
+`pnpm-workspace.yaml` (add `COPY patches patches` to `apps/site/deploy/Containerfile` too, before its install); pnpm fails the install if a patch no longer applies, so an upgrade can't silently drop it. The last
+one (`@tanstack/solid-query` rc.5, [TanStack/query#12031](https://github.com/TanStack/query/issues/12031)) went when
+rc.6 shipped the fix; a smoke test in `e2e/smoke.spec.ts` checks that a public page asks the API once per query.
 
 Read next: [Architecture](architecture.md) · [How it works](how-it-works.md) · [The API](api.md) ·
 [Client libraries](sdks.md) · [The phone app](mobile.md) · [Environment](environment.md) ·
