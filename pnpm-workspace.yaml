@@ -1,0 +1,14 @@
+# @purpose The pnpm workspace: which folders are packages, the patches we carry, and which dependencies may run install scripts.
+# @why  One lockfile and strict dependencies for the whole repository: a package can only import what it declares.
+packages:
+  - apps/site
+  - apps/site/web
+  - apps/mobile
+
+# Install scripts run only for these (esbuild fetches its platform binary).
+allowBuilds:
+  esbuild: true
+
+# A fix carried until upstream ships it: TanStack/query#12031 (fixed in #12034). Upgrade @tanstack/solid-query, then delete this.
+patchedDependencies:
+  "@tanstack/solid-query@6.0.0-rc.5": patches/@tanstack__solid-query@6.0.0-rc.5.patch

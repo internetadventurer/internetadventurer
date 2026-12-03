@@ -1,26 +1,33 @@
 # syntax=docker/dockerfile:1.12
 # Internet Adventurer as one container (server/node.ts): the API, the built site and Vercel's routing and headers.
-#   docker build -f deploy/Containerfile -t ghcr.io/dustinwhittle/internetadventurer:$(git rev-parse --short HEAD) .
-# Runs as a non-root user on a read-only root filesystem; secrets arrive as environment variables (a Kubernetes Secret).
+#   docker build -f apps/site/deploy/Containerfile -t ghcr.io/internetadventurer/internetadventurer:$(git rev-parse --short HEAD) .
+# Built from the repository root (the pnpm workspace). Runs as a non-root user on a read-only root filesystem; secrets
+# arrive as environment variables (a Kubernetes Secret).
 FROM node:26-slim AS build
 WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci --ignore-scripts
-COPY web/package.json web/package-lock.json web/
-RUN cd web && npm ci --ignore-scripts
-COPY . .
-RUN cd web && npm run build && cd .. && npm prune --omit=dev
+RUN corepack enable
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY patches patches
+COPY apps/site/package.json apps/site/
+COPY apps/site/web/package.json apps/site/web/
+RUN pnpm install --frozen-lockfile --filter @internetadventurer/site --filter @internetadventurer/web
+COPY docs docs
+COPY apps/site apps/site
+RUN pnpm --filter @internetadventurer/web build && pnpm --filter @internetadventurer/site build \
+ && pnpm install --frozen-lockfile --prod --filter @internetadventurer/site
 
 FROM node:26-slim
 ENV NODE_ENV=production PORT=3000 QUEUE_MODE=local
-WORKDIR /app
-COPY --from=build --chown=node:node /app/package.json /app/vercel.json /app/middleware.ts /app/tsconfig.json ./
-COPY --from=build --chown=node:node /app/node_modules node_modules
-COPY --from=build --chown=node:node /app/server server
-COPY --from=build --chown=node:node /app/drizzle drizzle
-COPY --from=build --chown=node:node /app/web/dist web/dist
+WORKDIR /app/apps/site
+COPY --from=build --chown=node:node /app/node_modules /app/node_modules
+COPY --from=build --chown=node:node /app/apps/site/node_modules node_modules
+COPY --from=build --chown=node:node /app/apps/site/package.json /app/apps/site/vercel.json /app/apps/site/middleware.ts /app/apps/site/tsconfig.json ./
+COPY --from=build --chown=node:node /app/apps/site/server server
+COPY --from=build --chown=node:node /app/apps/site/drizzle drizzle
+COPY --from=build --chown=node:node /app/apps/site/docs docs
+COPY --from=build --chown=node:node /app/apps/site/web/dist web/dist
 # the defaults for what Admin › Content can replace (llms.txt, og.png, the icons…): the API serves them, not web/dist
-COPY --from=build --chown=node:node /app/web/public web/public
+COPY --from=build --chown=node:node /app/apps/site/web/public web/public
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=3s CMD node -e "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"

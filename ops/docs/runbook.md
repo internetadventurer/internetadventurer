@@ -21,7 +21,7 @@ For how things work, see [operations.md](operations.md).
 | Backups "already running" forever | A paused or stuck job holds the slot | Admin › Backups › Resume, or Stop (deletes its partial files) |
 | Backup files without a manifest | A stopped or crashed run | Admin › Costs › Storage & budget › Unfinished backups |
 | Objects still at old paths | The layout move hasn't finished | `ia storage`; `ia storage move step`; it continues every 30 minutes |
-| Red "backups are publicly readable" in Storage layout | The tiles domain points at the bucket that holds backups | Move tiles to `internetadventurer-tiles` (`ia/infra/storage`), remove the domain from the main bucket |
+| Red "backups are publicly readable" in Storage layout | The tiles domain points at the bucket that holds backups | Move tiles to `internetadventurer-tiles` (`ops/infra/storage`), remove the domain from the main bucket |
 | Protomaps map blank | No planet file yet, or `PMTILES_URL` wrong | `curl -r 0-99 -I https://internetadventurer.com/tiles/planet.pmtiles` should answer 206; run `ia-protomaps`; `PMTILES_URL=/tiles/planet.pmtiles` and redeploy |
 | Admin › Security lists "blocked" CSP reports | A page loads from a host the policy doesn't allow | A new service needs its env variable set (the policy follows it on the next deploy); anything else is worth investigating |
 | Admin › Security lists "would block" CSP reports | The stricter report-only policy found a host or an unsafe DOM write | Add the host to the strict list in the app's `server/security/csp.ts` if it's legitimate; enforce once the list stays empty |

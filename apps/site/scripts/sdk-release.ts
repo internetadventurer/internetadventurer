@@ -16,7 +16,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const ROOT = join(import.meta.dirname, "..");
-const SDKS = join(ROOT, "sdks");
+const REPO = join(ROOT, "..", "..");   // the repository root: sdks/ and the git tags live there
+const SDKS = join(REPO, "sdks");
 const args = process.argv.slice(2);
 const flag = (n: string) => args.includes(n);
 const opt = (n: string) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined; };
@@ -27,7 +28,7 @@ const only = (opt("--only")?.split(",") ?? ALL) as Lang[];
 
 const have = (cmd: string) => spawnSync("sh", ["-c", `command -v ${cmd}`]).status === 0;
 function run(cmd: string, rest: string[], cwd: string, env: Record<string, string> = {}) {
-  console.log(`  $ ${cmd} ${rest.join(" ")}${cwd !== ROOT ? `   (in ${cwd.replace(ROOT + "/", "")})` : ""}`);
+  console.log(`  $ ${cmd} ${rest.join(" ")}${cwd !== ROOT ? `   (in ${cwd.replace(REPO + "/", "")})` : ""}`);
   if (DRY) return;
   const r = spawnSync(cmd, rest, { cwd, stdio: "inherit", env: { ...process.env, ...env } });
   if (r.status !== 0) throw new Error(`${cmd} ${rest.join(" ")} failed (exit ${r.status})`);
@@ -78,7 +79,7 @@ function release(version: string) {
     writeFileSync(log, body.replace(/\n## /, `\n${entry}\n## `));
   }
   console.log("\n▸ Regenerate from the OpenAPI document");
-  run("npx", ["tsx", "scripts/sdks.ts"], ROOT);
+  run("pnpm", ["exec", "tsx", "scripts/sdks.ts"], ROOT);
   test(only);
 
   console.log("\n▸ Build");
@@ -104,16 +105,16 @@ function release(version: string) {
     console.log("  all        git tag sdks/v" + version + " && git push origin --tags   (and the split repository for PHP)");
     return;
   }
-  const dirty = execFileSync("git", ["status", "--porcelain", "--", "sdks", "web/public/sdk"], { cwd: ROOT }).toString().trim();
+  const dirty = execFileSync("git", ["status", "--porcelain", "--", "sdks", "apps/site/web/public/sdk"], { cwd: REPO }).toString().trim();
   if (dirty && !DRY) throw new Error("Commit sdks/ first: publishing needs a clean tree");
   for (const l of only) for (const [c, a, key] of publish[l]) {
     if (key && !process.env[key] && !DRY) throw new Error(`${l}: set ${key} in the environment to publish (never in a file)`);
-    run(c, a, c === "git" ? ROOT : dir(l));
+    run(c, a, c === "git" ? REPO : dir(l));
   }
-  if (only.includes("php")) run("git", ["push", "--force", "git@github.com:dustinwhittle/internetadventurer-php.git", "sdk-php:main"], ROOT);
-  run("git", ["tag", `sdks/v${version}`], ROOT);
-  run("git", ["push", "origin", "--tags"], ROOT);
-  if (only.includes("php")) run("git", ["push", "git@github.com:dustinwhittle/internetadventurer-php.git", `sdk-php:refs/tags/v${version}`], ROOT);
+  if (only.includes("php")) run("git", ["push", "--force", "git@github.com:internetadventurer/sdk-php.git", "sdk-php:main"], REPO);
+  run("git", ["tag", `sdks/v${version}`], REPO);
+  run("git", ["push", "origin", "--tags"], REPO);
+  if (only.includes("php")) run("git", ["push", "git@github.com:internetadventurer/sdk-php.git", `sdk-php:refs/tags/v${version}`], REPO);
   console.log(`\nReleased ${version}.`);
 }
 

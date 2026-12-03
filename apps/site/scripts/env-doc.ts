@@ -1,15 +1,15 @@
 /**
  * The environment's canonical list, written into docs/environment.md from server/config.ts (ENVIRONMENT and RUNTIME_ENV),
  * between the env:keys and env:runtime markers. The doc never says whether a key is set: that's live, in Admin › Settings.
- *   npx tsx scripts/env-doc.ts          rewrite the generated parts
- *   npx tsx scripts/env-doc.ts --check  fail if they're out of date (tests/env.test.ts runs this too)
+ *   pnpm exec tsx scripts/env-doc.ts          rewrite the generated parts
+ *   pnpm exec tsx scripts/env-doc.ts --check  fail if they're out of date (tests/env.test.ts runs this too)
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ENVIRONMENT, RUNTIME_ENV } from "../server/config.js";
 
-const DOC = resolve(dirname(fileURLToPath(import.meta.url)), "../docs/environment.md");
+const DOC = resolve(dirname(fileURLToPath(import.meta.url)), "../../../docs/environment.md");
 const cell = (s: string) => s.replace(/\|/g, "\\|");
 const GROUPS: Record<string, string> = { core: "Core", foursquare: "Foursquare", email: "Email", storage: "Storage", extras: "Places and extras",
   map: "Maps", contributors: "Contributors", imports: "Imports", ops: "Operations" };
@@ -48,7 +48,7 @@ export function render(doc = readFileSync(DOC, "utf8")): string {
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   const now = readFileSync(DOC, "utf8"), next = render(now);
   if (process.argv.includes("--check")) {
-    if (now !== next) { console.error("docs/environment.md is out of date: run npx tsx scripts/env-doc.ts"); process.exit(1); }
+    if (now !== next) { console.error("docs/environment.md is out of date: run pnpm exec tsx scripts/env-doc.ts"); process.exit(1); }
     console.log("docs/environment.md matches server/config.ts");
   } else { writeFileSync(DOC, next); console.log(`wrote ${ENVIRONMENT.length} keys and ${RUNTIME_ENV.length} runtime names to docs/environment.md`); }
 }

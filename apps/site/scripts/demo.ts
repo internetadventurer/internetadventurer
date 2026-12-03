@@ -18,10 +18,10 @@ const env = { ...process.env, E2E_DATABASE_URL: process.env.DEMO_DATABASE_URL ??
 
 if (!existsSync(join(ROOT, "web/dist/index.html"))) {
   console.log("▸ Building the web app once (web/dist)");
-  if (spawnSync("npm", ["run", "build", "--prefix", "web"], { cwd: ROOT, stdio: "inherit" }).status !== 0) process.exit(1);
+  if (spawnSync("pnpm", ["--filter", "@internetadventurer/web", "build"], { cwd: ROOT, stdio: "inherit" }).status !== 0) process.exit(1);
 }
 console.log(`▸ Starting the demo on http://localhost:${port} (database ia_demo, made fresh)`);
-const server = spawn("npx", ["tsx", "e2e/server.ts", String(port)], { cwd: ROOT, stdio: ["ignore", "inherit", "inherit"], env });
+const server = spawn("pnpm", ["exec", "tsx", "e2e/server.ts", String(port)], { cwd: ROOT, stdio: ["ignore", "inherit", "inherit"], env });
 for (const sig of ["SIGINT", "SIGTERM"] as const) process.on(sig, () => { server.kill(sig); process.exit(0); });
 
 // wait for it, then make the stand-in sign the next visitor in as Dana Owner

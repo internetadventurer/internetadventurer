@@ -8,7 +8,7 @@
  * POST so retries never act twice, problem-details errors, pages followed for you, NDJSON exports streamed) and one
  * generated method per operation.
  *
- *   mise run sdk           write them (npx tsx scripts/sdks.ts)
+ *   mise run sdk           write them (pnpm exec tsx scripts/sdks.ts)
  *   mise run sdk -- --check   fail if any is out of date (tests/sdks.test.ts runs this too)
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -19,12 +19,14 @@ process.env.DATABASE_URL ??= "postgres://sdk@127.0.0.1:1/none";   // the spec mo
 const { openapi } = await import("../server/features/extapi-spec.js");
 
 const ORIGIN = "https://internetadventurer.com";
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");   // apps/site
+const REPO = join(ROOT, "..", "..");                                   // the repository root, where sdks/ lives
+const at = (rel: string) => join(rel.startsWith("sdks/") ? REPO : ROOT, rel);
 /** One version for every library, kept in sdks/VERSION and moved by `mise run sdk:release -- <version>`. */
-const VERSION = readFileSync(join(ROOT, "sdks/VERSION"), "utf8").trim();
+const VERSION = readFileSync(at("sdks/VERSION"), "utf8").trim();
 /** Go puts a major version of 2 or more in the module path (go.dev/ref/mod#major-version-suffixes). */
 const MAJOR = Number(VERSION.split(".")[0]);
-const GO_MODULE = `github.com/internetadventurer/internetadventurer.com/sdks/go${MAJOR >= 2 ? `/v${MAJOR}` : ""}`;
+const GO_MODULE = `github.com/internetadventurer/internetadventurer/sdks/go${MAJOR >= 2 ? `/v${MAJOR}` : ""}`;
 
 type P = { name: string; in: "path" | "query" | "body"; required: boolean; type: string; description: string };
 export type Operation = { id: string; method: string; path: string; tag: string; summary: string; scope: string | null; stream: boolean;
@@ -1174,7 +1176,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const stale: string[] = [];
   const all = { ...files(), "sdks/php/tests/stand-in.php": PHP_STANDIN };
   for (const [rel, text] of Object.entries(all)) {
-    const path = join(ROOT, rel);
+    const path = at(rel);
     let now: string | null = null;
     try { now = readFileSync(path, "utf8"); } catch { /* new */ }
     if (now === text) continue;

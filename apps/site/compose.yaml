@@ -45,7 +45,7 @@ services:
 
   app:
     profiles: [app]
-    build: { context: ., dockerfile: deploy/Containerfile }
+    build: { context: ../.., dockerfile: apps/site/deploy/Containerfile }
     env_file: [.env]
     environment:
       DATABASE_URL: postgresql://postgres@db:5432/ia_dev

@@ -1,7 +1,7 @@
 # Operations guide
 
 How Internet Adventurer runs in production, what it costs, what it depends on, and what to do when something breaks.
-Read `docs/architecture.md` in the app repository first for how the pieces fit together; the infrastructure itself is code in `ia/infra/`.
+Read `docs/architecture.md` in the app repository first for how the pieces fit together; the infrastructure itself is code in `ops/infra/`.
 
 > **The short version.** One Vercel project serves the site and the API. One Neon Postgres database holds everything
 > live. Two Cloudflare R2 buckets, each with its own key: `internetadventurer` (media/, cache/, tiles/) and `internetadventurer-backup` (long-term backups/, Infrequent Access). A 30-minute cron drives all
@@ -32,7 +32,7 @@ Each outside source, what we take, how often, the licence, and what happens with
   minimal). Rate-limited per member; the sync pauses itself and resumes when the window opens. Without it: no new data,
   but every page keeps working from what's stored, and members can still export everything.
 - **Foursquare Open Source Places** (Apache 2.0, Hugging Face): matched on the venue id, monthly, by
-  `ia/jobs/places/enrich.py`. Adds locality, categories, website, closed date.
+  `ops/jobs/places/enrich.py`. Adds locality, categories, website, closed date.
 - **Overture Maps places** (CDLA-Permissive 2.0 / ODbL by source): matched within 150 m and by name similarity,
   monthly. Adds aliases, categories and the landmark kind.
 - **OSM Nominatim** (ODbL; usage policy: at most 1 request a second, identified, no heavy bulk): reverse geocoding of every
@@ -92,12 +92,12 @@ first, Vercel stops it only if that wasn't enough.
 
 Where the site runs is the biggest fixed cost. Vercel with Neon and R2 is about **$47 a month today**; the Hetzner cold standby adds
 about $0.09 (an image snapshot and a quarterly drill); running on Hetzner instead would be about $84 (3 × CPX22) or $36 (3 × CX23, when
-orderable); GKE about $124. At ten times today's traffic Vercel passes Hetzner. The model is `ia/docs/models/hosting.py`; the comparison,
+orderable); GKE about $124. At ten times today's traffic Vercel passes Hetzner. The model is `ops/docs/models/hosting.py`; the comparison,
 the reasons and the failover steps are in [hosting.md](hosting.md); Admin › Costs › Hosting designs shows the same numbers.
 
 ## 4. Yearly forecast
 
-From `ia/docs/models/forecast.py` (re-run it when prices or usage change). Usage per monthly active member: 400 function calls,
+From `ops/docs/models/forecast.py` (re-run it when prices or usage change). Usage per monthly active member: 400 function calls,
 10 CPU-seconds, 15 MB of database, one email; each new member's first sync costs ≈2,500 calls. A launch spike is
 one month of sign-ups; a quarter of them stay. Backups follow the retention below.
 
@@ -133,7 +133,7 @@ one month of sign-ups; a quarter of them stay. Backups follow the retention belo
 | Provider | Yearly cost at 10k / 100k / 1M members | Notes |
 |---|---|---|
 | OpenFreeMap (default) | $0 / $0 / $0 | Free, hosted, no key; a third party we depend on |
-| Protomaps on R2 | ≈$22 / ≈$22 / ≈$22 | 120 GB planet × $0.015/GB-month; served by Cloudflare's CDN with $0 egress; refreshed monthly by `.github/workflows/ia-protomaps.yml` (internetadventurer-operations) |
+| Protomaps on R2 | ≈$22 / ≈$22 / ≈$22 | 120 GB planet × $0.015/GB-month; served by Cloudflare's CDN with $0 egress; refreshed monthly by `.github/workflows/ops-protomaps.yml` |
 | Mapbox vector | ≈$8,400 / ≈$89,400 / ≈$899,400 | 200,000 vector tiles a month free, then ≈$0.25 per 1,000; ~15 vector tiles per map view, ~20 map views per member a month (estimates). Only for small audiences |
 
 Protomaps setup: the app serves the tiles itself at `internetadventurer.com/tiles/planet.pmtiles`, streaming byte ranges
@@ -259,9 +259,9 @@ and Data freshness has Import now.
 | Job | Where | When |
 |---|---|---|
 | Sync steps, research, backups, master roll-up, media archive, cost meter, weekly clean-up, deleted-account scrub | Vercel Cron → `/api/v1/vercel/cron/schedule` | every 30 minutes |
-| Open places enrichment | `.github/workflows/ia-places.yml` (internetadventurer-operations) (or `uv run ia/jobs/places/enrich.py` on a Mac) | monthly, 7th |
-| Protomaps planet to R2 | `.github/workflows/ia-protomaps.yml` (internetadventurer-operations) | monthly, 3rd |
-| Foursquare Open Source Places (the whole world) to R2 | `.github/workflows/ia-fsq-os.yml` (internetadventurer-operations) (or `uv run ia/jobs/places/fsq_os_to_r2.py`) | monthly, 12th |
+| Open places enrichment | `.github/workflows/ops-places.yml` (or `uv run ops/jobs/places/enrich.py` on a Mac) | monthly, 7th |
+| Protomaps planet to R2 | `.github/workflows/ops-protomaps.yml` | monthly, 3rd |
+| Foursquare Open Source Places (the whole world) to R2 | `.github/workflows/ops-fsq-os.yml` (or `uv run ops/jobs/places/fsq_os_to_r2.py`) | monthly, 12th |
 | External link audit | `.github/workflows/links.yml` (the app) | weekly, Mondays |
 | Tests, types, lint, e2e | `.github/workflows/ci.yml` | every push |
 
@@ -291,7 +291,7 @@ and `ia offline` show how much is saved. What it can't cover: Vercel itself or R
 
 ## The `ia` command line
 
-`ia` (`bin/ia.ts`; `npx ia help`, or `npm link` for a global `ia`) does from a terminal what Admin does: `status`,
+`ia` (`apps/site/bin/ia.ts`; `mise run ia -- help`, or `pnpm --filter @internetadventurer/site link --global` for a global `ia`) does from a terminal what Admin does: `status`,
 `costs` (`mode`, `set`, `clear-spike`), `data` (`refresh <id>`), `offline`, `members`, `approve`/`deny`, `sync`,
 `backup`, `tokens`, `api` for anything else under `/api/v1/admin/`, plus `check` (every check that gates a deploy) and
 `deploy` (check, then push `main`). It authenticates with a personal ops token (Admin › Operations › Ops tokens;
@@ -344,7 +344,7 @@ How it's kept to a minimum (`server/features/paidplaces.ts`):
 Prices (per 1,000 calls in a calendar month): Pro: first 500 free, $15 to 100k, $12 to 500k, $9 above. Premium:
 $18.75 to 100k, $15 to 500k, $11.25 above.
 
-**What paying for everything would cost at 10,000 members** (`python3 ia/docs/models/paid_places_model.py`). "Place mentions"
+**What paying for everything would cost at 10,000 members** (`python3 ops/docs/models/paid_places_model.py`). "Place mentions"
 are the places each member checked in to or saved; "unique places" removes the overlap between members. Today's real
 numbers: one power user with 47,151 places, and 19,186 collection sites.
 
@@ -365,7 +365,7 @@ Ongoing cost after that: only new cities and sites, typically a few dollars a mo
 default) it is $0.
 
 Free alternative worth building next: match collection sites against Foursquare Open Source Places (same place ids,
-free) in `ia/jobs/places/enrich.py`, which would remove the site searches entirely.
+free) in `ops/jobs/places/enrich.py`, which would remove the site searches entirely.
 
 
 ## Keeping the stack current
@@ -375,5 +375,5 @@ weekly pull requests for npm (root and `web/`) and GitHub Actions, and CI (types
 one before it can ship. The Node version lives in one place, `.node-version` (read by `setup-node`, mise and fnm), and
 must match `engines.node` in `package.json` (Vercel reads that). Type-checking uses TypeScript 7 (the native compiler)
 with `erasableSyntaxOnly`, so the source also runs under Node's built-in type stripping: no enums, namespaces or
-constructor parameter properties. The open-places script (`ia/jobs/places/enrich.py`) pins its own Python deps in its
+constructor parameter properties. The open-places script (`ops/jobs/places/enrich.py`) pins its own Python deps in its
 inline script header; bump those by hand, then run the Places workflow once.

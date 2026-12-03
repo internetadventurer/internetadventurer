@@ -1,13 +1,13 @@
 // A ready machine for Internet Adventurer: open the repository in a dev container (VS Code, Cursor or GitHub Codespaces)
-// and you get the toolchain from mise.toml, Postgres 18 and the S3 store beside you (compose.yaml), every package,
+// and you get the toolchain from mise.toml, Postgres 18 and the S3 store beside you (apps/site/compose.yaml), every package,
 // Playwright's Chromium, a .env with fresh local secrets and a migrated database. Then: mise run dev, or mise run demo.
 // More: docs/development.md#the-dev-container
 {
   "name": "Internet Adventurer",
-  "dockerComposeFile": ["../compose.yaml", "compose.yaml"],
+  "dockerComposeFile": ["../apps/site/compose.yaml", "compose.yaml"],
   "service": "workspace",
   "runServices": ["workspace", "db", "storage", "buckets"],
-  "workspaceFolder": "/workspaces/internetadventurer.com",
+  "workspaceFolder": "/workspaces/internetadventurer",
   "shutdownAction": "stopCompose",
   "features": {
     "ghcr.io/devcontainers/features/common-utils:2": { "username": "vscode" },

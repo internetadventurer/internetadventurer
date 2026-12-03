@@ -45,7 +45,7 @@ assumes:
 - git signing your commits, the GitHub CLI signed in, and mise with Node at the latest LTS (26, the version Vercel runs);
 - the repository's checks passing locally (`mise run check`).
 
-Every key this guide creates is listed, with where it comes from, in [Environment](https://github.com/internetadventurer/internetadventurer.com/blob/main/docs/environment.md#every-key).
+Every key this guide creates is listed, with where it comes from, in [Environment](../../docs/environment.md#every-key).
 
 ## 2. Accounts and shared credentials
 
@@ -70,11 +70,11 @@ once, before the first signup, and everything after fits into them.
    text.
 4. **Keys go straight from the vendor into Vercel.** A key you can regenerate in the vendor's console (most of them) is
    never written down anywhere: you copy it from the vendor and paste it into Vercel as a Secret, which Vercel can't show
-   again. The vault only keeps a key that must be in two places at once (`CRON_SECRET`, which the operations repository's
+   again. The vault only keeps a key that must be in two places at once (`CRON_SECRET`, which the scheduled ops
    jobs also send) or that you can't get back.
 5. **Least privilege, one key per job.** Each R2 token can see one bucket; each OAuth app has one callback; read-only
    tokens where read is enough. A leak then costs one key, not the site.
-6. **Names in the repo, values never.** [Environment](https://github.com/internetadventurer/internetadventurer.com/blob/main/docs/environment.md#every-key) is the inventory, generated from the code:
+6. **Names in the repo, values never.** [Environment](../../docs/environment.md#every-key) is the inventory, generated from the code:
    every name, what it's for, where it comes from and how to create it. Whether each one is set is live in Admin ›
    Settings. No value ever goes in git, an issue, a chat or a log.
 7. **Rotate on schedule and on departure.** Yearly for API keys, at once when an admin leaves or a key may have leaked.
@@ -113,10 +113,10 @@ end of this step.
 2. **Register the domain at Porkbun** (porkbun.com): buy `internetadventurer.com`, turn on **auto-renew** and **API
    access** for the domain, and keep WHOIS privacy on. In Cloudflare, **Add a domain** on the Free plan and copy its two
    nameservers into Porkbun (**Domain › Authoritative nameservers**). Add a payment method in Cloudflare under **Billing**
-   (R2 needs one later). An existing domain moves the same way: `internetadventurer-operations/ia/docs/dns-migration.md`.
+   (R2 needs one later). An existing domain moves the same way: [dns-migration.md](dns-migration.md).
 3. **DNS › Settings** in Cloudflare: enable **DNSSEC**, then add the DS record it shows at Porkbun (**Domain › DNSSEC**).
    Keep every record **DNS only** (grey cloud): Vercel serves the site and issues its certificates. Records are code in
-   `internetadventurer-operations/ia/infra/dns` (dnscontrol), not edits in the dashboard.
+   `ops/infra/dns` (dnscontrol), not edits in the dashboard.
 4. **Email › Email Routing**: enable it (Cloudflare adds its MX and SPF records), then:
    - add the destination inboxes of at least two people, and verify each one;
    - create the custom address `platforms@internetadventurer.com`, routed to them;
@@ -134,7 +134,7 @@ end of this step.
 2. Create the **machine account** `platforms+github@internetadventurer.com` (GitHub allows one per purpose). Add it to the
    organization as a member. It owns the fine-grained tokens the site uses, so they keep working when a person leaves.
 3. Create a **private** repository and push the code to it. Protect `main`: pull requests only, and the checks required.
-4. Keep CI running the same gate as locally ([Development](https://github.com/internetadventurer/internetadventurer.com/blob/main/docs/development.md)): types, knip, vitest, the web build and the
+4. Keep CI running the same gate as locally ([Development](../../docs/development.md)): types, knip, vitest, the web build and the
    browser suite.
 
 ## 5. Hosting (Vercel)
@@ -147,7 +147,7 @@ end of this step.
    Production and Preview value is write-only: nobody, including you, can read a key back out of Vercel.
 4. **Add New › Project**: import the GitHub repository (install Vercel's GitHub app on the organization, for that one
    repository only). Keep the defaults: `vercel.json` sets the build, install, output folder, functions, cron jobs and
-   the region (`iad1`, Washington DC). **The first build fails at `npm run db:migrate`.** That's expected: there's no
+   the region (`iad1`, Washington DC). **The first build fails at `pnpm run db:migrate`.** That's expected: there's no
    database yet.
 5. On your computer, link the checkout to the project (`vercel link`), so the commands below know where to write.
 
@@ -182,7 +182,7 @@ printf 'platforms@internetadventurer.com' | vercel env add OWNER_EMAIL productio
   else may be one.
 - Preview's `BETTER_AUTH_URL` is left unset on purpose: previews use their own deployment address.
 - The two boot settings are stored as Secrets too, because the team policy from step 5 makes every Production value one.
-  [Environment](https://github.com/internetadventurer/internetadventurer.com/blob/main/docs/environment.md) still lists them by name, which is all anyone needs to see.
+  [Environment](../../docs/environment.md) still lists them by name, which is all anyone needs to see.
 
 ## 8. Storage and backups (Cloudflare R2)
 
@@ -283,7 +283,7 @@ After the keys are in, redeploy (`vercel --prod` or push to `main`): new environ
 Then the in-app settings that go with them:
 
 - **Map tiles of your own (optional):** upload a Protomaps `planet.pmtiles` to the primary bucket's `tiles/` folder (the
-  operations repository's Protomaps job does this monthly), then set Admin › Settings › Map › Protomaps tiles to
+  ops-protomaps job does this monthly), then set Admin › Settings › Map › Protomaps tiles to
   `/tiles/planet.pmtiles`.
 - **Paid APIs:** Admin › Data › Paid APIs, one switch per provider, with daily caps.
 - **Cost mode:** Admin › Costs decides when paid extras (AI drafts, paid place calls) switch off as the month's spend
@@ -316,14 +316,14 @@ Then the in-app settings that go with them:
 | Security headers | the browser's devtools, or securityheaders.com | the CSP, HSTS and the rest from `vercel.json` |
 | Errors | Vercel › Logs, errors only | nothing after a full click-through |
 
-Run the local gate on every change before it ships ([Development](https://github.com/internetadventurer/internetadventurer.com/blob/main/docs/development.md)); production only gets green code.
+Run the local gate on every change before it ships ([Development](../../docs/development.md)); production only gets green code.
 
 ## Rotating keys
 
 | Key | How | What it costs |
 |---|---|---|
 | `BETTER_AUTH_SECRET` | new random value, redeploy | everyone signs in again; members get new federation keys automatically |
-| `CRON_SECRET` | new value in Vercel and in the operations repository's secrets, redeploy | nothing, if both change together |
+| `CRON_SECRET` | new value in Vercel and in the ops folder's secrets, redeploy | nothing, if both change together |
 | OAuth client secrets | reset in the vendor console, paste, redeploy | nothing; members stay linked |
 | R2 tokens | create the new token, paste, redeploy, then delete the old one | nothing |
 | API keys | create a new key, paste, redeploy, then revoke the old one | nothing |

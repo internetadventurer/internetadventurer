@@ -100,7 +100,7 @@ developer sees.
 - **OAuth 2.1 access tokens** (`ia_at_…`, one hour) for members who connect an app on the consent screen. PKCE with
   S256 is required for every app. Redirect URIs are https, http on localhost, a reverse-domain app scheme for native
   apps (`com.example.app:/oauth`, RFC 8252) or, for Expo Go while developing, `exp://` on the local network; an app
-  without a client secret is a public client (our own phone app, `mobile/`, is one). Refresh tokens (`ia_rt_…`) rotate on every use; presenting an old one again ends the
+  without a client secret is a public client (our own phone app, `apps/mobile/`, is one). Refresh tokens (`ia_rt_…`) rotate on every use; presenting an old one again ends the
   grant. Codes last ten minutes and work once. A member can give less than an app asks for, never more, and
   disconnects apps from Account (or the privacy center), which sends the app an `app.disconnected` webhook.
   Discovery: `/.well-known/oauth-authorization-server` (RFC 8414) and `/.well-known/oauth-protected-resource` (RFC 9728); a 401 from the API carries `WWW-Authenticate` pointing at the
@@ -181,7 +181,7 @@ streamed) and one method per operation named after its `operationId`. How they'r
 released: [Client libraries](sdks.md). For developers: `/platform/documentation/libraries` and each package's README.
 
 After changing an operation run `mise run sdk`; `tests/sdks.test.ts` fails while any file is stale, and also runs the
-Node client end to end against the API. They aren't on the registries yet: [releasing them](https://github.com/internetadventurer/operations/blob/main/ia/docs/release-sdks.md).
+Node client end to end against the API. They aren't on the registries yet: [releasing them](../ops/docs/release-sdks.md).
 
 The reference (`/platform/documentation/reference`) shows each operation's example in all seven, written with these
 libraries (`web/src/features/platform/snippets.ts`), beside its response and a live console that sends the request

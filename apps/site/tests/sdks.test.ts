@@ -31,7 +31,7 @@ describe("client libraries", () => {
 
   it("are packages with one shared version", () => {
     const f = files();
-    const v = readFileSync("sdks/VERSION", "utf8").trim();
+    const v = readFileSync("../../sdks/VERSION", "utf8").trim();
     expect(JSON.parse(f["sdks/typescript/package.json"]).version).toBe(v);
     expect(f["sdks/python/pyproject.toml"]).toContain(`version = "${v}"`);
     expect(JSON.parse(f["sdks/php/composer.json"]).version).toBe(v);

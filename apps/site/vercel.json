@@ -4,8 +4,8 @@
   "regions": [
     "iad1"
   ],
-  "installCommand": "npm ci && cd web && npm ci",
-  "buildCommand": "npm run db:migrate && cd web && npm run build && cd .. && npx tsx scripts/snapshot.ts",
+  "installCommand": "cd ../.. && pnpm install --frozen-lockfile --filter @internetadventurer/site --filter @internetadventurer/web",
+  "buildCommand": "pnpm run db:migrate && pnpm --filter @internetadventurer/web build && pnpm run build && pnpm exec tsx scripts/snapshot.ts",
   "outputDirectory": "web/dist",
   "functions": {
     "api/index.ts": {

@@ -1,0 +1,6 @@
+# @purpose Files git never tracks anywhere in the repository.
+# @why  Each package adds its own .gitignore for what only it makes.
+node_modules/
+.turbo/
+.DS_Store
+*.log

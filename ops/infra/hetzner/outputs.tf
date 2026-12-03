@@ -1,7 +1,7 @@
 # @purpose What the standby publishes: the web address to point DNS at during a failover, the node addresses for talosctl, and its monthly price.
 # @why  A failover needs exactly these values, and the price makes the cost of leaving it running visible in every plan.
 output "web_ipv4" {
-  description = "Point internetadventurer.com here (ia/infra/dns) to fail over."
+  description = "Point internetadventurer.com here (ops/infra/dns) to fail over."
   value       = var.active ? hcloud_load_balancer.web[0].ipv4 : null
 }
 

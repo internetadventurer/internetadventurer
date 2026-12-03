@@ -1,12 +1,11 @@
 {
-  "name": "internetadventurer-web",
+  "name": "@internetadventurer/web",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "typecheck": "tsc --noEmit",
-    "postinstall": "patch-package"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.1",
@@ -52,7 +51,6 @@
     "@tailwindcss/vite": "^4.3.5",
     "@types/d3-hierarchy": "^3.1.7",
     "@types/topojson-client": "^3.1.5",
-    "patch-package": "^8.0.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",

@@ -12,7 +12,7 @@ export const PARTIES: Record<string, Party> = {
   firecrawl: { name: "Firecrawl", site: "https://www.firecrawl.dev", console: "https://www.firecrawl.dev/app", keys: "https://www.firecrawl.dev/app/api-keys", billing: "https://www.firecrawl.dev/app/usage" },
   mapbox: { name: "Mapbox", site: "https://www.mapbox.com", console: "https://console.mapbox.com", keys: "https://console.mapbox.com/account/access-tokens/", billing: "https://console.mapbox.com/account/invoices/" },
   google: { name: "Google Cloud", site: "https://cloud.google.com", console: "https://console.cloud.google.com/apis/credentials", keys: "https://console.cloud.google.com/apis/credentials", billing: "https://console.cloud.google.com/billing" },
-  github: { name: "GitHub", site: "https://github.com", console: "https://github.com/internetadventurer/internetadventurer.com/actions", keys: "https://github.com/settings/personal-access-tokens" },
+  github: { name: "GitHub", site: "https://github.com", console: "https://github.com/internetadventurer/internetadventurer/actions", keys: "https://github.com/settings/personal-access-tokens" },
   domain: { name: "Google Cloud DNS", site: "https://cloud.google.com/dns", console: "https://console.cloud.google.com/net-services/dns/zones" },
   openfreemap: { name: "OpenFreeMap", site: "https://openfreemap.org" },
   protomaps: { name: "Protomaps", site: "https://protomaps.com", console: "https://maps.protomaps.com/builds/" },

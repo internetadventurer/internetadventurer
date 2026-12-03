@@ -49,7 +49,7 @@ command that fixes it.
 | You have | Do | You get |
 |---|---|---|
 | Docker and VS Code, Cursor or Codespaces | open the repository **in its dev container** | everything installed and running beside you |
-| a Mac or Ubuntu machine | `./scripts/setup.sh` | the same, on your machine |
+| a Mac or Ubuntu machine | `mise run setup` | the same, on your machine |
 | five minutes | `mise run demo` | the whole site with a demo member, offline |
 
 ### The dev container
@@ -63,19 +63,19 @@ Playwright, writes a `.env` and migrates the database. Then `mise run demo` or `
 One line, from nothing to a running site (the repository is private, so the GitHub CLI signs you in):
 
 ```sh
-gh repo clone internetadventurer/internetadventurer.com && cd internetadventurer.com && ./scripts/setup.sh
+gh repo clone internetadventurer/internetadventurer && cd internetadventurer && mise run setup
 ```
 
-[`scripts/setup.sh`](scripts/setup.sh) installs everything, and is safe to run again at any time:
+[`apps/site/scripts/setup.sh`](apps/site/scripts/setup.sh) (`mise run setup`) installs everything, and is safe to run again at any time:
 
 | Step | What happens |
 |---|---|
 | System | git, gh and a container runtime (OrbStack on macOS, Docker Engine on Ubuntu), then [mise](https://mise.jdx.dev) |
-| Toolchain | exactly what [`mise.toml`](mise.toml) pins: Node 26, Python 3.14, uv, the Vercel and GitHub CLIs |
-| Packages | npm packages for the server and the web app, and Playwright's Chromium for the browser tests |
-| Services | in containers ([`compose.yaml`](compose.yaml)): Postgres 18, and MinIO as the S3 store with both buckets |
-| Settings | a `.env` with fresh local secrets (kept if one exists), then the database migrations |
-| Doctor | [`scripts/doctor.ts`](scripts/doctor.ts): what's still missing, and how to fix it |
+| Toolchain | exactly what [`mise.toml`](mise.toml) pins: Node 26, pnpm 12, Python 3.14, uv, the Vercel and GitHub CLIs |
+| Packages | every package in the pnpm workspace (one lockfile), and Playwright's Chromium for the browser tests |
+| Services | in containers ([`compose.yaml`](apps/site/compose.yaml)): Postgres 18, and MinIO as the S3 store with both buckets |
+| Settings | `apps/site/.env` with fresh local secrets (kept if one exists), then the database migrations |
+| Doctor | [`scripts/doctor.ts`](apps/site/scripts/doctor.ts): what's still missing, and how to fix it |
 
 Options: `--check` prints what it would do, `--no-system` skips installing system packages, `--no-browser` skips
 Playwright, and `--no-services` uses your own Postgres (set `DATABASE_URL` first, for example a Neon branch). macOS 15+
@@ -83,7 +83,7 @@ on Apple silicon or Intel (Homebrew, then OrbStack or Docker Desktop) and Ubuntu
 Engine; the first run adds you to the `docker` group, so log out and back in if it asks, and run it again).
 
 A whole new laptop, locked down first (disk encryption, passwords, passkeys, SSH and signing keys)? Follow
-[Your laptop from zero](https://github.com/internetadventurer/operations/blob/main/ia/docs/laptop-from-zero.md) in internetadventurer-operations, which ends here.
+[Your laptop from zero](ops/docs/laptop-from-zero.md), which ends here.
 
 ### The demo
 
@@ -115,7 +115,7 @@ Every task is a `mise run` name (`mise tasks` lists them with what each does); t
 | `mise run check` | every check that gates a deploy, in order, stopping at the first failure (`ia check`) |
 | `mise run db:generate -- --name <what>` · `mise run db:migrate` | a migration from `server/db/schema.ts` · apply them |
 | `mise run sdk` · `mise run sdk:test` | regenerate the client libraries from the OpenAPI document · run each one's own tests ([docs/sdks.md](docs/sdks.md)) |
-| `mise run mobile` | the phone app's dev server ([mobile/](mobile/README.md)) |
+| `mise run mobile` | the phone app's dev server ([mobile/](apps/mobile/README.md)) |
 | `mise run docs` | redraw the docs' banners, regenerate the environment list, check every link |
 | `docker compose --profile app up --build` | the production container image on `http://localhost:3000` |
 | `mise run ia -- help` | the operations CLI (below) |
@@ -123,44 +123,35 @@ Every task is a `mise run` name (`mise tasks` lists them with what each does); t
 ## What's in the repository
 
 ```text
-internetadventurer.com/
-├── web/                  the app: SolidJS 2, TanStack Router and Query, Tailwind 4, MapLibre
-│   ├── src/routes/       one file per page (Atlas, Trips, Story, Games, Admin, …)
-│   ├── src/components/   shared UI (maps, charts, the sidebar, links, error boundaries)
-│   ├── src/lib/          the API client, navigation (hubs.ts, admin-nav.ts), third-party links, the basemap
-│   ├── src/features/     larger areas with their own parts (platform/: the developer docs and dashboard; admin/)
-│   └── public/           icons, the service worker, the topo pattern, and sdk/ (the client libraries to download)
-├── server/               the API: Hono on Node 26
-│   ├── app.ts            middleware (request ids, settings, cost meter, sessions, offline mode) and routes
-│   ├── routes/           thin HTTP handlers
-│   ├── features/         the logic, one module per area (trips, atlas, archive, storage, costs, offline, search…)
-│   ├── sync/             the Foursquare sync engine (budgeted passes, rate limits, the queue)
-│   ├── db/               Drizzle schema, the client, withMember() row security, migrations runner
-│   ├── security/         the Content-Security-Policy builder
-│   ├── config.ts         every setting: defaults, validation, where each value lives
-│   ├── errors.ts         specific, safe error responses (RFC 9457 problem details)
-│   ├── node.ts           the self-hosted server (containers, Kubernetes)
-│   └── data/             bundled datasets (admin-1 regions, countries, collections)
-├── api/                  Vercel Function entry points (the API, the queue consumer)
-├── middleware.ts         Vercel Routing Middleware: the computed security policy on every page
-├── bin/ia.ts             the ia operations CLI
-├── drizzle/              SQL migrations (0000 is the squashed baseline)
-├── tests/                Vitest: features, scenarios and security, against fakes (tests/fake-foursquare.ts)
-├── e2e/                  Playwright journeys and the read-only production smoke test
-├── sdks/                 the client libraries as packages: typescript, python, php, go, ruby, plus curl and Postman (sdks/README.md)
-├── mobile/               the iPhone and Android app (Expo, React Native): sign in, check in, check-ins (mobile/README.md)
-├── scripts/              setup.sh, doctor, demo, the client library generator and releases, snapshots, the docs' banners, link audit
-├── .devcontainer/        the dev container: the toolchain and services, ready (README: Start here)
-├── deploy/               the container image and the Helm chart (the private-cloud path)
-├── docs/                 every guide (start at docs/README.md); docs/assets holds the banners
-├── compose.yaml          local services in containers (Postgres 18, MinIO)
-├── vercel.json           routing, headers, cron and functions; also read by the self-hosted server
-└── mise.toml             the toolchain and task shortcuts
+internetadventurer/
+├── apps/
+│   ├── site/                 the site and the API (deployed by Vercel from this folder)
+│   │   ├── web/              the app: SolidJS 2, TanStack Router and Query, Tailwind 4, MapLibre (src/routes, src/components, src/lib, public/)
+│   │   ├── server/           the API: Hono on Node 26 (app.ts, routes/, features/, sync/, db/, security/, config.ts, errors.ts, node.ts, data/)
+│   │   ├── api/              Vercel Function entry points (the API, the queue consumer)
+│   │   ├── middleware.ts     Vercel Routing Middleware: the computed security policy on every page
+│   │   ├── bin/ia.ts         the ia operations CLI
+│   │   ├── drizzle/          SQL migrations (0000 is the squashed baseline)
+│   │   ├── tests/  e2e/      Vitest against fakes · Playwright journeys and the read-only production smoke test
+│   │   ├── scripts/          setup.sh, doctor, demo, the client library generator and releases, snapshots, the docs' banners, link audit
+│   │   ├── deploy/           the container image and the Helm chart (the private-cloud path)
+│   │   ├── compose.yaml      local services in containers (Postgres 18, MinIO)
+│   │   └── vercel.json       routing, headers, cron and functions; also read by the self-hosted server
+│   └── mobile/               the iPhone and Android app (Expo, React Native): sign in, check in, check-ins (apps/mobile/README.md)
+├── sdks/                     the client libraries as packages: typescript, python, php, go, ruby, plus curl and Postman (sdks/README.md)
+├── ops/                      how it runs in production: infrastructure as code, the monthly data jobs, every operational how-to (ops/README.md)
+├── docs/                     every product and engineering guide (start at docs/README.md); docs/assets holds the banners
+├── .devcontainer/            the dev container: the toolchain and services, ready
+├── .github/workflows/        ci (every check), ops-* (the scheduled data jobs and ops checks), image, links
+├── mise.toml                 the toolchain and every task (mise tasks)
+├── package.json  pnpm-workspace.yaml  turbo.json    the pnpm workspace and Turborepo's tasks
+└── patches/                  fixes carried for dependencies until upstream ships them
 ```
 
 The operational how-tos (from zero to production, your laptop from zero, self-hosting, releasing the client
 libraries and the phone app, the runbook), the infrastructure as code (R2, Vercel, GitHub, DNS) and the monthly data
-jobs live in [internetadventurer-operations](https://github.com/internetadventurer/operations).
+jobs live in [`ops/`](ops/README.md). The open place research is its own repository,
+[internetadventurer/data](https://github.com/internetadventurer/data).
 
 ## How it fits together
 
@@ -194,7 +185,7 @@ that, stored in the database, with a sensible default for each. The admin lists 
 and never shows a value.
 
 - The canonical list of every variable, where to get it and its status: [docs/environment.md](docs/environment.md)
-- A local template: [`.env.example`](.env.example) (setup writes `.env` for you)
+- A local template: [`apps/site/.env.example`](apps/site/.env.example) (setup writes `apps/site/.env` for you)
 
 ## Quality gates
 
@@ -202,12 +193,13 @@ Nothing ships unless all of these pass, locally (`mise run check`) and in CI ([`
 
 | Gate | Command |
 |---|---|
-| Types, server and app (unused locals fail it) | `npx tsc --noEmit -p . && (cd web && npx tsc --noEmit -p .)` |
-| Unused files, exports and dependencies | `npm run unused` |
-| Server tests (115) against fakes | `npm test` |
-| The app builds | `cd web && npm run build` |
-| Browser journeys (49), through the self-hosted server | `npm run e2e` |
-| Docs: banners and links | `npx tsx scripts/docs.ts --check` (also a test) |
+| Types in every package (unused locals fail it) | `pnpm turbo run typecheck` |
+| Unused files, exports and dependencies | `pnpm turbo run unused` |
+| The builds (the web app, the docs staged into the site) | `pnpm turbo run build` |
+| Server tests against fakes | `pnpm turbo run test` |
+| Browser journeys, through the self-hosted server | `pnpm turbo run e2e` |
+| Docs: banners and links | `mise run docs` (also a test) |
+| The ops layer: OpenTofu format, the jobs' code, the cost table | `mise run ops:check` |
 
 ## Deploying
 
@@ -216,9 +208,9 @@ Nothing ships unless all of these pass, locally (`mise run check`) and in CI ([`
 build runs migrations, builds the app and writes deploy-time snapshots and prerendered pages. Branches get previews.
 `ia deploy` runs every check first, then pushes.
 
-**Hetzner is the cold standby.** The same app runs as one container (`server/node.ts` reads `vercel.json`, so routing and
+**Hetzner is the cold standby.** The same app runs as one container (`apps/site/server/node.ts` reads `vercel.json`, so routing and
 headers match) on Kubernetes with CloudNativePG and the same R2 buckets. Talos on Hetzner Cloud is kept as code with nothing
-running, about an hour from the latest backup; GKE is a worked third option. See [Self-hosting](https://github.com/internetadventurer/operations/blob/main/ia/docs/self-hosting.md) in internetadventurer-operations.
+running, about an hour from the latest backup; GKE is a worked third option. See [Self-hosting](ops/docs/self-hosting.md).
 
 | Design | Role | A month today |
 |---|---|---:|
@@ -244,7 +236,7 @@ ia --direct status            # when the site itself is down: the same routes, i
 ```
 
 When something breaks: [docs/troubleshooting.md](docs/troubleshooting.md) for symptoms and fixes, and the
-[runbook](https://github.com/internetadventurer/operations/blob/main/ia/docs/runbook.md) for incidents.
+[runbook](ops/docs/runbook.md) for incidents.
 
 ## Documentation
 
@@ -261,7 +253,7 @@ Every guide is listed, by what you're doing, in [docs/README.md](docs/README.md)
 | [Open place research](docs/open-data.md) | our own data repository: researched facts, the atlas, rankings, moving, licences and who does what |
 | [Environment](docs/environment.md) | every key and boot setting |
 | [Troubleshooting](docs/troubleshooting.md) | symptoms, causes and fixes |
-| [Operations](https://github.com/internetadventurer/operations/blob/main/ia/docs/README.md) (internetadventurer-operations) | every operational how-to: production from zero, laptop from zero, self-hosting, releases, the runbook |
+| [Operations](ops/docs/README.md) | every operational how-to: production from zero, laptop from zero, self-hosting, releases, the runbook |
 | [Foursquare compliance](COMPLIANCE.md) | how we stay within Foursquare's terms |
 
 Nothing personal is ever committed: tokens and keys never reach logs, and production keys live only in the

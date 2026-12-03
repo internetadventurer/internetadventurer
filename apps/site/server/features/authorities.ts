@@ -1,5 +1,5 @@
 /**
- * Who does what: the authorities archive from the open data release (internetadventurer-data/authorities), one file per
+ * Who does what: the authorities archive from the open data release (internetadventurer/data, authorities/), one file per
  * jurisdiction from the world down to a district.
  *
  * Like the directory board in a town hall, it says which office handles each thing: who issues a driving licence, a

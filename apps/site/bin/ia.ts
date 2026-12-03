@@ -299,10 +299,12 @@ async function main() {
 
 /** Every check that gates a deploy, in order; stops at the first failure. */
 function check() {
+  // The same steps as `mise run check`, from the repository root, through Turborepo.
+  const root = new URL("../../..", import.meta.url).pathname;
   const steps: [string, string, string[], string?][] = [
-    ["types", "npx", ["tsc", "--noEmit", "-p", "."]], ["types (web)", "npx", ["tsc", "--noEmit", "-p", "."], "web"],
-    ["unused code", "npm", ["run", "unused"]], ["build", "npm", ["run", "build"], "web"],
-    ["unit tests", "npx", ["vitest", "run"]], ["end-to-end tests", "npx", ["playwright", "test"]],
+    ["types, unused code and builds", "pnpm", ["turbo", "run", "typecheck", "unused", "build"], root],
+    ["docs", "pnpm", ["exec", "tsx", "scripts/docs.ts", "--check"]],
+    ["unit and end-to-end tests", "pnpm", ["turbo", "run", "test", "e2e"], root],
   ];
   for (const [name, bin, a, cwd] of steps) {
     console.log(`▸ ${name}`);

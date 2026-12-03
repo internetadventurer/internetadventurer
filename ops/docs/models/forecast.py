@@ -1,5 +1,5 @@
 # @purpose Yearly cost forecast for Internet Adventurer at 100, 1,000 and 10,000 members, by provider.
-# @why  Prices and usage assumptions change; a script re-runs the whole table in a second instead of a spreadsheet drifting (python3 ia/docs/models/forecast.py).
+# @why  Prices and usage assumptions change; a script re-runs the whole table in a second instead of a spreadsheet drifting (python3 ops/docs/models/forecast.py).
 """
 Yearly cost forecast for Internet Adventurer (run: uv run docs/forecast.py > docs/forecast.md).
 

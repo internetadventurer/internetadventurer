@@ -1,12 +1,13 @@
 /** The environment's canonical list (server/config.ts) stays true: every name the code reads is declared, every declared key
  * is read (or marked planned), docs/environment.md matches it, and every "steps" link lands on a real heading. */
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ENVIRONMENT, RUNTIME_ENV } from "../server/config.js";
 import { render } from "../scripts/env-doc.js";
 
-const ROOT = resolve(import.meta.dirname, "..");
+const ROOT = resolve(import.meta.dirname, "..");   // apps/site
+const REPO = resolve(ROOT, "..", "..");
 const files = (dir: string): string[] => readdirSync(join(ROOT, dir)).flatMap((f) => {
   const p = join(dir, f);
   return statSync(join(ROOT, p)).isDirectory() ? files(p) : /\.tsx?$/.test(f) ? [p] : [];
@@ -41,19 +42,18 @@ describe("environment", () => {
   });
 
   it("keeps docs/environment.md generated from it", () => {
-    const doc = readFileSync(join(ROOT, "docs/environment.md"), "utf8");
-    expect(render(doc) === doc, "run: npx tsx scripts/env-doc.ts").toBe(true);
+    const doc = readFileSync(join(REPO, "docs/environment.md"), "utf8");
+    expect(render(doc) === doc, "run: pnpm exec tsx scripts/env-doc.ts").toBe(true);
   });
 
   it("links each key to a heading that exists", () => {
     const slug = (h: string) => h.toLowerCase().trim().replace(/[^\w\s-]/g, "").replace(/\s/g, "-");
-    // Guides in the operations repository are checked against a checkout beside this one, when there is one.
-    const OPS = "https://github.com/internetadventurer/operations/blob/main/";
-    const opsRoot = join(ROOT, "..", "internetadventurer-operations");
+    // Guides are links into this repository (ops/ and docs/); each is checked against the file here.
+    const OPS = "https://github.com/internetadventurer/internetadventurer/blob/main/";
+    const opsRoot = REPO;
     for (const e of ENVIRONMENT) {
       const [file, anchor] = e.guide.split("#");
-      const path = file.startsWith(OPS) ? join(opsRoot, file.slice(OPS.length)) : join(ROOT, "docs", file);
-      if (file.startsWith(OPS) && !existsSync(path)) continue;
+      const path = file.startsWith(OPS) ? join(opsRoot, file.slice(OPS.length)) : join(REPO, "docs", file);
       const doc = readFileSync(path, "utf8");
       if (anchor) expect(doc.split("\n").filter((l) => /^#{1,6} /.test(l)).map((l) => slug(l.replace(/^#+ /, ""))), `${e.name} → ${e.guide}`).toContain(anchor);
     }

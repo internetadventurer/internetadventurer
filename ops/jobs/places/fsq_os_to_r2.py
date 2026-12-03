@@ -1,6 +1,6 @@
 # @purpose Copy the newest Foursquare Open Source Places release (every place in the world, the category tree, and what changed) into the primary bucket as Parquet laid out for lookups by id and by area.
 # @why  The app answers place questions straight from R2 with ranged reads, so 100M rows never touch Postgres; reshaping 10 GB of Parquet needs DuckDB and real disk, which a scheduled job has and a 60-second function does not.
-#       Run by .github/workflows/ia-fsq-os.yml (monthly, or Admin › Data › Import now); writes only under places/fsq-os/ in the bucket.
+#       Run by .github/workflows/ops-fsq-os.yml (monthly, or Admin › Data › Import now); writes only under places/fsq-os/ in the bucket.
 # /// script
 # requires-python = ">=3.13"
 # dependencies = ["duckdb>=1.4"]
@@ -8,9 +8,9 @@
 """
 Import Foursquare Open Source Places (the whole world) into the primary bucket.
 
-    uv run ia/jobs/places/fsq_os_to_r2.py                               # newest release on Hugging Face -> R2
-    uv run ia/jobs/places/fsq_os_to_r2.py --out /tmp/fsq --no-upload    # build locally, upload nothing
-    uv run ia/jobs/places/fsq_os_to_r2.py --source ./release --release 2026-11-11 --out /tmp/fsq --no-upload   # from a local copy
+    uv run ops/jobs/places/fsq_os_to_r2.py                               # newest release on Hugging Face -> R2
+    uv run ops/jobs/places/fsq_os_to_r2.py --out /tmp/fsq --no-upload    # build locally, upload nothing
+    uv run ops/jobs/places/fsq_os_to_r2.py --source ./release --release 2026-11-11 --out /tmp/fsq --no-upload   # from a local copy
 
 Like a library re-shelving a delivery twice: once by call number (by-id, sorted by fsq_place_id, 256 shelves by the first
 two hex characters) and once by where the books are about (by-country, each country in thin latitude strips run west to
@@ -74,7 +74,7 @@ def newest_release(con) -> str:
 
 
 class Bucket:
-    """The primary bucket through the aws CLI (as ia/jobs/protomaps-to-r2.sh), or nothing with --no-upload."""
+    """The primary bucket through the aws CLI (as ops/jobs/protomaps-to-r2.sh), or nothing with --no-upload."""
 
     def __init__(self, enabled: bool):
         self.enabled = enabled

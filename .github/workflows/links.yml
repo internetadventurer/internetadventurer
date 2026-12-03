@@ -9,9 +9,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v5
       - uses: actions/setup-node@v7
-        with: { node-version-file: .node-version }
-      - run: npx -y tsx scripts/check-links.ts --json > links.json || echo "dead links found"
+        with: { node-version-file: .node-version, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @internetadventurer/site exec tsx scripts/check-links.ts --json > links.json || echo "dead links found"
       - uses: actions/github-script@v9
         with:
           script: |

@@ -1,7 +1,7 @@
 # @purpose Internet Adventurer: monthly open places enrichment (FSQ Open Source Places, Overture Maps, OSM Nominatim) for every venue the app knows.
 # @why  Five hours of DuckDB and polite Nominatim requests do not fit the app's functions; a scheduled job does, and posts the facts back with the cron secret.
 #       Started from the app's Admin › Data (Refresh) through the GitHub API, or by hand here.
-name: ia-places
+name: ops-places
 on:
   schedule: [{ cron: "41 5 7 * *" }]   # 05:41 UTC on the 7th
   workflow_dispatch:
@@ -16,8 +16,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
       - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5
-        with: { working_directory: ia }
-      - run: uv run ia/jobs/places/enrich.py --minutes 290 ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
+        with: { working_directory: ops }
+      - run: uv run ops/jobs/places/enrich.py --minutes 290 ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
         env:
           SITE_URL: https://internetadventurer.com
           CRON_SECRET: ${{ secrets.CRON_SECRET }}

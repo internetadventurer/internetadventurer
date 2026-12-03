@@ -30,7 +30,7 @@ variable "nodes" {
 }
 
 variable "talos_image_id" {
-  description = "Id of the Talos snapshot uploaded with hcloud-upload-image (see ia/infra/kubernetes/hetzner-talos/README.md). Kept between drills: about €0.02 a month."
+  description = "Id of the Talos snapshot uploaded with hcloud-upload-image (see ops/infra/kubernetes/hetzner-talos/README.md). Kept between drills: about €0.02 a month."
   type        = string
   default     = ""
 }

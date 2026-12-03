@@ -3,7 +3,7 @@
 How the API's client libraries are made, tested, versioned and released. Using them is on the site:
 [Client libraries](https://internetadventurer.com/platform/documentation/libraries), and in each package's README.
 Releasing them to the registries is an operational how-to:
-[Releasing the client libraries](https://github.com/internetadventurer/operations/blob/main/ia/docs/release-sdks.md).
+[Releasing the client libraries](../ops/docs/release-sdks.md).
 
 ## What there is
 
@@ -12,7 +12,7 @@ Releasing them to the registries is an operational how-to:
 | TypeScript and Node.js | `@internetadventurer/sdk` (npm) | [`sdks/typescript`](../sdks/typescript/README.md) | Node 20+, Deno, Bun or a browser | `node --test` against a stand-in `fetch` |
 | Python | `internetadventurer` (PyPI) | [`sdks/python`](../sdks/python/README.md) | Python 3.10+, httpx | pytest with `httpx.MockTransport` |
 | PHP | `internetadventurer/sdk` (Packagist) | [`sdks/php`](../sdks/php/README.md) | PHP 8.1+, curl, json | against PHP's built-in server |
-| Go | `github.com/internetadventurer/internetadventurer.com/sdks/go/v2` | [`sdks/go`](../sdks/go/README.md) | Go 1.22+ | `go test` with `httptest` |
+| Go | `github.com/internetadventurer/internetadventurer/sdks/go/v2` | [`sdks/go`](../sdks/go/README.md) | Go 1.22+ | `go test` with `httptest` |
 | Ruby | `internetadventurer` (RubyGems) | [`sdks/ruby`](../sdks/ruby/README.md) | Ruby 3.1+ | minitest against a local server |
 | curl | every operation as a command | [`sdks/curl/curl.sh`](../sdks/curl/curl.sh) | curl | `bash -n` |
 | Postman | a collection with every example | [`sdks/postman`](../sdks/postman/internetadventurer.postman_collection.json) | Postman or Bruno | the collection's item count |
@@ -33,10 +33,10 @@ flowchart LR
   OA --> REF["/platform/documentation/reference<br/>and the MCP tools"]
 ```
 
-1. **One list of operations.** `OPS` in [`server/features/extapi-spec.ts`](../server/features/extapi-spec.ts) names
+1. **One list of operations.** `OPS` in [`server/features/extapi-spec.ts`](../apps/site/server/features/extapi-spec.ts) names
    each operation, its method, path, scope, parameters and an example answer. It makes the REST route, the OpenAPI
    document, the reference page, the MCP tool and, through the generator, every library.
-2. **The generator** ([`scripts/sdks.ts`](../scripts/sdks.ts)) reads the OpenAPI document back (not `OPS` directly, so
+2. **The generator** ([`scripts/sdks.ts`](../apps/site/scripts/sdks.ts)) reads the OpenAPI document back (not `OPS` directly, so
    the libraries see exactly what outside generators would) and writes, per language, a hand-written **core** and one
    **method per operation** named after its `operationId` (`listCheckins`, `list_checkins`, `ListCheckins`).
 3. **The core** is the same in every language:
@@ -70,7 +70,7 @@ mise run sdk:test                 # every package's own tests, in its own langua
 mise run sdk:test -- --only go    # one
 ```
 
-[`scripts/sdk-release.ts`](../scripts/sdk-release.ts) runs each package's tests with its own toolchain and skips a
+[`scripts/sdk-release.ts`](../apps/site/scripts/sdk-release.ts) runs each package's tests with its own toolchain and skips a
 language whose toolchain isn't installed, saying so. Node and Python come with this repository's `mise.toml`; Go, PHP
 and Ruby aren't pinned, so setup stays quick: install them (`mise use go@1.24 php@8.3 ruby@3.3`, or your system's) to
 run all five. Each test runs the client against a stand-in of the API and checks the same four things: pages followed,
@@ -96,7 +96,7 @@ mise run sdk:release -- 2.1.0 --publish    # the same, then npm, PyPI, RubyGems,
 The first form is safe anywhere and shows exactly what publishing would run. Publishing needs a clean tree and the
 registry tokens in the environment (`NPM_TOKEN`, `UV_PUBLISH_TOKEN`, `GEM_HOST_API_KEY`), never in a file. The
 accounts, tokens, the PHP split repository and the order of a release are in the operations how-to:
-[Releasing the client libraries](https://github.com/internetadventurer/operations/blob/main/ia/docs/release-sdks.md).
+[Releasing the client libraries](../ops/docs/release-sdks.md).
 Until the repository is public, Go and Packagist can't fetch from it; npm, PyPI and RubyGems don't need it.
 
 Read next: [The API and developer platform](api.md) · [Development](development.md) · [The phone app](mobile.md)

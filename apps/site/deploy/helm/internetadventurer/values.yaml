@@ -1,8 +1,8 @@
 # Internet Adventurer on Kubernetes. Settings (email, map, limits, storage buckets…) live in the database and are set in
 # Admin › Setup; only boot settings and secrets come from here. Examples for Hetzner and Google are in the
-# internetadventurer-operations repository (ia/infra/kubernetes/).
+# repository's ops/infra/kubernetes/.
 image:
-  repository: ghcr.io/dustinwhittle/internetadventurer
+  repository: ghcr.io/internetadventurer/internetadventurer
   tag: main
   pullPolicy: IfNotPresent
 imagePullSecrets: [{ name: ghcr }]          # the image is private, like the repository

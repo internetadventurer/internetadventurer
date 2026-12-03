@@ -1,8 +1,8 @@
 <img src="assets/banner-mobile.svg" alt="The phone app: Sign in, check in and look back, on iPhone and Android, through the public API." width="100%" />
 
-How the iPhone and Android app in [`mobile/`](../mobile/README.md) is built and changed. Building and shipping it to
+How the iPhone and Android app in [`apps/mobile/`](../apps/mobile/README.md) is built and changed. Building and shipping it to
 the stores is an operational how-to:
-[Releasing the phone app](https://github.com/internetadventurer/operations/blob/main/ia/docs/release-mobile.md).
+[Releasing the phone app](../ops/docs/release-mobile.md).
 
 ## What it is
 
@@ -28,7 +28,7 @@ can do. It's a public client: OAuth 2.1 with PKCE in the system browser, no clie
 - **The API** (`src/lib/api.ts`): the bearer token, an `Idempotency-Key` on POST, retries for 429 and 5xx (not PATCH),
   problem details as errors; a 401 signs out. It follows the same rules as the [client libraries](sdks.md).
 - **Config** (`src/lib/config.ts`): the site's address and the client id come from the environment
-  (`EXPO_PUBLIC_IA_ORIGIN`, `EXPO_PUBLIC_IA_CLIENT_ID` in `mobile/.env`), never the code. The brand colours mirror
+  (`EXPO_PUBLIC_IA_ORIGIN`, `EXPO_PUBLIC_IA_CLIENT_ID` in `apps/mobile/.env`), never the code. The brand colours mirror
   the [design system](design-system.md).
 - **Location** is asked for only while the app is open (`expo-location`, when-in-use); nothing runs in the background.
 - **Foursquare's credit** sits on the screens that show its place data, as its terms require.
@@ -38,8 +38,8 @@ can do. It's a public client: OAuth 2.1 with PKCE in the system browser, no clie
 ## Running it
 
 ```sh
-cp mobile/.env.example mobile/.env     # set EXPO_PUBLIC_IA_CLIENT_ID: an app from /platform/dashboard with the redirect URI above
-mise run mobile                        # npm install, then the Expo dev server: scan the QR code with Expo Go, or press i / a
+cp apps/mobile/.env.example apps/mobile/.env     # set EXPO_PUBLIC_IA_CLIENT_ID: an app from /platform/dashboard with the redirect URI above
+mise run mobile                        # the Expo dev server (packages come from the workspace install): scan the QR code with Expo Go, or press i / a
 ```
 
 Against your local site instead of production, set `EXPO_PUBLIC_IA_ORIGIN` to your machine's address on the local
@@ -48,15 +48,15 @@ network (the phone can't reach `localhost`), and register the `exp://…/--/oaut
 ## Checking a change
 
 ```sh
-cd mobile
-npx tsc --noEmit                       # types
-npx expo export --platform ios         # bundles without a device or simulator
-npx expo-doctor                        # dependency and config problems
+cd apps/mobile
+pnpm exec tsc --noEmit                 # types
+pnpm exec expo export --platform ios   # bundles without a device or simulator
+pnpm exec expo-doctor                  # dependency and config problems
 ```
 
 `ios/` and `android/` are generated (continuous native generation): configure native behaviour in `app.json` and its
 plugins, never in those folders. Adding a library with native code needs a development build
 (`npx expo run:ios`, or `eas build --profile development`) instead of Expo Go. Expo moves fast: check the docs for the
-SDK in `mobile/package.json` before changing an Expo API ([`mobile/AGENTS.md`](../mobile/AGENTS.md)).
+SDK in `apps/mobile/package.json` before changing an Expo API ([`apps/mobile/AGENTS.md`](../apps/mobile/AGENTS.md)).
 
-Read next: [The API and developer platform](api.md) · [Client libraries](sdks.md) · [Releasing the phone app](https://github.com/internetadventurer/operations/blob/main/ia/docs/release-mobile.md)
+Read next: [The API and developer platform](api.md) · [Client libraries](sdks.md) · [Releasing the phone app](../ops/docs/release-mobile.md)

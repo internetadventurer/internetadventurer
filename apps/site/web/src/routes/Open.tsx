@@ -242,9 +242,9 @@ export function Platform() {
 export function Source() {
   const q = useQuery(() => ({ queryKey: ["contribute"], queryFn: () => get("/api/v1/public/contribute") }));
   return (
-    <Shell page="open-source" eyebrow="Open · Source" title="Open source, and how to help" lead="Three repositories make Internet Adventurer: the site, the open place research and how it runs. Here is what each holds, the work waiting to be picked up, and who has helped so far.">
+    <Shell page="open-source" eyebrow="Open · Source" title="Open source, and how to help" lead="Two repositories make Internet Adventurer: everything that runs it, and the open place research. Here is what each holds, the work waiting to be picked up, and who has helped so far.">
       <Card title="The repositories">
-        <ul class="grid gap-3 md:grid-cols-3" data-testid="repositories">
+        <ul class="grid gap-3 md:grid-cols-2" data-testid="repositories">
           <For each={q.data?.repositories ?? []}>{(r: any) => (
             <li class="rounded-2xl border p-4"><div class="font-semibold text-foreground"><Code2 class="mr-1 inline h-4 w-4 text-primary" />{r.name}</div>
               <p class="mt-1">{r.what}</p><p class="mt-1 text-xs">Start with {r.start} · {r.licence}</p></li>)}</For>

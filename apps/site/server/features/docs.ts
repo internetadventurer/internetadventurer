@@ -6,7 +6,9 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { HTTPException } from "hono/http-exception";
 
-const ROOT = new URL("../../docs/", import.meta.url);
+// The docs live at the repository root. A deployed function has only apps/site, so the build copies them into
+// apps/site/docs (scripts/stage-docs.ts); in a checkout the root copy is read, so edits show at once.
+const ROOT = [new URL("../../../../docs/", import.meta.url), new URL("../../docs/", import.meta.url)].find((u) => existsSync(u)) ?? new URL("../../docs/", import.meta.url);
 const GROUPS: [string, RegExp][] = [
   ["Start here", /^(README|getting-started|how-it-works|vision)\.md$/],
   ["Run it", /^(environment|troubleshooting|development)\.md$/],

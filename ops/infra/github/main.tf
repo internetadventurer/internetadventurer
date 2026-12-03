@@ -1,4 +1,4 @@
-# @purpose Safety settings on the app and operations repositories: no force pushes or deletions of main, secret scanning with push protection, Dependabot security updates.
+# @purpose Safety settings on the repositories (the monorepo and the open data): no force pushes or deletions of main, secret scanning with push protection, Dependabot security updates.
 # @why  Pushing main deploys production, so main must keep a straight, recoverable history; and a leaked key should be stopped at `git push`, not found later.
 #       Deliberately not required: reviews or status checks before a push to main (the deploy gate is `ia deploy`, which runs every check first).
 resource "github_repository_ruleset" "main" {
@@ -39,13 +39,12 @@ check "secret_scanning" {
   }
 }
 
-# Non-secret settings the operations workflows read (secrets are set from the vault: CRON_SECRET, R2_*, HF_TOKEN, NOMINATIM_EMAIL, IA_BOT_TOKEN).
+# Non-secret settings the scheduled ops workflows read (secrets are set from the vault: CRON_SECRET, R2_*, HF_TOKEN, NOMINATIM_EMAIL).
 resource "github_actions_variable" "ops" {
   for_each = {
-    UPSTREAM_REPOSITORY = coalesce(var.core_repository, "${var.owner}/operations")
-    TILES_BUCKET        = "internetadventurer" # the primary bucket; the job writes tiles/planet.pmtiles
+    TILES_BUCKET = "internetadventurer" # the primary bucket; the job writes tiles/planet.pmtiles
   }
-  repository    = var.repositories["ops"]
+  repository    = var.repositories["main"]
   variable_name = each.key
   value         = each.value
 }

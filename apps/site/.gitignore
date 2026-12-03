@@ -14,3 +14,7 @@ __pycache__/
 *.pyc
 /.env.*
 !/.env.example
+
+# the docs, copied in at build (scripts/stage-docs.ts)
+/docs/
+.turbo/

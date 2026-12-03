@@ -1,6 +1,6 @@
 # @purpose Monthly open-places enrichment for Internet Adventurer: Foursquare Open Source Places, Overture Maps and OpenStreetMap Nominatim facts for every venue the app knows.
 # @why  The heavy lifting (DuckDB over public Parquet, a five-hour Nominatim crawl at one request a second) belongs in a scheduled job, not in the app's 60-second
-#       functions. It talks to the app only through two cron-secret endpoints: the venue list out, the facts back in. Run by .github/workflows/ia-places.yml.
+#       functions. It talks to the app only through two cron-secret endpoints: the venue list out, the facts back in. Run by .github/workflows/ops-places.yml.
 # /// script
 # requires-python = ">=3.13"
 # dependencies = ["duckdb>=2.0", "httpx>=0.28.1"]
@@ -8,10 +8,10 @@
 """
 Enrich our venues with open places data, and post the facts back to the app.
 
-    uv run ia/jobs/places/enrich.py                       # everything: Foursquare OS Places, Overture, Nominatim
-    uv run ia/jobs/places/enrich.py --only overture --limit 500
-    uv run ia/jobs/places/enrich.py --only nominatim --minutes 30
-    uv run ia/jobs/places/enrich.py --only mapbox --max-usd 5   # opt-in, paid: venues still missing a neighborhood
+    uv run ops/jobs/places/enrich.py                       # everything: Foursquare OS Places, Overture, Nominatim
+    uv run ops/jobs/places/enrich.py --only overture --limit 500
+    uv run ops/jobs/places/enrich.py --only nominatim --minutes 30
+    uv run ops/jobs/places/enrich.py --only mapbox --max-usd 5   # opt-in, paid: venues still missing a neighborhood
 
 Like a researcher with three reference books:
   * Foursquare Open Source Places: same ids as our venues, so an exact lookup (locality, categories, website, closed).

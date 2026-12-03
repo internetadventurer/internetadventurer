@@ -2,7 +2,7 @@
 
 Everything about running, releasing and recovering Internet Adventurer lives here, next to the infrastructure it
 describes. How the app is built and changed lives with the code, in the
-[internetadventurer.com docs](https://github.com/internetadventurer/internetadventurer.com/blob/main/docs/README.md); each side links to the other where they meet.
+[internetadventurer.com docs](../../docs/README.md); each side links to the other where they meet.
 
 ## Starting from zero
 
@@ -20,7 +20,7 @@ describes. How the app is built and changed lives with the code, in the
 | [Releasing the client libraries](release-sdks.md) | npm, PyPI, Packagist, the Go proxy and RubyGems, together |
 | [Releasing the phone app](release-mobile.md) | EAS builds, TestFlight and the App Store, Google Play, over-the-air updates |
 | [Releasing the open data](release-open-data.md) | building the research release, pulling it into the app, shipping it, and the site's contributions back as a run file |
-| Deploying the site | `ia deploy` in the app repository: every check, then a push to main that Vercel deploys ([Development › Shipping](https://github.com/internetadventurer/internetadventurer.com/blob/main/docs/development.md#shipping)) |
+| Deploying the site | `ia deploy` in the app repository: every check, then a push to main that Vercel deploys ([Development › Shipping](../../docs/development.md#shipping)) |
 
 ## Running it
 
@@ -34,7 +34,7 @@ describes. How the app is built and changed lives with the code, in the
 
 ## In the app repository
 
-[Development](https://github.com/internetadventurer/internetadventurer.com/blob/main/docs/development.md) (from a fresh clone to a running site, every task) ·
-[Architecture](https://github.com/internetadventurer/internetadventurer.com/blob/main/docs/architecture.md) · [Environment](https://github.com/internetadventurer/internetadventurer.com/blob/main/docs/environment.md) (every key: these guides create
-them) · [The API](https://github.com/internetadventurer/internetadventurer.com/blob/main/docs/api.md) · [Client libraries](https://github.com/internetadventurer/internetadventurer.com/blob/main/docs/sdks.md) · [The phone app](https://github.com/internetadventurer/internetadventurer.com/blob/main/docs/mobile.md) ·
-[Troubleshooting](https://github.com/internetadventurer/internetadventurer.com/blob/main/docs/troubleshooting.md)
+[Development](../../docs/development.md) (from a fresh clone to a running site, every task) ·
+[Architecture](../../docs/architecture.md) · [Environment](../../docs/environment.md) (every key: these guides create
+them) · [The API](../../docs/api.md) · [Client libraries](../../docs/sdks.md) · [The phone app](../../docs/mobile.md) ·
+[Troubleshooting](../../docs/troubleshooting.md)

@@ -1,7 +1,7 @@
 # @purpose Internet Adventurer's organisation values for the operations core: names, domains, the private resolver and the log collector.
 # @why  The core is generic (example.com); this one file makes it ours, so `git merge upstream/main` never conflicts. Every key falls back to the core default in
 #       playbooks/group_vars/all/org.yml. Internet Adventurer is a fully separate organisation: its own internal domain, resolver, collector and vault under
-#       cloud.internetadventurer.com (stood up with the core's org/tofu and org/server; see ia/README.md).
+#       cloud.internetadventurer.com (stood up with the core's org/tofu and org/server; see ops/README.md).
 # @target org/local.yml (read by alyrova_resolve before host.yml)
 org_name: Internet Adventurer                     # the login banner: "This system is owned by Internet Adventurer ..."
 org_domain: internetadventurer.com                # public domain; the SSH host CA is trusted for *.internetadventurer.com

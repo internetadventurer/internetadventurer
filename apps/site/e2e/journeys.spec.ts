@@ -1016,7 +1016,7 @@ test("open place research: the atlas, researched facts and who does what on a pl
   await v.goto("/open/data");
   await expect(v.getByTestId("open-data-places-link")).toBeVisible();
   await v.goto("/open/source");
-  await expect(v.getByTestId("repositories")).toContainText("internetadventurer-data");
+  await expect(v.getByTestId("repositories")).toContainText("internetadventurer/data");
   await expect(v.getByTestId("work")).toContainText("Countries with no authorities yet");
   await expect(v.getByTestId("impact")).toContainText("Research by author");
 });

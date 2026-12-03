@@ -1,15 +1,15 @@
 /**
  * The docs' look: one banner per page in the design system's poster style (night ground lit by the horizon colours, the mark, a topo pattern),
  * and a check that every doc starts with its banner and links only to files that exist.
- *   npx tsx scripts/docs.ts          write docs/assets/banner-*.svg
- *   npx tsx scripts/docs.ts --check  fail on a missing banner or a broken relative link (tests/docs.test.ts runs it too)
+ *   pnpm exec tsx scripts/docs.ts          write docs/assets/banner-*.svg
+ *   pnpm exec tsx scripts/docs.ts --check  fail on a missing banner or a broken relative link (tests/docs.test.ts runs it too)
  * GitHub shows Markdown with its own fonts and colours, so the banners and the diagrams' palette carry the site's look.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");   // the repository root: docs/, README.md, COMPLIANCE.md
 /** The design system's palette (web/src/index.css, docs/design-system.md): the night ground and the horizon gradient. */
 export const PALETTE = { night: "#0E0B24", indigo: "#5B4BFF", violet: "#C04BFF", coral: "#FF6A4D", sky: "#C9C2FF", ink: "#0B0B1A" };
 /** Mermaid diagrams in the docs use the same tokens as the site: atlas-soft nodes, atlas edges on nodes, ink text, ink-muted lines. */
@@ -95,7 +95,7 @@ export function check(): string[] {
     const md = readFileSync(path, "utf8");
     if (!md.startsWith(header(p))) problems.push(`${p.file}: doesn't start with its banner (${header(p)})`);
     for (const m of md.matchAll(/%%\{init:.*?\}%%/g)) if (m[0] !== MERMAID_INIT) problems.push(`${p.file}: a diagram uses its own colours; use the design system's (MERMAID_INIT in scripts/docs.ts)`);
-    if (!existsSync(join(ROOT, "docs/assets", `banner-${p.slug}.svg`))) problems.push(`docs/assets/banner-${p.slug}.svg: missing (npx tsx scripts/docs.ts)`);
+    if (!existsSync(join(ROOT, "docs/assets", `banner-${p.slug}.svg`))) problems.push(`docs/assets/banner-${p.slug}.svg: missing (pnpm exec tsx scripts/docs.ts)`);
     for (const m of md.matchAll(/\]\((?!https?:|mailto:|#)([^)\s]+)\)|src="(?!https?:)([^"]+)"/g)) {
       const target = (m[1] ?? m[2]).split("#")[0];
       if (target && !existsSync(resolve(dirname(path), target))) problems.push(`${p.file}: broken link ${target}`);

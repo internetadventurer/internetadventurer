@@ -131,8 +131,8 @@ change all five together in one commit.
 ## 5. Clone and set up the repository
 
 ```sh
-gh repo clone <owner>/internetadventurer.com && cd internetadventurer.com
-./scripts/setup.sh
+gh repo clone <owner>/internetadventurer && cd internetadventurer
+mise run setup
 ```
 
 `setup.sh` is safe to run again and skips whatever is done already. It installs a container runtime (OrbStack on macOS,
@@ -149,7 +149,7 @@ mise run check    # types, unused code, the build, unit and browser tests
 mise run dev      # http://localhost:8000
 ```
 
-Add your Foursquare app's id and secret to `.env` to sign in locally ([Development](https://github.com/internetadventurer/internetadventurer.com/blob/main/docs/development.md) has the rest).
+Add your Foursquare app's id and secret to `.env` to sign in locally ([Development](../../docs/development.md) has the rest).
 
 ## 7. Keep it that way
 

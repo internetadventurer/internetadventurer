@@ -100,13 +100,13 @@ export async function overview(): Promise<{ items: Item[]; offline: Awaited<Retu
   const tiles = await tilesAge();
   items.push({ id: "tiles", group: "hosted", name: "Self-hosted map tiles (Protomaps planet)", source: "Protomaps daily build of OpenStreetMap (ODbL), in the primary bucket's tiles/",
     updated: tiles, cadence_days: 31, status: setting("map.tiles_path") ? statusOf(tiles, 31) : "off",
-    detail: `map in use: ${map}${setting("map.tiles_path") ? "" : " · no Protomaps tiles path set"}`, how: "ia-protomaps in the operations repository on the 3rd (ia data refresh tiles)",
+    detail: `map in use: ${map}${setting("map.tiles_path") ? "" : " · no Protomaps tiles path set"}`, how: "the ops-protomaps workflow on the 3rd (ia data refresh tiles)",
     action: setting("map.tiles_path") ? { kind: "workflow", label: "Refresh tiles now" } : null });
   const world = await fsqos.status();
   items.push({ id: "fsq_os", group: "hosted", name: "Foursquare Open Source Places, the whole world", source: "Foursquare OS Places on Hugging Face (Apache 2.0), as Parquet in the primary bucket's places/",
     updated: world.imported ? world.imported_at : null, cadence_days: 31, status: world.imported ? statusOf(world.imported_at, 45) : "unknown",
     detail: world.imported ? `release ${world.release} · ${world.places.toLocaleString()} places in ${world.countries} countries · ${world.categories.toLocaleString()} categories`
-      : "not imported yet", how: "ia-fsq-os in the operations repository on the 12th", action: { kind: "workflow", label: "Import now" } });
+      : "not imported yet", how: "the ops-fsq-os workflow on the 12th", action: { kind: "workflow", label: "Import now" } });
   const backups = await archive.index().catch(() => [] as any[]);
   const lastData = backups.find((b) => b.scope !== "app");
   items.push({ id: "backups", group: "hosted", name: "Backups (database and members' archives)", source: "Cloudflare R2", updated: lastData?.at ?? null, cadence_days: 1,
@@ -129,7 +129,7 @@ export async function refresh(id: string, source?: string): Promise<{ ok: boolea
     return { ok: true, message: `Marked ${r.marked.toLocaleString()} for refresh: ${r.when}.` };
   }
   if (id === "open" || id === "tiles" || id === "fsq_os") {
-    const workflow = { open: "ia-places.yml", tiles: "ia-protomaps.yml", fsq_os: "ia-fsq-os.yml" }[id];   // jobs live in the operations repository
+    const workflow = { open: "ops-places.yml", tiles: "ops-protomaps.yml", fsq_os: "ops-fsq-os.yml" }[id];   // jobs live in .github/workflows (ops/jobs)
     if (id === "open") await datasources.forceRefresh("open");
     const token = env("GITHUB_TOKEN"), repo = setting("ops.repository");
     if (!token) return { ok: id === "open", message: `${id === "open" ? "Marked every place for refresh. " : ""}To start it now, give GITHUB_TOKEN Actions: write on ${repo}, or run: gh workflow run ${workflow} -R ${repo}` };

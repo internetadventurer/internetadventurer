@@ -1,5 +1,5 @@
 {
-  "name": "internetadventurer",
+  "name": "@internetadventurer/site",
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
@@ -8,17 +8,17 @@
   },
   "scripts": {
     "dev": "tsx watch server/dev.ts",
-    "build": "cd web && npm ci && npm run build",
+    "build": "tsx scripts/stage-docs.ts",
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx server/db/migrate.ts",
     "test": "vitest run",
     "e2e": "playwright test",
     "unused": "knip",
-    "unused:prod": "knip --production --exclude files",
     "ia": "tsx bin/ia.ts",
     "check": "tsx bin/ia.ts check",
-    "start": "node --import tsx server/node.ts"
+    "start": "node --import tsx server/node.ts",
+    "unused:prod": "knip --production --exclude files"
   },
   "dependencies": {
     "@better-auth/passkey": "^1.7.26",

@@ -12,7 +12,7 @@ door is before the night you're locked out. That's why there's a quarterly drill
 | Object storage | R2: `internetadventurer`, `internetadventurer-backup` | the same R2 buckets | the same R2 buckets |
 | Secrets | Vercel environment | SOPS in this repository (Flux decrypts) | SOPS, or Secret Manager |
 | Code | the app repository (Git deploys) | the app's container and Helm chart (`deploy/`) | same as B |
-| Infrastructure | `ia/infra/vercel`, `ia/infra/storage` | `ia/infra/hetzner` (`active = false`), `ia/infra/kubernetes` | `ia/infra/kubernetes/gke` |
+| Infrastructure | `ops/infra/vercel`, `ops/infra/storage` | `ops/infra/hetzner` (`active = false`), `ops/infra/kubernetes` | `ops/infra/kubernetes/gke` |
 | Cost a month, today | **≈ $47** | **≈ $0.09** while cold; ≈ $84 active (≈ $36 if Hetzner sells CX23 again) | ≈ $124 |
 | Cost a month, 10× today | ≈ $347 | ≈ $85 active | ≈ $125 |
 | Time to serve traffic | live | ≈ 1 hour from cold | ≈ 1 hour from nothing |
@@ -52,7 +52,7 @@ age key for the SOPS secrets.
 4. **Restore the database.** CloudNativePG starts empty (`cnpg/cluster.yaml`); the app restores from the newest backup in R2. Flux
    deploys the app (`flux/helmrelease.yaml`); then sign in as the administrator, go to Admin › Backups and pick **Restore** on the latest
    data backup. Each member's data restores under row-level security. That's about 15 minutes for today's data.
-5. **Switch DNS.** Point `internetadventurer.com` at the `web_ipv4` output in `ia/infra/dns/dnsconfig.js` and run `dnscontrol push`.
+5. **Switch DNS.** Point `internetadventurer.com` at the `web_ipv4` output in `ops/infra/dns/dnsconfig.js` and run `dnscontrol push`.
    The records' TTL is 300 s.
 6. **Check.** `curl -sI https://internetadventurer.com/api/v1/health`, sign in, open a map (tiles stream from R2), run a sync.
 

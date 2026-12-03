@@ -1,7 +1,7 @@
 /**
  * Hosting designs and what each costs a month: Vercel (primary, what runs), Hetzner (the cold standby, and what it costs once
  * active after a failover) and GKE (the third option). The same model as the operations repository's
- * ia/docs/models/hosting.py (where the reasons, the failover steps and the drill are written down); list prices read
+ * ops/docs/models/hosting.py (where the reasons, the failover steps and the drill are written down); list prices read
  * November 2026. Admin › Costs › Hosting designs shows it next to this month's real spend.
  */
 const EUR_USD = 1.16;   // approximate, November 2026; Hetzner bills in EUR
@@ -45,7 +45,7 @@ export function designs(level: keyof typeof USAGE = "today"): Design[] {
       lines: [{ label: "Vercel Pro (incl. $20 usage credit)", usd: v.pro }, { label: "Vercel usage beyond the credit", usd: Math.max(0, usage - v.credit) },
         { label: "Neon Postgres (Launch)", usd: u.dbCuHours * PRICE.neon.cuHour + u.dbGb * PRICE.neon.gbMonth }, r2(u)] }),
     design({ id: "hetzner-cold", name: "Hetzner (cold standby)", role: "standby", ready: "≈ 1 hour",
-      note: "Code, no servers: ia/infra/hetzner with active = false. Data since the last backup is at risk (at most a day).",
+      note: "Code, no servers: ops/infra/hetzner with active = false. Data since the last backup is at risk (at most a day).",
       lines: [{ label: "Servers (none while cold)", usd: 0 }, { label: "Talos image snapshot (≈ 1 GB)", usd: h.snapshotGb * EUR_USD },
         { label: "Quarterly failover drill (2 h, averaged)", usd: ((3 * (h.cpx22 + h.ipv4) + h.lb11) / HOURS) * 2 / 3 * EUR_USD }] }),
     hetznerActive(u, "cpx22"),
@@ -63,5 +63,5 @@ export function overview() {
   const today = designs("today"), tenx = designs("tenx");
   const running = round(today.find((d) => d.id === "vercel")!.total + today.find((d) => d.id === "hetzner-cold")!.total);
   return { priced: "2026-11", eur_usd: EUR_USD, running, today, tenx,
-    docs: "https://github.com/internetadventurer/operations/blob/main/ia/docs/hosting.md" };
+    docs: "https://github.com/internetadventurer/internetadventurer/blob/main/ops/docs/hosting.md" };
 }

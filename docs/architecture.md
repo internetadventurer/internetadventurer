@@ -53,10 +53,10 @@ flowchart TB
 | [Cloudflare R2](https://developers.cloudflare.com/r2/) | object storage, two buckets | S3-compatible with **no egress fees**, so serving map tiles and downloading backups costs nothing per byte; any S3 store works instead |
 | [Foursquare](https://foursquare.com/developers/home) | identity and data | the source of each member's history; OAuth gives a token per member; push announces new checkins |
 | [Resend](https://resend.com) | email | approvals, sign-in links and notices |
-| [GitHub Actions](https://github.com/features/actions) | CI and the monthly data jobs | long-running work (the open-places enrichment, the 120 GB map copy) that doesn't fit in a function; the jobs live in internetadventurer-operations |
+| [GitHub Actions](https://github.com/features/actions) | CI and the monthly data jobs | long-running work (the open-places enrichment, the 120 GB map copy) that doesn't fit in a function; the jobs live |
 
 Vercel is the primary and only live deployment. Hetzner Cloud is the cold standby: the same app as one container on
-Kubernetes ([self-hosting](https://github.com/internetadventurer/operations/blob/main/ia/docs/self-hosting.md)), written down as code in the operations repository with nothing running, about
+Kubernetes ([self-hosting](../ops/docs/self-hosting.md)), written down as code in `ops/` with nothing running, about
 an hour to stand up from the latest backup. GKE is a worked third option. All three keep the same R2 buckets.
 
 | Design | Role | A month today | At 10× today |
@@ -66,8 +66,8 @@ an hour to stand up from the latest backup. GKE is a worked third option. All th
 | Hetzner, active (Talos, 3 × CPX22; ≈ $36 on CX23) | after a failover | ≈ $84 | ≈ $85 |
 | GKE Standard (zonal) | third option | ≈ $124 | ≈ $125 |
 
-Admin › Costs › Hosting designs shows each line; `server/features/hosting.ts` mirrors the operations repository's
-`ia/docs/models/hosting.py`, and its test pins both to the same numbers.
+Admin › Costs › Hosting designs shows each line; `apps/site/server/features/hosting.ts` mirrors
+`ops/docs/models/hosting.py`, and its test pins both to the same numbers.
 
 ## 2. The code, by layer
 
@@ -96,7 +96,7 @@ flowchart LR
 | `web/src/components/` | shared UI: maps, charts, `Safe` error boundaries, `External`/`AdminLink`, the layout |
 | `web/src/features/platform/` | the developer platform section: its frame and sub-navigation (`shell.tsx`), highlighted code (`code.tsx`), each operation's example in seven languages (`snippets.ts`), the one-time secret dialog (`secret.tsx`), app logo and usage (`parts.tsx`), case studies |
 | `web/public/sdk/` | the client libraries, curl examples and Postman collection, generated from the OpenAPI document by `scripts/sdks.ts` |
-| `mobile/` | the iOS and Android app (Expo, React Native): sign in, check in, check-ins; a client of the public API ([its README](../mobile/README.md)) |
+| `apps/mobile/` | the iOS and Android app (Expo, React Native): sign in, check in, check-ins; a client of the public API ([its README](../apps/mobile/README.md)) |
 | `web/src/index.css`, `web/src/components/ui/` | the [design system](design-system.md): tokens (colour by job, type, radius, focus) and the shared `Button`, `Badge`, `Card` and `Audience`, used by the public pages and the admin alike |
 | `server/app.ts` | the middleware chain: request ids, settings load, cost meter, body limits, origin checks, sessions, offline mode, the problem-response error handler |
 | `server/routes/` | thin HTTP handlers |
@@ -213,12 +213,12 @@ server serves both pages itself and fills in the token. Motion lasts a few secon
   boundaries.
 - **Best of / scores** blend ratings, the member's own visits and lists, and popularity.
 - **Wonders / collections** match venues to curated landmark sets (UNESCO, national parks, wonders…) by distance.
-- **Open places enrichment** (monthly, `ia-places` in internetadventurer-operations): DuckDB reads only the Parquet
+- **Open places enrichment** (monthly, `ia-places`): DuckDB reads only the Parquet
   row groups whose bounding boxes touch our venues in Overture and Foursquare Open Source Places; Nominatim
   reverse-geocodes each venue once at one request a second. Facts are merged (sources fill gaps, never blank each
   other) into the shared `place_facts`. The job holds no database credentials: it pulls the venue list and posts facts
   back through two endpoints guarded by the cron secret.
-- **Foursquare Open Source Places, the whole world** (monthly, `ia-fsq-os` in internetadventurer-operations): every
+- **Foursquare Open Source Places, the whole world** (monthly, `ia-fsq-os`): every
   place (about 100M), the category tree, what changed since the last release and merge redirects, copied into the
   primary bucket's `places/fsq-os/<release>/` as Parquet shelved twice: by id (256 files, sorted) and by country (thin
   latitude strips). It never enters Postgres: `server/features/fsqos.ts` reads a file's footer once, then only the row
@@ -588,7 +588,7 @@ flowchart LR
 - **Community:** opted-in aggregates only, above a minimum group size: levels, seasons, bests, leaderboards.
 - **Social and federation:** circles with precision levels; our own check-ins as ActivityPub `Arrive` activities on
   `Place` objects; safety (last seen, Check In, SOS).
-- **Clients:** the web app; the iPhone and Android app (Expo and React Native, `mobile/`, an ordinary client of the
+- **Clients:** the web app; the iPhone and Android app (Expo and React Native, `apps/mobile/`, an ordinary client of the
   public API: sign in, check in, check-ins); watch apps last; a Mac ops app beside the web admin that runs AI and heavy
   processing locally on MLX.
 - **AI:** Claude for trip research under a monthly cap (Admin › Settings › AI), every answer citing open sources; jobs

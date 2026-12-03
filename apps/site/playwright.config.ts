@@ -13,6 +13,6 @@ export default defineConfig({
   use: { baseURL: live ?? `http://127.0.0.1:${port}`, viewport: { width: 1360, height: 900 }, acceptDownloads: true,
     channel: process.env.PW_CHANNEL,   // e.g. "chrome" to use an installed Chrome
     launchOptions: { args: live ? [] : ["--no-proxy-server"] } },
-  webServer: live ? undefined : { command: `npx tsx e2e/server.ts ${port}`, url: `http://127.0.0.1:${port}/api/v1/health`,
+  webServer: live ? undefined : { command: `pnpm exec tsx e2e/server.ts ${port}`, url: `http://127.0.0.1:${port}/api/v1/health`,
     reuseExistingServer: false, timeout: 60_000 },
 });

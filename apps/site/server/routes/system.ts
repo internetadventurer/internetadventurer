@@ -23,7 +23,7 @@ export function systemRoutes() {
     const secret = env("CRON_SECRET");
     if (!secret || !safeEqual(c.req.header("authorization") ?? "", `Bearer ${secret}`)) throw new HTTPException(401, { message: "bad cron secret" });
   };
-  // open places enrichment (the operations repository's ia/jobs/places/enrich.py): the venue list out, facts back in; cron secret only
+  // open places enrichment (the operations repository's ops/jobs/places/enrich.py): the venue list out, facts back in; cron secret only
   app.get("/api/v1/system/places/pending", async (c) => {
     cronOnly(c);
     const q = c.req.query("source"), source = q === "nominatim" || q === "mapbox" ? q : "open";

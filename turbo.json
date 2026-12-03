@@ -1,0 +1,26 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "//": "@purpose The tasks each package runs and what they produce, so Turborepo can run them in order and skip what hasn't changed. @why One command (mise run check) runs every package's checks; a cached result is reused only when its inputs are the same.",
+  "ui": "stream",
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**", "docs/**"]
+    },
+    "typecheck": {
+      "dependsOn": ["^typecheck"]
+    },
+    "unused": {},
+    "test": {
+      "cache": false
+    },
+    "e2e": {
+      "cache": false,
+      "dependsOn": ["@internetadventurer/web#build", "@internetadventurer/site#build"]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    }
+  }
+}

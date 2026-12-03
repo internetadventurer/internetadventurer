@@ -2,7 +2,7 @@
 #          balancer for the web, created only when `active = true`.
 # @why  Vercel is the primary. If Vercel or Neon is down for long, or we leave them, this is the way out: the app's container, Helm chart and
 #       CloudNativePG restore from the same R2 backups. Cold means €0 a month until it's needed; the trade is about an hour to stand up
-#       (see ia/docs/hosting.md for the failover steps and the cost comparison).
+#       (see ops/docs/hosting.md for the failover steps and the cost comparison).
 locals {
   n      = var.active ? var.nodes : 0
   labels = { app = "internetadventurer", role = "standby" }
@@ -67,7 +67,7 @@ resource "hcloud_server" "node" {
   lifecycle {
     precondition {
       condition     = var.talos_image_id != ""
-      error_message = "Set talos_image_id: upload the Talos image first (ia/infra/kubernetes/hetzner-talos/README.md, step 1)."
+      error_message = "Set talos_image_id: upload the Talos image first (ops/infra/kubernetes/hetzner-talos/README.md, step 1)."
     }
   }
   depends_on = [hcloud_network_subnet.nodes]

@@ -79,7 +79,7 @@ export function adminRoutes() {
   const costView = async () => ({ settings: await costs.settings(), ...(await costs.mode()), effects: costs.EFFECTS, spend: await costs.spend(),
     providers: costs.PROVIDER_NAMES, burst_per_minute: costs.burstPerMinute() });
   app.get("/api/v1/admin/costs", async (c) => { await costs.flush(); return c.json(await costView()); });
-  // the hosting designs (Vercel primary, Hetzner standby, GKE) priced a month; the same model as the ops repo's ia/docs/models/hosting.py
+  // the hosting designs (Vercel primary, Hetzner standby, GKE) priced a month; the same model as the ops repo's ops/docs/models/hosting.py
   app.get("/api/v1/admin/costs/hosting", async (c) => c.json((await import("../features/hosting.js")).overview()));
   // storage & budget: inventory, clear-out list with savings, and the clear-out itself
   app.get("/api/v1/admin/storage", async (c) => c.json(await audit.overview()));

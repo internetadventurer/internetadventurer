@@ -1,4 +1,4 @@
-/** Read-only checks that are safe against production: BASE_URL=https://internetadventurer.com npm run e2e */
+/** Read-only checks that are safe against production: BASE_URL=https://internetadventurer.com pnpm e2e */
 import { expect, test } from "@playwright/test";
 
 test("health @smoke", async ({ request }) => {

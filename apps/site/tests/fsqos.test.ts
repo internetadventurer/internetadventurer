@@ -1,6 +1,6 @@
 /**
  * Foursquare Open Source Places read straight from the bucket: the fixture is a small release built by the operations
- * repository's import job (ia/jobs/places/fsq_os_to_r2.py, synthetic data), served here from disk with ranged reads.
+ * repository's import job (ops/jobs/places/fsq_os_to_r2.py, synthetic data), served here from disk with ranged reads.
  */
 import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";

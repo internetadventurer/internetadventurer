@@ -1,7 +1,7 @@
-# @purpose Checks for Internet Adventurer's own layer (ia/ and org/local.yml): OpenTofu format and validation, DNS config, the jobs' code.
+# @purpose Checks for Internet Adventurer's own layer (ops/): OpenTofu format and validation, DNS config, the jobs' code.
 # @why  The core's ci.yml tests the core; this tests what we add on top, on every push and pull request that touches it. Validation needs the providers,
 #       which CI downloads; nothing here touches a real account (no backend, no credentials).
-name: ia-ci
+name: ops-ci
 on:
   push: { paths: ["ia/**", "org/local.yml", ".github/workflows/ia-*.yml"] }
   pull_request: { paths: ["ia/**", "org/local.yml", ".github/workflows/ia-*.yml"] }
@@ -15,25 +15,25 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
       - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5
-        with: { working_directory: ia }
-      - run: tofu fmt -check -recursive ia/infra
-      - run: tofu -chdir=ia/infra/${{ matrix.stack }} init -backend=false -input=false && tofu -chdir=ia/infra/${{ matrix.stack }} validate
+        with: { working_directory: ops }
+      - run: tofu fmt -check -recursive ops/infra
+      - run: tofu -chdir=ops/infra/${{ matrix.stack }} init -backend=false -input=false && tofu -chdir=ops/infra/${{ matrix.stack }} validate
   dns:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
       - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5
-        with: { working_directory: ia }
-      - run: cd ia/infra/dns && GCP_PROJECT=check dnscontrol check
+        with: { working_directory: ops }
+      - run: cd ops/infra/dns && GCP_PROJECT=check dnscontrol check
   jobs:
     runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
       - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5
-        with: { working_directory: ia }
-      - run: shellcheck ia/jobs/*.sh
-      - run: ruff check --no-cache ia/jobs ia/docs/models
-      - run: python3 -m py_compile ia/jobs/places/enrich.py
-      - run: python3 ia/docs/models/hosting.py --check   # the cost table in the docs matches the model
+        with: { working_directory: ops }
+      - run: shellcheck ops/jobs/*.sh
+      - run: ruff check --no-cache ops/jobs ops/docs/models
+      - run: python3 -m py_compile ops/jobs/places/enrich.py
+      - run: python3 ops/docs/models/hosting.py --check   # the cost table in the docs matches the model

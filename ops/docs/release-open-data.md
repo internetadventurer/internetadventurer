@@ -2,15 +2,15 @@
 
 How a change in the open data repository (internetadventurer-data: criteria, research runs, profiles, the visa
 relation, the authorities archive) reaches internetadventurer.com. How it's built and where each part shows:
-[Open place research](https://github.com/internetadventurer/internetadventurer.com/blob/main/docs/open-data.md).
+[Open place research](../../docs/open-data.md).
 
 ## Once
 
 | What | Who | Set up |
 |---|---|---|
-| The repository | you | create `internetadventurer/internetadventurer-data` on GitHub (private until the first public release) and push the local repository's `main` |
+| The repository | you | create `internetadventurer/data` on GitHub (private until the first public release) and push the local repository's `main` |
 | The tools | anyone | `mise install && uv sync` in the data repository; `uv run ia-data check` should show 0 errors |
-| A checkout beside the app | anyone | clone it next to `internetadventurer.com`, so `mise run opendata:pull` finds `../internetadventurer-data` |
+| A checkout beside this repository | anyone | `gh repo clone internetadventurer/data` next to `internetadventurer`, so `mise run opendata:pull` finds `../data` |
 
 ## Each release
 

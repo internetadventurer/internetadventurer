@@ -11,11 +11,11 @@ fixes it, and is safe to run any time something seems off.
 | Way in | Needs | Then |
 |---|---|---|
 | [The dev container](#the-dev-container) | Docker, and VS Code, Cursor or Codespaces | **Reopen in Container**: everything installed, services running beside you |
-| [Your own machine](../README.md#your-own-machine) | macOS 15+ or Ubuntu 24.04+ | `./scripts/setup.sh` (from nothing: `gh repo clone internetadventurer/internetadventurer.com && cd internetadventurer.com && ./scripts/setup.sh`) |
+| [Your own machine](../README.md#your-own-machine) | macOS 15+ or Ubuntu 24.04+ | `mise run setup` (from nothing: `gh repo clone internetadventurer/internetadventurer && cd internetadventurer && mise run setup`) |
 | [The demo](#the-demo) | either of the above | `mise run demo`: the whole site with a demo member, offline |
 
-Starting from a brand-new laptop? [Your laptop from zero](https://github.com/internetadventurer/operations/blob/main/ia/docs/laptop-from-zero.md) locks it down first and ends
-here; [A new developer from zero](https://github.com/internetadventurer/operations/blob/main/ia/docs/developer-from-zero.md) covers access and accounts.
+Starting from a brand-new laptop? [Your laptop from zero](../ops/docs/laptop-from-zero.md) locks it down first and ends
+here; [A new developer from zero](../ops/docs/developer-from-zero.md) covers access and accounts.
 
 Setup leaves you with the toolchain from `mise.toml`, every package, Postgres and an S3 store in containers, a migrated
 database and a `.env` with fresh secrets. To sign in with your own history, add your Foursquare app's id and secret
@@ -31,17 +31,17 @@ work (the sync queue) runs in the same process.
 
 ### The dev container
 
-[`.devcontainer/`](../.devcontainer) adds a workspace container to [`compose.yaml`](../compose.yaml): Postgres, the S3
+[`.devcontainer/`](../.devcontainer) adds a workspace container to [`compose.yaml`](../apps/site/compose.yaml): Postgres, the S3
 store and its buckets start beside it, the database and storage addresses point at them (`db:5432`, `storage:9000`),
-and [`post-create.sh`](../.devcontainer/post-create.sh) installs mise, runs `./scripts/setup.sh --no-system
+and [`post-create.sh`](../.devcontainer/post-create.sh) installs mise, runs `apps/site/scripts/setup.sh --no-system
 --no-services` and the doctor. Ports 8000 (the site), 8090 (the demo) and 9001 (the S3 console) are forwarded. It
 works the same in GitHub Codespaces. The client libraries' Go, PHP and Ruby toolchains aren't in it; `mise run
 sdk:test` skips what's missing.
 
 ### The demo
 
-`mise run demo` ([`scripts/demo.ts`](../scripts/demo.ts)) runs the app exactly as the browser tests do
-([`e2e/server.ts`](../e2e/server.ts)): a stand-in Foursquare and stand-ins for every open-data service, mail caught in
+`mise run demo` ([`scripts/demo.ts`](../apps/site/scripts/demo.ts)) runs the app exactly as the browser tests do
+([`e2e/server.ts`](../apps/site/e2e/server.ts)): a stand-in Foursquare and stand-ins for every open-data service, mail caught in
 `/_fake/outbox`, background work in-process, and a fresh `ia_demo` database each start, on
 [http://localhost:8090](http://localhost:8090). Sign in with Foursquare and you're Dana Owner, the administrator, with
 about 600 check-ins across Europe and Japan that sync in under a minute. Use it to see every page with real-looking
@@ -70,7 +70,7 @@ data, to try a change against a full history, or to show the site with no accoun
 flowchart LR
   subgraph host["Your machine"]
     DEV["mise run dev<br/>:8000 web · :8001 API"]
-    T["npm test · npm run e2e"]
+    T["mise run test · mise run e2e"]
   end
   subgraph compose["docker compose"]
     DB[("Postgres 18<br/>:5433 · ia_dev")]
@@ -128,7 +128,7 @@ flowchart TB
 | Outside links open in a new tab and say so | consistent, accessible | `External` in `web/src/components/Links.tsx` |
 | Every doc starts with its banner; relative links resolve; diagrams use the shared palette | the docs stay whole and look like the site | `scripts/docs.ts --check`, `tests/docs.test.ts` |
 | Colours come from the design system's tokens, never a page's own hex or Tailwind palette; text on a status fill is `primary-foreground` | the site, docs and admin look like one product and pass contrast in both themes | review; [Design system](design-system.md) |
-| A fix to a dependency is a patch file, not an edit in `node_modules` | it survives every install, Vercel's included | `web/patches/` applied by `patch-package` on `postinstall` |
+| A fix to a dependency is a patch file, not an edit in `node_modules` | it survives every install, Vercel's included | `patches/`, applied by pnpm (`patchedDependencies` in `pnpm-workspace.yaml`) |
 
 ## Where to change things
 
@@ -170,7 +170,7 @@ response with a reference. Admin endpoints live under `/api/v1/admin/` and are r
 <details>
 <summary><b>A table</b></summary>
 
-Edit `server/db/schema.ts`, then `npm run db:generate -- --name <what>`. Member tables need row-level security (copy
+Edit `server/db/schema.ts`, then `mise run db:generate -- --name <what>`. Member tables need row-level security (copy
 an existing one); shared tables that member sync steps write need grants for `ia_member` (`--custom` for SQL).
 Migrations start from `drizzle/0000_baseline.sql`; never edit one that has shipped.
 </details>
@@ -187,7 +187,7 @@ environment; tests point them at fakes with `override()` (see `tests/setup.ts`).
 <summary><b>A key (secret, token, client id)</b></summary>
 
 Add it to `ENVIRONMENT` in `server/config.ts`, the one canonical list: name, kind, what for, where it comes from, the
-page that creates it, and its step in [From zero to production](https://github.com/internetadventurer/operations/blob/main/ia/docs/deploy-from-zero.md). Then run `mise run docs`:
+page that creates it, and its step in [From zero to production](../ops/docs/deploy-from-zero.md). Then run `mise run docs`:
 [environment.md](environment.md#every-key) and Admin › Settings both come from that list, and `tests/env.test.ts` fails if
 the code reads a name that isn't declared, or the doc is stale. A name that isn't a key (set by the platform, an
 integration, the tests or the CLI) goes in `RUNTIME_ENV` beside it. Name keys `<SERVICE>_<THING>`. Renaming one: set the
@@ -219,7 +219,7 @@ A page becomes editable by wrapping its content in `<Overridable page="key">`.
 <summary><b>Costs and modes</b></summary>
 
 `server/features/costs.ts` meters requests and CPU, prices the month, and picks normal, low-cost or minimal mode; a
-feature reads `effectsNow()` to scale itself down. The cost models live in internetadventurer-operations.
+feature reads `effectsNow()` to scale itself down. The cost models live.
 </details>
 
 ## Tests
@@ -231,8 +231,8 @@ Everything runs against a real Postgres and fakes for Foursquare, S3, mail and t
 mise run test                              # Vitest: features, scenarios, security, settings, storage, docs, layout
 mise run build && mise run e2e             # Playwright: every journey, through server/node.ts like a container
 mise run sdk:test                          # each client library's own tests, in its language
-BASE_URL=https://internetadventurer.com npm run e2e -- e2e/smoke.spec.ts   # read-only production smoke
-npx tsx scripts/check-links.ts             # outside links (needs the internet)
+BASE_URL=https://internetadventurer.com pnpm e2e -- e2e/smoke.spec.ts       # read-only production smoke
+pnpm --filter @internetadventurer/site exec tsx scripts/check-links.ts   # outside links (needs the internet)
 ```
 
 `TEST_DATABASE_URL` and `E2E_DATABASE_URL` pick the test databases (default `…@localhost:5433/…`, the compose
@@ -242,23 +242,23 @@ environment variables after start-up.
 ## Shipping
 
 ```sh
-mise run check   # types, unused code, server tests, build, browser tests, in order
+mise run check   # types, unused code, builds, docs, server and browser tests, then the ops checks (Turborepo skips what hasn't changed)
 ia deploy        # the same checks, then push main (Vercel deploys it)
 ```
 
 Commit messages say what changed and why. A change in behaviour updates its doc in the same commit. Releasing the
 client libraries and the phone app are separate, in the operations how-tos:
-[the libraries](https://github.com/internetadventurer/operations/blob/main/ia/docs/release-sdks.md) ·
-[the phone app](https://github.com/internetadventurer/operations/blob/main/ia/docs/release-mobile.md).
+[the libraries](../ops/docs/release-sdks.md) ·
+[the phone app](../ops/docs/release-mobile.md).
 
 ### Patched dependencies
 
-`web/patches/@tanstack+solid-query+6.0.0-rc.5.patch` carries the upstream fix for
+`patches/@tanstack__solid-query@6.0.0-rc.5.patch` carries the upstream fix for
 [TanStack/query#12031](https://github.com/TanStack/query/issues/12031): on Solid 2, a successful query was marked as failed
 during a transition and fetched again, so every public page made each API call twice. When a release includes
-[the fix](https://github.com/TanStack/query/pull/12034), upgrade and delete the patch; `patch-package` fails the install
+[the fix](https://github.com/TanStack/query/pull/12034), upgrade, then delete the patch and its line in `pnpm-workspace.yaml`; pnpm fails the install
 if the patch no longer applies, so the upgrade can't silently drop it.
 
 Read next: [Architecture](architecture.md) · [How it works](how-it-works.md) · [The API](api.md) ·
 [Client libraries](sdks.md) · [The phone app](mobile.md) · [Environment](environment.md) ·
-[Troubleshooting](troubleshooting.md) · [Operational how-tos](https://github.com/internetadventurer/operations/blob/main/ia/docs/README.md)
+[Troubleshooting](troubleshooting.md) · [Operational how-tos](../ops/docs/README.md)

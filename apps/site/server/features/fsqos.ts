@@ -1,7 +1,7 @@
 /**
  * Foursquare Open Source Places, the whole world, read straight from the primary bucket.
  *
- * The monthly ops job (internetadventurer-operations ia/jobs/places/fsq_os_to_r2.py) copies each release into
+ * The monthly ops job (ops/jobs/places/fsq_os_to_r2.py) copies each release into
  * places/fsq-os/<release>/ as Parquet, twice over, like a library that shelves every book by call number and again by
  * shelf location:
  *   by-id/prefix=<2 hex>/…       sorted by fsq_place_id, small row groups: one place costs a footer and a row group
@@ -152,7 +152,7 @@ export async function categories() {
 /** For Admin › Data: what's imported, from when, and how big. */
 export async function status() {
   const m = await manifest().catch(() => null);
-  if (!m) return { imported: false as const, runner: "GitHub Actions ia-fsq-os, monthly (internetadventurer-operations)" };
+  if (!m) return { imported: false as const, runner: "GitHub Actions ops-fsq-os, monthly" };
   return { imported: true as const, release: m.release, imported_at: m.imported_at, places: m.places, categories: m.categories,
-    countries: Object.keys(m.countries).length, deltas: m.deltas, runner: "GitHub Actions ia-fsq-os, monthly (internetadventurer-operations)" };
+    countries: Object.keys(m.countries).length, deltas: m.deltas, runner: "GitHub Actions ops-fsq-os, monthly" };
 }

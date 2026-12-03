@@ -1,8 +1,8 @@
 /**
  * External link audit: every outside URL the app shows people (web/src, server copy and docs), checked for life.
  *
- *   npx tsx scripts/check-links.ts            # prints a report, exits 1 if any link is dead
- *   npx tsx scripts/check-links.ts --json     # machine-readable, for the weekly GitHub Action
+ *   pnpm exec tsx scripts/check-links.ts            # prints a report, exits 1 if any link is dead
+ *   pnpm exec tsx scripts/check-links.ts --json     # machine-readable, for the weekly GitHub Action
  *
  * "Dead" means 404/410/5xx or no answer. 401/403/429 count as alive-but-guarded (many sites block bots), and
  * API or template URLs (with ${…}, {z}/{x}/{y}, query placeholders) are skipped.
@@ -10,7 +10,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-const ROOTS = ["web/src", "server", "docs", "README.md"];
+const ROOTS = ["web/src", "server", "../../docs", "../../README.md", "../../ops/docs"];
 const SKIP_HOST = /(^|\.)(localhost|127\.0\.0\.1|example\.(com|org)|ia\.test|internetadventurer\.com|api\.mapbox\.com|api\.github\.com|nominatim\.openstreetmap\.org|api\.foursquare\.com|places-api\.foursquare\.com|r2\.cloudflarestorage\.com|tiles\.openfreemap\.org|build\.protomaps\.com|protomaps\.github\.io|query\.wikidata\.org|api\.firecrawl\.dev|api\.resend\.com|overturemaps-us-west-2|fastly\.4sqi\.net|ss3\.4sqi\.net|w3\.org|schema\.org|sitemaps\.org|opengis\.net|topografix\.com)$/;
 const URL_RE = /https?:\/\/[^\s"'`<>)\]}\\,]+/g;
 

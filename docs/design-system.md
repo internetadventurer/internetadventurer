@@ -91,11 +91,11 @@ nothing in it takes no room. `tests/layout.test.ts` fails on a page that narrows
 
 - **Admin** uses the same `Card`, `Button`, `Badge`, pill tabs and fields as the public pages, and no styles of its own: every hand-written admin control takes the `.field` class (`.field-sm` inside tables and toolbars) with its label above (`.field-label`), and panels sit in `.admin-stack` at one even spacing.
 - **Docs read in the app** (Admin › Docs) render through `.md-content`.
-- **Docs on GitHub** can't load our fonts or CSS, so `scripts/docs.ts` draws each banner from the poster palette. It also checks that every Mermaid diagram uses the shared palette (`MERMAID_INIT`), and `npx tsx scripts/docs.ts --check` fails on one that doesn't.
+- **Docs on GitHub** can't load our fonts or CSS, so `scripts/docs.ts` draws each banner from the poster palette. It also checks that every Mermaid diagram uses the shared palette (`MERMAID_INIT`), and `mise run docs` fails on one that doesn't.
 - **Page header subtext** runs the full width of the page column, with no narrower measure of its own.
 
 ## Changing the system
 
 1. Change the token in `web/src/index.css`. If the docs' palette changes too, update `PALETTE` and `MERMAID_INIT` in `scripts/docs.ts`.
-2. Regenerate the banners with `npx tsx scripts/docs.ts`.
+2. Regenerate the banners with `mise run docs`.
 3. Update the Design System artifact so the brand book matches.

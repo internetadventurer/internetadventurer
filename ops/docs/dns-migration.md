@@ -4,9 +4,9 @@ Where we're going: **Porkbun** is the registrar and **Cloudflare** answers DNS f
 
 | Domain | Today: registrar · DNS | Target | Zone file |
 |---|---|---|---|
-| internetadventurer.com | Squarespace (was Google Domains) · Google Cloud DNS | Porkbun · Cloudflare | `ia/infra/dns/dnsconfig.js` |
-| dustinwhittle.com | Squarespace (was Google Domains) · Google Cloud DNS | Porkbun · Cloudflare | `dw/infra/dns/dnsconfig.js` |
-| dustinwhittle.tech | Vercel · Vercel DNS | Porkbun · Cloudflare | `dw/infra/dns/dnsconfig.js` |
+| internetadventurer.com | Squarespace (was Google Domains) · Google Cloud DNS | Porkbun · Cloudflare | `ops/infra/dns/dnsconfig.js` |
+| dustinwhittle.com | Squarespace (was Google Domains) · Google Cloud DNS | Porkbun · Cloudflare | `infra/dns/dnsconfig.js` in dustinwhittle/dustinwhittle.com |
+| dustinwhittle.tech | Vercel · Vercel DNS | Porkbun · Cloudflare | `infra/dns/dnsconfig.js` in dustinwhittle/dustinwhittle.com |
 
 Check the current registrar in the WHOIS/RDAP record before step 5; "Squarespace" is the likely answer, not a confirmed one.
 

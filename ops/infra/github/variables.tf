@@ -9,13 +9,7 @@ variable "repositories" {
   description = "Repositories this stack looks after."
   type        = map(string)
   default = {
-    app = "internetadventurer.com"
-    ops = "internetadventurer-operations"
+    main = "internetadventurer" # the site, the phone app, the client libraries and ops/ (the scheduled jobs run here)
+    data = "data"               # the open place research
   }
-}
-
-variable "core_repository" {
-  description = "owner/name of the operations core this repository merges from (ia-upstream). Null means operations under var.owner; set it when the core moves to another account, for example alyrova/operations."
-  type        = string
-  default     = null
 }

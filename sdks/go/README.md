@@ -8,13 +8,13 @@ and exports streamed. Version 2.0.0, generated from the OpenAPI document; don't 
 ## Install
 
 ```sh
-go get github.com/internetadventurer/internetadventurer.com/sdks/go/v2@v2.0.0
+go get github.com/internetadventurer/internetadventurer/sdks/go/v2@v2.0.0
 ```
 
 ## Use
 
 ```go
-import ia "github.com/internetadventurer/internetadventurer.com/sdks/go/v2"
+import ia "github.com/internetadventurer/internetadventurer/sdks/go/v2"
 
 c := ia.New(os.Getenv("IA_TOKEN"))
 err := c.ListCheckinsAll(ctx, ia.Params{"q": "coffee"}, func(k ia.Object) bool {

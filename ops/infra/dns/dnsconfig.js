@@ -3,10 +3,10 @@
 // @why  Records changed in a console are invisible and unreviewable. Here every change is a pull request: `dnscontrol preview` in CI shows the diff, a person
 //       merges, `dnscontrol push` applies it. The zone is on Cloudflare (DNS only: Vercel serves the site and issues its certificates, so nothing is
 //       proxied) and the domain is registered at Porkbun, which dnscontrol uses to keep the nameservers pointed at Cloudflare. Tokens come from the
-//       environment (creds.json). NO_PURGE keeps this additive until the live zone has been imported and reviewed (ia/docs/dns-migration.md, step 2):
+//       environment (creds.json). NO_PURGE keeps this additive until the live zone has been imported and reviewed (ops/docs/dns-migration.md, step 2):
 //       records not listed here are left alone, never deleted. Remove NO_PURGE once everything live is declared.
 
-// Registrar per domain. A domain stays on REG_NONE until its transfer to Porkbun completes (ia/docs/dns-migration.md, step 6); then switch it to
+// Registrar per domain. A domain stays on REG_NONE until its transfer to Porkbun completes (ops/docs/dns-migration.md, step 6); then switch it to
 // REG_PORKBUN so `dnscontrol push` also keeps its nameservers on Cloudflare.
 var REG_NONE = NewRegistrar("none");
 var REG_PORKBUN = NewRegistrar("porkbun");

@@ -89,9 +89,8 @@ export function opendataRoutes() {
     const { impact } = await import("../features/contributors.js");
     return c.json({
       repositories: [
-        { id: "app", name: "internetadventurer.com", what: "The site, the API, the client libraries (sdks/) and the phone app (mobile/).", start: "README.md, then docs/development.md", licence: "AGPL-3.0" },
-        { id: "data", name: "internetadventurer-data", what: "The open place research: criteria, researched values, profiles, the visa relation and the authorities archive, with the ia-data checker.", start: "README.md, then CONTRIBUTING.md", licence: "CC0-1.0 (data), MIT (tools)" },
-        { id: "ops", name: "internetadventurer-operations", what: "How it runs: deploying from zero, self-hosting, releasing the libraries and the phone app.", start: "ia/docs/README.md", licence: "MIT" },
+        { id: "app", name: "internetadventurer/internetadventurer", what: "Everything that runs Internet Adventurer: the site and API (apps/site), the phone app (apps/mobile), the client libraries (sdks/) and how it runs in production (ops/).", start: "README.md, then docs/development.md", licence: "AGPL-3.0" },
+        { id: "data", name: "internetadventurer/data", what: "The open place research: criteria, researched values, profiles, the visa relation and the authorities archive, with the ia-data checker.", start: "README.md, then CONTRIBUTING.md", licence: "CC0-1.0 (data), MIT (tools)" },
       ],
       work: { gaps, found, missing: r.totals.missing ?? 0, countries_without_authorities: withoutAuthorities.length, countries: countries.length,
         sample_without_authorities: withoutAuthorities.slice(0, 12).map((p) => p.name), pending_suggestions: pending?.n ?? 0, release: r.version },

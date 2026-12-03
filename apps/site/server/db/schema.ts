@@ -191,7 +191,7 @@ export const gmapsPlaces = pgTable("gmaps_places", { venueId: text().primaryKey(
 /**
  * Open-data facts about Foursquare venues, shared by everyone (venue facts aren't personal): neighborhood and
  * locality from OSM Nominatim, landmark / aliases / categories from Overture Maps, and Foursquare Open Source
- * Places matched exactly on the venue id. Written by the operations repository's ia/jobs/places/enrich.py through /api/v1/system/places.
+ * Places matched exactly on the venue id. Written by the operations repository's ops/jobs/places/enrich.py through /api/v1/system/places.
  */
 export const placeFacts = pgTable("place_facts", {
   venueId: text().primaryKey(), neighborhood: text(), locality: text(), region: text(), country: text(),

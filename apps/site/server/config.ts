@@ -84,7 +84,7 @@ const SETTINGS: Def[] = [
   { key: "services.strava_oauth", group: "services", label: "Strava sign-in", help: "Strava's OAuth address (authorize and token live under it), for members linking Strava to import activities.", type: "url", default: "https://www.strava.com/oauth" },
   { key: "services.strava_api", group: "services", label: "Strava API", help: "Strava's API, read for linked members' activities and their GPS streams.", type: "url", default: "https://www.strava.com/api/v3" },
   { key: "limits.strava_activities", group: "limits", label: "Strava activities a sync", help: "Activities read per sync of one linked Strava account (two requests each, under Strava's 100 requests per 15 minutes); the rest follow at the next sync.", type: "int", default: 30, min: 1, max: 45 },
-  { key: "ops.repository", group: "ops", label: "Operations repository", help: "owner/name of the GitHub repository whose ia-places and ia-protomaps workflows refresh places and map tiles.", type: "repo", default: "internetadventurer/operations" },
+  { key: "ops.repository", group: "ops", label: "Operations repository", help: "owner/name of the GitHub repository whose ops-places, ops-protomaps and ops-fsq-os workflows refresh places and map tiles.", type: "repo", default: "internetadventurer/internetadventurer" },
 ];
 const BY_KEY = new Map(SETTINGS.map((d) => [d.key, d]));
 
@@ -100,9 +100,9 @@ export type EnvVar = {
   planned?: boolean;                // declared for an integration that nothing reads yet
 };
 /** The steps live in the operations repository's deploy-from-zero guide. */
-const D = "https://github.com/internetadventurer/operations/blob/main/ia/docs/deploy-from-zero.md#";
+const D = "https://github.com/internetadventurer/internetadventurer/blob/main/ops/docs/deploy-from-zero.md#";
 const G = { db: `${D}6-the-database-neon-through-vercel`, boot: `${D}7-boot-settings-and-the-first-secrets`, storage: `${D}8-storage-and-backups-cloudflare-r2`,
-  email: `${D}9-email-resend-through-vercel`, fsq: `${D}10-sign-in-foursquare`, more: `${D}12-every-integration-in-order`, self: "https://github.com/internetadventurer/operations/blob/main/ia/docs/self-hosting.md" } as const;
+  email: `${D}9-email-resend-through-vercel`, fsq: `${D}10-sign-in-foursquare`, more: `${D}12-every-integration-in-order`, self: "https://github.com/internetadventurer/internetadventurer/blob/main/ops/docs/self-hosting.md" } as const;
 
 /** The environment: secrets and boot settings, by what they're for. */
 export const ENVIRONMENT: EnvVar[] = [
@@ -198,7 +198,7 @@ function coerce(d: Def, raw: unknown): string | number | boolean {
   if (d.type === "email" && !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(s)) throw bad("an email address like hello@example.com");
   if (d.type === "sender" && !/^([^<>]+ <[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+>|[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+)$/.test(s)) throw bad("an address, or Name <address>");
   if (d.type === "path" && !/^\/tiles\/[A-Za-z0-9._-]+\.pmtiles$/.test(s)) throw bad("a path like /tiles/planet.pmtiles (tiles are served by the site itself)");
-  if (d.type === "repo" && !/^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/.test(s)) throw bad("owner/name, e.g. internetadventurer/internetadventurer.com");
+  if (d.type === "repo" && !/^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/.test(s)) throw bad("owner/name, e.g. internetadventurer/internetadventurer");
   if (d.key === "email.domain" && !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(s)) throw bad("a domain like internetadventurer.com");
   return s;
 }

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Set up Internet Adventurer for development on macOS or Ubuntu, from a fresh clone, in one go:
-#   gh repo clone internetadventurer/internetadventurer.com && cd internetadventurer.com && ./scripts/setup.sh
+#   gh repo clone internetadventurer/internetadventurer && cd internetadventurer && mise run setup
 #
 # What it does (each step is skipped when already done, so it is safe to run again):
 #   1. system tools: Homebrew (macOS) or apt (Ubuntu) for git, gh, curl and a container runtime (OrbStack on macOS,
 #      Docker Engine on Ubuntu), then mise
 #   2. the toolchain pinned in mise.toml: Node 26, Python 3.14, uv, the Vercel and GitHub CLIs
-#   3. npm packages (server and web) and Playwright's Chromium for the browser tests
+#   3. the workspace packages (pnpm, from the repository root) and Playwright's Chromium for the browser tests
 #   4. local services in containers (compose.yaml): Postgres 18 and an S3 store with both buckets
 #   5. .env with fresh local secrets (kept if it exists), then the database migrations
 #   6. the doctor (scripts/doctor.ts): anything still missing, and the command that fixes it
@@ -57,15 +57,14 @@ if have mise; then
   run mise install
   [ "$CHECK" = 1 ] || eval "$(mise env -s bash)"
 else
-  echo "  mise isn't installed: install Node $(cat .node-version) yourself, or run without --no-system"
+  echo "  mise isn't installed: install Node $(cat ../../.node-version) and pnpm yourself, or run without --no-system"
 fi
 
 # ------------------------------------------------------------------------------------------- 3. packages ---
 bold "Packages"
-run npm ci --no-audit --no-fund
-run sh -c 'cd web && npm ci --no-audit --no-fund'
+run sh -c 'cd ../.. && pnpm install --frozen-lockfile'   # every package in the workspace, one lockfile
 if [ "$BROWSER" = 1 ]; then
-  if [ "$DISTRO" = Darwin ]; then run npx playwright install chromium; else run npx playwright install --with-deps chromium; fi
+  if [ "$DISTRO" = Darwin ]; then run pnpm exec playwright install chromium; else run pnpm exec playwright install --with-deps chromium; fi
 fi
 
 # ------------------------------------------------------------------------------------------- 4. services ---
@@ -111,10 +110,10 @@ BACKUP_S3_SECRET_ACCESS_KEY=ia-local-secret
 ENV
   echo "  wrote .env (add your Foursquare app's id and secret to sign in)"
 fi
-if [ "$CHECK" = 1 ]; then echo "  would run: npm run db:migrate"; else set -a; . ./.env; set +a; npm run -s db:migrate; fi
+if [ "$CHECK" = 1 ]; then echo "  would run: pnpm run db:migrate"; else set -a; . ./.env; set +a; pnpm run -s db:migrate; fi
 
 bold "Checking"
-if [ "$CHECK" = 1 ]; then echo "  would run: npx tsx scripts/doctor.ts"; else npx tsx scripts/doctor.ts || true; fi
+if [ "$CHECK" = 1 ]; then echo "  would run: pnpm exec tsx scripts/doctor.ts"; else pnpm exec tsx scripts/doctor.ts || true; fi
 
 bold "Ready"
 cat <<'DONE'
@@ -122,5 +121,5 @@ cat <<'DONE'
   mise run dev            the site on http://localhost:8000 (hot reload), signing in with your own Foursquare app
   mise run check          every check that gates a deploy
   mise tasks              every task, with what it does
-  Docs: README.md, then docs/development.md
+  Docs: README.md, then docs/development.md (at the repository root)
 DONE

@@ -8,7 +8,7 @@ The Internet Adventurer API's clients, generated from its OpenAPI document by `s
 | [`typescript/`](typescript/README.md) | `@internetadventurer/sdk` | `npm install @internetadventurer/sdk` |
 | [`python/`](python/README.md) | `internetadventurer` | `pip install internetadventurer` |
 | [`php/`](php/README.md) | `internetadventurer/sdk` | `composer require internetadventurer/sdk` |
-| [`go/`](go/README.md) | `github.com/internetadventurer/internetadventurer.com/sdks/go/v2` | `go get github.com/internetadventurer/internetadventurer.com/sdks/go/v2` |
+| [`go/`](go/README.md) | `github.com/internetadventurer/internetadventurer/sdks/go/v2` | `go get github.com/internetadventurer/internetadventurer/sdks/go/v2` |
 | [`ruby/`](ruby/README.md) | `internetadventurer` | `gem install internetadventurer` |
 | [`curl/`](curl/curl.sh) | every operation as a curl command | `bash curl.sh` (read it first) |
 | [`postman/`](postman/internetadventurer.postman_collection.json) | a Postman collection | import it, set `token` |
@@ -23,4 +23,4 @@ mise run sdk:release -- 2.1.0    # version, changelog, test and build (add --pub
 ```
 
 How they're made, tested, versioned and released: [`docs/sdks.md`](../docs/sdks.md). Publishing to the registries:
-[Releasing the client libraries](https://github.com/internetadventurer/operations/blob/main/ia/docs/release-sdks.md).
+[Releasing the client libraries](../ops/docs/release-sdks.md).

@@ -1,10 +1,10 @@
-# The dev container's own service, beside db, storage and buckets from ../compose.yaml (devcontainer.json).
+# The dev container's own service, beside db, storage and buckets from ../apps/site/compose.yaml (devcontainer.json).
 services:
   workspace:
     image: mcr.microsoft.com/devcontainers/base:ubuntu-24.04
     command: sleep infinity
     volumes:
-      - ..:/workspaces/internetadventurer.com:cached
+      - ..:/workspaces/internetadventurer:cached
       - mise:/home/vscode/.local/share/mise
     depends_on:
       db: { condition: service_healthy }

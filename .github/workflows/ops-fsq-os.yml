@@ -1,7 +1,7 @@
 # @purpose Internet Adventurer: monthly import of Foursquare Open Source Places (the whole world, the category tree, what changed) into the primary bucket's places/fsq-os/.
 # @why  The app reads it straight from R2 a few row groups at a time; reshaping a 10 GB release needs DuckDB and about 30 GB of scratch disk, which a runner has and the app's functions don't.
 #       Started on the 12th (Foursquare publishes early in the month), from the app's Admin › Data (Import now) through the GitHub API, or by hand here.
-name: ia-fsq-os
+name: ops-fsq-os
 on:
   schedule: [{ cron: "23 6 12 * *" }]   # 06:23 UTC on the 12th
   workflow_dispatch:
@@ -9,7 +9,7 @@ on:
       release: { description: "Release date (dt=YYYY-MM-DD); blank = the newest", required: false, default: "" }
       force: { description: "Import again even if it is already the live release", type: boolean, default: false }
 permissions: { contents: read }
-concurrency: { group: ia-fsq-os, cancel-in-progress: false }
+concurrency: { group: ops-fsq-os, cancel-in-progress: false }
 jobs:
   import:
     runs-on: ubuntu-26.04
@@ -18,10 +18,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
       - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5
-        with: { working_directory: ia }
+        with: { working_directory: ops }
       - name: Scratch space on the runner's second disk
         run: sudo mkdir -p /mnt/fsq && sudo chown "$USER" /mnt/fsq && df -h /mnt
-      - run: uv run ia/jobs/places/fsq_os_to_r2.py ${{ inputs.release && format('--release {0}', inputs.release) || '' }} ${{ inputs.force && '--force' || '' }}
+      - run: uv run ops/jobs/places/fsq_os_to_r2.py ${{ inputs.release && format('--release {0}', inputs.release) || '' }} ${{ inputs.force && '--force' || '' }}
         env:
           WORK_DIR: /mnt/fsq
           DUCKDB_MEMORY: 12GB

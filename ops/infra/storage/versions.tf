@@ -10,6 +10,6 @@ terraform {
   }
 }
 
-# CLOUDFLARE_API_TOKEN comes from the environment (`use vault "internetadventurer infra"` in ia/.envrc), never from a file.
+# CLOUDFLARE_API_TOKEN comes from the environment (`use vault "internetadventurer infra"` in ops/.envrc), never from a file.
 # The token needs only "Workers R2 Storage: Edit" on the one account.
 provider "cloudflare" {}

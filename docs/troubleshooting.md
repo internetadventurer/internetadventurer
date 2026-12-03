@@ -1,6 +1,6 @@
 <img src="assets/banner-troubleshooting.svg" alt="Troubleshooting: Symptoms, causes and fixes." width="100%" />
 
-Symptoms first, then the likely cause and the fix. Running the service (site down, bill rising, offline mode, data jobs, infrastructure): the [runbook](https://github.com/internetadventurer/operations/blob/main/ia/docs/runbook.md) in internetadventurer-operations.
+Symptoms first, then the likely cause and the fix. Running the service (site down, bill rising, offline mode, data jobs, infrastructure): the [runbook](../ops/docs/runbook.md).
 
 ## For explorers
 
@@ -34,17 +34,17 @@ Symptoms first, then the likely cause and the fix. Running the service (site dow
 | Weekly "Dead external links" issue | A site moved | Update the link in the file named in the issue |
 | A paid call happened but nothing was stored | The `ia_member` role lacks a grant on `paid_places` / `paid_searches` | Grants live in the migrations: `SELECT, INSERT, UPDATE` on `paid_places`, `SELECT, INSERT` on `paid_searches` |
 | `tsc` fails with "declared but its value is never read" | `noUnusedLocals` is on in both projects | Remove the leftover import or variable (it's dead code) |
-| `npm run unused:prod` lists `server/dev.ts` | It's the local dev server, never deployed | Expected; nothing to do |
-| `./scripts/setup.sh` stops at "Docker isn't running" | No container runtime started | Start OrbStack or Docker Desktop (macOS) or `sudo systemctl start docker` (Ubuntu), then run it again |
+| `pnpm --filter @internetadventurer/site unused:prod` lists `server/dev.ts` | It's the local dev server, never deployed | Expected; nothing to do |
+| `mise run setup` stops at "Docker isn't running" | No container runtime started | Start OrbStack or Docker Desktop (macOS) or `sudo systemctl start docker` (Ubuntu), then run it again |
 | `docker compose up` fails: port is already allocated | Something else uses 5433, 9000 or 9001 | Set `IA_DB_PORT`, `IA_S3_PORT` or `IA_S3_CONSOLE_PORT` and run setup again (it writes the new port into `.env` only on a fresh `.env`) |
 | Sign-in loops back to the login page locally | Missing Foursquare id and secret, or the redirect URI isn't registered | Fill `FOURSQUARE_CLIENT_ID` / `FOURSQUARE_CLIENT_SECRET` in `.env`; register `http://localhost:8000/api/v1/integrations/swarm/callback` |
 | "Object storage refused the keys (put …)" | The bucket's token is wrong or doesn't cover that bucket | Check `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` (or the `BACKUP_S3_*` pair) and the bucket in Admin › Backups › Storage |
 | Admin › Backups: "Check failed" on the backup bucket | Its keys, name or endpoint don't match | The message names the step that failed; fix it and press *Check now*. Backups stay in the primary bucket meanwhile |
 | A setting in the environment has no effect | Settings are never read from the environment | Change it in Admin › Settings and delete the variable |
-| `npm ci` in `web/` fails at "patch-package" | A dependency was upgraded and its patch in `web/patches/` no longer applies | If the release includes the fix, delete the patch; otherwise regenerate it (see [development](development.md#patched-dependencies)) |
+| `pnpm install` fails applying a patch | A dependency was upgraded and its patch in `patches/` no longer applies | If the release includes the fix, delete the patch; otherwise regenerate it (see [development](development.md#patched-dependencies)) |
 | Log: `Foursquare token exchange failed (400 access_denied)` | Foursquare refused to issue a token: the app isn't open to that account yet (or, for the developer's own account, the app's client secret or status changed) | The login page says "didn't let this account connect yet" (`error=foursquare_access_denied`). If your own account gets it, check the app in the [Foursquare developer console](https://foursquare.com/developers/home) and that `FOURSQUARE_CLIENT_SECRET` matches it |
 | The public site stays off (or on) for a minute after switching it | The CDN keeps `/api/v1/public/site` for 30 seconds and each middleware instance remembers it for 15 | Wait a minute; nothing to fix |
 | A map test can't find `.maplibregl-canvas` | Maps load only as they near the screen | Scroll the map's card into view first (`scrollIntoViewIfNeeded()`) |
 | Vercel build log: `TS2688: Cannot find type definition file for 'node'` | Vercel compiles each function from a temporary `tsconfig.json` in `/tmp` that extends ours, so type packages are looked up from `/tmp` | Keep `"typeRoots": ["./node_modules/@types"]` in `tsconfig.json` (paths there resolve from our repo) |
 | `npm audit` flags a package only reachable through another dependency | No release of the parent allows the patched version yet | Pin the patched version under `overrides` in `package.json`, scoped to that parent, after checking the parent only uses an API the new version keeps; drop it once the parent catches up |
-| `scripts/docs.ts --check` fails | A doc lost its banner, or a relative link points at a missing file | Run `npx tsx scripts/docs.ts`, keep the banner as the first line, fix the link |
+| `scripts/docs.ts --check` fails | A doc lost its banner, or a relative link points at a missing file | Run `mise run docs`, keep the banner as the first line, fix the link |

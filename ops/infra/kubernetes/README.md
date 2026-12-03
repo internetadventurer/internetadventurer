@@ -1,9 +1,9 @@
 # Kubernetes: what runs on a cluster (designs B and C)
 
 Internet Adventurer runs on Vercel (design A). These files are what a cluster needs to run it instead: on **Hetzner Cloud with Talos
-Linux** (design B, the cold standby; its servers are `ia/infra/hetzner`) or on **GKE Standard** (design C, `gke/`). The app side
+Linux** (design B, the cold standby; its servers are `ops/infra/hetzner`) or on **GKE Standard** (design C, `gke/`). The app side
 (container image, Helm chart, the self-hosted server) is in the app repository: `deploy/` and `docs/self-hosting.md`. The costs, the
-reasons and the failover steps are in [`ia/docs/hosting.md`](../../docs/hosting.md).
+reasons and the failover steps are in [`ops/docs/hosting.md`](../../docs/hosting.md).
 
 | Piece | Hetzner | Google |
 |---|---|---|

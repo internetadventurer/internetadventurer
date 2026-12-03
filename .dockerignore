@@ -1,0 +1,12 @@
+.git
+**/node_modules
+**/dist
+**/.turbo
+apps/mobile
+ops
+sdks
+apps/site/test-results
+apps/site/playwright-report
+**/.env*
+!apps/site/.env.example
+*.log
