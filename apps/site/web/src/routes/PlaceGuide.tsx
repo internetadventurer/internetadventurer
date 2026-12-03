@@ -24,6 +24,10 @@ export default function PlaceGuide() {
           crumbs={<Link to="/place/$slug" params={{ slug: params().slug }} class="stamp">{q.data.place.name}</Link>}
           subtitle="Who handles what here, how to reach them, and where each answer comes from. Nearest office first." />
 
+        <Show when={q.data.street_lookup}>
+          <Link to="/places/street" class="inline-flex items-center gap-1 rounded-full border px-3 py-1 text-sm font-medium hover:border-primary/40" data-testid="guide-street">
+            Look up any address here: who supplies power and water, who takes the trash, the flood zone →</Link>
+        </Show>
         <section class="grid gap-3 sm:grid-cols-3" data-testid="guide-summary">
           <div class="rounded-3xl border bg-card p-4"><div class="text-2xl font-semibold">{q.data.summary.authorities}</div><div class="text-xs text-muted-foreground">offices and bodies</div></div>
           <div class="rounded-3xl border bg-card p-4"><div class="text-2xl font-semibold">{q.data.summary.topics}</div><div class="text-xs text-muted-foreground">topics answered</div></div>

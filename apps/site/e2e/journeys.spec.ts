@@ -1025,6 +1025,20 @@ test("open place research: the atlas, researched facts and who does what on a pl
   await expect(v.getByTestId("impact")).toContainText("Research by author");
 });
 
+test("street lookup: a US address to who serves it, its flood zone and districts, never in the URL", async ({ page }) => {
+  await page.goto("/places/street");
+  await page.getByTestId("street-address").fill("1053 20th Pl, Vero Beach, FL");
+  await page.getByRole("button", { name: "Look up" }).click();
+  await expect(page.getByTestId("street-matched")).toHaveText("1053 20TH PL, VERO BEACH, FL, 32960");
+  await expect(page.getByTestId("street-flood")).toContainText("Zone AE");
+  await expect(page.getByTestId("street-districts")).toContainText("Congressional District 8");
+  await expect(page.getByTestId("street-services")).toContainText("FCC National Broadband Map");
+  expect(page.url()).not.toContain("Vero");   // the address never goes in a URL
+  await page.getByTestId("street-address").fill("1 Nowhere Lane, Atlantis");
+  await page.getByRole("button", { name: "Look up" }).click();
+  await expect(page.getByRole("alert")).toContainText("couldn't find that address");
+});
+
 test("place reference: the world index, a country with sourced facts and fun facts, a city, admin sources and the impact page", async ({ page, browser }) => {
   await signIn(page, "owner");
   const r = await page.request.post("/api/v1/admin/reference/refresh", { headers: { origin: new URL(page.url()).origin } });

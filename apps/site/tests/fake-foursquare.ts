@@ -143,6 +143,24 @@ export class FakeFoursquare {
       { boundaryType: "ADM2", admUnitCount: "50", simplifiedGeometryGeoJSON: `${this.url}/gbfiles/ESP-ADM2.geojson` }]));
     // OpenStreetMap Nominatim: a box over Italy for any Italian division, nothing elsewhere
     // …and as a place search (jsonv2), for adding a place: one café named after the query, near the viewbox; nothing for "Nowhere"
+    // US Census Geocoder: one known address in Vero Beach, Florida; anything else has no match
+    app.get("/census/geocoder", (c) => {
+      const a = (c.req.query("address") ?? "").toLowerCase();
+      if (!a.includes("vero beach")) return c.json({ result: { input: {}, addressMatches: [] } });
+      return c.json({ result: { addressMatches: [{ matchedAddress: "1053 20TH PL, VERO BEACH, FL, 32960", coordinates: { x: -80.3973, y: 27.6386 },
+        geographies: {
+          "States": [{ NAME: "Florida", STUSAB: "FL", STATE: "12", GEOID: "12" }],
+          "Counties": [{ NAME: "Indian River County", GEOID: "12061" }],
+          "Incorporated Places": [{ NAME: "Vero Beach city", BASENAME: "Vero Beach", GEOID: "1274150" }],
+          "Census Tracts": [{ NAME: "Census Tract 506.03", GEOID: "12061050603" }],
+          "119th Congressional Districts": [{ NAME: "Congressional District 8" }],
+          "2024 State Legislative Districts - Upper": [{ NAME: "State Senate District 31" }],
+          "Unified School Districts": [{ NAME: "Indian River County School District" }],
+        } }] } });
+    });
+    // FEMA's flood hazard zones: zone AE at the Vero Beach point, nothing elsewhere
+    app.get("/fema/nfhl/query", (c) => c.json({ features: Math.abs(Number((c.req.query("geometry") ?? "0,0").split(",")[1]) - 27.6386) < 0.01
+      ? [{ attributes: { FLD_ZONE: "AE", ZONE_SUBTY: null, SFHA_TF: "T" } }] : [] }));
     app.get("/osm/search", (c, next) => {
       if (c.req.query("format") !== "jsonv2") return next();
       this.osmCalls.push(String(c.req.query("q")));
@@ -499,6 +517,7 @@ export class FakeFoursquare {
 export const fakeServices = (url: string): Record<string, string> => ({
   "services.worldbank": `${url}/worldbank`, "services.factbook": `${url}/factbook`, "services.factbook_api": `${url}/factbook-api`,
   "services.osm_api": `${url}/osmapi`, "services.wikidata_api": `${url}/wikidataapi`,
+  "services.census_geocoder": `${url}/census/geocoder`, "services.fema_nfhl": `${url}/fema/nfhl`,
   "services.geoboundaries": `${url}/gb/{iso3}/ALL/`, "services.nominatim": `${url}/osm/search`, "services.wikidata": `${url}/wikidata/sparql`,
   "services.overpass": `${url}/overpass`, "services.firecrawl": `${url}/firecrawl`,
   "services.openmeteo": `${url}/openmeteo/archive`, "services.nager": `${url}/nager`, "services.whosonfirst": `${url}/wof`, "services.open_meteo": `${url}/open-meteo`,

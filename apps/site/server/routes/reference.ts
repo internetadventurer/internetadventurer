@@ -18,6 +18,7 @@ import * as rankings from "../features/rankings.js";
 import * as authoritiesFor from "../features/authorities.js";
 import * as canonical from "../features/canonical.js";
 import * as guide from "../features/guide.js";
+import * as street from "../features/street.js";
 import type { Env } from "./types.js";
 
 const SUGGESTABLE = new Set(["nickname", "known_for", "best_time_to_visit", "local_tip", "pronunciation", "fun_fact"]);
@@ -87,6 +88,18 @@ export function referenceRoutes() {
     const research = await researchBlock(pg.place), authorities = authoritiesFor.forPlace(pg.place, pg.chain);
     return c.json(await canonical.forPlace(pg, { research, authorities, ranks: await rankings.forPlace(pg.place).catch(() => []) }));
   });
+  // the street lookup: a US address to who serves it and what it's like. The address comes in the body and is never
+  // stored or logged; the answer is never cached.
+  app.post("/api/v1/public/street", async (c) => {
+    const body = await c.req.json().catch(() => ({}));
+    const address = String(body?.address ?? "").trim();
+    if (address.length < 5 || address.length > 200) throw Object.assign(new Error("Type a US street address, like 1600 Pennsylvania Ave NW, Washington, DC."), { status: 400, hint: "Include the street, the city and the state." });
+    c.header("Cache-Control", "no-store");
+    const r = await street.lookup(address);
+    if (!r) throw new HTTPException(404, { message: "We couldn't find that address. Check the spelling, and include the city and state." });
+    return c.json(r);
+  });
+
   // "Working with this place": the authorities in the order a newcomer needs them, with contacts, key facts and gaps
   app.get("/api/v1/public/place/:slug/guide", async (c) => {
     cdn(c, 3600);
