@@ -60,10 +60,10 @@
       "id": "opendata",
       "name": "Open place research (criteria, researched values, profiles, visas, authorities)",
       "file": "server/data/opendata.json.gz",
-      "source": "internetadventurer/data release 7d1a3cad91ce",
+      "source": "internetadventurer/data release c5e74ee02db5",
       "license": "CC0 1.0 (each value cites its source)",
       "upstream": "https://github.com/internetadventurer/data",
-      "refreshed": "2026-11-27",
+      "refreshed": "2026-12-03",
       "cadence_days": 30,
       "refresh": "mise run opendata:pull   (after `uv run ia-data build` in internetadventurer/data), then commit and deploy"
     }
