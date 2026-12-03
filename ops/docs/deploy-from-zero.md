@@ -146,8 +146,10 @@ end of this step.
 3. In the team's settings, turn on the policy that **enforces sensitive (Secret) environment variables**, so every
    Production and Preview value is write-only: nobody, including you, can read a key back out of Vercel.
 4. **Add New › Project**: import the GitHub repository (install Vercel's GitHub app on the organization, for that one
-   repository only). Keep the defaults: `vercel.json` sets the build, install, output folder, functions, cron jobs and
-   the region (`iad1`, Washington DC). **The first build fails at `pnpm run db:migrate`.** That's expected: there's no
+   repository only). Set **Root Directory** to `apps/site` and leave "Include files outside the root directory" on (the
+   install runs from the repository root, where the workspace and lockfile are). Keep the other defaults:
+   `apps/site/vercel.json` sets the build, install, output folder, functions, cron jobs and the region (`iad1`,
+   Washington DC). Pushes to `main` then deploy production on their own. **The first build fails at `pnpm run db:migrate`.** That's expected: there's no
    database yet.
 5. On your computer, link the checkout to the project (`vercel link`), so the commands below know where to write.
 
