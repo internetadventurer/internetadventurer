@@ -33,5 +33,8 @@
         "world-atlas"
       ]
     }
+  },
+  "rules": {
+    "catalogReferences": "off"
   }
 }

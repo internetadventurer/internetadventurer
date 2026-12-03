@@ -58,8 +58,9 @@ const s3 = new URL(env?.S3_ENDPOINT ?? "http://127.0.0.1:9000");
 const s3Up = await port(Number(s3.port || 80), s3.hostname);
 add({ what: `S3 store at ${s3.host}`, ok: s3Up, fix: "mise run services" });
 // containers: needed only to start the services above (the dev container runs them beside you)
-add({ what: "Docker running", ok: spawnSync("docker", ["info"], { stdio: "ignore" }).status === 0, optional: dbUp && s3Up,
-  fix: "start OrbStack / Docker Desktop, or: sudo systemctl start docker" });
+const runtime = process.env.CONTAINER_RUNTIME ?? "podman";
+add({ what: `Container runtime (${runtime})`, ok: spawnSync(runtime, ["info"], { stdio: "ignore" }).status === 0, optional: dbUp && s3Up,
+  fix: runtime === "podman" ? "mise run services (it starts Podman's machine), or: brew install podman / apt install podman" : `start ${runtime}` });
 add({ what: "Port 8000 free (mise run dev)", ok: !(await port(8000)), optional: true, fix: "something else is on :8000: stop it, or it's already running" });
 
 const bad = rows.filter((r) => !r.ok && !r.optional), soft = rows.filter((r) => !r.ok && r.optional);

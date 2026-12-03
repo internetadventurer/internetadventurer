@@ -4,6 +4,17 @@ packages:
   - apps/site
   - apps/site/web
   - apps/mobile
+  - packages/*
+
+# One version of each shared tool for every package: a package asks for `catalog:` instead of a version.
+# Bleeding edge on purpose: TypeScript 7.1 nightly (`next`), Vitest beta, Playwright alpha, Turbo canary.
+catalog:
+  'typescript': 7.1.0-dev.20261202.1
+  '@types/node': 26.6.11
+  'vitest': 5.2.0-beta.1
+  '@playwright/test': 1.66.0-alpha-2026-12-03
+  'tsx': 4.23.15
+  'turbo': 2.11.14-canary.8
 
 # Install scripts run only for these (esbuild fetches its platform binary).
 allowBuilds:
@@ -12,3 +23,18 @@ allowBuilds:
 # A fix carried until upstream ships it: TanStack/query#12031 (fixed in #12034). Upgrade @tanstack/solid-query, then delete this.
 patchedDependencies:
   "@tanstack/solid-query@6.0.0-rc.5": patches/@tanstack__solid-query@6.0.0-rc.5.patch
+
+# Bleeding-edge pins are newer than pnpm's minimum release age.
+minimumReleaseAgeExclude:
+  - 'typescript@7.1.0-dev.20261202.1'
+  - 'vitest@5.2.0-beta.1'
+  - '@playwright/test@1.66.0-alpha-2026-12-03'
+  - 'turbo@2.11.14-canary.8'
+  - '@turbo/darwin-64@2.11.14-canary.8'
+  - '@turbo/darwin-arm64@2.11.14-canary.8'
+  - '@turbo/linux-64@2.11.14-canary.8'
+  - '@turbo/linux-arm64@2.11.14-canary.8'
+  - '@turbo/windows-64@2.11.14-canary.8'
+  - '@turbo/windows-arm64@2.11.14-canary.8'
+  - playwright-core@1.66.0-alpha-2026-12-03
+  - playwright@1.66.0-alpha-2026-12-03

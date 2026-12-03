@@ -1,7 +1,8 @@
 # Local development services, in containers: Postgres 18 and an S3-compatible store with both buckets.
-#   docker compose up -d --wait            # the database and storage (scripts/setup.sh does this for you)
-#   docker compose --profile app up --build   # also the site itself, built from the production image (deploy/Containerfile)
-# Everything binds to 127.0.0.1 only. Data persists in named volumes; `docker compose down -v` starts clean.
+#   scripts/compose up -d --wait            # the database and storage (scripts/setup.sh does this for you)
+#   scripts/compose --profile app up --build   # also the site itself, built from the production image (deploy/Containerfile)
+# scripts/compose runs Podman (CONTAINER_RUNTIME=docker for Docker). Everything binds to 127.0.0.1 only. Data persists in
+# named volumes; `scripts/compose down -v` starts clean.
 name: internetadventurer
 
 services:

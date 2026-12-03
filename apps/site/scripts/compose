@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# @purpose `mise run services`, `pnpm dev` and scripts/setup.sh: run compose.yaml with Podman, the default container runtime, or with Docker when
+#          CONTAINER_RUNTIME=docker (or when Podman isn't installed and Docker is).
+# @why     The platform's servers run rootless Podman, so local services run the same way. On macOS Podman's Linux VM is started here when
+#          it's stopped, so a cold `mise run services` just works.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+runtime=${CONTAINER_RUNTIME:-}
+if [ -z "$runtime" ]; then
+  if command -v podman >/dev/null 2>&1; then runtime=podman
+  elif command -v docker >/dev/null 2>&1; then runtime=docker
+  else
+    echo "No container runtime found. Run ./scripts/setup (it installs Podman), or set CONTAINER_RUNTIME." >&2
+    exit 1
+  fi
+fi
+if [ "$runtime" = podman ] && [ "$(uname -s)" = Darwin ] && ! podman info >/dev/null 2>&1; then
+  podman machine inspect >/dev/null 2>&1 || podman machine init --cpus 2 --memory 4096 >/dev/null
+  echo "Starting Podman's machine…" >&2
+  podman machine start >/dev/null
+fi
+exec "$runtime" compose "$@"

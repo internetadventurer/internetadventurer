@@ -57,7 +57,18 @@
       "persistent": true,
       "passThroughEnv": [
         "*"
+      ],
+      "dependsOn": [
+        "dev:services"
       ]
+    },
+    "dev:services": {
+      "cache": false
     }
-  }
+  },
+  "globalDependencies": [
+    ".node-version",
+    "mise.toml",
+    "packages/tsconfig/*.json"
+  ]
 }

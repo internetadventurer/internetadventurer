@@ -1,0 +1,9 @@
+{
+  "name": "@internetadventurer/tsconfig",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The TypeScript settings the site's packages extend.",
+  "files": [
+    "*.json"
+  ]
+}
