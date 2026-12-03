@@ -99,7 +99,7 @@ const FLOWS: Flow[] = [
     terms: [{ label: "Reusing Commons content", url: "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia" },
       { label: "Wikipedia copyrights", url: "https://en.wikipedia.org/wiki/Wikipedia:Copyrights" }],
     basis: "CC BY-SA and other free licenses, credited per file" },
-  { id: "world-bank", name: "World Bank Open Data", url: "https://data.worldbank.org", kind: "open", status: "planned",
+  { id: "world-bank", name: "World Bank Open Data", url: "https://data.worldbank.org", kind: "open", status: "live",
     what: "Country indicators for quality of life, infrastructure, internet, health and environment",
     kept: "Indicators with their year and source",
     terms: [{ label: "Data licenses (CC BY 4.0)", url: "https://datacatalog.worldbank.org/all-licenses" }],

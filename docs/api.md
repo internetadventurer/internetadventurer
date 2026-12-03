@@ -1,3 +1,5 @@
+<img src="assets/banner-api.svg" alt="The API: open data, your own history, and apps that act for you." width="100%" />
+
 # The external API and developer platform
 
 An open API for places and travel: open place data for anyone, and each member's own places, check-ins, location

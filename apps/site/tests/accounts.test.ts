@@ -115,8 +115,16 @@ describe("accounts", () => {
     const eveId = (await eve.json("/api/v1/session")).user.id, page = new URL("http://x/api/v1/status");
     await offline.remember(eveId, page, "{}", "application/json");
     expect(await offline.recall(eveId, page)).not.toBeNull();
+    // a fact she contributed stays as open data, without her name
+    const { db: pdb } = await import("../server/db/client.js");
+    const { sql: q } = await import("drizzle-orm");
+    await pdb().execute(q`insert into places (id, kind, name, slug, cc, updated_at) values ('Q-eve', 'city', 'Eveton', 'eveton', 'us', 0) on conflict do nothing`);
+    await pdb().execute(q`insert into claims(place_id, property, value, source_id, source_ref, retrieved_at, status, contributor)
+      values ('Q-eve', 'guide', '{}'::jsonb, 'community', ${eveId}, 0, 'live', ${eveId})`);
     expect((await eve.json("/api/authentication/delete-user", { method: "POST", json: {} })).success).toBe(true);
     expect(await offline.recall(eveId, page)).toBeNull();
+    const left = (await pdb().execute(q`select contributor, source_ref from claims where place_id = 'Q-eve'`)).rows as any[];
+    expect(left).toEqual([{ contributor: null, source_ref: null }]);
     expect((await eve.json("/api/v1/session")).user).toBeNull();
     expect((await c.json("/api/v1/admin/users")).users.map((u: any) => u.handle)).toEqual(["d-owner"]);
     expect((await c.json("/api/v1/status")).totals.checkins).toBe(600);

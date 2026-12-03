@@ -24,6 +24,11 @@ describe("contributing", () => {
     expect(pub.roles.find((r: any) => r.id === "accountant")).toMatchObject({ members: "fewer than 5", sections: [{ id: "money", title: "Taxes" }, { id: "business" }] });
     expect(JSON.stringify(pub)).not.toContain("example.com/me");   // who knows what is never public
 
+    const more = await h.client.json("/api/v1/account/export-more");
+    expect(more.tables.expertise[0]).toMatchObject({ roles: ["accountant"], regions: ["Florida"] });
+    expect(JSON.stringify(more.tables)).not.toMatch(/password|access_token|refresh_token|token_hash/);
+    expect(Object.keys(more.tables)).not.toContain("session");
+
     await put({ roles: [] });
     expect((await h.client.json("/api/v1/me/expertise")).expertise).toBeNull();
   });

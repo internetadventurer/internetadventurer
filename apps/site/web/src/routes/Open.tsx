@@ -141,7 +141,7 @@ export function Philosophy() {
           ["Open data, every fact credited", "We build on open data and say where each fact comes from, with its license."],
           ["Defensible from the start", "We use open data with credit, your own data with your permission, and links out for everything else."],
           ["Private first", "Nothing about you is public until you choose; the community sees only what you opt into."],
-          ["Free, and built to last", "No plans, no ads, no paywall, and a design that keeps running if any one company changes course."],
+          ["Free, and built to last", "No paid tiers, no ads, no paywall, and a design that keeps running if any one company changes course."],
         ]} />
       </Card>
       <Card title="Where it's headed">
@@ -266,7 +266,7 @@ export function Source() {
           ["Research a batch", "Take a list of gaps below and follow the research prompt, by hand or with an agent; submit the run file as a pull request.", false],
           ["Add an authority", "Who issues driving, boating and pilot licences, who runs taxes and company registration: one file per jurisdiction, from official pages.", false],
           ["Improve the code", "Issues and pull requests, every change through the same tests we use (server tests, browser tests and an unused-code check).", false],
-          ["Fix upstream", "Link your OpenStreetMap and Wikidata accounts in Account; your edits count here.", true],
+          ["Fix upstream", "Link your OpenStreetMap and Wikimedia accounts in Account › Connections; your edits count here.", true],
         ]} />
         <p>Every source we stand on is credited on <Link to="/built-with" class="text-primary underline">Built with</Link>; the research and its coverage are on <Link to="/open/data/places" class="text-primary underline">our place research</Link>.</p>
       </Card>
@@ -340,7 +340,7 @@ export function Impact() {
                   <span class="w-6 text-right font-semibold tabular-nums text-muted-foreground">{i() + 1}</span>
                   <Link to="/users/$handle" params={{ handle: r.handle }} class="font-medium text-foreground hover:text-primary">{r.name}</Link>
                   <span class="text-xs">{r.badges.join(" · ")}</span>
-                  <span class="ml-auto text-sm tabular-nums">{n(r.since)} since joining{r.osm != null ? ` · ${n(r.osm)} OSM` : ""}{r.wikidata != null ? ` · ${n(r.wikidata)} Wikidata` : ""}</span>
+                  <span class="ml-auto text-sm tabular-nums">{n(r.since)} since linking{r.osm != null ? ` · ${n(r.osm)} OSM` : ""}{r.wikidata != null ? ` · ${n(r.wikidata)} Wikidata` : ""}</span>
                 </li>)}</For>
             </ol>
           </Show>
@@ -351,7 +351,7 @@ export function Impact() {
             ["Link your accounts", "From Account › Connections, sign in to OpenStreetMap or Wikimedia (we never see your password). You become a Contributor.", true],
             ["Fix what's missing", "Every place page lists missing or stale facts with a link to edit them at the source. Fixes made there show up here at the next refresh.", true],
             ["Share what you know", "Add a local tip, the best time to visit or what a place is known for. After review it's shared as open data (CC0).", true],
-            ["Earn badges", "Contributor, Mapper, Data editor, then Regular, Cartographer and Atlas maker as your edits since joining grow.", true],
+            ["Earn badges", "Contributor, Mapper, Data editor, then Regular, Cartographer and Atlas maker as your edits since linking grow.", true],
           ]} />
         </Card>
       </>)}</Show>

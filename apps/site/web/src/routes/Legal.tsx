@@ -80,7 +80,7 @@ export default function Legal() {
         <ul class="grid gap-2 sm:grid-cols-2">
           <li class="rounded-2xl border p-4"><b class="text-foreground">Always on</b>: links out, open data with credit, members' own data, our community's own rankings.</li>
           <li class="rounded-2xl border p-4"><b class="text-foreground">Least access</b>: we ask only for what a feature needs, read-only wherever we can, and keep nothing we don't use.</li>
-          <li class="rounded-2xl border p-4"><b class="text-foreground">Never</b>: scraping guides, copying reviews or rankings, storing Google Places content beyond place ids, selling data.</li>
+          <li class="rounded-2xl border p-4"><b class="text-foreground">Never</b>: scraping guides, copying reviews or text, storing Google Places content beyond place ids, selling data. From rankings we keep only the rank, the year and a link.</li>
           <li class="rounded-2xl border p-4"><b class="text-foreground">Provenance</b>: every fact keeps its source, license and retrieval date, shown where it appears.</li>
         </ul>
       </Section>
@@ -107,7 +107,7 @@ export default function Legal() {
           <li><b class="text-foreground">Private by default.</b> Your checkins, times and homes are never public; community pages use only totals and favourites, and one switch takes you off them.</li>
           <li><b class="text-foreground">We respect every source's terms.</b> Open data is credited under its license; restricted sources are linked, not copied.</li>
           <li><b class="text-foreground">We honour takedowns.</b> A rights holder who objects to a use gets it stopped at once and removed on request.</li>
-          <li><b class="text-foreground">We give back.</b> What we resolve from open data will be published under the same open terms, one layer per license.</li>
+          <li><b class="text-foreground">We give back.</b> Our place research is open data (CC0) today. More layers follow, one per licence.</li>
           <li><b class="text-foreground">Provenance always.</b> Every visit and fact says where it came from.</li>
         </ol>
         <p>The full documents: <Link to="/privacy-policy" class="text-primary underline">Privacy Policy</Link> · <Link to="/terms-of-use" class="text-primary underline">Terms of Use</Link> ·{" "}

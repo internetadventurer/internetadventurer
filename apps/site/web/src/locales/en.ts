@@ -48,7 +48,7 @@ export const en = {
 
   "street.eyebrow": "Places · Street lookup",
   "street.title": "Who serves this address?",
-  "street.subtitle": "Type a US address to see who supplies power and water, who takes the trash, the flood zone, the districts and where to find internet providers. We don't store or log what you type.",
+  "street.subtitle": "Type a US address to see who supplies power and water, who takes the trash, the flood zone, the districts and where to find internet providers. The address goes only to the US Census Geocoder to find it. We don't store or log what you type.",
   "street.label": "US street address",
   "street.looking": "Looking…",
   "street.lookUp": "Look up",

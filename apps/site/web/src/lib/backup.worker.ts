@@ -109,6 +109,7 @@ async function backup(withPhotos: boolean): Promise<Msg> {
   // computed views: each is a bonus; the backup still completes without it
   const extra: [string, () => Promise<string>][] = [
     ["summary.json", async () => JSON.stringify(man.summary ?? {}, null, 2)],
+    ["everything-else.json", async () => JSON.stringify(await get("/api/v1/account/export-more"), null, 1)],
     ["foursquare_profile.json", async () => JSON.stringify(man.foursquare_profile ?? null, null, 2)],
     ["trips/trips.json", async () => JSON.stringify(await get("/api/v1/trips"), null, 1)],
     ["trips/trips.kml", async () => { const r = await fetch("/trips/export.kml"); if (!r.ok) throw new Error(); return r.text(); }],

@@ -109,17 +109,17 @@ export default function Account() {
 
         <Show when={u().status === "approved"}><PhotoHistory /></Show>
 
-        <Card id="archive" data-testid="my-archive"><CardHeader title="Your archive: download your permanent record" subtitle="Everything you've synced, yours to keep forever, even if Foursquare goes away" />
+        <Card id="archive" data-testid="my-archive"><CardHeader title="Your archive: download your permanent record" subtitle="Everything you've synced, yours to keep forever, even if any app goes away" />
           <CardContent class="space-y-3 text-sm">
             <p class="text-muted-foreground">Every synced table as JSON Lines (including the raw Foursquare responses: checkins, lists, friends,
               tips, mayorships, photo library), your stats, friends and habits, trips, and your checkins and saved places as GeoJSON and
               KML for maps, plus a plain-JSON <b>record/</b> folder (checkins, places, lists, passport, collections, stickers, every year),
-              the community roll-up and a PDF of your life on Foursquare. With photos, every photo is included as the original file.
+              the community roll-up, everything else of yours (contributions, circles, trips, devices), and a PDF of your life in places. With photos, every photo is included as the original file.
               It's built in the background: keep using the site while it runs (progress shows in the corner); keep this tab open until it downloads.</p>
             <div class="flex flex-wrap items-center gap-3">
               <Button disabled={busy()} onClick={() => exp.mutate(true)}><Download class="h-4 w-4" />Full backup with photos</Button>
               <Button variant="outline" disabled={busy()} onClick={() => exp.mutate(false)}><Download class="h-4 w-4" />Data only (smaller)</Button>
-              <a href="/api/v1/account/life.pdf" class="inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm ring-1 ring-border hover:bg-muted"><Download class="h-4 w-4" />Life on Foursquare (PDF)</a>
+              <a href="/api/v1/account/life.pdf" class="inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm ring-1 ring-border hover:bg-muted"><Download class="h-4 w-4" />Your life in places (PDF)</a>
               <a href="/api/v1/public/archive/community.json" download="internetadventurer-community.json" class="inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm ring-1 ring-border hover:bg-muted"><Download class="h-4 w-4" />Community roll-up (JSON)</a>
               <Show when={exp.isError}><span class="text-bad">Backup failed: {errText(exp.error)}</span></Show>
             </div>
@@ -308,7 +308,7 @@ function SecurityCard() {
         </section>
         <section aria-labelledby="ts-h" class="space-y-2 border-t pt-4">
           <h3 id="ts-h" class="font-semibold">Two-step sign-in <Show when={state.data?.twoStep && stage() === "idle"}><Badge variant="ok">On</Badge></Show></h3>
-          <p class="text-muted-foreground">With it on, signing in with your password, an email link or Foursquare also asks for a code from your authenticator app. Passkeys never ask: they already prove it's you and your device.</p>
+          <p class="text-muted-foreground">With it on, signing in with your password or an email link also asks for a code from your authenticator app. Passkeys never ask: they already prove it's you and your device.</p>
           <Show when={stage() === "idle" && state.data && !state.data.twoStep}>
             {passwordField()}
             <Button size="sm" disabled={busy() || (!!state.data?.hasPassword && !password())} onClick={start}>Set up an authenticator app</Button>

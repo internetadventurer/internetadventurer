@@ -8,10 +8,10 @@ export default function Privacy() {
       page="privacy"
       title="Privacy Policy"
       intro={<>
-        <b>The short version:</b> we read your own check-in data, with your permission, <b>only</b> to show you personal
-        travel insights. <b>Check-ins you import stay owned by the app they came from.</b> We never sell them, never advertise, never use them commercially and never share them
-        except as described here. Your profile and travel stats are <b>public by default</b>; you can make them private at any time.
-        Disconnect and we delete your data.
+        <b>The short version:</b> we keep your own location history, with your permission, <b>only</b> to show it back to you.
+        <b>Check-ins you import stay owned by the app they came from.</b> We never sell them, never advertise, never use them
+        commercially and never share them except as described here. Your profile is <b>private by default</b>; you choose if it
+        goes public, and you can switch back at any time. Delete your account and we delete your data.
       </>}
       sections={[
         { id: "who", h: "Who we are", body: <>
@@ -38,6 +38,11 @@ export default function Privacy() {
           <p><b>Derived data:</b> statistics we compute from the above (countries, regions, cities, distances, streaks and scores), and
             your inferred trips: where home was over time and the stretches you spent away, with any names or edits you add. Trips and
             homes are private to you.</p>
+          <p><b>Other imports:</b> check-ins, workouts, GPS points and photos you import from files, GPS trackers, Strava or your
+            photo library. Raw GPS points are always private to you.</p>
+          <p><b>Sign-in:</b> a one-way hash of your password, your passkeys, and your two-step sign-in secret, stored encrypted.</p>
+          <p><b>Contributing:</b> the expertise you say you have (only reviewers see it; public counts start at 5), the facts you
+            suggest with their sources, and any OpenStreetMap or Wikimedia account you link, with your edit counts.</p>
           <p><b>Settings:</b> your public/private choice, whether write features are on, and which best-of lists you chose to
             publish.</p>
           <p><b>Technical:</b> a session cookie to keep you signed in, a short-lived security cookie during login, a signed cookie that
@@ -73,8 +78,8 @@ export default function Privacy() {
         { id: "use", h: "How we use it", body: <>
           <ul class="list-disc space-y-1 pl-5">
             <li>To show you your own travel insights: maps, charts, trips and trip journals, lists, exports and scores. Photos on your
-              checkins are passed through to you from Foursquare when you view or download them; we don't keep copies (the one
-              exception is the administrator's own photos, archived so the site keeps working without Foursquare).</li>
+              check-ins are passed through from the app they came from. We keep copies only of sticker images, the administrator's
+              photos, and the photos of members who ask us to.</li>
             <li>If your profile is public: to show your name, photo, home city and summary stats on your public profile
               (internetadventurer.com/users/&lt;handle&gt;), the community leaderboards and the community globe (never your individual
               checkins, times or current location).</li>
@@ -94,9 +99,9 @@ export default function Privacy() {
           </ul>
           <p>We do not sell, rent, license or monetize data, and we do not use it for advertising, profiling or marketing.</p>
         </> },
-        { id: "public", h: "Public profiles (please read before connecting)", body: <>
-          <p>To power the community leaderboard, new profiles are <b>public by default</b>: your display name, profile photo, home city
-            and aggregate travel statistics (such as country, city and checkin counts and scores) are visible to anyone. Individual
+        { id: "public", h: "Public profiles", body: <>
+          <p>New profiles are <b>private</b>. If you turn on your public page, anyone can see your display name, photo, home city
+            and totals (countries, cities, check-ins and scores). Individual
             checkins, timestamps, shouts and your current or recent location are never made public.</p>
           <p>A public profile also shows how many trips you took and how many days you were away, per year; never where, when or with whom.</p>
           <p>You can switch to private on your Account page at any time, and your profile then disappears from public pages and leaderboards.</p>
@@ -131,12 +136,12 @@ export default function Privacy() {
               offline copies and map tiles, and one for backups of the database.</li>
             <li><b><External href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy">Wikimedia Commons</External></b>: photos of famous places in the games load from Wikimedia, which sees your IP address.</li>
             <li><b>Map tiles</b>: maps load their background from OpenFreeMap (the default), from Mapbox, or from our own copy of the
-              Protomaps map served by internetadventurer.com itself, whichever the administrator has chosen. OpenFreeMap or Mapbox sees
+              Protomaps map served by internetadventurer.com itself. OpenFreeMap or Mapbox sees
               your IP address and which part of the map you're looking at, not who you are; with our own copy, no map provider does. Map
               lettering loads from Protomaps' font files on GitHub Pages, which sees your IP address.</li>
             <li><b>OpenStreetMap Nominatim, Overture Maps, Foursquare Open Source Places</b>: open place data, looked up by place
               coordinates and ids only (see "Open place facts" above).</li>
-            <li><b>Mapbox search</b> (when the administrator turns it on): if you're signed in, what you type into search (three
+            <li><b>Mapbox search</b>: if we use it and you're signed in, what you type into search (three
               letters or more) is sent from our server to Mapbox to find places anywhere in the world. Mapbox doesn't see your IP address
               or who you are, and we don't store or cache those results. Mapbox may also be asked for the neighborhood of places that
               open data couldn't name, by coordinates only, never who visited them.</li>
@@ -144,10 +149,12 @@ export default function Privacy() {
               server; they never receive member data.</li>
             <li><b><External href="https://www.firecrawl.dev/privacy-policy">Firecrawl</External></b>: a weekly research run reads public web pages (sticker lists, park lists, top-100 lists); it never
               receives member data.</li>
-            <li><b><External href="https://policies.google.com/privacy">Google Places</External></b> (when the administrator adds a key): to link a place to Google Maps, its name and coordinates are
+            <li><b><External href="https://policies.google.com/privacy">Google Places</External></b>: if we link a place to Google Maps, its name and coordinates are
               sent from our server to find its Google place ID, once per place. Never who visited it or when.</li>
             <li><b><External href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub</External></b>: runs our monthly map and place-data jobs; it receives place ids and coordinates, never member data. Backups
               may include the site's source code from GitHub, never the other way round.</li>
+            <li><b><External href="https://www.census.gov/about/policies/privacy.html">US Census Geocoder</External></b>: the street
+              lookup sends the address you type to the Census Bureau to find it. We keep nothing, not even in our logs.</li>
           </ul>
           <p>We may disclose information if required by law or to protect the Service and its users. If the Service is discontinued, data
             is deleted, not transferred.</p>
@@ -164,10 +171,12 @@ export default function Privacy() {
           <ul class="list-disc space-y-1 pl-5">
             <li><b>Private profile:</b> opt out of public pages and leaderboards on your Account page.</li>
             <li><b>Correct:</b> edit your display name, home city and email address on your Account page.</li>
-            <li><b>Access &amp; export:</b> download everything we hold for you (all synced tables including the raw Foursquare
-              responses, your stats, and maps of your checkins and saved places) from your Account page.</li>
-            <li><b>Delete:</b> delete your account on your Account page, or email us, and we delete everything as described above. The
-              site administrator's account is the one exception; it can't be deleted from the site.</li>
+            <li><b>Access &amp; export:</b> download everything we hold for you from your Account page: every imported table with
+              the raw responses, your stats, maps of your check-ins and saved places, and everything else of yours (contributions,
+              circles, trips, devices and journals). Passwords, tokens and keys are never included.</li>
+            <li><b>Delete:</b> delete your account on your Account page, or email us, and we delete everything as described above. Facts
+              you contributed that an editor accepted are open data (CC0); they stay, without your name. The site administrator's
+              account is the one exception; it can't be deleted from the site.</li>
             <li><b>Revoke:</b> remove Internet Adventurer from your connected apps in your Foursquare account settings at any time.</li>
             <li><b>Correct:</b> update your data in Foursquare or Swarm; we pick up the change on the next sync.</li>
           </ul>

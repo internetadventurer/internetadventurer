@@ -35,13 +35,13 @@ sequenceDiagram
   keyed by `user_id` with forced row-level security. Every member query runs through `withMember()`, which sets role
   `ia_member` and `app.user_id` for the transaction, so it can only see and write that member's rows. Boundaries are
   public data, built once per country and shared by everyone.
-* **Sign-in:** Better Auth with Foursquare as the only provider: `/authentication/login` → `/api/authentication/foursquare`
-  → Foursquare → `/api/v1/integrations/swarm/callback`. New checkins arrive in real time via Foursquare push at
+* **Sign-in:** Better Auth: a password, an email link or a passkey, with optional two-step codes. Connecting Foursquare
+  (`/api/authentication/foursquare` → Foursquare → `/api/v1/integrations/swarm/callback`) imports history. New checkins arrive in real time via Foursquare push at
   `/api/v1/integrations/swarm/webhook` (verified with `FOURSQUARE_WEBHOOK_SECRET`), are stored at once and wake that member's sync. Sessions live in Postgres; Foursquare tokens are encrypted at rest.
 * **Profiles:** managed with Better Auth's own endpoints (`/api/authentication/*`): `update-user` (display name, home city,
   public profile, writes consent; validated, server-only fields refused), `change-email` (a link to the new address
   confirms it), `list-sessions` / `revoke-session` / `revoke-other-sessions`, and `delete-user` (needs a sign-in
-  from the last day; never the administrator). Name and home city come from Foursquare at first sign-in and are the
+  from the last day; never the administrator). Name and home city come from the first import source (or what the member types) and are the
   member's to edit after that. Approval uses Better Auth's admin plugin: the role is `admin`, `member` or `pending`,
   and declining bans the account with the reason (its sessions end and sign-in shows why).
 * **Sync:** a `sync-member` queue message runs one budgeted pass over the member's task list (`server/sync/engine.ts`)

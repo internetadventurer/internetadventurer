@@ -1,6 +1,6 @@
 <img src="assets/banner-architecture.svg" alt="Architecture: How it's built and why, from the browser down to the bucket." width="100%" />
 
-Internet Adventurer turns a person's Foursquare and Swarm history into a map, a story, an archive and a game. This is
+Internet Adventurer turns a person's location history, from Foursquare, Swarm and other sources, into a map, a story, an archive and a game. This is
 how it's built and why, from the browser down to the bucket. For the step-by-step detail (the sync engine, trips,
 scores), see [How it works](how-it-works.md).
 

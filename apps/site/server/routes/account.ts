@@ -99,6 +99,8 @@ export function accountRoutes() {
       account: { handle: pu.handle, name: pu.name, home_city: pu.home_city, public: pu.public, allow_writes: pu.allow_writes,
         status: pu.status, created_at: pu.created_at }, email: contactEmail(u), ...out });
   });
+  // everything else of yours (contributions, circles, trips, devices, journals…), without secrets
+  app.get("/api/v1/account/export-more", async (c) => c.json(await (await import("../features/export-more.js")).more(c.get("user").id)));
   app.get("/api/v1/account/export/:table", async (c) => {
     const table = c.req.param("table");
     if (!EXPORT_TABLES.includes(table) || !(MEMBER_TABLES as readonly string[]).includes(table)) throw new HTTPException(404, { message: "Unknown table." });

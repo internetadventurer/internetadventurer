@@ -1,3 +1,5 @@
+<img src="assets/banner-vision.svg" alt="Vision: what we're building, and the rules we keep while building it." width="100%" />
+
 # Open product vision
 
 20 November 2026. This is the one document for Internet Adventurer's vision, use cases, features and roadmap. It is
@@ -109,7 +111,7 @@ bring, which use cases they reach for, and which API scopes apps ask for.
 
 | Decision | Choice |
 |---|---|
-| Defensible or feature-first | Defensible first; every feature-first use defined as a switch, off by default, with native support built in |
+| Defensible or feature-first | Defensible first; every restricted use is off until its terms allow it |
 | Place index | Our own, from open data in our bucket; optimise for low running cost (we pay for compute and providers, never data or licenses) |
 | Foursquare | An import with the member's permission, refreshed on demand |
 | Stickers | Retired; our own badges, milestones and explorer levels relative to the community replace them |
@@ -123,8 +125,8 @@ bring, which use cases they reach for, and which API scopes apps ask for.
 - **Import, not sync, at the product level.** The member's history is theirs; connections only make re-imports easy.
 - **Open data first, every fact credited.** Each field keeps its source, license, URL and retrieval date; place pages show them.
 - **Defensible by default.** Links out and open data are always on. Risky uses (stored Foursquare ratings, copied editorial
-  lists, Places API discovery, Google details beyond place ids, AI summaries of third-party pages) each have an admin switch
-  that takes effect in seconds, and a separate purge.
+  lists, Places API discovery, Google details beyond place ids, AI summaries of third-party pages) stay off until their
+  terms allow them.
 - **Private first.** Nothing public until a member opts in; community data is published only as aggregates above a minimum
   group size.
 - **AI in the open.** Open models where possible (the Mac ops app with MLX), labelled, cited, and never

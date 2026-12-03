@@ -194,6 +194,10 @@ export const auth = betterAuth({
         const { stateGet, stateSet } = await import("./features/settings.js");
         const gone = await stateGet<string[]>("deleted_users", []);
         if (!gone.includes(u.id)) await stateSet("deleted_users", [...gone, u.id].slice(-5000));
+        // facts they contributed stay as open data (CC0), without their name
+        const { db } = await import("./db/client.js");
+        const { sql } = await import("drizzle-orm");
+        await db().execute(sql`update claims set contributor = null, source_ref = null where contributor = ${u.id} or (source_id = 'community' and source_ref = ${u.id})`);
         // and when: backups keep a deleted member for at most 30 days (archive.scrubDeleted)
         const at = await stateGet<Record<string, number>>("deleted_users_at", {});
         await stateSet("deleted_users_at", { ...at, [u.id]: Math.floor(Date.now() / 1000) });

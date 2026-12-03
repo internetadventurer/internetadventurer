@@ -30,6 +30,8 @@ export const PAGES: { file: string; slug: string; title: string; line: string; e
   { file: "docs/troubleshooting.md", slug: "troubleshooting", eyebrow: "Everyone", title: "Troubleshooting", line: "Symptoms, causes and fixes." },
   { file: "docs/design-system.md", slug: "design-system", eyebrow: "Developers", title: "Design system", line: "One look for the site, the docs and the admin: tokens, type and components." },
   { file: "docs/account-guide.md", slug: "account-guide", eyebrow: "Explorers", title: "Accounts & privacy", line: "Your account, your data and your choices, in plain words." },
+  { file: "docs/api.md", slug: "api", eyebrow: "Developers", title: "The API", line: "open data, your own history, and apps that act for you." },
+  { file: "docs/vision.md", slug: "vision", eyebrow: "Product", title: "Vision", line: "what we're building, and the rules we keep while building it." },
   { file: "docs/governance.md", slug: "governance", eyebrow: "Policy", title: "Governance", line: "who owns what, who runs it, and where it's going." },
   { file: "docs/giving-back.md", slug: "giving-back", eyebrow: "Data", title: "Giving back", line: "the open map communities we build on, and how we return the favour." },
   { file: "docs/contributing.md", slug: "contributing", eyebrow: "Everyone", title: "Contributing", line: "add what you know, with its source, as open data." },

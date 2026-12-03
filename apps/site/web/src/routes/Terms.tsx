@@ -8,14 +8,15 @@ export default function Terms() {
       title="Terms of Use"
       intro={<>
         <b>The short version:</b> Internet Adventurer is a free, <b>strictly non-commercial</b> project run by Whittle Labs, LLC, founded by Dustin Whittle.
-        It shows <b>you</b> your own Foursquare &amp; Swarm history as personal travel insights. <b>Foursquare owns the data</b> — we only
-        display it back to you. It is <b>not a places directory or a source of place data</b>, it comes with <b>no warranties</b>, and it
-        may change or <b>shut down at any time</b>. By connecting your account you agree to these terms.
+        It keeps <b>your</b> location history, from the apps you import, as a private archive and personal travel insights.
+        Data from those apps stays <b>owned by them</b>; we only show it back to you. It also publishes <b>open data about places</b>
+        from our own research. It comes with <b>no warranties</b> and may change or <b>shut down at any time</b>. By using it you
+        agree to these terms.
       </>}
       sections={[
         { id: "acceptance", h: "Agreement & eligibility", body: <>
           <p>These Terms of Use ("Terms") govern your use of internetadventurer.com and its related features (the "Service"), operated
-            by Whittle Labs, LLC ("we", "us"). By using the Service or connecting a Foursquare account you agree to these Terms
+            by Whittle Labs, LLC ("we", "us"). By using the Service, creating an account or connecting an import source, you agree to these Terms
             and to our <Link to="/privacy-policy" class="text-primary">Privacy Policy</Link>. If you do not agree, do not use the Service.</p>
           <p>You must be at least 18 years old and able to form a binding agreement. The Service is in beta: accounts are approved
             individually and we may decline or revoke access at our discretion.</p>
@@ -36,13 +37,15 @@ export default function Terms() {
           <p>Internet Adventurer is an independent project. It is <b>not affiliated with, sponsored or endorsed by Foursquare</b>.
             "Foursquare" and "Swarm" are trademarks of Foursquare Labs, Inc., used only to describe the data source.</p>
         </> },
-        { id: "not-places", h: "Not a places service", body: <>
-          <p>The Service is <b>not a places directory, map service, venue database or source of place data</b>, and it is not a
-            substitute for, or competitor to, the Foursquare Places API or any Foursquare product. Place information appears only as
-            context for your own history.</p>
-          <p>You may not use the Service to look up, collect, extract, scrape, crawl, bulk-download, aggregate or redistribute venue or
-            place data; to build or enhance any database or dataset; to combine it with other datasets; or to obtain business listings,
-            contact details or marketing lists.</p>
+        { id: "open-data", h: "Open place data, and what stays closed", body: <>
+          <p><b>Our own place data is open.</b> Our place research (who does what in a place, facts and rankings we checked, each
+            with its source) is published under <b>CC0</b>. Use it freely, from the site, the download or the API.</p>
+          <p><b>Data from other services is not.</b> Venues, check-ins and other content from Foursquare, and data we show from
+            other sources, keep their owners' terms and licences, credited where they appear. The Service is not a substitute for,
+            or competitor to, the Foursquare Places API or any Foursquare product.</p>
+          <p>You may not use the Service to collect, extract, scrape, crawl, bulk-download or redistribute data from those other
+            services, or other members' data; to build or enhance a database from them; or to obtain business listings, contact
+            details or marketing lists.</p>
         </> },
         { id: "compliance", h: "Foursquare platform terms", body: <>
           <p>We access Foursquare only through its official APIs, with your authorization and within its published limits. We use your

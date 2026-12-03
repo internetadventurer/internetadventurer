@@ -24,7 +24,7 @@ const FEATURES = [
   { icon: CalendarClock, title: "On this day", to: "/day", body: "Any day replayed: the cities, every place in local time, and a play button that walks the route as the clock runs." },
   { icon: Grid3x3, title: "Bingo & quests", to: "/bingo", body: "A travel bingo card that fills itself in, and a bronze-to-platinum quest for every collection." },
   { icon: FlaskConical, title: "Labs", to: "/labs", body: "Experiments: your travel twin, your antipode and four corners of the world, and a postcard maker." },
-  { icon: Archive, title: "Your archive", to: "/account", body: "A complete copy of your own Foursquare data (profile, checkins, places, lists, tips, friends, photos, trips, stickers) as Foursquare sent it, plus your permanent record as plain JSON, a PDF of your life on Foursquare, exports from every view, and an offline copy on your device." },
+  { icon: Archive, title: "Your archive", to: "/account", body: "A complete copy of everything you've imported, as each source sent it, plus your record as plain JSON, a PDF of your life in places, exports from every view, and an offline copy on your device." },
   { icon: Search, title: "Search everything", to: "/features", body: "Press ⌘K: places, neighborhoods, landmarks, explorers, lists and pages in one animated overlay, typos forgiven." },
   { icon: Users, title: "Community", to: "/community", body: "Leaderboards (countries, parks, wonders and more) and explorer levels, all opt-in, the community's best places, and public profiles. Aggregates only." },
 ];
@@ -32,7 +32,7 @@ const FEATURES = [
 const LEAN = [
   { icon: Gauge, title: "Cost modes", body: "Real bills plus a built-in meter, a forecast by provider, and a guard: past the billing threshold, on pace to overspend, or in a traffic spike the site switches to low-cost mode at once; at the budget, minimal. Vercel’s limit is the hard stop." },
   { icon: Database, title: "Offline mode", body: "Every page served is also saved to a durable cache on R2. If the database stops answering, the site stays up read-only from that copy, members stay signed in, and writes wait until it's back." },
-  { icon: CalendarClock, title: "Fresh data, on record", body: "Every dataset and source we depend on (GeoNames, Natural Earth, Wikidata, OpenStreetMap, Overture, map tiles, backups) has an age, a shelf life and a one-click refresh in Admin › Data." },
+  { icon: CalendarClock, title: "Fresh data, on record", body: "Every dataset and source we depend on (GeoNames, Natural Earth, Wikidata, OpenStreetMap, Overture, map tiles, backups) has an age, a shelf life and a one-click refresh." },
   { icon: Workflow, title: "ia, the ops command line", body: "Status, costs and low-cost mode, data refreshes, members, backups, checks and deploys from a terminal, over the same admin API with a personal token; or straight to the database when the app is down." },
   { icon: Zap, title: "Deploy-time snapshots", body: "Every deploy prerenders the public pages and writes JSON snapshots, so they load instantly and keep working if the API or database doesn't." },
   { icon: MapIcon, title: "Your choice of map", body: "OpenFreeMap by default, our own Protomaps planet (one file in our bucket, served from internetadventurer.com/tiles/ with byte ranges, so no map host sees who's looking), or Mapbox's vector styles. If tiles fail, maps fall back to OpenFreeMap on their own." },
@@ -42,7 +42,7 @@ const LEAN = [
 ];
 
 LEAN.push(
-  { icon: Settings2, title: "Settings in the admin, keys in the environment", body: "Every setting has a sensible default and is changed in Admin › Settings; only keys, client ids and the few boot settings live in the environment, shown by name, never by value. A getting-started checklist names exactly what's missing." },
+  { icon: Settings2, title: "Settings in the admin, keys in the environment", body: "Every setting has a sensible default and is changed in the admin; only keys, client ids and the few boot settings live in the environment, shown by name, never by value. A getting-started checklist names exactly what's missing." },
   { icon: ShieldCheck, title: "Errors you can act on", body: "Every failure says what broke and what to do, with a reference that matches the server log (RFC 9457 problem details), whether it's the database, Foursquare, storage, a timeout or the network." },
   { icon: Lock, title: "A policy built from the services in use", body: "The Content-Security-Policy is computed from the services this deployment uses, with a stricter report-only successor whose reports land in Admin › Security." },
 );
@@ -118,7 +118,14 @@ const DATA: Item[] = [
   { name: "geoBoundaries", url: "https://www.geoboundaries.org", what: "Country, region and county boundaries", license: "CC BY 4.0" },
   { name: "Natural Earth & world-atlas", url: "https://www.naturalearthdata.com", what: "The globe and country shapes", license: "Public domain" },
   { name: "National Park Service", url: "https://www.nps.gov", what: "The 63 US national parks", license: "US government work" },
-  { name: "Wikipedia", url: "https://www.wikipedia.org", what: "State park lists where OpenStreetMap has gaps", license: "CC BY-SA 4.0" },
+  { name: "Wikipedia", url: "https://www.wikipedia.org", what: "Links to each place's article (titles via Wikidata; we link, never copy)", license: "CC BY-SA 4.0" },
+  { name: "Internet Adventurer open data", url: "https://github.com/internetadventurer/data", what: "Our own place research: who does what in each place, checked facts and rankings, each with its source", license: "CC0" },
+  { name: "World Bank Open Data", url: "https://data.worldbank.org", what: "Country indicators: population, income, health and more", license: "CC BY 4.0" },
+  { name: "CIA World Factbook (final 2025 edition)", url: "https://github.com/factbook/factbook.json", what: "Country facts from the last edition, kept as an archive", license: "Public domain" },
+  { name: "Open-Meteo", url: "https://open-meteo.com", what: "Climate normals, the best time to go, and weekend weather", license: "CC BY 4.0" },
+  { name: "Who's On First", url: "https://whosonfirst.org/docs/licenses/", what: "Neighbourhood and city boundaries", license: "Per source; mostly CC BY 4.0 and CC0" },
+  { name: "Nager.Date and OpenHolidays", url: "https://date.nager.at", what: "Public and school holidays for dated trip plans", license: "MIT / ODbL" },
+  { name: "US Census, FEMA, EPA and HIFLD", url: "https://geocoding.geo.census.gov", what: "The street lookup: where an address is, its districts, flood zone, power, gas and water providers (asked live, nothing stored)", license: "US government works, public domain" },
   { name: "Firecrawl", url: "https://www.firecrawl.dev", what: "A weekly research run on a fixed credit budget: the full sticker list, checks of the curated top lists, filling failed sources, and a health check of every free source" },
   { name: "Wikimedia Commons", url: "https://commons.wikimedia.org", what: "Photos of places in the games (each image's own free license, linked from Wikidata)", license: "CC BY-SA and others, per file" },
   { name: "Google Maps & My Maps", url: "https://developers.google.com/maps/documentation/places/web-service", what: "Directions links and My Maps layers you import yourself; with a key, each place is matched once to its Google place ID (IDs only, at no charge), from its name and coordinates" },
@@ -272,8 +279,8 @@ export default function BuiltWith() {
             href="https://claude.ai" target="_blank" rel="noopener">Claude</a>, Anthropic's AI model. Dustin set the direction and made the
             calls. Claude wrote most of the code, the tests and the data pipelines, and researched the open data sources.</p>
           <p>Every change goes through the same loop: server tests against a fake Foursquare, browser tests with Playwright, an unused-code
-            check, then a deploy to Vercel. Your data stays yours. Each member's rows are isolated in Postgres, search engines are kept out
-            unless the administrator allows them, and only summary stats ever appear publicly.</p>
+            check, then a deploy to Vercel. Your data stays yours. Each member's rows are isolated in Postgres, and your history is private
+            unless you share it: a public page with totals, a journal link, or a journey an editor approves.</p>
           <p class="flex items-center gap-1.5"><Globe2 class="h-4 w-4 text-primary" />Free, with no ads, and nothing sold; open source with the first public release.</p>
         </div>
       </section>
