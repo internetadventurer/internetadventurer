@@ -57,6 +57,7 @@ on every value the API and pages return; a completeness test; one registry of so
 | S7 | Shared source registry | Every source id used by the app exists in the data repository's `sources.yaml` or in `server/features/sources.ts`, with licence and mode; `mise run check` fails on an unknown id. |
 | S8 | Licence decides mode | A layer whose source mode is `link` cannot be loaded (the loader refuses); a `live` source cannot be written by any loader. |
 | S9 | Staleness | Each layer and criterion has a freshness rule; a stale value shows "checked <date>, due for a check" and joins the research queue. |
+| S13 | Report a stale value | Every value's provenance popover has "Report a stale or wrong value", which files a pending `community` claim or a research-queue item (competitor research item 5: dated values are our clearest edge). |
 | S10 | Earlier values | Superseded area summaries keep history exactly like claims (`superseded_at`). |
 | S11 | Sources panel | `SourcesPanel` lists every source used on the page, grouped by section, with licence, mode and date; it is generated from the response, never hand-written. |
 | S12 | Public registry | `/data` and `/legal` list every layer and live source with what we keep, generated from the registry (`web/src/lib/dataflows.ts` reads `/api/v1/public/layers`). |
@@ -90,8 +91,8 @@ This PRD adds no source of its own. It is the frame each topic PRD fills in. Mod
 | `GET /api/v1/public/layers/:id` | one layer's metadata and its release history |
 | `GET /api/v1/admin/layers` · `POST /api/v1/admin/layers/:id/release` | editors: status, promote or retire a release |
 
-Point lookups are not a public route of their own; they are used by the street lookup
-([street-lookup.md](street-lookup.md)) and place pages.
+Point lookups are not a public route of their own; the street lookup's `PROVIDERS` (`server/features/street.ts`) call
+`layers.at()` ([street-lookup.md](street-lookup.md)), and place pages read area summaries.
 
 ## Web
 

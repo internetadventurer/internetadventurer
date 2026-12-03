@@ -2,9 +2,11 @@
 
 # PRD: "Working with this place" guides (every state and every city)
 
-3 Dec 2026 · Status: **Partial**: a first version is being built now (`server/features/guide.ts`,
-`GET /api/v1/public/place/:slug/guide`, `web/src/routes/PlaceGuide.tsx` at `/place/<slug>/guide`). It groups the
-authorities archive into ten sections and lists gaps. This PRD sets what it must become. ·
+3 Dec 2026 · Status: **Phase 1 built**: `apps/site/server/features/guide.ts`,
+`GET /api/v1/public/place/:slug/guide`, `/place/<slug>/guide` (`web/src/routes/PlaceGuide.tsx`), linked from
+`WhoDoesWhat`. It groups the authorities archive into ten sections by life task, nearest jurisdiction first, with
+contacts, key facts from the canonical record, top ranks and gaps; the street lookup reuses its `home` and `safety`
+sections. This PRD sets the next phases. ·
 Depends on: [authorities.md](authorities.md), [utilities.md](utilities.md), [place-pages.md](place-pages.md)
 
 ## Problem
@@ -50,7 +52,7 @@ links to the street lookup; gaps for contributors.
 | W1 | Every state and city | `/place/<slug>/guide` renders for every country, region, county and city page; a guide with no researched contacts still shows the summary, the structure of government and the gaps. |
 | W2 | Research summary | The top of the guide is a short summary (3–6 sentences) built from claims: taxes (income, sales, property), cost, the biggest hazards, the government structure. Template-generated, never free AI text; each sentence links to its source. |
 | W3 | Sections in newcomer order | Moving here · Home and utilities · Property and building · Taxes · Work and business · Safety and emergencies · Getting around · Outdoors · Family and health · Open government (as `guide.ts` `SECTIONS`). |
-| W4 | Nearest level wins | When the city and the county both handle a topic, the city's card shows first, the county's below it, labelled by level (built in v1 via `depth`). |
+| W4 | Nearest level wins (built) | When the city and the county both handle a topic, the city's card shows first, the county's below it, labelled by level (`depth` in `guide.ts`). |
 | W5 | Every contact | Each card shows the authority, phone, email, address, hours, website and online services exactly as the archive has them; nothing guessed (archive rule). |
 | W6 | Utilities and providers | Home and utilities includes providers from the utilities and connectivity layers, not just public authorities: lines like "Electric: <provider> (investor-owned) serves most of the city; <co-op> serves the west" come only from sourced layer records and area summaries, never from memory. |
 | W7 | Rates | Tax and fee rates from the archive (`rates[]`) and researched criteria, with period and source. Property tax shows millage where the archive has it. |
@@ -85,7 +87,7 @@ links to the street lookup; gaps for contributors.
 
 | Route | What |
 | --- | --- |
-| `GET /api/v1/public/place/:slug/guide` | built (v1); adds `summary_sentences[]`, `checklist[]`, `providers[]`, `districts[]` |
+| `GET /api/v1/public/place/:slug/guide` | built (phase 1); phase 2 adds `summary_sentences[]`, `checklist[]`, `providers[]`, `districts[]` |
 | `GET /api/v1/public/place/:slug/guide.md` | Markdown export |
 | `GET /api/v1/public/guide/compare?a=&b=` | two guides aligned by topic |
 
@@ -95,7 +97,8 @@ links to the street lookup; gaps for contributors.
 - `web/src/components/place/ContactCard.tsx` (new): one authority or provider with its contact fields and `Provenance`.
 - `web/src/components/place/Checklist.tsx` (new): local-storage state for readers; "Save to my planner" for members
   (`server/features/planner.ts` checklist items).
-- Place pages link to the guide (place-pages G4).
+- Place pages link to the guide (built from `WhoDoesWhat`; place-pages G4 adds a link in the page header).
+- The guide's `street_lookup` flag shows the address box (`AddressBox`) posting to `POST /api/v1/public/street`, scoped to the place ([street-lookup.md](street-lookup.md) L21).
 
 ## Privacy and abuse
 
@@ -109,7 +112,7 @@ Compute only; guides are cached at the CDN for an hour and invalidated when the 
 
 ## Plan
 
-1. v1 (in progress): sections from the archive, gaps.
+1. ~~Phase 1: sections from the archive by life task, nearest level first, contacts, key facts, gaps.~~ Built.
 2. Research the seed jurisdictions into the data repository: `us-fl-indian-river.json`, `us-fl-vero-beach.json`,
    `us-ca-san-francisco.json`, plus fuller `us-fl.json`, `us-ca.json`, `es.json`, `es-ct.json`, `es-ct-barcelona.json`
    (W15). Work through the research queue with `research/PROMPT.md`.

@@ -1,3 +1,5 @@
+<img src="../assets/banner-prd.svg" alt="Product requirements: what we're building next, and how." width="100%" />
+
 # PRD: Internet Adventurer MVP and KPIs
 
 19 Nov 2026. The working copy, with the publishing diagram, status dropdowns and comments, is the

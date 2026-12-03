@@ -1,3 +1,5 @@
+<img src="../assets/banner-prd.svg" alt="Product requirements: what we're building next, and how." width="100%" />
+
 # PRD: Check-ins, places, circles and privacy
 
 19 Nov 2026 · Status: built and live. The working copy, with the architecture diagram and comments, is the

@@ -38,6 +38,8 @@ guide link ([place-guide.md](place-guide.md)); the street lookup entry ([street-
 - **Census Reporter:** sourced numbers, no practical help.
 - **Our position:** practical sections with named providers and contacts, numbers with sources, no grades we can't explain.
 
+More in the [competitor research](../research/competitors.md).
+
 ## Requirements
 
 | ID | Requirement | Acceptance |
@@ -46,7 +48,7 @@ guide link ([place-guide.md](place-guide.md)); the street lookup entry ([street-
 | G2 | Every value sourced | Each rendered value has a `Provenance` line ([claims-and-sources.md](claims-and-sources.md) S1). |
 | G3 | Completeness meter | Editors (and `?gaps=1`) see a meter: sections filled / expected for the level, with each missing item linking to where it's added (a data repository file, a criterion, a layer). Public readers never see "missing". |
 | G4 | Guide link | City, county and state pages show "Working with <place>" linking to `/place/<slug>/guide`. |
-| G5 | Street lookup entry | US pages at state, county and city level show an address box that opens `/places/lookup` scoped to that place ([street-lookup.md](street-lookup.md)). |
+| G5 | Street lookup entry | US pages at state, county and city level show an address box that opens `/places/street` (built) scoped to that place ([street-lookup.md](street-lookup.md)). |
 | G6 | Fast | First contentful paint under 1.5 s on a cold CDN hit for a prerendered country or state page; sections below the fold load lazily, one request each. |
 | G7 | Never stored providers | Hours, provider photos, reviews and editorial copy are never stored (unchanged rule); live-mode values follow S5. |
 | G8 | Same data, every surface | The web page, `GET /api/v1/public/place/:slug` and the open API's `GET /open/places/{slug}` return the same sections and provenance. |
