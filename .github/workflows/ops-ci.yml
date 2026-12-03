@@ -14,7 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
-      - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5
         with: { working_directory: ops }
       - run: tofu fmt -check -recursive ops/infra
       - run: tofu -chdir=ops/infra/${{ matrix.stack }} init -backend=false -input=false && tofu -chdir=ops/infra/${{ matrix.stack }} validate
@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
-      - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5
         with: { working_directory: ops }
       - run: cd ops/infra/dns && GCP_PROJECT=check dnscontrol check
   jobs:
@@ -31,7 +31,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
-      - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5
         with: { working_directory: ops }
       - run: shellcheck ops/jobs/*.sh
       - run: ruff check --no-cache ops/jobs ops/docs/models
