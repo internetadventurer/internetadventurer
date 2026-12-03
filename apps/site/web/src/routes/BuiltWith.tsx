@@ -194,8 +194,8 @@ export default function BuiltWith() {
       <section class="night topo rounded-[28px] p-7 text-white ring-1 ring-white/10 md:p-10">
         <div class="eyebrow text-mint">Built with</div>
         <h1 class="font-display mt-2 text-4xl font-semibold md:text-5xl">How Internet Adventurer is made</h1>
-        <p class="mt-3 text-white/75">The member-owned record of a life's places: one archive of check-ins, visits, trails, photos and trips that
-          outlives any app, says where every fact came from, is shared at the precision each member chooses, and opens to any tool they authorize.
+        <p class="mt-3 text-white/75">Your life in places, and the open guide to every place: one archive of check-ins, visits, trails, photos and trips that
+          outlives any app, beside open research on who runs what in every place. It says where every fact came from, is shared at the precision each member chooses, and opens to any tool they authorize.
           Built on open data, free and non-commercial, open source with its first public release, and built together with Claude.</p>
         <Show when={nums.data}>{(d) => (
           <div class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6" data-testid="numbers">

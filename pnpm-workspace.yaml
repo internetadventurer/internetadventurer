@@ -9,6 +9,3 @@ packages:
 allowBuilds:
   esbuild: true
 
-# A fix carried until upstream ships it: TanStack/query#12031 (fixed in #12034). Upgrade @tanstack/solid-query, then delete this.
-patchedDependencies:
-  "@tanstack/solid-query@6.0.0-rc.5": patches/@tanstack__solid-query@6.0.0-rc.5.patch

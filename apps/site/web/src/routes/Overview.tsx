@@ -74,6 +74,13 @@ const PILLARS = [
   { t: "Shared on your terms", d: "Private by default. Circles for partner, family and friends, each at the precision you choose, and the public only when you opt in." },
   { t: "Open to your tools", d: "An open API, an MCP server and our phone app: any app or assistant you authorize reads exactly what you allowed, and you can take it back." },
 ];
+// the second pillar: the open guide to every place (server/features/guide.ts, street.ts, contribute.ts)
+const PLACES = [
+  { t: "Who does what, in every state", d: "Power, water, trash, taxes, licences, courts and voting for all 50 states and DC, each with the official page that says so.", to: "/place/florida-q812/guide" },
+  { t: "Any US address, answered", d: "Type a street address: who supplies power, gas and water, the flood zone and the districts. We keep nothing you type.", to: "/places/street" },
+  { t: "Open data anyone can use", d: "Every fact we research is CC0, with its source and the day we checked it. Download it, or use the API.", to: "/open/data" },
+  { t: "Built by people who know", d: "Lawyers, accountants, utility workers and locals add what they know, with a source. An editor checks every fact.", to: "/open/contribute" },
+];
 const STEPS = [
   { t: "Create your account", d: "Email and password. You start private." },
   { t: "Bring your history", d: "Connect a check-in app, or add timelines, GPS tracks and photos. Every record keeps its source." },
@@ -90,9 +97,9 @@ function Welcome() {
             <span class="h-1.5 w-1.5 rounded-full bg-ok" />Free · open data · private by default</div>
           <h1 class="mt-5 text-5xl font-extrabold leading-[1.0] tracking-tight md:text-7xl">Everywhere you've been.<br />
             <span class="text-horizon">Everything worth seeing.</span></h1>
-          <p class="mt-5 text-lg leading-relaxed text-muted-foreground">Internet Adventurer is the member-owned record of a life's places.
-            Bring your past from every app and device into one archive that's yours for good, see it as one map of real places, and share it only as
-            precisely as you choose.</p>
+          <p class="mt-5 text-lg leading-relaxed text-muted-foreground">Internet Adventurer keeps the record of your places, and opens up every
+            place on the map. Bring your past from every app into one archive that's yours for good. Then look up any state, city or US street to see
+            who runs what, from official sources.</p>
           <div class="mt-7 flex flex-wrap gap-3">
             <a href={SIGNUP} class="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground hover:opacity-90">
               Create your free account<ArrowRight class="h-4 w-4" /></a>
@@ -117,6 +124,16 @@ function Welcome() {
         </div>
       </section>
 
+      <section data-testid="home-places">
+        <h2 class="text-2xl font-semibold tracking-tight">And the open guide to every place</h2>
+        <p class="mt-1 text-sm text-muted-foreground">Moving, visiting or just curious: the most complete open view of a place, free for everyone.</p>
+        <div class="mt-5 grid gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-2 lg:grid-cols-4">
+          <For each={PLACES}>{(p) => (
+            <a href={p.to} class="group bg-card p-6 hover:bg-muted/40"><div class="font-semibold group-hover:text-primary">{p.t} →</div>
+              <p class="mt-1.5 text-sm text-muted-foreground">{p.d}</p></a>)}</For>
+        </div>
+      </section>
+
       <section class="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
         <div>
           <h2 class="text-2xl font-semibold tracking-tight">How it works</h2>
@@ -132,7 +149,7 @@ function Welcome() {
             for it. Built on open data with every source credited, private until you opt in, federated over ActivityPub, and open source from our
             first public release.</p>
           <div class="mt-4 flex flex-wrap gap-2 text-sm">
-            <For each={[["/open", "About"], ["/open/vision", "The vision"], ["/open/data", "Open data"], ["/platform", "Build on it"], ["/legal", "Data flows and terms"]] as const}>{([to, l]) => (
+            <For each={[["/open", "About"], ["/open/vision", "The vision"], ["/open/data", "Open data"], ["/open/contribute", "Contribute"], ["/open/governance", "Governance"], ["/platform", "Build on it"], ["/legal", "Data flows and terms"]] as const}>{([to, l]) => (
               <Link to={to} class="rounded-full border px-3 py-1.5 hover:bg-muted">{l} →</Link>)}</For>
           </div>
         </div>

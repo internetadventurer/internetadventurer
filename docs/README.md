@@ -15,7 +15,7 @@ site and the API live; `ops/`, `sdks/`, `apps/mobile/` and `docs/` are at the re
 
 | Guide | What's in it |
 |---|---|
-| [Getting started](getting-started.md) | signing in, the first sync, the five hubs, search, exports |
+| [Getting started](getting-started.md) | signing in, the first sync, the five hubs, place guides and the street lookup, exports |
 | [Accounts & privacy](account-guide.md) | your account, what's public, exports and deletion, in plain words |
 | [Contributing](contributing.md) | add who handles what in a place, as an expert or a local, with its source |
 | [Governance](governance.md) | who owns and runs the project today, and the plan for an open places foundation |

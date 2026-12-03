@@ -1,7 +1,7 @@
 <img src="assets/banner-getting-started.svg" alt="Getting started: Sign in, let your history arrive, and find your way around." width="100%" />
 
-Internet Adventurer is free, and everything it shows comes from your own location history, imported from the apps
-and devices you've used, plus open data about places. Running the
+Internet Adventurer is your life in places, and the open guide to every place. It's free. It shows your own location
+history, imported from the apps and devices you've used, and open data about places, each fact with its source. Running the
 site yourself instead? Start with [Development](development.md).
 
 ## Six steps
@@ -15,7 +15,7 @@ site yourself instead? Start with [Development](development.md).
    The sidebar shows progress; you can browse while it runs.
 4. Find your way around with the five hubs (on phones, the bar at the bottom):
    - **Home**: your atlas at a glance, and where to jump back in.
-   - **Map & places**: the explore map, best of, atlas, wonders, tastes, next journeys, lists, checkins.
+   - **Map & places**: the explore map, best of, atlas, wonders, tastes, next journeys, lists, checkins, and the street lookup.
    - **Story & stats**: your story, trips, passport, year in review, time machine, habits, friends.
    - **Play**: games, bingo and quests, labs.
    - **Community**: explorers, leaderboards, features.
@@ -51,6 +51,18 @@ flowchart LR
 | read your places from your own app, or connect an AI assistant | [Developers](https://internetadventurer.com/platform) |
 | ask us something | [Contact](https://internetadventurer.com/contact) |
 | download everything, or delete it | [Account](https://internetadventurer.com/account) |
+
+## Look up any place
+
+You don't need an account for this.
+
+- **A state or city guide:** open a place's page and choose **Working with this place** (for example
+  [Florida](https://internetadventurer.com/place/florida-q812/guide)). It lists who handles what, nearest office first,
+  with the official page and the day we checked it.
+- **A street address:** [Places › Street lookup](https://internetadventurer.com/places/street) names the power, gas and
+  water providers, the flood zone and the districts for any US address. We keep nothing you type.
+- **Know something we don't?** [Contribute](https://internetadventurer.com/open/contribute): add who handles what, with
+  its source. The site's language picker is in the footer.
 
 ## Good to know
 

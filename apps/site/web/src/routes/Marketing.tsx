@@ -4,7 +4,7 @@
  */
 import { For, Show } from "solid-js";
 import { Link } from "@tanstack/solid-router";
-import { Archive, ArrowRight, Download, Gamepad2, Globe2, Heart, Lock, MapPinned, Plane, Search, Share2, Shield, Sparkles, WifiOff } from "@lucide/solid";
+import { Archive, ArrowRight, Download, Gamepad2, Globe2, HandHeart, Heart, Landmark, Languages, Lock, MapPinned, Plane, Search, Share2, Shield, Sparkles, WifiOff } from "@lucide/solid";
 import { HUBS } from "~/lib/hubs";
 
 const SIGNUP = "/authentication/signup";
@@ -44,6 +44,8 @@ const CASES = [
     points: ["Circles with graded precision", "Privacy zones", "Opt-in community"] },
   { icon: Lock, title: "Your archive, for the tools you choose", text: "Connect an app or an AI assistant to your own archive through our open API and MCP server, with only the scopes you tick and a one-click disconnect. Check in from our phone app, or federate your check-ins over ActivityPub, so no single app owns your map.",
     points: ["Open API and MCP", "Phone app", "ActivityPub, when you choose"] },
+  { icon: Landmark, title: "Know any place before you go", text: "A guide for every state and city: who supplies power and water, who takes the trash, who collects each tax, where to register a car, vote or start a company, each with the official page and the day we checked it. For any US address, the street lookup names the utilities, the flood zone and the districts, and keeps nothing you type.",
+    points: ["All 50 states and DC", "Every fact from an official page", "Open data (CC0) in five languages"] },
   { icon: Gamepad2, title: "Play with real places", text: "A daily guess-the-place round, higher or lower, live races against other explorers and challenges you can send a friend. Built from real places and landmarks.",
     points: ["Daily boards", "Live race rooms", "Challenge a friend"] },
 ];
@@ -64,7 +66,7 @@ export function UseCases() {
   return (
     <div data-testid="use-cases">
       <Hero eyebrow="Use cases" title="What a record of your places is for."
-        text="Internet Adventurer is the member-owned record of a life's places: one archive from every app and device you've used, every fact with its source, shared only as precisely as you choose, and open to the tools you authorize. Free, on open data, and open source from its first public release." />
+        text="Internet Adventurer is your life in places, and the open guide to every place: one archive from every app and device you've used, shared only as precisely as you choose, beside an open guide to who runs what in every place, every fact with its source. Free, on open data, and open source from its first public release." />
       <div class="grid gap-4 md:grid-cols-2">
         <For each={CASES}>{(c, i) => (
           <section class="rounded-[24px] border bg-card p-6" id={`case-${i() + 1}`}>
@@ -92,11 +94,13 @@ export function UseCases() {
 const PLATFORM = [
   { icon: Sparkles, title: "Imports itself", text: "Connect a source and your history comes in on its own in the background, refreshed on demand, with every place matched to open data and every record keeping its source." },
   { icon: Share2, title: "An open API and a phone app", text: "Everything you can do here, apps you authorize can do too: OAuth, webhooks, an MCP server and client libraries in seven languages. Our own iPhone and Android app is one of them." },
+  { icon: HandHeart, title: "Contribute what you know", text: "Lawyers, accountants, utility workers and locals add who does what in a place, with its source. An editor checks each fact, and it joins the open data with your name on it." },
+  { icon: Languages, title: "In your language", text: "English, Spanish, Catalan, French and German, with more on the way. Translators are contributors too." },
   { icon: Search, title: "Search everything", text: "Press ⌘K for places, neighborhoods, landmarks, explorers and lists, typos and all." },
   { icon: Download, title: "Every export", text: "CSV, JSON, KML for maps, a ZIP of photos, a full archive and a PDF of your life on the map." },
   { icon: WifiOff, title: "Works offline, stays up", text: "Save a copy on your device and browse with no connection. If the database or a source has a bad day, the site keeps showing your travels from a saved copy and says plainly what's wrong." },
-  { icon: Shield, title: "Yours, and locked down", text: "Row-level security keeps your data yours. Only totals ever go public, and you can switch even those off." },
-  { icon: Heart, title: "Free, and going open source", text: "No plans, no paywall, no ads. Open map and places data keeps it that way, and the code opens up with our first public release." },
+  { icon: Shield, title: "Yours, and locked down", text: "Row-level security keeps your data yours. You start private; if you make your page public, only your totals show." },
+  { icon: Heart, title: "Free, and going open source", text: "No paid tiers, no paywall, no ads. Open map and places data keeps it that way, and the code opens up with our first public release." },
 ];
 
 export function Features() {

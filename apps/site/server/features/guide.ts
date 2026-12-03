@@ -75,6 +75,6 @@ export function forPlace(pg: { place: any; chain: any[] }, extras: { canonical?:
     // every topic a contributor can add here, gaps first
     topics: [...gaps.map((g) => g.topic), ...SECTIONS.flatMap((s) => s.topics).filter((t) => !gaps.some((g) => g.topic === t))].map((t) => ({ id: t, label: authoritiesFor.topicLabel(t) })),
     // US places can look up any street; elsewhere the lookup isn't available yet
-    street_lookup: pg.place.cc === "us",
+    street_lookup: String(pg.place.cc ?? "").toLowerCase() === "us",   // country codes are stored upper case in production
   };
 }

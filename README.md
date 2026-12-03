@@ -11,12 +11,23 @@
   <a href="https://internetadventurer.com/terms-of-use">Terms</a>
 </p>
 
-Internet Adventurer is a free, open-data home for your location history, going open source with its first public release. Today it turns years of
+Internet Adventurer is your life in places, and the open guide to every place: a free, open-data home for your location
+history, beside open research on who runs what in every place. It goes open source with its first public release.
+
+**Your places.** It turns years of
 check-ins, visits, GPS trails and photos, imported from the apps and devices you've used, into a world atlas, trips
 with journals, best-of lists, a story of your travels, games built from real places, and a complete archive you can
 take anywhere. Every source is just an import: check-in apps, Google Timeline, GPX, KML and GeoJSON files, Strava,
 photo libraries, and the platform's own API. Open data (OpenStreetMap, Wikidata, Overture, Foursquare Open Source
-Places and more) describes the places. Members create an account with their email; the first account becomes the
+Places and more) describes the places.
+
+**Every place.** A guide for every US state and city says who supplies power and water, who takes the trash, who
+collects each tax, and where to register a car, vote or start a company, each fact from an official page
+([`internetadventurer/data`](https://github.com/internetadventurer/data), CC0). The street lookup answers the same for
+any US address and keeps nothing you type. Experts and locals contribute, an editor checks every fact, and the site
+speaks English, Spanish, Catalan, French and German.
+
+Members create an account with their email; the first account becomes the
 administrator and approves everyone else (the site is in beta). It is a free, strictly non-commercial
 project run and sponsored by Whittle Labs, LLC, founded by Dustin Whittle. See [governance](docs/governance.md) for who
 owns what, and the plan to hand the code and data to an open places foundation.
@@ -146,7 +157,7 @@ internetadventurer/
 ├── .github/workflows/        ci (every check), ops-* (the scheduled data jobs and ops checks), image, links
 ├── mise.toml                 the toolchain and every task (mise tasks)
 ├── package.json  pnpm-workspace.yaml  turbo.json    the pnpm workspace and Turborepo's tasks
-└── patches/                  fixes carried for dependencies until upstream ships them
+└── patches/                  fixes carried for dependencies until upstream ships them (none today)
 ```
 
 The operational how-tos (from zero to production, your laptop from zero, self-hosting, releasing the client

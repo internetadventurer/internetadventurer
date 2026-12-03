@@ -30,7 +30,7 @@ async function places() {
   const now = Date.now();
   await db().execute(sql`insert into places (id, kind, name, slug, parent_id, cc, code, updated_at) values
     ('Q30', 'country', 'United States', 'united-states-q30', null, 'us', 'US', ${now}),
-    ('Q812', 'region', 'Florida', 'florida-q812', 'Q30', 'us', 'US-FL', ${now}),
+    ('Q812', 'region', 'Florida', 'florida-q812', 'Q30', 'US', 'US-FL', ${now}),   -- production stores codes upper case
     ('Q984606', 'city', 'Vero Beach', 'vero-beach-q984606', 'Q812', 'us', null, ${now}) on conflict do nothing`);
   (await import("../server/features/opendata.js")).useRelease(release);
 }
@@ -54,6 +54,8 @@ describe("street lookup", () => {
     expect(b.answers.find((a: any) => a.id === "gas")).toMatchObject({ status: "none" });
     expect(b.answers.find((a: any) => a.id === "water")).toMatchObject({ status: "ok", items: [{ name: "CITY OF VERO BEACH", detail: "System FL3310001 · serves about 33,000 people" }] });
     expect(b.links.map((l: any) => l.source)).toContain("FCC National Broadband Map");
+    // a US place's guide offers the street lookup, whatever the case of its country code
+    expect((await h.client.json("/api/v1/public/place/florida-q812/guide")).street_lookup).toBe(true);
     expect(b.answers.find((a: any) => a.id === "police")).toBeUndefined();   // no api.data.gov key, so not asked
   });
 

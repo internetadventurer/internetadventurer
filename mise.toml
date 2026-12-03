@@ -3,7 +3,7 @@
 #       task says which folder it runs in. ops/ adds its own tools (OpenTofu, dnscontrol…) in ops/mise.toml.
 [tools]
 node = "26"         # same as .node-version and package.json engines (Vercel reads engines)
-pnpm = "12.25.1"    # same as packageManager in package.json
+pnpm = "12.26.0"    # same as packageManager in package.json
 python = "3.14"     # apps/site/scripts/refresh_admin1.py
 uv = "latest"
 "npm:vercel" = "latest"

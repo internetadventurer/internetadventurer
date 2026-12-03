@@ -251,13 +251,18 @@ client libraries and the phone app are separate, in the operations how-tos:
 [the libraries](../ops/docs/release-sdks.md) ·
 [the phone app](../ops/docs/release-mobile.md).
 
+### Pinned versions
+
+`@vercel/queue` is pinned to 0.11.0. With 0.11.1, deleting and recreating best-of lists left the new list unpublished: nothing
+was queued, and the "delete all best-of lists and recreate them" browser journey failed every time (found 2026-12-03). Unpin it
+only with that journey passing.
+
 ### Patched dependencies
 
-`patches/@tanstack__solid-query@6.0.0-rc.5.patch` carries the upstream fix for
-[TanStack/query#12031](https://github.com/TanStack/query/issues/12031): on Solid 2, a successful query was marked as failed
-during a transition and fetched again, so every public page made each API call twice. When a release includes
-[the fix](https://github.com/TanStack/query/pull/12034), upgrade, then delete the patch and its line in `pnpm-workspace.yaml`; pnpm fails the install
-if the patch no longer applies, so the upgrade can't silently drop it.
+None today. A fix to a dependency goes in `patches/` as a pnpm patch, listed under `patchedDependencies` in
+`pnpm-workspace.yaml`; pnpm fails the install if a patch no longer applies, so an upgrade can't silently drop it. The last
+one (`@tanstack/solid-query` rc.5, [TanStack/query#12031](https://github.com/TanStack/query/issues/12031)) was removed when
+rc.6 shipped the fix.
 
 Read next: [Architecture](architecture.md) · [How it works](how-it-works.md) · [The API](api.md) ·
 [Client libraries](sdks.md) · [The phone app](mobile.md) · [Environment](environment.md) ·

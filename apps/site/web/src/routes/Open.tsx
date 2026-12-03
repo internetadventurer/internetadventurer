@@ -81,7 +81,7 @@ const List = (p: { items: [string, string, boolean?][] }) => (
 
 export default function OpenIndex() {
   return (
-    <Shell page="open" eyebrow="About" title="The member-owned record of a life's places" lead="Internet Adventurer keeps one archive of everywhere you've been, from every app and device you've used, that outlives any of them, says where every fact came from, and is shared only at the precision you choose. It's built in the open: open data in and out, an open API and federation, and open source from the first public release.">
+    <Shell page="open" eyebrow="About" title="Your life in places, and the open guide to every place" lead="Internet Adventurer keeps one archive of everywhere you've been, from every app and device you've used, that outlives any of them, says where every fact came from, and is shared only at the precision you choose. Alongside it is an open guide to every place: who runs what in every US state, city and street, from official sources. It's built in the open: open data in and out, an open API and federation, and open source from the first public release.">
       <section class="grid gap-3 md:grid-cols-3" data-testid="about">
         <For each={ABOUT}>{([t, d]) => (
           <div class="rounded-3xl border bg-card p-5"><div class="font-semibold">{t}</div><p class="mt-1 text-sm text-muted-foreground">{d}</p></div>)}</For>
@@ -116,7 +116,7 @@ export default function OpenIndex() {
 /** What it is, in three lines: the vision's two layers and who AI answers to. */
 const ABOUT: [string, string][] = [
   ["A private layer", "Your own relationship to places: check-ins, visits, trails, photos and trips from every source, private by default, exportable in full, yours to delete."],
-  ["A public layer", "Open knowledge about places, from countries to streets, built on open data and improved by people who have actually been there."],
+  ["A public layer", "Open knowledge about places, from countries to streets: who supplies power and water, who collects each tax, where to register and vote, each with its official source. Built on open data and improved by people who know."],
   ["Like a library", "Free to use, kept for the long term, and better the more people care for it. AI is a client of both layers, never the product."],
 ];
 
