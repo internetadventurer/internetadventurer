@@ -9,6 +9,8 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ENVIRONMENT, RUNTIME_ENV } from "../server/config.js";
 
+/** A guide in this repository becomes a link relative to docs/; anything else stays as it is. */
+const here = (url: string) => url.replace("https://github.com/internetadventurer/internetadventurer/blob/main/", "../");
 const DOC = resolve(dirname(fileURLToPath(import.meta.url)), "../../../docs/environment.md");
 const cell = (s: string) => s.replace(/\|/g, "\\|");
 const GROUPS: Record<string, string> = { core: "Core", foursquare: "Foursquare", email: "Email", storage: "Storage", extras: "Places and extras",
@@ -20,7 +22,7 @@ export function keysTable(): string {
   const out = ["| Name | Group | Needed | For | Comes from | Create it | Set in |", "|---|---|---|---|---|---|---|"];
   for (const e of rows) {
     const needed = e.planned ? "not used yet" : e.required ? "**required**" : "optional";
-    const create = [e.how ? `[where](${e.how})` : null, `[steps](${e.guide})`].filter(Boolean).join(" · ");
+    const create = [e.how ? `[where](${e.how})` : null, `[steps](${here(e.guide)})`].filter(Boolean).join(" · ");
     out.push(`| \`${e.name}\` | ${GROUPS[e.group] ?? e.group} | ${needed} | ${cell(e.why)} | ${cell(e.from)} | ${create} | ${e.targets} |`);
   }
   return out.join("\n");

@@ -26,7 +26,7 @@ afterAll(async () => { await h.close(); });
 
 describe("client libraries", () => {
   it("are generated from the current OpenAPI document", () => {
-    for (const [path, text] of Object.entries(files())) expect(readFileSync(path, "utf8"), `${path} is stale: run mise run sdk`).toBe(text);
+    for (const [path, text] of Object.entries(files())) expect(readFileSync(path.startsWith("sdks/") ? `../../${path}` : path, "utf8"), `${path} is stale: run mise run sdk`).toBe(text);
   });
 
   it("are packages with one shared version", () => {

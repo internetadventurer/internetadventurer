@@ -147,7 +147,7 @@ describe("open data", () => {
     for (const path of ["/api/v1/admin/opendata", "/api/v1/admin/opendata/queue", "/api/v1/admin/opendata/export"]) expect([401, 403]).toContain((await h.client.req(path)).status);
     expect([401, 403]).toContain((await h.client.req("/api/v1/admin/opendata/discover/Q29", { method: "POST" })).status);
     const c = await h.client.json("/api/v1/public/contribute");
-    expect(c.repositories.map((r: any) => r.id)).toEqual(["app", "data", "ops"]);
+    expect(c.repositories.map((r: any) => r.id)).toEqual(["app", "data"]);   // ops/ lives in the app repository now
     expect(c.work).toMatchObject({ countries: 2, countries_without_authorities: 1, sample_without_authorities: ["Italy"] });
     expect(c.impact.research).toEqual([{ by: "@me", runs: 1, values: 3 }]);
     const open = await h.client.json("/api/v1/public/opendata");

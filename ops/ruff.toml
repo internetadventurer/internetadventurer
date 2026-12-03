@@ -1,0 +1,9 @@
+# @purpose Lint settings for the Python in ops/ (the data jobs and the cost models).
+# @why  The long, explanatory comment lines are deliberate (the reasoning is the point), so line length is not enforced (E501). Everything else that finds real bugs or hurts reading is:
+#       pyflakes (unused names), bugbear (blind excepts, unused loop variables), comprehension and performance hints, pyupgrade, and one-statement-per-line.
+#       Run: `mise run ops:check` from the repository root.
+line-length = 200
+target-version = "py313"
+[lint]
+select = ["E", "F", "W", "B", "UP", "C4", "SIM", "PERF"]
+ignore = ["E501"]
