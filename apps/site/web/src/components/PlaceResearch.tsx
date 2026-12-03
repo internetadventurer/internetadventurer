@@ -76,10 +76,14 @@ export function PlaceRanks(p: { ranks: any[]; kind: string; labels: Record<strin
   );
 }
 
-export function WhoDoesWhat(p: { a: any; name: string }) {
+export function WhoDoesWhat(p: { a: any; name: string; slug?: string }) {
   return (
     <Show when={p.a && (p.a.groups.length || p.a.licences.length)}>
       <Box title={`Who does what in ${p.name}`} id="who-does-what" testid="who-does-what" note="From official sources, each dated; federations are marked where no government licence applies">
+        <Show when={p.slug}>
+          <Link to="/place/$slug/guide" params={{ slug: p.slug! }} class="mb-3 inline-flex items-center gap-1 rounded-full border px-3 py-1 text-sm font-medium hover:border-primary/40" data-testid="guide-link">
+            Working with {p.name}: the full guide, with contacts →</Link>
+        </Show>
         <Show when={p.a.licences.length}>
           <div class="space-y-2"><h3 class="text-sm font-semibold text-muted-foreground">Licences and permits</h3>
             <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"><For each={p.a.licences}>{(l: any) => (

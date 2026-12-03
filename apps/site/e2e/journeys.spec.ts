@@ -999,6 +999,10 @@ test("open place research: the atlas, researched facts and who does what on a pl
   await expect(v.getByTestId("who-does-what")).toContainText("Dirección General de Tráfico");
   await expect(v.getByTestId("how-it-works")).toContainText("8,132");
   await expect(v.getByTestId("deep-discover")).toHaveCount(0);
+  await v.getByTestId("guide-link").click();
+  await expect(v).toHaveURL(/\/place\/spain-q29\/guide$/);
+  await expect(v.getByTestId("guide-arrive")).toContainText("Dirección General de Tráfico");
+  await expect(v.getByTestId("guide-summary")).toContainText("topics answered");
   await v.goto("/places/best");
   await expect(v.getByTestId("summary")).toContainText("Criteria scored");
   await expect(v.getByTestId("weights")).toBeVisible();

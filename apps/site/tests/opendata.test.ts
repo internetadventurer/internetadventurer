@@ -114,6 +114,14 @@ describe("open data", () => {
     expect(pop).toMatchObject({ value: 48600000, source_id: "worldbank" });
     expect(pop.context).toMatchObject({ scope: "countries" });
     expect(es.canonical.themes.find((t: any) => t.id === "moving").items.some((x: any) => x.prop === "digital_nomad_visa")).toBe(true);
+    // the guide: the same authorities in the order a newcomer needs them, with the key facts and what's still missing
+    const guide = await h.client.json("/api/v1/public/place/spain-q29/guide");
+    expect(guide.level).toBe("country");
+    expect(guide.sections.find((s: any) => s.id === "arrive").items[0]).toMatchObject({ topic: "driver_license", authority: { name: "DGT" } });
+    expect(guide.facts.find((f: any) => f.prop === "population")).toMatchObject({ value: 48600000 });
+    expect(guide.gaps.map((g: any) => g.topic)).toContain("income_tax");
+    expect(guide.summary.topics).toBeGreaterThan(0);
+    expect((await h.client.req("/api/v1/public/place/nowhere-q0/guide")).status).toBe(404);
     const lic = await h.client.json("/api/v1/public/licences/driver_license");
     expect(lic.items[0]).toMatchObject({ authority_name: "DGT", jurisdiction_name: "Spain" });
     expect(lic.laws).toEqual([]);

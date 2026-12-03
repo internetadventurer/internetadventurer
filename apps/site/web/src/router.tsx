@@ -38,6 +38,7 @@ const OpenImpact = page(() => import("./routes/Open"), "Impact");
 const OpenVision = page(() => import("./routes/Open"), "Vision");
 const OpenResearch = page(() => import("./routes/Open"), "Research");
 const PlacePage = page(() => import("./routes/Place"));
+const PlaceGuide = page(() => import("./routes/PlaceGuide"));
 const WorldIndex = page(() => import("./routes/Place"), "WorldIndex");
 const Weekend = page(() => import("./routes/Discover"));
 const Continent = page(() => import("./routes/Discover"), "Continent");
@@ -160,6 +161,7 @@ const routes = {
   openResearch: r("/open/research", OpenResearch),
   world: r("/places/world", WorldIndex),
   place: r("/place/$slug", PlacePage),
+  placeGuide: r("/place/$slug/guide", PlaceGuide),
   continent: r("/places/world/$continent", Continent),
   bestLists: r("/places/lists", BestLists),
   streets: r("/places/streets", Streets),
@@ -267,7 +269,7 @@ const routes = {
 };
 
 const routeTree = root.addChildren([routes.timeline, routes.circles, routes.circle, routes.checkIn, routes.myPlace, routes.privacyCenter, routes.myJourneys, routes.myJourney, routes.editorial, routes.journey, routes.newsletter, routes.contact, routes.countryDays, routes.developersOld, routes.developersOld2, routes.devDashboardOld, routes.appGalleryOld, routes.caseStudyOld, routes.platform, routes.docsHome, routes.quickstart, routes.libraries, routes.reference, routes.examples, routes.webhooksDoc, routes.guidelines, routes.devDashboard, routes.newApp, routes.appDetail, routes.appGallery, routes.caseStudy, routes.oauthConsent, routes.photoLibrary, routes.person, routes.invite, routes.safety, routes.safetyPerson, routes.seen, routes.overview, routes.you, routes.play, routes.features, routes.useCases, routes.explore, routes.checkins, routes.places, routes.atlas, routes.best, routes.top, routes.lists,
-  routes.list, routes.account, routes.privacy, routes.terms, routes.builtWith, routes.open, routes.openPhilosophy, routes.openCommunity, routes.openData, routes.openPlatform, routes.openSource, routes.openFederated, routes.openImpact, routes.openVision, routes.openResearch, routes.world, routes.place, routes.legal, routes.dataRef, routes.progress, routes.community, routes.explorer, routes.explorerShort, routes.profileSettings, routes.admin, routes.adminTab, routes.adminOld, routes.adminOldTab, routes.login, routes.signup, routes.reset, routes.trips, routes.journal, routes.friends, routes.habits, routes.story, routes.storyCompare, routes.wonders, routes.tastes, routes.journeys, routes.tours, routes.tour, routes.plans, routes.plan, routes.continent, routes.bestLists, routes.streets, routes.compare, routes.weekend,
+  routes.list, routes.account, routes.privacy, routes.terms, routes.builtWith, routes.open, routes.openPhilosophy, routes.openCommunity, routes.openData, routes.openPlatform, routes.openSource, routes.openFederated, routes.openImpact, routes.openVision, routes.openResearch, routes.world, routes.place, routes.placeGuide, routes.legal, routes.dataRef, routes.progress, routes.community, routes.explorer, routes.explorerShort, routes.profileSettings, routes.admin, routes.adminTab, routes.adminOld, routes.adminOldTab, routes.login, routes.signup, routes.reset, routes.trips, routes.journal, routes.friends, routes.habits, routes.story, routes.storyCompare, routes.wonders, routes.tastes, routes.journeys, routes.tours, routes.tour, routes.plans, routes.plan, routes.continent, routes.bestLists, routes.streets, routes.compare, routes.weekend,
   routes.games, routes.guess, routes.room, routes.challenge, routes.higherLower,
   routes.passport, routes.year, routes.timeMachine, routes.day, routes.bingo, routes.labs, routes.location,
   routes.sharedPlan, routes.seasons,

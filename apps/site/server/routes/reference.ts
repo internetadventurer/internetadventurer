@@ -17,6 +17,7 @@ import * as od from "../features/opendata.js";
 import * as rankings from "../features/rankings.js";
 import * as authoritiesFor from "../features/authorities.js";
 import * as canonical from "../features/canonical.js";
+import * as guide from "../features/guide.js";
 import type { Env } from "./types.js";
 
 const SUGGESTABLE = new Set(["nickname", "known_for", "best_time_to_visit", "local_tip", "pronunciation", "fun_fact"]);
@@ -85,6 +86,15 @@ export function referenceRoutes() {
     if (!pg) throw new HTTPException(404, { message: "We don't have a page for that place yet." });
     const research = await researchBlock(pg.place), authorities = authoritiesFor.forPlace(pg.place, pg.chain);
     return c.json(await canonical.forPlace(pg, { research, authorities, ranks: await rankings.forPlace(pg.place).catch(() => []) }));
+  });
+  // "Working with this place": the authorities in the order a newcomer needs them, with contacts, key facts and gaps
+  app.get("/api/v1/public/place/:slug/guide", async (c) => {
+    cdn(c, 3600);
+    const pg = await ref.page(c.req.param("slug"));
+    if (!pg) throw new HTTPException(404, { message: "We don't have a page for that place yet." });
+    const research = await researchBlock(pg.place), authorities = authoritiesFor.forPlace(pg.place, pg.chain);
+    const ranks = await rankings.forPlace(pg.place).catch(() => []);
+    return c.json(guide.forPlace(pg, { canonical: await canonical.forPlace(pg, { research, authorities, ranks }), ranks }));
   });
   app.get("/api/v1/public/canonical/countries", async (c) => {
     cdn(c, 86_400);

@@ -199,7 +199,7 @@ export default function PlacePage() {
           </Show>
           <ResearchFacts r={d().research} />
           <HowItWorks a={d().authorities} />
-          <WhoDoesWhat a={d().authorities} name={d().place.name} />
+          <WhoDoesWhat a={d().authorities} name={d().place.name} slug={params().slug} />
           <Show when={have(CULTURE).length}><Section title="People and culture" note="The final CIA World Factbook (public domain)"><div class="grid gap-3 sm:grid-cols-2"><For each={have(CULTURE)}>{(k) => <FactRow prop={k} f={facts()[k]} />}</For></div></Section></Show>
           <Show when={have(COMMUNITY).length}><Section title="From the community" note="Members' own knowledge, reviewed and shared as open data (CC0)"><div class="grid gap-3 sm:grid-cols-2"><For each={have(COMMUNITY)}>{(k) => <FactRow prop={k} f={facts()[k]} />}</For></div></Section></Show>
 

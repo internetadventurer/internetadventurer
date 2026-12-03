@@ -12,6 +12,7 @@ release gets in, what each part does and where its code lives.
 | Place pages: **The atlas** | The canonical record: every fact from every source, by theme, each with its source and where it stands among peers | `server/features/canonical.ts`, `PlaceAtlas` |
 | Place pages: **Researched facts** | The criteria researched for that level (tax, legal, cost, health, hazards, life on the road, company rules…), read or found, with their next check | `researchBlock` in `server/routes/reference.ts`, `ResearchFacts` |
 | Place pages: **Who does what**, **How it works** | The authorities archive for the place and the jurisdictions above it; licences first | `server/features/authorities.ts`, `WhoDoesWhat`, `HowItWorks` |
+| `/place/:slug/guide` | **Working with this place**: who handles what, ordered as a newcomer needs it (moving, home and utilities, property, taxes, work, safety, getting around, outdoors, family, records), nearest office first, with contacts, key facts and the topics still to find | `server/features/guide.ts`, `PlaceGuide.tsx` |
 | `/places/best` | Best places to start fresh: rank countries, US states, US metros or world cities under a profile or your own weights | `server/features/rankings.ts`, `BestPlaces.tsx` |
 | `/places/move` | Best places to move to from your passport and home, and your most-visited countries when signed in | `server/features/moving.ts`, `MovePlaces.tsx` |
 | `/places/licences` | Driving, boating and pilot licences, paragliding, diving, residence: who does what, compared everywhere | `authorities.ts`, `Licences.tsx` |
@@ -81,6 +82,7 @@ explanation.
 | `GET /api/v1/public/moving?passport=&home=&profile=&history=1&w.<factor>=` | Suggestions, each with its parts |
 | `GET /api/v1/public/licences`, `/licences/:topic` | Topics, and one topic everywhere with the laws behind it |
 | `GET /api/v1/public/place/:slug/canonical` | One place's canonical record |
+| `GET /api/v1/public/place/:slug/guide` | One place's guide: sections of who does what with contacts, key facts, ranks and gaps |
 | `GET /api/v1/public/canonical/countries` | The atlas: every country's canonical record |
 | `GET /api/v1/public/contribute` | The contributions page: repositories, work to pick up, research by author, members' impact |
 | `/api/v1/admin/opendata` (+ `/sync`, `/queue`, `/export`, `/discover/:id`, `/authority-leads`) | Editors' tools |
