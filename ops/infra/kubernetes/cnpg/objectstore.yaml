@@ -1,0 +1,13 @@
+# @purpose Where CloudNativePG archives the database: the backup bucket under database-wal/, with the backup bucket's own keys, kept 30 days.
+# @why  WAL archiving to object storage gives point-in-time recovery; it uses the backup bucket's token, never the primary one.
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata: { name: ia-backup, namespace: internetadventurer }
+spec:
+  retentionPolicy: 30d
+  configuration:
+    destinationPath: s3://internetadventurer-backup/database-wal/
+    endpointURL: https://ACCOUNT_ID.r2.cloudflarestorage.com   # the same R2 account on every design (ACCOUNT_ID: Cloudflare account id)
+    s3Credentials:
+      accessKeyId: { name: internetadventurer, key: BACKUP_S3_ACCESS_KEY_ID }
+      secretAccessKey: { name: internetadventurer, key: BACKUP_S3_SECRET_ACCESS_KEY }

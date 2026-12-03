@@ -1,0 +1,53 @@
+# @purpose Internet Adventurer's organisation values for the operations core: names, domains, the private resolver and the log collector.
+# @why  The core is generic (example.com); this one file makes it ours, so `git merge upstream/main` never conflicts. Every key falls back to the core default in
+#       playbooks/group_vars/all/org.yml. Internet Adventurer is a fully separate organisation: its own internal domain, resolver, collector and vault under
+#       cloud.internetadventurer.com (stood up with the core's org/tofu and org/server; see ia/README.md).
+# @target org/local.yml (read by alyrova_resolve before host.yml)
+org_name: Internet Adventurer                     # the login banner: "This system is owned by Internet Adventurer ..."
+org_domain: internetadventurer.com                # public domain; the SSH host CA is trusted for *.internetadventurer.com
+org_slug: internetadventurer                      # C:\ProgramData\internetadventurer, /Library/Application Support/internetadventurer
+org_reverse_domain: com.internetadventurer        # launchd label: com.internetadventurer.fluent-bit
+org_internal_domain: internal.internetadventurer.com   # laptop-01 becomes laptop-01.internal.internetadventurer.com
+
+# Where machines follow this repository from: private, on GitHub, over https with a read-only token (contents:read) from the vault.
+org_git:
+  provider: github
+  host: github.com
+  project: internetadventurer/operations
+  visibility: private
+  auth: token
+  ref: main
+  user: oauth2
+  token_file: "{{ alyrova_home | default('~') }}/.config/alyrova/git-token"
+  ssh_key_file: "{{ alyrova_home | default('~') }}/.ssh/alyrova_deploy"
+  ca_file: ""
+  url: ""
+
+# Our services (resolver, log collector, vault) are not running yet; when they are, they go on Hetzner Cloud with no public addresses
+# (the core's org/tofu/hetzner-backend). Until then: none, and machines use the public fallbacks.
+org_cloud:
+  provider: none
+  private: true
+  region: fsn1
+  network_cidr: 10.20.0.0/16
+  vpn:
+    kind: wireguard
+    endpoint: ""
+
+org_dns:
+  private_host: dns.cloud.internetadventurer.com  # our Unbound resolver (org/dns/unbound), tried first: DoT on Linux, DoH on macOS and Windows
+  fallback: cloudflare
+  doh_path: /dns-query
+
+org_logs:
+  enabled: true
+  host: logs.cloud.internetadventurer.com         # our Grafana Loki collector
+  port: 443
+  uri: /loki/api/v1/push
+  auth: token                                     # the token comes from the vault item "alyrova loki token", never from this file
+  basic_user: ""
+  tenant: ""
+  client_cert: ""
+  client_key: ""
+  buffer_limit: 1G
+  extra_files: []

@@ -1,0 +1,12 @@
+# @purpose Talos machine-config patch for Hetzner Cloud: Cilium instead of the default CNI and kube-proxy, and the Hetzner cloud provider.
+# @why  Talos is immutable and API-driven (no SSH, no shell); Cilium provides the Gateway API, and the Hetzner CCM and CSI give load balancers and volumes.
+cluster:
+  allowSchedulingOnControlPlanes: true  # three nodes, each a control plane that also runs the app and the database (ia/infra/hetzner)
+  network: { cni: { name: none } }      # Cilium is installed with Helm after bootstrap
+  proxy: { disabled: true }             # Cilium replaces kube-proxy
+  externalCloudProvider:
+    enabled: true
+    manifests:
+      - https://github.com/hetznercloud/hcloud-cloud-controller-manager/releases/latest/download/ccm-networks.yaml
+machine:
+  kubelet: { extraArgs: { cloud-provider: external } }

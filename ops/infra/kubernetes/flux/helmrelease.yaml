@@ -1,0 +1,14 @@
+# @purpose Flux: install the app's Helm chart with this cluster's values (image, site address, administrator, the Secret's name).
+# @why  Values here are boot settings only; everything else is set in Admin › Setup and stored in the database.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata: { name: internetadventurer, namespace: internetadventurer }
+spec:
+  interval: 10m
+  chart:
+    spec: { chart: deploy/helm/internetadventurer, sourceRef: { kind: GitRepository, name: internetadventurer, namespace: flux-system } }
+  values:
+    image: { repository: ghcr.io/OWNER/internetadventurer, tag: main }
+    siteUrl: https://internetadventurer.com
+    ownerEmail: OWNER_EMAIL                                 # the administrator's address (a boot setting)
+    existingSecret: internetadventurer                      # from secrets/ (SOPS)
