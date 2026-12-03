@@ -4,6 +4,7 @@
  * "eve" and "max" (new, empty histories). Point FOURSQUARE_API_BASE / _AUTH_URL / _TOKEN_URL at it, and the open-data
  * services with fakeServices().
  */
+import CENSUS_VERO from "./fixtures/live/census-geocoder.json" with { type: "json" };
 import { serve, type ServerType } from "@hono/node-server";
 import { Hono } from "hono";
 import type { AddressInfo } from "node:net";
@@ -147,16 +148,8 @@ export class FakeFoursquare {
     app.get("/census/geocoder", (c) => {
       const a = (c.req.query("address") ?? "").toLowerCase();
       if (!a.includes("vero beach")) return c.json({ result: { input: {}, addressMatches: [] } });
-      return c.json({ result: { addressMatches: [{ matchedAddress: "1053 20TH PL, VERO BEACH, FL, 32960", coordinates: { x: -80.3973, y: 27.6386 },
-        geographies: {
-          "States": [{ NAME: "Florida", STUSAB: "FL", STATE: "12", GEOID: "12" }],
-          "Counties": [{ NAME: "Indian River County", GEOID: "12061" }],
-          "Incorporated Places": [{ NAME: "Vero Beach city", BASENAME: "Vero Beach", GEOID: "1274150" }],
-          "Census Tracts": [{ NAME: "Census Tract 506.03", GEOID: "12061050603" }],
-          "119th Congressional Districts": [{ NAME: "Congressional District 8" }],
-          "2024 State Legislative Districts - Upper": [{ NAME: "State Senate District 31" }],
-          "Unified School Districts": [{ NAME: "Indian River County School District" }],
-        } }] } });
+      // a real answer, recorded 2026-12-03 and trimmed to the fields we read (tests/fixtures/live/census-geocoder.json)
+      return c.json(CENSUS_VERO.body);
     });
     // utilities at the Vero Beach point (HIFLD electric and gas, EPA water); nothing elsewhere
     const vero = (c: any) => Math.abs(Number((c.req.query("geometry") ?? "0,0").split(",")[1]) - 27.6386) < 0.01;

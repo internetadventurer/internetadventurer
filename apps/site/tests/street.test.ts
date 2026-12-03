@@ -43,8 +43,8 @@ describe("street lookup", () => {
     expect(r.headers.get("cache-control")).toBe("no-store");
     const b = await r.json();
     expect(b.address).toBe("1053 20TH PL, VERO BEACH, FL, 32960");
-    expect(b.where).toMatchObject({ state: { code: "FL" }, county: { name: "Indian River County" }, place: { basename: "Vero Beach" }, tract: { geoid: "12061050603" } });
-    expect(b.districts.map((d: any) => d.kind)).toEqual(["Congressional district", "State senate district", "School district"]);
+    expect(b.where).toMatchObject({ state: { code: "FL" }, county: { name: "Indian River County" }, place: { basename: "Vero Beach" }, tract: { geoid: "12061050401" } });
+    expect(b.districts.map((d: any) => d.kind)).toEqual(["Congressional district", "State senate district", "State house district", "School district"]);
     expect(b.pages).toEqual({ state: { name: "Florida", slug: "florida-q812" }, city: { name: "Vero Beach", slug: "vero-beach-q984606" } });
     // the city's trash before the state's regulator, from the authorities archive
     expect(b.services.map((s: any) => s.topic)).toEqual(["electricity", "trash"]);
