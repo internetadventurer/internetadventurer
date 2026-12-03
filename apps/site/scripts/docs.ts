@@ -5,11 +5,11 @@
  *   pnpm exec tsx scripts/docs.ts --check  fail on a missing banner or a broken relative link (tests/docs.test.ts runs it too)
  * GitHub shows Markdown with its own fonts and colours, so the banners and the diagrams' palette carry the site's look.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");   // the repository root: docs/, README.md, COMPLIANCE.md
+export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");   // the repository root: docs/, README.md, COMPLIANCE.md
 /** The design system's palette (web/src/index.css, docs/design-system.md): the night ground and the horizon gradient. */
 export const PALETTE = { night: "#0E0B24", indigo: "#5B4BFF", violet: "#C04BFF", coral: "#FF6A4D", sky: "#C9C2FF", ink: "#0B0B1A" };
 /** Mermaid diagrams in the docs use the same tokens as the site: atlas-soft nodes, atlas edges on nodes, ink text, ink-muted lines. */
@@ -33,6 +33,11 @@ export const PAGES: { file: string; slug: string; title: string; line: string; e
   { file: "COMPLIANCE.md", slug: "compliance", eyebrow: "Policy", title: "Foursquare compliance", line: "How the site stays within Foursquare's terms." },
   ...["places", "story", "play", "community", "platform"].map((s) => ({ file: `docs/specs/${s}.md`, slug: `spec-${s}`, eyebrow: "Spec",
     title: { places: "Map & places", story: "Story & stats", play: "Play", community: "Community", platform: "Platform" }[s]!, line: "What it does, for whom, and how we know it works." })),
+  // every PRD and research note shares one banner per folder
+  ...(["prd", "research"] as const).flatMap((dir) => (existsSync(join(ROOT, "docs", dir)) ? readdirSync(join(ROOT, "docs", dir)) : []).filter((f) => f.endsWith(".md")).sort()
+    .map((f) => dir === "prd"
+      ? { file: `docs/prd/${f}`, slug: "prd", eyebrow: "PRD", title: "Product requirements", line: "what we're building next, and how." }
+      : { file: `docs/research/${f}`, slug: "research", eyebrow: "Research", title: "Research", line: "what we found, and where it came from." })),
 ];
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");

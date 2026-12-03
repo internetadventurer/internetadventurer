@@ -60,7 +60,7 @@
       "id": "opendata",
       "name": "Open place research (criteria, researched values, profiles, visas, authorities)",
       "file": "server/data/opendata.json.gz",
-      "source": "internetadventurer/data release c5e74ee02db5",
+      "source": "internetadventurer/data release 9a90383aa41b",
       "license": "CC0 1.0 (each value cites its source)",
       "upstream": "https://github.com/internetadventurer/data",
       "refreshed": "2026-12-03",

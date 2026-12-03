@@ -12,12 +12,15 @@ import { sql } from "drizzle-orm";
 import { db, queryOne } from "../db/client.js";
 import { setting } from "../config.js";
 import * as guide from "./guide.js";
+import { key } from "../env.js";
 import { fetchJson } from "./reference.js";
 
 type Point = { lat: number; lng: number };
 type Answer = { id: string; label: string; group: string; status: "ok" | "none" | "error"; items: { name: string; detail?: string | null; url?: string | null }[];
   note?: string | null; source: { name: string; url: string } };
-type Provider = { id: string; label: string; group: string; source: { name: string; url: string }; ask: (p: Point) => Promise<Answer["items"] | null> };
+type Where = NonNullable<Awaited<ReturnType<typeof geocode>>>;
+type Provider = { id: string; label: string; group: string; source: { name: string; url: string }; ready?: () => boolean;
+  ask: (p: Point, g: Where) => Promise<Answer["items"] | null> };
 
 const TIMEOUT = 6_000;
 
@@ -27,7 +30,8 @@ async function arcgisAt(url: string, p: Point, fields: string) {
     outFields: fields, returnGeometry: "false", f: "json" });
   const r: any = await fetchJson(`${url}/query?${q}`, TIMEOUT);
   if (r?.error) throw new Error(r.error.message ?? "the service answered with an error");
-  return (r?.features ?? []).map((f: any) => f.attributes ?? {});
+  // field names differ in case between copies of the same layer, so they're read in lower case
+  return (r?.features ?? []).map((f: any) => Object.fromEntries(Object.entries(f.attributes ?? {}).map(([k, v]) => [k.toLowerCase(), v])));
 }
 
 /** Flood zones from FEMA's National Flood Hazard Layer: A and V zones are the 1-in-100-year flood area. */
@@ -39,8 +43,49 @@ const FLOOD: Record<string, string> = { A: "High risk: 1% yearly chance of flood
 const PROVIDERS: Provider[] = [
   { id: "flood", label: "Flood zone", group: "Hazards", source: { name: "FEMA National Flood Hazard Layer", url: "https://msc.fema.gov/portal/home" },
     ask: async (p) => (await arcgisAt(setting("services.fema_nfhl"), p, "FLD_ZONE,ZONE_SUBTY,SFHA_TF")).slice(0, 1)
-      .map((a: any) => ({ name: `Zone ${a.FLD_ZONE}`, detail: FLOOD[a.FLD_ZONE] ?? a.ZONE_SUBTY ?? null })) },
+      .map((a: any) => ({ name: `Zone ${a.fld_zone}`, detail: FLOOD[a.fld_zone] ?? a.zone_subty ?? null })) },
+  // HIFLD's electric and gas service territories (public domain): HIFLD Open closed in August 2025; NASA keeps a copy
+  { id: "electricity", label: "Electricity", group: "Utilities", source: { name: "Electric retail service territories (HIFLD, EIA-861)", url: "https://www.eia.gov/electricity/data/eia861/" },
+    ask: async (p) => (await arcgisAt(setting("services.hifld_electric"), p, "id,name,type,website,telephone")).map((a: any) => utility(a)) },
+  { id: "gas", label: "Natural gas", group: "Utilities", source: { name: "Natural gas service territories (HIFLD)", url: "https://www.datarescueproject.org/hifld-data-saved/" },
+    ask: async (p) => (await arcgisAt(setting("services.hifld_gas"), p, "name,type,website,telephone")).map((a: any) => utility(a)) },
+  // EPA's community water system boundaries (public domain); about 40% are modelled by EPA rather than drawn by the system
+  { id: "water", label: "Drinking water", group: "Utilities", source: { name: "EPA community water system service areas", url: "https://www.epa.gov/ground-water-and-drinking-water/community-water-system-service-area-boundaries" },
+    ask: async (p) => (await arcgisAt(setting("services.epa_water"), p, "*")).map((a: any) => {
+      const pick = (re: RegExp) => { const k = Object.keys(a).find((x) => re.test(x)); return k ? a[k] : null; };
+      const id = pick(/^pws_?id$/), served = pick(/population_?served/);
+      return { name: String(pick(/^pws_?name$/) ?? id ?? "Water system"), detail: [id ? `System ${id}` : null, served ? `serves about ${Number(served).toLocaleString()} people` : null].filter(Boolean).join(" · ") || null,
+        url: id ? `https://sdwis.epa.gov/ords/sfdw_pub/f?p=SDWIS_FED_REPORTS_PUBLIC:PWS_SEARCH:::::PWSID:${id}` : null };
+    }) },
+  // the police agency that reports crime here (FBI Crime Data Explorer; crime is counted per agency, never per street)
+  { id: "police", label: "Police agency", group: "Safety", source: { name: "FBI Crime Data Explorer", url: "https://cde.ucr.cjis.gov/" },
+    ready: () => !!key("DATA_GOV_API_KEY"), ask: async (_p, g) => policeFor(g) },
 ];
+
+/** Each state's agency list, kept in memory for a day (public domain, the same for everyone). */
+const agencies = new Map<string, { at: number; list: any[] }>();
+async function policeFor(g: Where) {
+  const st = g.state?.code;
+  if (!st) return null;
+  let hit = agencies.get(st);
+  if (!hit || Date.now() - hit.at > 86_400_000) {
+    const r: any = await fetchJson(`${setting("services.fbi_cde")}/agency/byStateAbbr/${st}?API_KEY=${key("DATA_GOV_API_KEY")}`, TIMEOUT);
+    hit = { at: Date.now(), list: Array.isArray(r) ? r : Object.values(r ?? {}).flat() };
+    agencies.set(st, hit);
+  }
+  const name = (a: any) => String(a.agency_name ?? "").toLowerCase();
+  // city police where the address is in a city; the county sheriff otherwise (or as well, when the city has none)
+  const city = g.place?.incorporated ? hit.list.find((a) => name(a).startsWith(g.place!.basename.toLowerCase()) && /police/.test(name(a))) : null;
+  const county = g.county ? hit.list.find((a) => name(a).startsWith(g.county!.name.toLowerCase().replace(/ county$/, "")) && /sheriff/.test(name(a))) : null;
+  return [city, county].filter(Boolean).map((a: any) => ({ name: a.agency_name, detail: `ORI ${a.ori}${a.agency_type_name ? ` · ${String(a.agency_type_name).toLowerCase()}` : ""} · crime is reported by agency, not by street`,
+    url: "https://cde.ucr.cjis.gov/" }));
+}
+
+/** One utility from a HIFLD territory: its name, what kind it is and how to reach it. */
+function utility(a: any) {
+  const site = a.website && a.website !== "NOT AVAILABLE" ? (String(a.website).startsWith("http") ? a.website : `https://${a.website}`) : null;
+  return { name: String(a.name ?? "Unnamed utility"), detail: [a.type && a.type !== "NOT AVAILABLE" ? String(a.type).toLowerCase() : null, a.telephone && a.telephone !== "NOT AVAILABLE" ? a.telephone : null].filter(Boolean).join(" · ") || null, url: site };
+}
 
 /** Census Geocoder: one line of address to its match, coordinates and geographies. */
 async function geocode(address: string) {
@@ -66,7 +111,7 @@ async function geocode(address: string) {
 }
 
 /** Our own state and city pages for the census match, so the answer links to them and their guides apply. */
-async function ourPlaces(g: NonNullable<Awaited<ReturnType<typeof geocode>>>) {
+async function ourPlaces(g: Where) {
   const region = g.state?.code ? await queryOne<any>(db(), sql`select id, name, slug, kind, cc, code, parent_id from places where kind = 'region' and code = ${`US-${g.state.code}`}`) : null;
   const city = region && g.place ? await queryOne<any>(db(), sql`select id, name, slug, kind, cc, code, parent_id from places
       where kind = 'city' and parent_id = ${region.id} and lower(name) = lower(${g.place.basename}) order by population desc nulls last limit 1`) : null;
@@ -74,11 +119,11 @@ async function ourPlaces(g: NonNullable<Awaited<ReturnType<typeof geocode>>>) {
 }
 
 /** Ask every provider about the point, each limited in time; a failure is reported, never thrown. */
-async function askAll(p: Point): Promise<Answer[]> {
-  return Promise.all(PROVIDERS.map(async (v) => {
+async function askAll(p: Point, g: Where): Promise<Answer[]> {
+  return Promise.all(PROVIDERS.filter((v) => v.ready?.() ?? true).map(async (v) => {
     const base = { id: v.id, label: v.label, group: v.group, source: v.source };
     try {
-      const items = await Promise.race([v.ask(p), new Promise<never>((_, no) => setTimeout(() => no(new Error("no answer in time")), TIMEOUT))]);
+      const items = await Promise.race([v.ask(p, g), new Promise<never>((_, no) => setTimeout(() => no(new Error("no answer in time")), TIMEOUT))]);
       return { ...base, status: items?.length ? "ok" : "none", items: items ?? [] } as Answer;
     } catch (e) {
       return { ...base, status: "error", items: [], note: `${v.source.name} didn't answer (${(e as Error).message}). Try again shortly.` } as Answer;
@@ -90,7 +135,7 @@ async function askAll(p: Point): Promise<Answer[]> {
 export async function lookup(address: string) {
   const g = await geocode(address);
   if (!g) return null;
-  const [mine, answers] = await Promise.all([ourPlaces(g), askAll(g.point)]);
+  const [mine, answers] = await Promise.all([ourPlaces(g), askAll(g.point, g)]);
   // the guide of the nearest place we have (city, else state): trash, power, water, police… from the authorities archive
   const at = mine.city ?? mine.region;
   const local = at ? guide.forPlace({ place: at, chain: [mine.region, mine.city].filter(Boolean) }) : null;

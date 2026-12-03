@@ -50,7 +50,20 @@ describe("street lookup", () => {
     expect(b.services.map((s: any) => s.topic)).toEqual(["electricity", "trash"]);
     expect(b.services.find((s: any) => s.topic === "trash")).toMatchObject({ authority: { name: "Vero Beach Solid Waste", contact: { phone: "+1 772 555 0100" } } });
     expect(b.answers.find((a: any) => a.id === "flood")).toMatchObject({ status: "ok", items: [{ name: "Zone AE" }] });
+    expect(b.answers.find((a: any) => a.id === "electricity")).toMatchObject({ status: "ok", items: [{ name: "FLORIDA POWER & LIGHT CO", detail: "investor owned · 800-226-3545", url: "https://www.fpl.com" }] });
+    expect(b.answers.find((a: any) => a.id === "gas")).toMatchObject({ status: "none" });
+    expect(b.answers.find((a: any) => a.id === "water")).toMatchObject({ status: "ok", items: [{ name: "CITY OF VERO BEACH", detail: "System FL3310001 · serves about 33,000 people" }] });
     expect(b.links.map((l: any) => l.source)).toContain("FCC National Broadband Map");
+    expect(b.answers.find((a: any) => a.id === "police")).toBeUndefined();   // no api.data.gov key, so not asked
+  });
+
+  it("names the city police and the county sheriff when the api.data.gov key is set", async () => {
+    await places();
+    process.env.DATA_GOV_API_KEY = "test-key";
+    try {
+      const b = await h.client.json("/api/v1/public/street", { method: "POST", body: JSON.stringify({ address: "1053 20th Pl, Vero Beach, FL" }), headers: { "content-type": "application/json" } });
+      expect(b.answers.find((a: any) => a.id === "police").items.map((i: any) => i.name)).toEqual(["Vero Beach Police Department", "Indian River County Sheriff's Office"]);
+    } finally { delete process.env.DATA_GOV_API_KEY; }
   });
 
   it("says when it can't find the address, and checks what it's given", async () => {

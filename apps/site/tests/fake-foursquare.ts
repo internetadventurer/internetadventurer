@@ -158,8 +158,17 @@ export class FakeFoursquare {
           "Unified School Districts": [{ NAME: "Indian River County School District" }],
         } }] } });
     });
+    // utilities at the Vero Beach point (HIFLD electric and gas, EPA water); nothing elsewhere
+    const vero = (c: any) => Math.abs(Number((c.req.query("geometry") ?? "0,0").split(",")[1]) - 27.6386) < 0.01;
+    app.get("/hifld/electric/query", (c) => c.json({ features: vero(c) ? [{ attributes: { ID: "6452", NAME: "FLORIDA POWER & LIGHT CO", TYPE: "INVESTOR OWNED", WEBSITE: "www.fpl.com", TELEPHONE: "800-226-3545" } }] : [] }));
+    app.get("/hifld/gas/query", (c) => c.json({ features: [] }));
+    app.get("/fbi/agency/byStateAbbr/:st", (c) => c.json(c.req.param("st") !== "FL" || !c.req.query("API_KEY") ? [] : [
+      { ori: "FL0310100", agency_name: "Vero Beach Police Department", agency_type_name: "City", county_name: "INDIAN RIVER" },
+      { ori: "FL0310000", agency_name: "Indian River County Sheriff's Office", agency_type_name: "County", county_name: "INDIAN RIVER" },
+      { ori: "FL0130600", agency_name: "Miami Police Department", agency_type_name: "City", county_name: "MIAMI-DADE" }]));
+    app.get("/epa/water/query", (c) => c.json({ features: vero(c) ? [{ attributes: { PWSID: "FL3310001", PWS_Name: "CITY OF VERO BEACH", Population_Served_Count: 33000 } }] : [] }));
     // FEMA's flood hazard zones: zone AE at the Vero Beach point, nothing elsewhere
-    app.get("/fema/nfhl/query", (c) => c.json({ features: Math.abs(Number((c.req.query("geometry") ?? "0,0").split(",")[1]) - 27.6386) < 0.01
+    app.get("/fema/nfhl/query", (c) => c.json({ features: vero(c)
       ? [{ attributes: { FLD_ZONE: "AE", ZONE_SUBTY: null, SFHA_TF: "T" } }] : [] }));
     app.get("/osm/search", (c, next) => {
       if (c.req.query("format") !== "jsonv2") return next();
@@ -518,6 +527,7 @@ export const fakeServices = (url: string): Record<string, string> => ({
   "services.worldbank": `${url}/worldbank`, "services.factbook": `${url}/factbook`, "services.factbook_api": `${url}/factbook-api`,
   "services.osm_api": `${url}/osmapi`, "services.wikidata_api": `${url}/wikidataapi`,
   "services.census_geocoder": `${url}/census/geocoder`, "services.fema_nfhl": `${url}/fema/nfhl`,
+  "services.fbi_cde": `${url}/fbi`, "services.hifld_electric": `${url}/hifld/electric`, "services.hifld_gas": `${url}/hifld/gas`, "services.epa_water": `${url}/epa/water`,
   "services.geoboundaries": `${url}/gb/{iso3}/ALL/`, "services.nominatim": `${url}/osm/search`, "services.wikidata": `${url}/wikidata/sparql`,
   "services.overpass": `${url}/overpass`, "services.firecrawl": `${url}/firecrawl`,
   "services.openmeteo": `${url}/openmeteo/archive`, "services.nager": `${url}/nager`, "services.whosonfirst": `${url}/wof`, "services.open_meteo": `${url}/open-meteo`,
