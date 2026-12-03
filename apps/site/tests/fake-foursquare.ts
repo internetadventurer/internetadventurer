@@ -159,10 +159,12 @@ export class FakeFoursquare {
       { ori: "FL0310100", agency_name: "Vero Beach Police Department", agency_type_name: "City", county_name: "INDIAN RIVER" },
       { ori: "FL0310000", agency_name: "Indian River County Sheriff's Office", agency_type_name: "County", county_name: "INDIAN RIVER" },
       { ori: "FL0130600", agency_name: "Miami Police Department", agency_type_name: "City", county_name: "MIAMI-DADE" }]));
-    app.get("/epa/water/query", (c) => c.json({ features: vero(c) ? [{ attributes: { PWSID: "FL3310001", PWS_Name: "CITY OF VERO BEACH", Population_Served_Count: 33000 } }] : [] }));
-    // FEMA's flood hazard zones: zone AE at the Vero Beach point, nothing elsewhere
+    // EPA's real answer at the Vero Beach point, recorded 2026-12-03 (trimmed)
+    app.get("/epa/water/query", (c) => c.json({ features: vero(c) ? [{ attributes: { PWSID: "FL3310206", PWS_Name: "VERO BEACH, CITY OF", Population_Served_Count: 37308,
+      Service_Area_Type: "Municipality", Detailed_Facility_Report: "https://echo.epa.gov/detailed-facility-report?fid=FL3310206&sys=SDWIS" } }] : [] }));
+    // FEMA's real answer at the Vero Beach point, recorded 2026-12-03: zone X; nothing elsewhere
     app.get("/fema/nfhl/query", (c) => c.json({ features: vero(c)
-      ? [{ attributes: { FLD_ZONE: "AE", ZONE_SUBTY: null, SFHA_TF: "T" } }] : [] }));
+      ? [{ attributes: { FLD_ZONE: "X", ZONE_SUBTY: "AREA OF MINIMAL FLOOD HAZARD", SFHA_TF: "F" } }] : [] }));
     app.get("/osm/search", (c, next) => {
       if (c.req.query("format") !== "jsonv2") return next();
       this.osmCalls.push(String(c.req.query("q")));

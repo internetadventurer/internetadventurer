@@ -55,7 +55,7 @@ const PROVIDERS: Provider[] = [
       const pick = (re: RegExp) => { const k = Object.keys(a).find((x) => re.test(x)); return k ? a[k] : null; };
       const id = pick(/^pws_?id$/), served = pick(/population_?served/);
       return { name: String(pick(/^pws_?name$/) ?? id ?? "Water system"), detail: [id ? `System ${id}` : null, served ? `serves about ${Number(served).toLocaleString()} people` : null].filter(Boolean).join(" · ") || null,
-        url: id ? `https://sdwis.epa.gov/ords/sfdw_pub/f?p=SDWIS_FED_REPORTS_PUBLIC:PWS_SEARCH:::::PWSID:${id}` : null };
+        url: https(pick(/^detailed_facility_report$/)) };   // EPA's own facility report for the system
     }) },
   // the police agency that reports crime here (FBI Crime Data Explorer; crime is counted per agency, never per street)
   { id: "police", label: "Police agency", group: "Safety", source: { name: "FBI Crime Data Explorer", url: "https://cde.ucr.cjis.gov/" },
@@ -80,6 +80,9 @@ async function policeFor(g: Where) {
   return [city, county].filter(Boolean).map((a: any) => ({ name: a.agency_name, detail: `ORI ${a.ori}${a.agency_type_name ? ` · ${String(a.agency_type_name).toLowerCase()}` : ""} · crime is reported by agency, not by street`,
     url: "https://cde.ucr.cjis.gov/" }));
 }
+
+/** An address the layer gives, if it's https. */
+const https = (v: unknown) => (typeof v === "string" && /^https:\/\/\S+$/.test(v) ? v : null);
 
 /** One utility from a HIFLD territory: its name, what kind it is and how to reach it. */
 function utility(a: any) {
@@ -149,7 +152,7 @@ export async function lookup(address: string) {
     services: home?.items ?? [], safety: safety?.items ?? [],
     answers,
     links: [
-      { label: "Internet providers at this address", url: `https://broadbandmap.fcc.gov/location-summary/fixed?lat=${g.point.lat}&lon=${g.point.lng}`, source: "FCC National Broadband Map" },
+      { label: "Internet providers here: the FCC map opens at this spot, then pick your building", url: `https://broadbandmap.fcc.gov/location-summary/fixed?lat=${g.point.lat}&lon=${g.point.lng}`, source: "FCC National Broadband Map" },
       { label: "Census data for this tract", url: g.tract ? `https://censusreporter.org/profiles/14000US${g.tract.geoid}/` : null, source: "Census Reporter" },
     ].filter((l) => l.url),
   };

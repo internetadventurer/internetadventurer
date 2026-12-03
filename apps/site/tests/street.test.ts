@@ -49,10 +49,11 @@ describe("street lookup", () => {
     // the city's trash before the state's regulator, from the authorities archive
     expect(b.services.map((s: any) => s.topic)).toEqual(["electricity", "trash"]);
     expect(b.services.find((s: any) => s.topic === "trash")).toMatchObject({ authority: { name: "Vero Beach Solid Waste", contact: { phone: "+1 772 555 0100" } } });
-    expect(b.answers.find((a: any) => a.id === "flood")).toMatchObject({ status: "ok", items: [{ name: "Zone AE" }] });
+    expect(b.answers.find((a: any) => a.id === "flood")).toMatchObject({ status: "ok", items: [{ name: "Zone X", detail: "Moderate to low risk" }] });
     expect(b.answers.find((a: any) => a.id === "electricity")).toMatchObject({ status: "ok", items: [{ name: "FLORIDA POWER & LIGHT CO", detail: "investor owned · 800-226-3545", url: "https://www.fpl.com" }] });
     expect(b.answers.find((a: any) => a.id === "gas")).toMatchObject({ status: "none" });
-    expect(b.answers.find((a: any) => a.id === "water")).toMatchObject({ status: "ok", items: [{ name: "CITY OF VERO BEACH", detail: "System FL3310001 · serves about 33,000 people" }] });
+    expect(b.answers.find((a: any) => a.id === "water")).toMatchObject({ status: "ok", items: [{ name: "VERO BEACH, CITY OF", detail: "System FL3310206 · serves about 37,308 people",
+      url: "https://echo.epa.gov/detailed-facility-report?fid=FL3310206&sys=SDWIS" }] });
     expect(b.links.map((l: any) => l.source)).toContain("FCC National Broadband Map");
     // a US place's guide offers the street lookup, whatever the case of its country code
     expect((await h.client.json("/api/v1/public/place/florida-q812/guide")).street_lookup).toBe(true);

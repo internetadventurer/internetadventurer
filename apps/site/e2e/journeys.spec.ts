@@ -1030,7 +1030,7 @@ test("street lookup: a US address to who serves it, its flood zone and districts
   await page.getByTestId("street-address").fill("1053 20th Pl, Vero Beach, FL");
   await page.getByRole("button", { name: "Look up" }).click();
   await expect(page.getByTestId("street-matched")).toHaveText("1053 20TH PL, VERO BEACH, FL, 32960");
-  await expect(page.getByTestId("street-flood")).toContainText("Zone AE");
+  await expect(page.getByTestId("street-flood")).toContainText("Zone X");
   await expect(page.getByTestId("street-districts")).toContainText("Congressional District 9");
   await expect(page.getByTestId("street-services")).toContainText("FCC National Broadband Map");
   expect(page.url()).not.toContain("Vero");   // the address never goes in a URL
