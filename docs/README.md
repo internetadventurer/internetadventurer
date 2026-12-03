@@ -17,6 +17,8 @@ site and the API live; `ops/`, `sdks/`, `apps/mobile/` and `docs/` are at the re
 |---|---|
 | [Getting started](getting-started.md) | signing in, the first sync, the five hubs, search, exports |
 | [Accounts & privacy](account-guide.md) | your account, what's public, exports and deletion, in plain words |
+| [Contributing](contributing.md) | add who handles what in a place, as an expert or a local, with its source |
+| [Governance](governance.md) | who owns and runs the project today, and the plan for an open places foundation |
 | [Troubleshooting](troubleshooting.md) | what you see, why, and what to do |
 
 ## Building it
@@ -36,6 +38,8 @@ site and the API live; `ops/`, `sdks/`, `apps/mobile/` and `docs/` are at the re
 | [The API and developer platform](api.md) | open data and member APIs, apps and credentials, OAuth 2.1, webhooks, proposals, MCP, and the platform's pages (`/platform`) and how they're built |
 | [Client libraries](sdks.md) | Node, TypeScript, Python, PHP, Go, Ruby, curl and Postman: generated from the OpenAPI document, tested in their own languages, one version, releasing |
 | [Open place research](open-data.md) | our own data repository's release: researched facts, the atlas, rankings (`/places/best`), moving (`/places/move`), licences and who does what, Discover, and the way contributions get back |
+| [Giving back](giving-back.md) | Overture, OpenStreetMap, Wikidata and OpenTopography: what we use and how we give back |
+| [Localization](localization.md) | the five languages, how translations work, and adding one |
 | [The phone app](mobile.md) | the Expo app for iPhone and Android: screens, sign-in, the API it uses, running and building it |
 | Package READMEs | [sdks/](../sdks/README.md) · [TypeScript](../sdks/typescript/README.md) · [Python](../sdks/python/README.md) · [PHP](../sdks/php/README.md) · [Go](../sdks/go/README.md) · [Ruby](../sdks/ruby/README.md) · [mobile/](../apps/mobile/README.md) |
 | On the site | [Developer platform](https://internetadventurer.com/platform) · [Getting started](https://internetadventurer.com/platform/documentation) · [Reference](https://internetadventurer.com/platform/documentation/reference) · [Client libraries](https://internetadventurer.com/platform/documentation/libraries) |

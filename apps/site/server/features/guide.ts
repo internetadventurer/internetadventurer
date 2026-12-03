@@ -7,7 +7,7 @@
 import * as authoritiesFor from "./authorities.js";
 
 /** The sections of the guide, in the order a newcomer needs them, and the archive topics each one gathers. */
-const SECTIONS: { id: string; title: string; lead: string; topics: string[] }[] = [
+export const SECTIONS: { id: string; title: string; lead: string; topics: string[] }[] = [
   { id: "arrive", title: "Moving here", lead: "Becoming a resident: your licence, your car, your vote.",
     topics: ["residency", "driver_license", "vehicle_registration", "voter_registration", "id_card", "immigration_visas"] },
   { id: "home", title: "Home and utilities", lead: "Who supplies power, gas and water, who takes the trash, and who connects you.",
@@ -72,6 +72,8 @@ export function forPlace(pg: { place: any; chain: any[] }, extras: { canonical?:
     level, summary: { authorities: (a?.authorities ?? []).length, topics: covered.size, sections: sections.length, gaps: gaps.length },
     facts, ranks: (extras.ranks ?? []).slice(0, 6), sections, contacts, gaps,
     structure: a?.structure ?? [],
+    // every topic a contributor can add here, gaps first
+    topics: [...gaps.map((g) => g.topic), ...SECTIONS.flatMap((s) => s.topics).filter((t) => !gaps.some((g) => g.topic === t))].map((t) => ({ id: t, label: authoritiesFor.topicLabel(t) })),
     // US places can look up any street; elsewhere the lookup isn't available yet
     street_lookup: pg.place.cc === "us",
   };

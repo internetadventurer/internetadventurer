@@ -7,7 +7,7 @@ export default function Terms() {
       page="terms"
       title="Terms of Use"
       intro={<>
-        <b>The short version:</b> Internet Adventurer is a free, <b>strictly non-commercial</b> hobby project by Dustin Whittle.
+        <b>The short version:</b> Internet Adventurer is a free, <b>strictly non-commercial</b> project run by Whittle Labs, LLC, founded by Dustin Whittle.
         It shows <b>you</b> your own Foursquare &amp; Swarm history as personal travel insights. <b>Foursquare owns the data</b> — we only
         display it back to you. It is <b>not a places directory or a source of place data</b>, it comes with <b>no warranties</b>, and it
         may change or <b>shut down at any time</b>. By connecting your account you agree to these terms.
@@ -15,7 +15,7 @@ export default function Terms() {
       sections={[
         { id: "acceptance", h: "Agreement & eligibility", body: <>
           <p>These Terms of Use ("Terms") govern your use of internetadventurer.com and its related features (the "Service"), operated
-            personally by Dustin Whittle ("we", "us"). By using the Service or connecting a Foursquare account you agree to these Terms
+            by Whittle Labs, LLC ("we", "us"). By using the Service or connecting a Foursquare account you agree to these Terms
             and to our <Link to="/privacy-policy" class="text-primary">Privacy Policy</Link>. If you do not agree, do not use the Service.</p>
           <p>You must be at least 18 years old and able to form a binding agreement. The Service is in beta: accounts are approved
             individually and we may decline or revoke access at our discretion.</p>

@@ -15,7 +15,7 @@ export default function Privacy() {
       </>}
       sections={[
         { id: "who", h: "Who we are", body: <>
-          <p>Internet Adventurer (internetadventurer.com) is a free, strictly non-commercial personal project run by Dustin Whittle. It is
+          <p>Internet Adventurer (internetadventurer.com) is a free, strictly non-commercial project run by Whittle Labs, LLC, founded by Dustin Whittle. Whittle Labs is the data controller. It is
             independent of and not affiliated with Foursquare Labs, Inc. Contact: <a class="text-primary" href={`mailto:${CONTACT}`}>{CONTACT}</a>.</p>
         </> },
         { id: "collect", h: "What we collect", body: <>

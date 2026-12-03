@@ -18,7 +18,8 @@ take anywhere. Every source is just an import: check-in apps, Google Timeline, G
 photo libraries, and the platform's own API. Open data (OpenStreetMap, Wikidata, Overture, Foursquare Open Source
 Places and more) describes the places. Members create an account with their email; the first account becomes the
 administrator and approves everyone else (the site is in beta). It is a free, strictly non-commercial
-project by Dustin Whittle.
+project run and sponsored by Whittle Labs, LLC, founded by Dustin Whittle. See [governance](docs/governance.md) for who
+owns what, and the plan to hand the code and data to an open places foundation.
 
 Where it's going: every import in one timeline, place pages from the globe to the street, circles for friends and family,
 our own check-ins over ActivityPub, open data given back as an API, and iOS, Android, watch and Mac ops apps. See
@@ -261,6 +262,6 @@ environment.
 
 ## License
 
-Internet Adventurer will be open source under the [GNU Affero General Public License v3.0](LICENSE) from its first public
+Copyright © 2026 Whittle Labs, LLC. Internet Adventurer will be open source under the [GNU Affero General Public License v3.0](LICENSE) from its first public
 release: use it, change it and run your own copy, and if you run a modified copy for others, share your changes with them. Data sources keep their own
 licenses, credited on the site's Built with page.

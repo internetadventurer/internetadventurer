@@ -519,6 +519,12 @@ export const contributorStats = pgTable("contributor_stats", {
   linkedAt: epoch().notNull(), checkedAt: epoch(),
 }, (t) => [primaryKey({ columns: [t.userId, t.provider] })]);
 
+/** What a member knows professionally (self-declared), so their contributions reach the right places and reviewers. */
+export const expertise = pgTable("expertise", {
+  userId: text().primaryKey().references(() => user.id, { onDelete: "cascade" }),
+  roles: text().array().notNull(), regions: text().array().notNull(), note: text(), link: text(), updatedAt: epoch().notNull(),
+});
+
 /** The last check of every outside link a place page shows (reference cards, sources): status, when, and redirects. */
 export const linkChecks = pgTable("link_checks", {
   url: text().primaryKey(), sourceId: text().notNull(), status: integer(), finalUrl: text(), checkedAt: epoch(),

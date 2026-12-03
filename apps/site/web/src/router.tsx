@@ -51,6 +51,9 @@ const OpenCommunity = page(() => import("./routes/Open"), "Community");
 const OpenData = page(() => import("./routes/Open"), "OpenData");
 const OpenPlatform = page(() => import("./routes/Open"), "Platform");
 const OpenSource = page(() => import("./routes/Open"), "Source");
+const OpenGovernance = page(() => import("./routes/Open"), "Governance");
+const OpenContribute = page(() => import("./routes/Open"), "Contribute");
+const OpenSolutions = page(() => import("./routes/Open"), "Solutions");
 const OpenFederated = page(() => import("./routes/Open"), "Federated");
 const Legal = page(() => import("./routes/Legal"));
 const Progress = page(() => import("./routes/Progress"));
@@ -156,6 +159,9 @@ const routes = {
   openData: r("/open/data", OpenData),
   openPlatform: r("/open/platform", OpenPlatform),
   openSource: r("/open/source", OpenSource),
+  openGovernance: r("/open/governance", OpenGovernance),
+  openContribute: r("/open/contribute", OpenContribute),
+  openSolutions: r("/open/solutions", OpenSolutions),
   openFederated: r("/open/federated", OpenFederated),
   openImpact: r("/open/impact", OpenImpact),
   openVision: r("/open/vision", OpenVision),
@@ -271,7 +277,7 @@ const routes = {
 };
 
 const routeTree = root.addChildren([routes.timeline, routes.circles, routes.circle, routes.checkIn, routes.myPlace, routes.privacyCenter, routes.myJourneys, routes.myJourney, routes.editorial, routes.journey, routes.newsletter, routes.contact, routes.countryDays, routes.developersOld, routes.developersOld2, routes.devDashboardOld, routes.appGalleryOld, routes.caseStudyOld, routes.platform, routes.docsHome, routes.quickstart, routes.libraries, routes.reference, routes.examples, routes.webhooksDoc, routes.guidelines, routes.devDashboard, routes.newApp, routes.appDetail, routes.appGallery, routes.caseStudy, routes.oauthConsent, routes.photoLibrary, routes.person, routes.invite, routes.safety, routes.safetyPerson, routes.seen, routes.overview, routes.you, routes.play, routes.features, routes.useCases, routes.explore, routes.checkins, routes.places, routes.atlas, routes.best, routes.top, routes.lists,
-  routes.list, routes.account, routes.privacy, routes.terms, routes.builtWith, routes.open, routes.openPhilosophy, routes.openCommunity, routes.openData, routes.openPlatform, routes.openSource, routes.openFederated, routes.openImpact, routes.openVision, routes.openResearch, routes.world, routes.place, routes.placeGuide, routes.legal, routes.dataRef, routes.progress, routes.community, routes.explorer, routes.explorerShort, routes.profileSettings, routes.admin, routes.adminTab, routes.adminOld, routes.adminOldTab, routes.login, routes.signup, routes.reset, routes.trips, routes.journal, routes.friends, routes.habits, routes.story, routes.storyCompare, routes.wonders, routes.tastes, routes.journeys, routes.tours, routes.tour, routes.plans, routes.plan, routes.continent, routes.bestLists, routes.streets, routes.compare, routes.weekend,
+  routes.list, routes.account, routes.privacy, routes.terms, routes.builtWith, routes.open, routes.openPhilosophy, routes.openCommunity, routes.openData, routes.openPlatform, routes.openSource, routes.openGovernance, routes.openContribute, routes.openSolutions, routes.openFederated, routes.openImpact, routes.openVision, routes.openResearch, routes.world, routes.place, routes.placeGuide, routes.legal, routes.dataRef, routes.progress, routes.community, routes.explorer, routes.explorerShort, routes.profileSettings, routes.admin, routes.adminTab, routes.adminOld, routes.adminOldTab, routes.login, routes.signup, routes.reset, routes.trips, routes.journal, routes.friends, routes.habits, routes.story, routes.storyCompare, routes.wonders, routes.tastes, routes.journeys, routes.tours, routes.tour, routes.plans, routes.plan, routes.continent, routes.bestLists, routes.streets, routes.compare, routes.weekend,
   routes.games, routes.guess, routes.room, routes.challenge, routes.higherLower,
   routes.passport, routes.year, routes.timeMachine, routes.day, routes.bingo, routes.labs, routes.location,
   routes.sharedPlan, routes.seasons,

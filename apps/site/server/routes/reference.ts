@@ -18,6 +18,7 @@ import * as rankings from "../features/rankings.js";
 import * as authoritiesFor from "../features/authorities.js";
 import * as canonical from "../features/canonical.js";
 import * as guide from "../features/guide.js";
+import * as contribute from "../features/contribute.js";
 import * as street from "../features/street.js";
 import type { Env } from "./types.js";
 
@@ -154,8 +155,21 @@ export function referenceRoutes() {
     return c.json({ pending: true, note: "Thanks! It shows on the page once it's reviewed. Contributions are shared as open data (CC0)." }, 201);
   });
 
+  // ---------------------------------------------------------------------------------------- contributing (experts and locals)
+  app.get("/api/v1/public/contributors/roles", async (c) => { cdn(c, 300); return c.json(await contribute.summary()); });
+  app.get("/api/v1/me/expertise", async (c) => c.json({ expertise: await contribute.get(c.get("user").id) }));
+  app.put("/api/v1/me/expertise", async (c) => c.json({ expertise: await contribute.set(c.get("user").id, await c.req.json().catch(() => ({}))) }));
+  app.post("/api/v1/places/:id/guide-suggest", async (c) =>
+    c.json(await contribute.suggest(c.get("user").id, c.req.param("id"), await c.req.json().catch(() => ({}))), 201));
+
   // -------------------------------------------------------------------------------------------- administrator
   const admin = (c: any) => { if (!isAdmin(c.get("user"))) throw new HTTPException(403, { message: "Administrator only." }); return c.get("user"); };
+  app.get("/api/v1/admin/opendata/guide-export", async (c) => {
+    admin(c);
+    const out = await contribute.exportGuide(Number(c.req.query("since")) || 0);
+    c.header("Content-Disposition", `attachment; filename="${out.date}-guide-contributions.json"`);
+    return c.json(out);
+  });
   app.get("/api/v1/admin/sources", async (c) => {
     const lv = await sources.levels();
     const counts = new Map((await queryRows<any>(db(), sql`select source_id, count(*)::int n, max(retrieved_at) last from claims where superseded_at is null group by source_id`)).map((r) => [r.source_id, r]));

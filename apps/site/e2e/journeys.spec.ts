@@ -1039,6 +1039,39 @@ test("street lookup: a US address to who serves it, its flood zone and districts
   await expect(page.getByRole("alert")).toContainText("couldn't find that address");
 });
 
+test("contributing: say what you know, add who handles what on a guide with its source, and read it all in Spanish", async ({ page }) => {
+  await signIn(page, "owner");
+  for (const path of ["/api/v1/admin/reference/refresh", "/api/v1/admin/opendata/sync"])
+    expect((await page.request.post(path, { headers: { origin: new URL(page.url()).origin } })).status()).toBe(200);
+  await page.goto("/open/contribute");
+  await expect(page.getByTestId("contribute-roles")).toContainText("Accountant or tax preparer");
+  await page.getByTestId("expertise-accountant").check();
+  await page.getByTestId("expertise-save").click();
+  await expect(page.getByTestId("expertise-saved")).toBeVisible();
+
+  await page.goto("/place/spain-q29/guide");
+  await page.getByTestId("guide-suggest-topic").selectOption("income_tax");
+  await page.getByTestId("guide-suggest-authority").fill("Agencia Tributaria");
+  await page.getByTestId("guide-suggest-source").fill("https://sede.agenciatributaria.gob.es/");
+  await page.getByTestId("guide-suggest-send").click();
+  await expect(page.getByTestId("guide-suggest-sent")).toBeVisible();
+  // an editor declines it again, so later journeys see an empty review queue
+  const origin = { origin: new URL(page.url()).origin };
+  const pending = (await (await page.request.get("/api/v1/admin/claims/pending")).json()).claims.filter((c: any) => c.property === "guide");
+  expect(pending).toHaveLength(1);
+  expect((await page.request.post(`/api/v1/admin/claims/${pending[0].id}/review`, { headers: origin, data: { approve: false } })).status()).toBe(200);
+
+  // the language choice changes the page at once, sets <html lang> and is remembered
+  await page.getByTestId("locale").selectOption("es");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Vivir y trabajar en Spain");
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  await page.goto("/open/solutions");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("La guía de soluciones");
+  await expect(page.getByTestId("solutions-guide")).toContainText("Abogado o asistente jurídico");
+  await page.getByTestId("locale").selectOption("en");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("The solutions guide");
+});
+
 test("place reference: the world index, a country with sourced facts and fun facts, a city, admin sources and the impact page", async ({ page, browser }) => {
   await signIn(page, "owner");
   const r = await page.request.post("/api/v1/admin/reference/refresh", { headers: { origin: new URL(page.url()).origin } });

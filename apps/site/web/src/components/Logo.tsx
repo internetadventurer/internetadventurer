@@ -4,6 +4,8 @@ import { logo } from "~/lib/branding";
 const BRAND = "Internet Adventurer";
 const PRODUCT = "Open atlas";
 export const AUTHOR = "Dustin Whittle";
+/** The company that runs and sponsors the site, and holds the copyright until the foundation takes over (docs/governance.md). */
+export const OPERATOR = "Whittle Labs, LLC";
 
 /** The mark: a trail of dots leading to a pin, on the horizon gradient (indigo, violet, coral). `plain` drops the tile. */
 export function Logo(props: { class?: string; title?: string; plain?: boolean }) {

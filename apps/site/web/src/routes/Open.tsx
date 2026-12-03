@@ -3,12 +3,14 @@
  * back, how the platform is built, the source, and federation. Each page says plainly what is live today and what is
  * coming, so nothing here promises more than the site does.
  */
-import { For, Show } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { Link, useLocation } from "@tanstack/solid-router";
-import { Award, Code2, Compass, Database, FlaskConical, Heart, Layers, Network, Scale, Terminal, Users } from "@lucide/solid";
+import { Award, BookOpenCheck, Building2, Code2, HandHeart, Compass, Database, FlaskConical, Heart, Layers, Network, Scale, Terminal, Users } from "@lucide/solid";
 import { useQuery } from "@tanstack/solid-query";
-import { get } from "~/lib/api";
+import { errText, get, put } from "~/lib/api";
+import { num, t, tOr } from "~/lib/i18n";
+import { approved, LOGIN, useSession } from "~/lib/session";
 import { n } from "~/lib/utils";
 import { PUBLIC_FLOWS as FLOWS } from "~/lib/dataflows";
 import { Overridable } from "~/components/Overridable";
@@ -18,12 +20,15 @@ const SECTIONS = [
   { group: "Product", to: "/open/vision", label: "Vision", icon: Compass, blurb: "What we're building, the use cases only an open archive can solve, and the roadmap." },
   { group: "Product", to: "/open/philosophy", label: "Philosophy", icon: Heart, blurb: "Why we're building this, and the principles we hold to." },
   { group: "Product", to: "/open/community", label: "Community", icon: Users, blurb: "How the community works: private first, opt-in, trusted data." },
+  { group: "Product", to: "/open/governance", label: "Governance", icon: Building2, blurb: "Who owns and runs it today, and the plan for an open places foundation." },
   { group: "Product", to: "/open/impact", label: "Impact", icon: Award, blurb: "What our community gives back to OpenStreetMap, Wikidata and open data." },
   { group: "Engineering", to: "/open/platform", label: "Platform", icon: Layers, blurb: "How it's built and run, in full." },
   { group: "Engineering", to: "/open/source", label: "Source", icon: Code2, blurb: "The code, its license, and running your own copy." },
   { group: "Engineering", to: "/open/federated", label: "Federated", icon: Network, blurb: "Check-ins and friends across servers, over ActivityPub." },
   { group: "Engineering", to: "/platform", label: "Developers", icon: Terminal, blurb: "The open API, OAuth, webhooks, MCP server and SDKs, and the app gallery." },
   { group: "Data", to: "/open/data", label: "Open data", icon: Database, blurb: "The open data we stand on, and what we'll give back." },
+  { group: "Data", to: "/open/contribute", label: "Contribute", icon: HandHeart, blurb: "Lawyers, accountants, utility workers and locals: add who does what, with its source." },
+  { group: "Data", to: "/open/solutions", label: "Solutions guide", icon: BookOpenCheck, blurb: "What makes a good contribution, how it's checked and how you're credited." },
   { group: "Data", to: "/legal", label: "Legal & data flows", icon: Scale, blurb: "Every API and dataset, what we keep, and the terms behind each." },
   { group: "Research", to: "/open/research", label: "Research", icon: FlaskConical, blurb: "An open location project, or just ask an AI? Our honest comparison." },
 ] as const;
@@ -94,6 +99,8 @@ export default function OpenIndex() {
       <section class="rounded-[24px] border bg-card p-5 md:p-7" aria-labelledby="credits" data-testid="about-credits">
         <h2 id="credits" class="font-display text-2xl font-semibold">Credits</h2>
         <div class="mt-3 space-y-3 text-sm leading-relaxed text-muted-foreground">
+          <p data-testid="about-operator">Run and sponsored by Whittle Labs, LLC, Dustin Whittle's company. The plan is to hand the open
+            code and open data to an independent, non-profit open places foundation, so they outlast any one company.</p>
           <p>Made by <a href="https://dustinwhittle.com" target="_blank" rel="noopener" class="text-primary hover:underline">Dustin Whittle</a>, built
             together with Claude. Place knowledge comes from open data, every source credited on <Link to="/built-with" class="text-primary hover:underline">Built with</Link> and
             in <Link to="/legal" class="text-primary hover:underline">Legal &amp; data flows</Link>.</p>
@@ -443,6 +450,120 @@ export function Research() {
       <Card title="What we don't know">
         <p>We have not measured demand. The signals behind this note are incidents, other products' launches and individual accounts, not surveys. We will learn which of these uses people actually reach for, and say so here.</p>
       </Card>
+    </Shell>
+  );
+}
+
+/** @public loaded by name from the router: who owns and runs the project today, and where it's going. */
+export function Governance() {
+  return (
+    <Shell page="open-governance" eyebrow="Open · Governance" title="Built to outlast any one company" lead="Who owns Internet Adventurer today, who runs it, and the plan to hand the open parts to an independent foundation.">
+      <Card title="Today">
+        <List items={[
+          ["Run and sponsored by Whittle Labs, LLC", "Dustin Whittle's company runs the site, pays for it and holds the copyright in the code."],
+          ["The open data belongs to everyone", "Our place research is CC0: no rights reserved, every value with its source. Facts from others keep their licences."],
+          ["Your history is yours", "We hold it for you. Export all of it or delete it at any time."],
+        ]} />
+      </Card>
+      <Card title="The plan: an open places foundation" id="foundation">
+        <p>The plan is to move the code, the open data, the name and the GitHub organization into an independent non-profit
+          foundation, with Whittle Labs staying on as a corporate sponsor that runs the hosted site. Nothing moves until a
+          lawyer has reviewed it, and members' private data never moves without notice.</p>
+        <p>We build on, and give back to, the open map communities: Overture Maps Foundation, the OpenStreetMap Foundation,
+          Wikidata and OpenTopography.</p>
+      </Card>
+      <Card title="Taking part">
+        <p>Anyone can contribute: code under the project's licence, and facts to the open data with their source. <Link to="/open/contribute" class="text-primary hover:underline">Start here</Link>.</p>
+      </Card>
+    </Shell>
+  );
+}
+
+/** @public loaded by name from the router: the contributor program for experts and locals. */
+export function Contribute() {
+  const q = useQuery(() => ({ queryKey: ["contributor-roles"], queryFn: () => get("/api/v1/public/contributors/roles") }));
+  return (
+    <Shell page="open-contribute" eyebrow={t("contribute.eyebrow")} title={t("contribute.title")} lead={t("contribute.lead")}>
+      <Card title={t("contribute.how")}>
+        <ol class="list-decimal space-y-1 pl-5 text-sm"><li>{t("contribute.step1")}</li><li>{t("contribute.step2")}</li><li>{t("contribute.step3")}</li></ol>
+        <Show when={q.data}><p class="text-xs text-muted-foreground" data-testid="contribute-counts">{t("contribute.counts", { pending: q.data.suggestions.pending, accepted: q.data.suggestions.accepted })}</p></Show>
+        <p><Link to="/open/solutions" class="text-sm text-primary hover:underline">{t("contribute.guideLink")}</Link></p>
+      </Card>
+      <Expertise roles={q.data?.roles ?? []} />
+      <section class="space-y-3" data-testid="contribute-roles">
+        <h2 class="font-display text-2xl font-semibold">{t("contribute.who")}</h2>
+        <ul class="grid gap-3 md:grid-cols-2"><For each={q.data?.roles ?? []}>{(r: any) => (
+          <li class="rounded-3xl border bg-card p-4">
+            <div class="flex items-baseline justify-between gap-2"><span class="font-semibold">{tOr(`role.${r.id}`, r.label)}</span>
+              <span class="text-xs text-muted-foreground">{t("contribute.members", { n: r.members === "fewer than 5" ? "<5" : num(Number(r.members)) })}</span></div>
+            <p class="mt-1 text-sm text-muted-foreground">{tOr(`role.${r.id}.asks`, r.asks)}</p>
+            <Show when={r.sections.length && r.sections.length < 10}><p class="mt-1 text-xs">{t("contribute.knows", { list: r.sections.map((x: any) => tOr(`section.${x.id}.title`, x.title)).join(", ") })}</p></Show>
+          </li>)}</For></ul>
+        <p class="text-sm text-muted-foreground">{t("contribute.translate")}</p>
+      </section>
+    </Shell>
+  );
+}
+
+/** A member's own expertise: self-declared, shown to reviewers only (server/features/contribute.ts). */
+function Expertise(p: { roles: { id: string; label: string }[] }) {
+  const ses = useSession();
+  const mine = useQuery(() => ({ queryKey: ["expertise"], queryFn: () => get("/api/v1/me/expertise"), enabled: approved(ses.data) }));
+  const [state, setState] = createSignal<"" | "saving" | "saved">("");
+  const [err, setErr] = createSignal("");
+  const save = async (e: SubmitEvent) => {
+    e.preventDefault(); setErr(""); setState("saving");
+    const f = new FormData(e.currentTarget as HTMLFormElement);
+    const body = { roles: f.getAll("roles"), regions: String(f.get("regions") ?? "").split(",").map((x) => x.trim()).filter(Boolean),
+      link: String(f.get("link") ?? "").trim() || null, note: String(f.get("note") ?? "").trim() || null };
+    try {
+      await put("/api/v1/me/expertise", body);
+      await mine.refetch(); setState("saved");
+    } catch (x) { setErr(errText(x)); setState(""); }
+  };
+  const field = "w-full rounded-2xl border bg-background px-3 py-2 text-sm";
+  const has = (id: string) => (mine.data?.expertise?.roles ?? []).includes(id);
+  return (
+    <Card title={t("contribute.yours")} id="expertise">
+      <p class="text-sm text-muted-foreground">{t("contribute.yoursLead")}</p>
+      <Show when={approved(ses.data)} fallback={<a href={LOGIN} class="text-sm text-primary hover:underline">{t("contribute.signIn")}</a>}>
+        <Show when={!mine.isLoading}>
+          <form onSubmit={save} class="space-y-3" data-testid="expertise-form">
+            <fieldset class="flex flex-wrap gap-2"><For each={p.roles}>{(r) => (
+              <label class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm">
+                <input type="checkbox" name="roles" value={r.id} checked={has(r.id)} data-testid={`expertise-${r.id}`} />{tOr(`role.${r.id}`, r.label)}</label>)}</For></fieldset>
+            <label class="block space-y-1 text-sm">{t("contribute.regions")}<input name="regions" class={field} value={(mine.data?.expertise?.regions ?? []).join(", ")} /></label>
+            <label class="block space-y-1 text-sm">{t("contribute.link")}<input name="link" type="url" class={field} value={mine.data?.expertise?.link ?? ""} placeholder="https://" /></label>
+            <label class="block space-y-1 text-sm">{t("contribute.note")}<input name="note" class={field} maxlength={300} value={mine.data?.expertise?.note ?? ""} /></label>
+            <button type="submit" class="rounded-2xl bg-primary px-4 py-2 text-sm font-medium text-primary-foreground" disabled={state() === "saving"} data-testid="expertise-save">
+              {state() === "saving" ? t("common.saving") : t("common.save")}</button>
+            <Show when={state() === "saved"}><span class="ml-3 text-sm" role="status" data-testid="expertise-saved">{t("common.saved")}</span></Show>
+            <Show when={err()}><p class="text-sm text-destructive" role="alert">{err()}</p></Show>
+          </form>
+        </Show>
+      </Show>
+    </Card>
+  );
+}
+
+/** @public loaded by name from the router: the solutions guide for experts. */
+export function Solutions() {
+  const q = useQuery(() => ({ queryKey: ["contributor-roles"], queryFn: () => get("/api/v1/public/contributors/roles") }));
+  const block = (title: string, keys: Parameters<typeof t>[0][]) => (
+    <Card title={title}><ul class="list-disc space-y-1 pl-5 text-sm"><For each={keys}>{(k) => <li>{t(k)}</li>}</For></ul></Card>);
+  return (
+    <Shell page="open-solutions" eyebrow={t("solutions.eyebrow")} title={t("solutions.title")} lead={t("solutions.lead")}>
+      <div data-testid="solutions-guide" class="space-y-6">
+        {block(t("solutions.good"), ["solutions.good1", "solutions.good2", "solutions.good3", "solutions.good4"])}
+        {block(t("solutions.review"), ["solutions.review1", "solutions.review2", "solutions.review3"])}
+        {block(t("solutions.credit"), ["solutions.credit1", "solutions.credit2"])}
+        {block(t("solutions.never"), ["solutions.never1", "solutions.never2", "solutions.never3"])}
+        <Card title={t("solutions.byRole")}>
+          <dl class="grid gap-3 md:grid-cols-2"><For each={q.data?.roles ?? []}>{(r: any) => (
+            <div><dt class="font-semibold">{tOr(`role.${r.id}`, r.label)}</dt><dd class="text-sm text-muted-foreground">{tOr(`role.${r.id}.asks`, r.asks)}</dd></div>)}</For></dl>
+        </Card>
+        <p><Link to="/open/contribute" class="font-medium text-primary hover:underline">{t("solutions.start")}</Link></p>
+      </div>
     </Shell>
   );
 }

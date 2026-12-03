@@ -14,7 +14,8 @@ import { setLogo } from "~/lib/branding";
 import { SearchButton, SearchOverlay } from "./SearchOverlay";
 import { HUBS, hubOf, pagesOf } from "~/lib/hubs";
 import { useConfig } from "~/lib/config";
-import { AUTHOR, Logo, Wordmark } from "~/components/Logo";
+import { AUTHOR, Logo, OPERATOR, Wordmark } from "~/components/Logo";
+import { LOCALES, locale, setLocale, t, type Locale } from "~/lib/i18n";
 import { cn } from "~/lib/utils";
 import { activePause, resumes } from "~/lib/sync-pause";
 import { ADMIN_GROUPS, adminPath, adminSectionOf, useAdminQueue } from "~/lib/admin-nav";
@@ -43,7 +44,7 @@ function useStatus() {
 }
 
 const PUBLIC_PATHS = new Set(["/", "/places", "/you", "/play", "/features", "/use-cases", "/community", "/games", "/games/guess", "/games/higher-lower", "/privacy-policy", "/terms-of-use", "/built-with", "/authentication/login", "/authentication/signup", "/authentication/reset",
-  "/open", "/open/philosophy", "/open/community", "/open/data", "/open/platform", "/open/source", "/open/federated", "/open/impact", "/open/vision", "/open/research", "/places/world", "/places/lists", "/places/streets", "/places/compare", "/legal", "/data"]);  // plus /u/<handle>; the rest needs an approved account
+  "/open", "/open/philosophy", "/open/community", "/open/data", "/open/platform", "/open/source", "/open/governance", "/open/contribute", "/open/solutions", "/open/federated", "/open/impact", "/open/vision", "/open/research", "/places/world", "/places/lists", "/places/streets", "/places/compare", "/legal", "/data"]);  // plus /u/<handle>; the rest needs an approved account
 const isPublic = (path: string) => PUBLIC_PATHS.has(path) || path.startsWith("/users/") || path.startsWith("/u/") || path.startsWith("/journey/") || path === "/newsletter" || path === "/contact" || path === "/developers" || path === "/platform" || path.startsWith("/platform/documentation") || path === "/platform/gallery" || path === "/platform/guidelines" || path.startsWith("/platform/case-studies/") || path.startsWith("/platform/developers") || path === "/oauth/authorize" || path.startsWith("/place/") || path.startsWith("/places/world/") || /^\/places\/(heritage|parks|trails|best|move|licences|street)(\/|$)/.test(path) || path === "/open/data/places" || path === "/tours" || path.startsWith("/tours/") || path.startsWith("/j/") || path.startsWith("/games/") || path.startsWith("/invite/") || path.startsWith("/seen/") || path.startsWith("/t/") || path === "/seasons";
 
 function SignInCard(props: { pending: boolean }) {
@@ -319,6 +320,7 @@ export function Layout() {
         <footer class="mx-auto mt-auto mb-16 md:mb-0 flex w-full max-w-[1600px] flex-wrap items-center gap-x-4 gap-y-1 border-t px-6 py-6 md:px-10 text-xs text-muted-foreground md:px-8">
           <Logo class="h-5 w-5 rounded-md" /><span class="font-display font-semibold text-foreground">Internet Adventurer</span>
           <span class="inline-flex items-center gap-1.5">
+            <span data-testid="footer-operator">© {new Date().getFullYear()} {OPERATOR}</span>
             <span>· Made by <a href="https://dustinwhittle.com" target="_blank" rel="noopener" class="font-medium text-foreground hover:text-primary">{AUTHOR}</a></span>
           </span>
           <Link to="/privacy-policy" class="hover:text-foreground">Privacy Policy</Link>
@@ -328,6 +330,10 @@ export function Layout() {
           <Link to="/built-with" class="hover:text-foreground">Built with</Link>
           <Link to="/open" class="hover:text-foreground">About</Link>
           <Link to="/legal" class="hover:text-foreground">Legal &amp; data</Link>
+          <Link to="/open/contribute" class="hover:text-foreground">{t("footer.contribute")}</Link>
+          <label class="inline-flex items-center gap-1"><span class="sr-only">{t("lang.label")}</span>
+            <select value={locale()} onChange={(e) => setLocale(e.currentTarget.value as Locale)} class="rounded-md border bg-background px-1.5 py-0.5 text-xs" data-testid="locale" aria-label={t("lang.label")}>
+              <For each={LOCALES}>{(l) => <option value={l.id} lang={l.id}>{l.name}</option>}</For></select></label>
           <span>Non-commercial</span>
           <button onClick={toggle} class="inline-flex items-center gap-1 hover:text-foreground" title="Switch light / dark theme">
             <Show when={dark()} fallback={<Moon class="h-3.5 w-3.5" />}><Sun class="h-3.5 w-3.5" /></Show>{dark() ? "Light" : "Dark"} mode
