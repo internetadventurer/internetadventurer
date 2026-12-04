@@ -84,7 +84,7 @@ gh repo clone internetadventurer/internetadventurer && cd internetadventurer && 
 
 | Step | What happens |
 |---|---|
-| System | git, gh and a container runtime (OrbStack on macOS, Docker Engine on Ubuntu), then [mise](https://mise.jdx.dev) |
+| System | git, gh and [Podman](https://podman.io) (the container runtime the servers run), then [mise](https://mise.jdx.dev) |
 | Toolchain | exactly what [`mise.toml`](mise.toml) pins: Node 26, pnpm 12, Python 3.15, uv, the Vercel and GitHub CLIs |
 | Packages | every package in the pnpm workspace (one lockfile), and Playwright's Chromium for the browser tests |
 | Services | in containers ([`compose.yaml`](apps/site/compose.yaml)): Postgres 18, and MinIO as the S3 store with both buckets |
@@ -93,8 +93,8 @@ gh repo clone internetadventurer/internetadventurer && cd internetadventurer && 
 
 Options: `--check` prints what it would do, `--no-system` skips installing system packages, `--no-browser` skips
 Playwright, and `--no-services` uses your own Postgres (set `DATABASE_URL` first, for example a Neon branch). macOS 15+
-on Apple silicon or Intel (Homebrew, then OrbStack or Docker Desktop) and Ubuntu 24.04+ or Debian 13 (apt and Docker
-Engine; the first run adds you to the `docker` group, so log out and back in if it asks, and run it again).
+on Apple silicon or Intel (Homebrew, then Podman) and Ubuntu 24.04+ or Debian 13 (apt, then rootless Podman).
+`CONTAINER_RUNTIME=docker` uses Docker instead.
 
 A whole new laptop, locked down first (disk encryption, passwords, passkeys, SSH and signing keys)? Follow
 [Your laptop from zero](ops/docs/laptop-from-zero.md), which ends here.
@@ -123,7 +123,7 @@ Every task is a `mise run` name (`mise tasks` lists them with what each does); t
 | `mise run setup` · `mise run doctor` | set up from a fresh clone · what's missing and how to fix it |
 | `mise run demo` | the whole site with a demo member and stand-ins, offline, on `http://localhost:8090` |
 | `mise run dev` | the site on `http://localhost:8000` (Vite, hot reload) with the API behind it; background work runs in-process |
-| `mise run services` | start Postgres and the S3 store in containers (`docker compose down` stops them; `down -v` starts clean) |
+| `mise run services` | start Postgres and the S3 store in containers (`apps/site/scripts/compose down` stops them; `down -v` starts clean) |
 | `mise run test` | the server tests (Vitest) against Postgres and stand-ins for Foursquare, S3 and mail |
 | `mise run build` then `mise run e2e` | the browser tests (Playwright): every journey through the whole app |
 | `mise run check` | every check that gates a deploy, in order, stopping at the first failure (`ia check` runs the same, without the ops checks) |
@@ -132,7 +132,7 @@ Every task is a `mise run` name (`mise tasks` lists them with what each does); t
 | `mise run sdk` · `mise run sdk:test` | regenerate the client libraries from the OpenAPI document · run each one's own tests ([docs/sdks.md](docs/sdks.md)) |
 | `mise run mobile` | the phone app's dev server ([mobile/](apps/mobile/README.md)) |
 | `mise run docs` | redraw the docs' banners, regenerate the environment list, check every link |
-| `docker compose --profile app up --build` | the production container image on `http://localhost:3000` (from `apps/site`) |
+| `apps/site/scripts/compose --profile app up --build` | the production container image on `http://localhost:3000` |
 | `mise run ia -- help` | the operations CLI (below) |
 
 ## What's in the repository

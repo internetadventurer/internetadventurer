@@ -11,10 +11,13 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "unused": "turbo run unused",
-    "dev": "pnpm --filter @internetadventurer/site dev",
-    "e2e": "pnpm --filter @internetadventurer/site e2e"
+    "dev": "turbo run dev --filter=@internetadventurer/site",
+    "e2e": "pnpm --filter @internetadventurer/site e2e",
+    "check": "turbo run typecheck unused build test",
+    "check:affected": "turbo run typecheck unused build test --affected"
   },
   "devDependencies": {
-    "turbo": "^2.11.13"
+    "turbo": "catalog:",
+    "typescript": "catalog:"
   }
 }

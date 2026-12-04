@@ -74,7 +74,7 @@ flowchart LR
     DEV["mise run dev<br/>:8000 web · :8001 API"]
     T["mise run test · mise run e2e"]
   end
-  subgraph compose["docker compose"]
+  subgraph compose["scripts/compose (Podman)"]
     DB[("Postgres 18<br/>:5433 · ia_dev")]
     S3[("MinIO S3<br/>:9000 · console :9001<br/>internetadventurer<br/>internetadventurer-backup")]
     APP["app (profile)<br/>production image · :3000"]
@@ -88,10 +88,10 @@ flowchart LR
 |---|---|---|
 | Postgres 18 | `postgresql://postgres@127.0.0.1:5433/ia_dev` | the tests create `ia_test…` and `ia_e2e` beside it |
 | MinIO (S3) | `http://127.0.0.1:9000`, console `http://127.0.0.1:9001` (`ia-local` / `ia-local-secret`) | both buckets; the first run copies the endpoint into Admin › Backups › Storage |
-| The app (optional) | `http://localhost:3000` | `docker compose --profile app up --build`: the production image, migrations first |
+| The app (optional) | `http://localhost:3000` | `scripts/compose --profile app up --build`: the production image, migrations first |
 
 Ports clash with something else? Set `IA_DB_PORT`, `IA_S3_PORT`, `IA_S3_CONSOLE_PORT` or `IA_APP_PORT` before
-`docker compose up` (and setup). `docker compose down -v` starts clean.
+`scripts/compose up` (and setup). `scripts/compose down -v` starts clean.
 
 ## The code
 

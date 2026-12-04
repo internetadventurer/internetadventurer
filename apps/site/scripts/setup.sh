@@ -3,8 +3,8 @@
 #   gh repo clone internetadventurer/internetadventurer && cd internetadventurer && mise run setup
 #
 # What it does (each step is skipped when already done, so it is safe to run again):
-#   1. system tools: Homebrew (macOS) or apt (Ubuntu) for git, gh, curl and a container runtime (OrbStack on macOS,
-#      Docker Engine on Ubuntu), then mise
+#   1. system tools: Homebrew (macOS) or apt (Ubuntu) for git, gh, curl and Podman (the container runtime the
+#      platform's servers run; scripts/compose uses Docker instead when CONTAINER_RUNTIME=docker), then mise
 #   2. the toolchain pinned in mise.toml: Node 26, Python 3.15, uv, the Vercel and GitHub CLIs
 #   3. the workspace packages (pnpm, from the repository root) and Playwright's Chromium for the browser tests
 #   4. local services in containers (compose.yaml): Postgres 18 and an S3 store with both buckets
@@ -36,15 +36,16 @@ if [ "$SYSTEM" = 1 ]; then
     have brew || run /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
     [ -x /opt/homebrew/bin/brew ] && eval "$(/opt/homebrew/bin/brew shellenv)"
     for p in git gh mise; do have "$p" || run brew install "$p"; done
-    have docker || run brew install --cask orbstack   # a light Docker runtime for macOS (Docker Desktop works too)
+    have podman || run brew install podman   # scripts/compose starts Podman's Linux machine when it's stopped
+    # podman compose hands off to a compose engine; Homebrew's Podman has none, and `up --wait` needs docker-compose
+    have docker-compose || run brew install docker-compose
   else
     run sudo apt-get update -qq
     run sudo apt-get install -y -qq git curl ca-certificates gnupg build-essential
     have gh || run sudo apt-get install -y -qq gh
-    have docker || run sudo apt-get install -y -qq docker.io docker-compose-v2
-    if have docker && ! docker info >/dev/null 2>&1 && ! id -nG | grep -qw docker; then
-      run sudo usermod -aG docker "$USER"; echo "  added you to the docker group: log out and back in (or run: newgrp docker), then run this again"
-    fi
+    have podman || run sudo apt-get install -y -qq podman   # rootless Podman
+    # podman compose hands off to docker-compose (it finds the plugin); `up --wait` needs it
+    [ -x /usr/libexec/docker/cli-plugins/docker-compose ] || have docker-compose || run sudo apt-get install -y -qq docker-compose-v2
     have mise || run sh -c 'curl -fsSL https://mise.run | sh'
     export PATH="$HOME/.local/bin:$PATH"
   fi
@@ -72,12 +73,12 @@ if [ "$SERVICES" = 0 ]; then
   bold "Local services: skipped (--no-services); using DATABASE_URL=${DATABASE_URL:-<from .env>}"
 else
 bold "Local services in containers (Postgres 18 on :${IA_DB_PORT:-5433}, S3 on :${IA_S3_PORT:-9000}, console on :${IA_S3_CONSOLE_PORT:-9001})"
-if ! docker info >/dev/null 2>&1; then
-  echo "  Docker isn't running: start OrbStack or Docker Desktop (macOS) or the docker service (Ubuntu: sudo systemctl start docker), then run this again." >&2
+if ! have podman && ! have docker && [ -z "${CONTAINER_RUNTIME:-}" ]; then
+  echo "  No container runtime: install Podman (brew install podman, or apt install podman), then run this again." >&2
   [ "$CHECK" = 1 ] || exit 1
 fi
-run docker compose up -d --wait db storage
-run docker compose run --rm buckets >/dev/null
+run ./scripts/compose up -d --wait db storage
+run ./scripts/compose run --rm buckets >/dev/null
 fi
 
 # ------------------------------------------------------------------------------------------- 5. settings ---

@@ -19,6 +19,10 @@ Each folder with its own rules has an `AGENTS.md`: [apps/site](apps/site/AGENTS.
 
 Tools: Node 26 and pnpm 12, pinned in `mise.toml`, `.node-version` and `package.json` (`engines`, `packageManager`);
 change them together. One lockfile (`pnpm-lock.yaml`) for every package; never add a `package-lock.json`.
+Shared tool versions (TypeScript 7.1, `@types/node`, Vitest, Playwright, tsx, Turbo) come from the `catalog:` in
+`pnpm-workspace.yaml`; a package asks for `catalog:`. The site's packages extend `@internetadventurer/tsconfig`.
+Local services run with Podman through `apps/site/scripts/compose` (`CONTAINER_RUNTIME=docker` for Docker); `pnpm dev`
+starts them first (`dev:services` in `turbo.json`). The SDKs are generated (`mise run sdk`): never edit them by hand.
 
 ## Rules
 

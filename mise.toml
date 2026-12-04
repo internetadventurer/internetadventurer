@@ -34,7 +34,7 @@ run = "pnpm dev"
 [tasks.services]
 description = "Start Postgres and the S3 store in containers (apps/site/compose.yaml)"
 dir = "apps/site"
-run = "docker compose up -d --wait db storage && docker compose run --rm buckets"
+run = "./scripts/compose up -d --wait db storage && ./scripts/compose run --rm buckets"
 
 # ---- build and test
 [tasks.build]

@@ -18,7 +18,8 @@
     "ia": "tsx bin/ia.ts",
     "check": "tsx bin/ia.ts check",
     "start": "node --import tsx server/node.ts",
-    "unused:prod": "knip --production --exclude files"
+    "unused:prod": "knip --production --exclude files",
+    "dev:services": "./scripts/compose up -d --wait db storage && ./scripts/compose run --rm buckets"
   },
   "dependencies": {
     "@better-auth/passkey": "^1.7.29",
@@ -47,19 +48,20 @@
     "pg": "^8.23.1",
     "resend": "^6.41.0",
     "temporal-polyfill": "^1.0.9",
-    "tsx": "^4.23.15"
+    "tsx": "catalog:"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.2",
+    "@internetadventurer/tsconfig": "workspace:*",
+    "@playwright/test": "catalog:",
     "@types/geojson": "^7946.0.16",
-    "@types/node": "^26.6.11",
+    "@types/node": "catalog:",
     "@types/pdfkit": "^0.17.7",
     "@types/pg": "^8.23.1",
     "drizzle-kit": "^0.31.11",
     "fflate": "^0.8.3",
     "knip": "^6.50.0",
-    "typescript": "7.1.0-beta",
-    "vitest": "^5.1.2"
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   },
   "bin": {
     "ia": "bin/ia.ts"
