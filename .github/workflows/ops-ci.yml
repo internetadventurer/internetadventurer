@@ -8,7 +8,7 @@ on:
 permissions: { contents: read }
 jobs:
   infra:
-    runs-on: ubuntu-26.04
+    runs-on: ${{ fromJSON(vars.CI_LINUX_RUNNER || '"ubuntu-26.04"') }}
     strategy:
       matrix: { stack: [storage, vercel, github, hetzner] }
     steps:
@@ -19,7 +19,7 @@ jobs:
       - run: tofu fmt -check -recursive ops/infra
       - run: tofu -chdir=ops/infra/${{ matrix.stack }} init -backend=false -input=false && tofu -chdir=ops/infra/${{ matrix.stack }} validate
   dns:
-    runs-on: ubuntu-26.04
+    runs-on: ${{ fromJSON(vars.CI_LINUX_RUNNER || '"ubuntu-26.04"') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
@@ -27,7 +27,7 @@ jobs:
         with: { working_directory: ops }
       - run: cd ops/infra/dns && GCP_PROJECT=check dnscontrol check
   jobs:
-    runs-on: ubuntu-26.04
+    runs-on: ${{ fromJSON(vars.CI_LINUX_RUNNER || '"ubuntu-26.04"') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: { persist-credentials: false }
