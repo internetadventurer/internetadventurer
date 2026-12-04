@@ -26,7 +26,21 @@ overrides:
   "@vercel/queue>@vercel/oidc": ^4.0.9
   "@esbuild-kit/core-utils>esbuild": ^0.25.12
 
-# Bleeding-edge pins are newer than pnpm's minimum release age.
+# Supply chain: a dependency can't run install scripts unless allowBuilds lists it, and a package that used to be published
+# with provenance can't come back without it (a common sign of a stolen publishing token).
+strictDepBuilds: true
+trustPolicy: no-downgrade
+# Reviewed 2026-12-04: Vercel's own packages, published without provenance after earlier releases had it. Same publisher
+# and repository; remove each line once a release with provenance is out.
+trustPolicyExclude:
+  - '@vercel/cli-config@0.4.0'
+  - '@vercel/cli-exec@1.0.1'
+  - '@vercel/functions@3.12.0'
+  - '@vercel/oidc@4.0.9'
+  - '@vercel/oidc@5.0.0'
+
+# Bleeding-edge pins are newer than pnpm's minimum release age. Each one is a dev tool chosen on purpose (TypeScript 7
+# support); review by 2027-01-15 and move to the next stable release, then delete its line.
 minimumReleaseAgeExclude:
   - 'vitest@5.2.0-beta.1'
   - '@playwright/test@1.66.0-alpha-2026-12-03'

@@ -23,6 +23,8 @@ in [vision.md](vision.md); each feature's requirements are in [prd/](prd/README.
 | Places | **Schools** ([schools](prd/schools.md)): the district and the nearest public schools by level, live from NCES | The street lookup names them, with their grades |
 | Data | Fill the state rules left empty (domicile filing, trust law) and metro statistics from Census tables | `ia-data report` shows them read, each with its source |
 | Stewardship | This plan, [governance](governance.md) and the terms say the same thing: a personal project, no guarantees, a foundation as the long-term vision | Published |
+| Platform | **Engineering standards** (done, [how we build](engineering.md)): the pre-push gate, engineering workers, a security policy, MCP scopes and 401/403, outbound-address checks, AI limits and evals, accessibility and a first-load budget | Every push passes them |
+| Operations | A **sync-lag figure** and an external uptime probe, so both [service objectives](../ops/docs/incidents.md#service-objectives) are measured; the first restore drills recorded | Both objectives have a number each month |
 
 ## Next (first half of 2027)
 

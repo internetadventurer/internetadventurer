@@ -4,6 +4,8 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { harness } from "./harness.js";
+import { sql } from "drizzle-orm";
+import { db } from "../server/db/client.js";
 
 let h: Awaited<ReturnType<typeof harness>>;
 beforeAll(async () => {
@@ -39,6 +41,9 @@ describe("KPIs", () => {
     // the browser batches events into one request
     expect((await v.post("/api/v1/public/event", { events: [{ name: "story_end", path: "/journey/some-slug" }, { name: "pin_click", path: "/place/united-states" }] })).status).toBe(204);
     await v.post("/api/v1/public/event", { name: "steal_cookies", path: "/" });                     // ignored
+    // a page's error in the browser: its type and route only; anything else in the detail is dropped
+    await v.post("/api/v1/public/event", { name: "client_error", path: "/journey/some-slug", detail: "TypeError" });
+    await v.post("/api/v1/public/event", { name: "client_error", path: "/explorer", detail: "Cannot read secret of user 42" });
     await v.req("/api/v1/public/event", { method: "POST", json: { name: "referral", detail: "https://dnt.example/" }, headers: { dnt: "1" } });
     await v.req("/api/v1/public/event", { method: "POST", json: { name: "referral", detail: "https://gpc.example/" }, headers: { "sec-gpc": "1" } });
     await v.post("/api/v1/public/beacon", { path: "/journey/some-slug" });
@@ -49,6 +54,10 @@ describe("KPIs", () => {
     expect(kpi(r, "Returning readers").value).toBe(50);
     expect(kpi(r, "Travel story completion").value).toBe(100);
     expect(kpi(r, "Map interactions").value).toBeGreaterThan(0);
+    const { flush } = await import("../server/features/analytics.js");
+    await flush();
+    const errs = (await db().execute(sql`select a, b from ui_daily where kind = 'error' and b like 'browser %' order by b`)).rows;
+    expect(errs).toEqual([{ a: "/explorer", b: "browser Error" }, { a: "/journey/:slug", b: "browser TypeError" }]);
   });
 
   it("keeps a privacy incident log, and the 30-day count follows it", async () => {

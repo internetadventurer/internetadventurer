@@ -346,8 +346,8 @@ flowchart LR
 ```
 
 Vercel builds from Root Directory `apps/site`, with files outside it included (the workspace, `docs/`), and deploys
-every push to `main`; branches get previews. Nothing checks a push for you while GitHub Actions is paused, so run
-`mise run check` (or `ia deploy`) first. The container path builds the same code into one image
+every push to `main`; branches get previews. There is no CI: `mise run check` (or `ia deploy`) runs first, and
+`.githooks/pre-push` refuses a push to `main` that hasn't passed it. The container path builds the same code into one image
 (`deploy/Containerfile`), with a Helm chart for Kubernetes; `server/node.ts` reads `vercel.json`, so routing and
 headers match, and the browser tests run through it on every change.
 

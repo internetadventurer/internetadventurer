@@ -16,7 +16,7 @@ if (tool === "Bash") {
   // `git push`, also with global options first (`git -C dir push`, `git -c k=v push`, `git --git-dir=… push`)
   const GIT = /\bgit(?:\s+(?:-C\s+\S+|-c\s+\S+|--(?:git-dir|work-tree|namespace)(?:=|\s+)\S+|--no-pager|--no-optional-locks))*\s+push\b([^;&|\n]*)/g;
   if (/\bgh\s+pr\s+merge\b/.test(cmd) || /\bgh\s+api\b[^|;&\n]*\/merges?\b/.test(cmd))
-    block("Merging on GitHub skips `mise run check`. Merge locally, run the check, then push main.");
+    block("Merging on GitHub deploys main without `mise run check`. Merge locally, run the check, then push main.");
   for (const m of cmd.matchAll(GIT)) {
     const words = m[1].trim().split(/\s+/).filter((w) => w && !w.startsWith("-"));
     const specs = words.slice(1); // after the remote

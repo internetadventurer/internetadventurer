@@ -45,7 +45,9 @@ export class FakeFoursquare {
   checkins: any[] = [];
   firecrawlCalls: string[] = [];
   castleLookups = 0;
-  climateCalls = 0; holidayCalls = 0; schoolCalls = 0; aiCalls = 0; aiPrompts: string[] = [];
+  climateCalls = 0; holidayCalls = 0; schoolCalls = 0; aiCalls = 0; aiPrompts: string[] = []; aiSystems: string[] = [];
+  /** Set to "refusal" or "max_tokens" to answer the next AI call that way. */
+  aiStop: string | null = null;
   gplacesCalls: { q: string; mask?: string; key?: string }[] = [];
   osmCalls: string[] = [];
   lists: Record<string, string[]>;
@@ -302,7 +304,9 @@ export class FakeFoursquare {
     app.post("/anthropic/v1/messages", async (c) => {
       this.aiCalls++;
       if (!c.req.header("x-api-key")) return c.json({ error: { type: "authentication_error" } }, 401);
-      const b: any = await c.req.json(); this.aiPrompts.push(b.messages[0].content);
+      const b: any = await c.req.json(); this.aiPrompts.push(b.messages[0].content); this.aiSystems.push(String(b.system ?? ""));
+      if (this.aiStop) { const stop_reason = this.aiStop; this.aiStop = null;
+        return c.json({ content: [{ type: "text", text: "{\"days\": [" }], stop_reason, usage: { input_tokens: 1000, output_tokens: 500 } }); }
       const prompt = String(b.messages[0].content);
       if (/travel story/.test(prompt)) {   // a story draft: names the first place it was given, invents nothing
         const place = /"places":\[\{"name":"([^"]+)"/.exec(prompt)?.[1] ?? "the first stop";

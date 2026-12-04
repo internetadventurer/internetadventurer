@@ -45,7 +45,7 @@ function useStatus() {
 
 const PUBLIC_PATHS = new Set(["/", "/places", "/you", "/play", "/features", "/use-cases", "/community", "/games", "/games/guess", "/games/higher-lower", "/privacy-policy", "/terms-of-use", "/built-with", "/authentication/login", "/authentication/signup", "/authentication/reset",
   "/open", "/open/philosophy", "/open/community", "/open/data", "/open/platform", "/open/source", "/open/governance", "/open/contribute", "/open/solutions", "/open/federated", "/open/impact", "/open/vision", "/open/research", "/places/world", "/places/lists", "/places/streets", "/places/compare", "/legal", "/data"]);  // plus /u/<handle>; the rest needs an approved account
-const isPublic = (path: string) => PUBLIC_PATHS.has(path) || path.startsWith("/users/") || path.startsWith("/u/") || path.startsWith("/journey/") || path === "/newsletter" || path === "/contact" || path === "/developers" || path === "/platform" || path.startsWith("/platform/documentation") || path === "/platform/gallery" || path === "/platform/guidelines" || path.startsWith("/platform/case-studies/") || path.startsWith("/platform/developers") || path === "/oauth/authorize" || path.startsWith("/place/") || path.startsWith("/places/world/") || /^\/places\/(heritage|parks|trails|best|move|licences|street)(\/|$)/.test(path) || path === "/open/data/places" || path === "/tours" || path.startsWith("/tours/") || path.startsWith("/j/") || path.startsWith("/games/") || path.startsWith("/invite/") || path.startsWith("/seen/") || path.startsWith("/t/") || path === "/seasons";
+const isPublic = (path: string) => PUBLIC_PATHS.has(path) || path.startsWith("/users/") || path.startsWith("/u/") || path.startsWith("/journey/") || path === "/newsletter" || path === "/contact" || path === "/platform" || path.startsWith("/platform/documentation") || path === "/platform/gallery" || path === "/platform/guidelines" || path.startsWith("/platform/case-studies/") || path === "/oauth/authorize" || path.startsWith("/place/") || path.startsWith("/places/world/") || /^\/places\/(heritage|parks|trails|best|move|licences|street)(\/|$)/.test(path) || path === "/open/data/places" || path === "/tours" || path.startsWith("/tours/") || path.startsWith("/j/") || path.startsWith("/games/") || path.startsWith("/invite/") || path.startsWith("/seen/") || path.startsWith("/t/") || path === "/seasons";
 
 function SignInCard(props: { pending: boolean }) {
   return (
@@ -185,8 +185,16 @@ export function Layout() {
   const site = useQuery(() => ({ queryKey: ["site"], queryFn: () => get<{ disabled: boolean }>("/api/v1/public/site"), staleTime: 60_000 }));
   const off = () => site.status === "success" && site.data.disabled && !approved(ses.data) && !/^\/(authentication|j)\//.test(loc().pathname);
   createEffect(() => off() && loc().pathname !== "/", (go) => { if (go) void router.navigate({ to: "/", replace: true }); });
+  // after moving to another page, keyboard and screen-reader focus starts at the new page's content (not the old link)
+  // (only after someone followed a link or a button, so the first load leaves focus alone and Tab reaches the skip link)
+  createEffect(() => loc().pathname, () => {
+    const from = document.activeElement;
+    if (!from || from === document.body || from.id === "main") return;
+    queueMicrotask(() => document.getElementById("main")?.focus({ preventScroll: true }));
+  });
   return (
     <Show when={!off()} fallback={<SiteOff />}>
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-xl focus:bg-card focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:shadow-lg">Skip to content</a>
     <div class="flex min-h-screen">
       <aside class="topo sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r bg-card/60 px-3 py-5 backdrop-blur md:flex">
         <Link to="/" class="mb-6 px-2"><Wordmark /></Link>
@@ -271,7 +279,7 @@ export function Layout() {
         </div>
       </aside>
       <SearchOverlay />
-      <main class="flex min-h-screen min-w-0 flex-1 flex-col" data-section={sectionOf(loc().pathname)}>
+      <main id="main" tabindex="-1" class="flex min-h-screen min-w-0 flex-1 flex-col outline-none" data-section={sectionOf(loc().pathname)}>
         <Show when={!online()}><div role="status" class="sticky top-0 z-30 bg-warn px-4 py-1.5 text-center text-xs font-semibold text-primary-foreground">You're offline: showing the copy saved on this device.</div></Show>
         <Show when={online() && serverOffline()}>{(at) => (
           <div role="status" data-testid="server-offline" class="sticky top-0 z-30 bg-warn px-4 py-1.5 text-center text-xs font-semibold text-primary-foreground">

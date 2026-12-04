@@ -51,15 +51,21 @@ export function view(body: { path?: unknown; from?: unknown; member?: unknown })
 /**
  * What readers do on public pages, counted like page views (per day, never who): a story read to its end, a map
  * opened, moved or a pin clicked, the site a visit arrived from (its domain only), and whether this browser was here
- * in the last 30 days (worked out in the browser; only yes or no is sent).
+ * in the last 30 days (worked out in the browser; only yes or no is sent). Also an error a page hit in the browser: only
+ * its type (TypeError) and the page's route, never its message, which could hold someone's data.
  */
-const READER = new Set(["story_end", "map_open", "map_pan", "pin_click", "referral", "returning"]);
+const READER = new Set(["story_end", "map_open", "map_pan", "pin_click", "referral", "returning", "client_error"]);
 export function event(body: { name?: unknown; path?: unknown; detail?: unknown }) {
   const name = String(body?.name ?? "");
   if (!READER.has(name)) return false;
   let detail = "";
   if (name === "referral") {
     try { detail = new URL(String(body?.detail)).hostname.replace(/^www\./, "").toLowerCase().slice(0, 100); } catch { return false; }
+  } else if (name === "client_error") {
+    const r = route(body?.path), kind = /^[A-Za-z]{1,40}$/.test(String(body?.detail)) ? String(body.detail) : "Error";
+    if (!r || r.startsWith("/api/")) return false;
+    bump("error", r, `browser ${kind}`);
+    return true;
   } else if (name === "returning") {
     if (body?.detail !== "yes" && body?.detail !== "no") return false;
     detail = String(body.detail);

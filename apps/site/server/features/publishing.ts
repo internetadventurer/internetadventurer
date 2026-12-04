@@ -223,7 +223,7 @@ Use ONLY the facts in the journey below: its places, cities, dates, categories a
 prices, distances, weather, people or any other fact that is not in it. Where a sentence would need a fact you don't have, leave it out.
 Answer with JSON only, exactly: {"title":"...","summary":"one or two sentences","body":"Markdown: a short intro, then one paragraph per day under '### Day N' headings","check":["each thing the traveller should confirm or add"]}
 Journey: ${JSON.stringify(input)}`;
-  const r = await ai.complete(prompt, 2_500, "The story draft");
+  const r = await ai.complete(prompt, 2_500, "The story draft", { uid });
   let j: any;
   try { j = JSON.parse(r.text.slice(r.text.indexOf("{"), r.text.lastIndexOf("}") + 1)); } catch { throw bad("The AI's draft couldn't be read; try again.", 409); }
   const draft = { title: str(j?.title, 120) ?? p.title, summary: str(j?.summary, 300), body: str(j?.body, 20_000),

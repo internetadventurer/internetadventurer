@@ -1,4 +1,4 @@
-import { omit, For } from "solid-js";
+import { children as resolve, createEffect, omit, For } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { cn } from "~/lib/utils";
 
@@ -29,13 +29,24 @@ export function Textarea(props: JSX.TextareaHTMLAttributes<HTMLTextAreaElement>)
   return <textarea class={cn(field, l.class)} {...rest} />;
 }
 /** A labelled field with optional help and an error, the same in every form. */
+/** A labelled control. The help and the error are tied to the control (aria-describedby, aria-invalid), so a screen
+ * reader hears them with it, and the error starts with "Error:" for people who can't see its colour. */
 export function Field(props: { id: string; label: string; help?: JSX.Element; error?: string; required?: boolean; children: JSX.Element; class?: string }) {
+  const child = resolve(() => props.children);
+  createEffect(() => [child(), props.help, props.error] as const, ([c, help, error]) => {
+    const el = (Array.isArray(c) ? c : [c]).find((n): n is HTMLElement => n instanceof HTMLElement);
+    if (!el) return;
+    const target = el.matches("input, select, textarea") ? el : el.querySelector<HTMLElement>("input, select, textarea") ?? el;
+    const ids = [help ? `${props.id}-help` : "", error ? `${props.id}-error` : ""].filter(Boolean).join(" ");
+    if (ids) target.setAttribute("aria-describedby", ids); else target.removeAttribute("aria-describedby");
+    if (error) target.setAttribute("aria-invalid", "true"); else target.removeAttribute("aria-invalid");
+  });
   return (
     <div class={cn("space-y-1.5", props.class)}>
       <label for={props.id} class="block text-sm font-medium">{props.label}{props.required ? <span class="text-bad" aria-hidden="true"> *</span> : null}</label>
-      {props.children}
+      {child()}
       {props.help ? <p id={`${props.id}-help`} class="text-xs text-muted-foreground">{props.help}</p> : null}
-      {props.error ? <p class="text-xs text-bad" role="alert">{props.error}</p> : null}
+      {props.error ? <p id={`${props.id}-error`} class="text-xs text-bad" role="alert"><span class="sr-only">Error: </span>{props.error}</p> : null}
     </div>
   );
 }

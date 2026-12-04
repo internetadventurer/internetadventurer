@@ -3,7 +3,7 @@
     "name": "Internet Adventurer",
     "slug": "internetadventurer",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/icon.png",
     "scheme": "com.internetadventurer.app",
     "userInterfaceStyle": "automatic",

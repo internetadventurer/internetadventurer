@@ -34,6 +34,7 @@ export const PAGES: { file: string; slug: string; title: string; line: string; e
   { file: "docs/vision.md", slug: "vision", eyebrow: "Product", title: "Vision", line: "what we're building, and the rules we keep while building it." },
   { file: "docs/governance.md", slug: "governance", eyebrow: "Policy", title: "Governance", line: "who owns what, who runs it, and where it's going." },
   { file: "docs/giving-back.md", slug: "giving-back", eyebrow: "Data", title: "Giving back", line: "the open map communities we build on, and how we return the favour." },
+  { file: "docs/engineering.md", slug: "engineering", eyebrow: "Contributors", title: "How we build", line: "small checked steps, separate builders and reviewers, standards for every layer." },
   { file: "docs/contributing.md", slug: "contributing", eyebrow: "Everyone", title: "Contributing", line: "add what you know, with its source, as open data." },
   { file: "docs/localization.md", slug: "localization", eyebrow: "Developers", title: "Localization", line: "the site in your language." },
   { file: "COMPLIANCE.md", slug: "compliance", eyebrow: "Policy", title: "Foursquare compliance", line: "How the site stays within Foursquare's terms." },

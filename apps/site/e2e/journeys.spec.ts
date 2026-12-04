@@ -833,10 +833,7 @@ test("admin overview: a jump-off point with quick approve, cost mode, alerts and
   await signIn(ap, "max");
   await asker.close();
   await signIn(page, "owner");
-  await page.goto("/admin/costs");                                   // old links redirect to /administration
-  await expect(page).toHaveURL(/\/administration\/costs$/);
-  await page.goto("/admin");
-  await expect(page).toHaveURL(/\/administration$/);
+  await page.goto("/administration");
   const ov = page.getByTestId("admin-overview");
   await expect(ov).toBeVisible();
   await expect(page.getByTestId("subnav-admin").getByRole("link")).toHaveCount(15);
@@ -1881,8 +1878,7 @@ test("developers: read the docs signed out, create an app in the wizard, copy a 
   // a visitor reads the platform section and calls the open API with no credential
   const ctx = await browser.newContext({ serviceWorkers: "block" });
   const v = await ctx.newPage();
-  await v.goto("/developers");
-  await expect(v).toHaveURL(/\/platform\/documentation$/);
+  await v.goto("/platform/documentation");
   await expect(v.getByRole("heading", { name: "Getting started", level: 1 })).toBeVisible();
   await expect(v.getByTestId("platform-nav")).toBeVisible();
   await expect(v.getByTestId("open-dashboard")).toBeVisible();
@@ -1914,8 +1910,7 @@ test("developers: read the docs signed out, create an app in the wizard, copy a 
   await v.goto("/platform");
   await expect(v.getByRole("heading", { name: "What people build" })).toBeVisible();
   await expect(v.getByRole("heading", { name: "Get started" })).toBeVisible();
-  await v.goto("/platform/developers/case-studies/dustinwhittle-com");
-  await expect(v).toHaveURL(/\/platform\/case-studies\/dustinwhittle-com$/);
+  await v.goto("/platform/case-studies/dustinwhittle-com");
   await expect(v.getByTestId("case-study")).toContainText("left Foursquare");
   await v.goto("/platform/guidelines");
   await expect(v.getByTestId("guidelines")).toContainText("Treat members' data as theirs");
@@ -1925,8 +1920,7 @@ test("developers: read the docs signed out, create an app in the wizard, copy a 
   if (!(await (await page.request.get("/api/v1/trips")).json()).trips?.length) {
     await page.request.post("/api/v1/sync/restart", { data: {} }); await settled(page);
   }
-  await page.goto("/platform/developers/dashboard");
-  await expect(page).toHaveURL(/\/platform\/dashboard$/);
+  await page.goto("/platform/dashboard");
   await page.getByTestId("app-new").click();
   const wiz = page.getByTestId("app-wizard");
   await wiz.getByLabel("App name").fill("My website");

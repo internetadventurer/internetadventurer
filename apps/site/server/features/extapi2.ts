@@ -96,6 +96,16 @@ export async function propose(c: Caller, kind: "place" | "checkin", target: stri
   const raw = (b.changes && typeof b.changes === "object" ? b.changes : b) as Record<string, unknown>;
   const changes = Object.fromEntries(Object.entries(raw).filter(([k]) => allowed.includes(k)));
   if (!Object.keys(changes).length) throw bad(`Propose at least one of: ${allowed.join(", ")}.`);
+  // check the values now, so a member never sees a proposal that can't be applied
+  const num = (k: string, lo: number, hi: number) => {
+    const v = changes[k];
+    if (k in changes && !((typeof v === "number" || (typeof v === "string" && v.trim() !== "")) && Number.isFinite(Number(v)) && Number(v) >= lo && Number(v) <= hi))
+      throw bad(`${k} must be a number from ${lo} to ${hi}.`);
+  };
+  num("lat", -90, 90); num("lng", -180, 180); num("utc_offset_minutes", -720, 840);
+  if ("url" in changes && changes.url != null && !/^https?:\/\/[^\s]{1,500}$/.test(String(changes.url))) throw bad("url must be a web address (http or https).");
+  if ("at" in changes && !Number.isFinite(typeof changes.at === "number" ? changes.at : Date.parse(String(changes.at)))) throw bad("at must be a time (seconds or an ISO date).");
+  for (const [k, v] of Object.entries(changes)) if (typeof v === "string" && v.length > 2000) throw bad(`${k} is too long (2,000 characters at most).`);
   if (kind === "place") await getPlace({ ...c, scopes: [...c.scopes, "places"] }, target); else await oneCheckin(c, target);
   const open = await queryOne<{ n: number }>(db(), sql`select count(*)::int n from proposals where user_id = ${c.uid} and app_id is not distinct from ${c.appId} and state = 'pending'`);
   if (Number(open?.n ?? 0) >= 100) throw bad("This app has 100 proposals waiting for this member; wait for answers first.", 409);

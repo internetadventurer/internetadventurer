@@ -30,7 +30,7 @@ One section, `/platform`, with the site's width and header, a sub-navigation and
 | Account › Suggestions | Changes apps proposed to the member's places and check-ins, to accept or decline |
 | Admin › Developers | Every app, the review queue (a badge on Admin's menu) and the levers |
 
-Every older address (`/developers`, `/platform/developers/…`) redirects to its new page. Code examples are highlighted
+Code examples are highlighted
 with Shiki (`web/src/lib/highlight.ts`: grammars loaded on first use, a small built-in Ruby grammar, HTTP as plain
 text, the JavaScript regex engine), and each has a copy button.
 
@@ -58,7 +58,7 @@ the client libraries and the Postman collection):
 | --- | --- | --- |
 | REST | `/api/external/v1/...` | `server/routes/external.ts` registers a route per operation and records every request for usage |
 | OpenAPI 3.1 | `/api/external/v1/openapi.json` | built from the same list; bearer and OAuth 2 security schemes |
-| MCP | `POST /api/external/mcp` | stateless JSON-RPC; each operation is a tool (`listPlaces` becomes `list_places`), except the streamed exports |
+| MCP | `POST /api/external/mcp` | stateless JSON-RPC (protocol 2025-06-18 or 2025-03-26, batches of up to 10); each operation is a tool (`listPlaces` becomes `list_places`), except the streamed exports and privacy zones. `tools/list` shows only what the credential's scopes allow; a call without a credential answers 401, one without the scope 403 `insufficient_scope`, both with `WWW-Authenticate`. Edits and deletes are marked destructive |
 
 Add an operation to `OPS` and it appears in all three. The data access is in `server/features/extapi.ts`, OAuth in
 `server/features/oauth.ts`, webhooks in `server/features/webhooks.ts`, and the admin and gallery in

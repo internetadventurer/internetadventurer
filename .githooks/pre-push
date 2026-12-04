@@ -1,0 +1,10 @@
+#!/bin/sh
+# @purpose Git pre-push hook: refuses a push to main (which deploys production) whose commit hasn't passed `mise run check`.
+# @why     The Claude hook only sees Claude's own commands; this covers every push from this clone (a terminal, an editor).
+#          `mise run setup` sets core.hooksPath to .githooks. Skip once with `git push --no-verify` only if you know why.
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$remote_ref" = "refs/heads/main" ] || continue
+  [ "$local_sha" = "0000000000000000000000000000000000000000" ] && { echo "Deleting main is not allowed." >&2; exit 1; }
+  node "$(git rev-parse --show-toplevel)/.claude/hooks/checked-tree.mjs" verify "$local_sha" || exit 1
+done
+exit 0

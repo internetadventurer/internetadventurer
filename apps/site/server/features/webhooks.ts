@@ -15,6 +15,7 @@ import { sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import { db, queryOne, queryRows } from "../db/client.js";
 import { seal, unseal } from "./seal.js";
+import { publicRequest, whyNotPublic } from "../security/outbound.js";
 
 /** Each event and the scope a connection needs to receive it. */
 export const EVENTS: Record<string, { scope: string; about: string }> = {
@@ -46,14 +47,17 @@ export async function list(uid: string, appId: string) {
   const hooks = await queryRows<any>(db(), sql`select id, url, events, active, created_at, last_status, last_at, failures from webhooks where app_id = ${appId} order by created_at`);
   return { webhooks: hooks, events: EVENTS };
 }
+/** An endpoint on the public internet: https, a public host name (see security/outbound.ts). Local addresses work only
+ * while developing. Throws with the reason. */
 const httpsUrl = (v: unknown) => {
-  try { const u = new URL(String(v ?? "").trim()); return u.protocol === "https:" || (u.protocol === "http:" && ["localhost", "127.0.0.1"].includes(u.hostname)) ? u.href : null; }
-  catch { return null; }
+  const raw = String(v ?? "").trim();
+  const why = whyNotPublic(raw, { path: true });
+  if (why) throw bad(`The endpoint ${why}.`);
+  return new URL(raw).href;
 };
 export async function create(uid: string, appId: string, b: { url?: unknown; events?: unknown }) {
   await ownApp(uid, appId);
   const url = httpsUrl(b.url);
-  if (!url) throw bad("The endpoint must be an https address.");
   const events = [...new Set(Array.isArray(b.events) ? b.events.map(String) : [])].filter((e) => e in EVENTS);
   if (!events.length) throw bad(`Choose events: ${Object.keys(EVENTS).join(", ")}.`);
   const n = await queryOne<{ n: number }>(db(), sql`select count(*)::int n from webhooks where app_id = ${appId}`);
@@ -74,7 +78,6 @@ export async function update(uid: string, id: string, b: { events?: unknown; act
   const events = b.events !== undefined ? [...new Set(Array.isArray(b.events) ? b.events.map(String) : [])].filter((e) => e in EVENTS) : h.events;
   if (!events.length) throw bad("Leave at least one event.");
   const url = b.url !== undefined ? httpsUrl(b.url) : h.url;
-  if (!url) throw bad("The endpoint must be an https address.");
   const active = b.active !== undefined ? Boolean(b.active) : h.active;
   await db().execute(sql`update webhooks set events = array(select jsonb_array_elements_text(${JSON.stringify(events)}::jsonb)), url = ${url}, active = ${active},
     failures = ${active && !h.active ? 0 : h.failures} where id = ${id}`);
@@ -133,12 +136,13 @@ async function attempt(id: string) {
   const body = JSON.stringify(d.payload), ts = now(), started = Date.now();
   let code: number | null = null, text = "";
   try {
-    const r = await fetch(d.url, { method: "POST", redirect: "manual", signal: AbortSignal.timeout(10_000),
+    // the address is checked as it connects, so a name pointed somewhere private later still can't be reached
+    const r = await publicRequest(d.url, { method: "POST", timeoutMs: 10_000,
       headers: { "content-type": "application/json", "user-agent": "InternetAdventurer-Webhooks/1.0",
         "webhook-id": d.id, "webhook-timestamp": String(ts), "webhook-signature": sign(unseal(purpose, d.secret), d.id, ts, body) }, body });
     code = r.status;
-    text = (await r.text().catch(() => "")).slice(0, 500);
-  } catch (e: any) { text = String(e?.cause?.code ?? e?.name ?? e?.message ?? "failed").slice(0, 200); }
+    text = r.text.slice(0, 500);
+  } catch (e: any) { text = String(e?.code === "EPRIVATE" ? e.message : e?.cause?.code ?? e?.code ?? e?.message ?? "failed").slice(0, 200); }
   const ok = code != null && code >= 200 && code < 300, tries = Number(d.attempts) + 1;
   const state = ok ? "delivered" : tries > RETRY.length ? "failed" : "pending";
   await db().execute(sql`update webhook_deliveries set attempts = ${tries}, state = ${state}, response_code = ${code}, response_body = ${text},

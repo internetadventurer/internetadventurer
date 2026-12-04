@@ -1,6 +1,7 @@
 ---
 name: ship
 description: Ship a finished change to production - check, commit, push main, confirm the Vercel deploy and runtime errors. Use when a change is done and should go live.
+disable-model-invocation: true
 ---
 # Ship
 

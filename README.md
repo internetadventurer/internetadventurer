@@ -159,7 +159,7 @@ internetadventurer/
 ├── ops/                      how it runs in production: infrastructure as code, the monthly data jobs, every operational how-to (ops/README.md)
 ├── docs/                     every product and engineering guide (start at docs/README.md); docs/assets holds the banners
 ├── .devcontainer/            the dev container: the toolchain and services, ready
-├── .github/workflows/        ci, ops-* (the scheduled data jobs), image, links: dormant while GitHub Actions is paused
+├── .github/workflows/        ops-* (the monthly data jobs) and image (the container): dormant while GitHub Actions is paused
 ├── mise.toml                 the toolchain and every task (mise tasks)
 └── package.json  pnpm-workspace.yaml  turbo.json    the pnpm workspace and Turborepo's tasks
 ```

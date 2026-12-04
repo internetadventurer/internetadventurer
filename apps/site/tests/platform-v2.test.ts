@@ -60,6 +60,9 @@ describe("external API, everything the site can do", () => {
     const place = (await json("/places?limit=1")).places[0];
     expect((await json(`/places/${place.id}`)).place).toMatchObject({ id: place.id, name: place.name });
     expect((await api(`/places/${place.id}/proposals`, { method: "POST", json: { changes: { bogus: 1 } } })).status).toBe(400);
+    // values are checked when proposed, so the member never sees one that can't be applied
+    for (const changes of [{ lat: 123 }, { lng: "east" }, { lat: "" }, { url: "javascript:alert(1)" }, { name: "x".repeat(2001) }])
+      expect((await api(`/places/${place.id}/proposals`, { method: "POST", json: { changes } })).status).toBe(400);
     const p = await api(`/places/${place.id}/proposals`, { method: "POST", json: { changes: { name: "Better Name" }, note: "It was renamed." } });
     expect(p.status).toBe(201);
     const { proposal } = await p.json();

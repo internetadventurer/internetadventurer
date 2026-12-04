@@ -145,8 +145,6 @@ const routes = {
   useCases: r("/use-cases", UseCases),
   atlas: r("/atlas", Atlas, true),
   best: r("/best", Best, true),
-  top: createRoute({ getParentRoute: () => root, path: "/top", validateSearch: strings,
-    beforeLoad: ({ search }) => { throw redirect({ to: "/best", search: { ...(search as any), view: "leaderboard" } as any }); } }),
   lists: r("/lists", Lists, true),
   list: r("/lists/$listId", ListDetail),
   account: r("/account", Account),
@@ -185,10 +183,6 @@ const routes = {
   profileSettings: r("/profile", ProfileSettings),
   admin: r("/administration", Admin),
   adminTab: r("/administration/$tab", Admin, true),
-  // the old address keeps working
-  adminOld: createRoute({ getParentRoute: () => root, path: "/admin", beforeLoad: () => { throw redirect({ to: "/administration" }); } }),
-  adminOldTab: createRoute({ getParentRoute: () => root, path: "/admin/$tab",
-    beforeLoad: ({ params }: any) => { throw redirect({ to: "/administration/$tab", params: { tab: params.tab } } as any); } }),
   login: r("/authentication/login", Login, true),
   signup: r("/authentication/signup", SignUp, true),
   reset: r("/authentication/reset", ResetPassword, true),
@@ -206,15 +200,8 @@ const routes = {
   journey: r("/journey/$slug", JourneyPage),
   newsletter: r("/newsletter", Newsletter, true),
   contact: r("/contact", Contact, true),
-  // the developer platform, one section: the landing page, the documentation, the gallery, the guidelines and the dashboard.
-  // Its earlier addresses (/developers, /platform/developers/…) keep working.
-  developersOld: createRoute({ getParentRoute: () => root, path: "/developers", beforeLoad: () => { throw redirect({ to: "/platform/documentation" as any }); } }),
-  developersOld2: createRoute({ getParentRoute: () => root, path: "/platform/developers", beforeLoad: () => { throw redirect({ to: "/platform/documentation" as any }); } }),
-  devDashboardOld: createRoute({ getParentRoute: () => root, path: "/platform/developers/dashboard", beforeLoad: () => { throw redirect({ to: "/platform/dashboard" as any }); } }),
-  appGalleryOld: createRoute({ getParentRoute: () => root, path: "/platform/developers/apps", beforeLoad: () => { throw redirect({ to: "/platform/gallery" as any }); } }),
-  caseStudyOld: createRoute({ getParentRoute: () => root, path: "/platform/developers/case-studies/$slug",
-    beforeLoad: ({ params }) => { throw redirect({ to: "/platform/case-studies/$slug" as any, params: params as any }); } }),
   countryDays: r("/days-per-country", CountryDays),
+  // the developer platform, one section: the landing page, the documentation, the gallery, the guidelines and the dashboard.
   platform: r("/platform", Platform),
   docsHome: r("/platform/documentation", DocsHome),
   quickstart: r("/platform/documentation/quickstart", Quickstart),
@@ -231,9 +218,6 @@ const routes = {
   oauthConsent: r("/oauth/authorize", OAuthConsent, true),
   photoLibrary: r("/photos", PhotoLibrary),
   timeline: r("/timeline", Timeline),
-  // a connection's page is their profile now: one page, filtered to what each viewer may see
-  person: createRoute({ getParentRoute: () => root, path: "/people/$handle",
-    beforeLoad: ({ params }: any) => { throw redirect({ to: "/users/$handle", params: { handle: params.handle } } as any); } }),
   invite: r("/invite/$token", Invite),
   safety: r("/safety", Safety),
   safetyPerson: r("/safety/$handle", SafetyPerson),
@@ -276,8 +260,8 @@ const routes = {
   trails: r("/places/trails", Trails, true),
 };
 
-const routeTree = root.addChildren([routes.timeline, routes.circles, routes.circle, routes.checkIn, routes.myPlace, routes.privacyCenter, routes.myJourneys, routes.myJourney, routes.editorial, routes.journey, routes.newsletter, routes.contact, routes.countryDays, routes.developersOld, routes.developersOld2, routes.devDashboardOld, routes.appGalleryOld, routes.caseStudyOld, routes.platform, routes.docsHome, routes.quickstart, routes.libraries, routes.reference, routes.examples, routes.webhooksDoc, routes.guidelines, routes.devDashboard, routes.newApp, routes.appDetail, routes.appGallery, routes.caseStudy, routes.oauthConsent, routes.photoLibrary, routes.person, routes.invite, routes.safety, routes.safetyPerson, routes.seen, routes.overview, routes.you, routes.play, routes.features, routes.useCases, routes.explore, routes.checkins, routes.places, routes.atlas, routes.best, routes.top, routes.lists,
-  routes.list, routes.account, routes.privacy, routes.terms, routes.builtWith, routes.open, routes.openPhilosophy, routes.openCommunity, routes.openData, routes.openPlatform, routes.openSource, routes.openGovernance, routes.openContribute, routes.openSolutions, routes.openFederated, routes.openImpact, routes.openVision, routes.openResearch, routes.world, routes.place, routes.placeGuide, routes.legal, routes.dataRef, routes.progress, routes.community, routes.explorer, routes.explorerShort, routes.profileSettings, routes.admin, routes.adminTab, routes.adminOld, routes.adminOldTab, routes.login, routes.signup, routes.reset, routes.trips, routes.journal, routes.friends, routes.habits, routes.story, routes.storyCompare, routes.wonders, routes.tastes, routes.journeys, routes.tours, routes.tour, routes.plans, routes.plan, routes.continent, routes.bestLists, routes.streets, routes.compare, routes.weekend,
+const routeTree = root.addChildren([routes.timeline, routes.circles, routes.circle, routes.checkIn, routes.myPlace, routes.privacyCenter, routes.myJourneys, routes.myJourney, routes.editorial, routes.journey, routes.newsletter, routes.contact, routes.countryDays, routes.platform, routes.docsHome, routes.quickstart, routes.libraries, routes.reference, routes.examples, routes.webhooksDoc, routes.guidelines, routes.devDashboard, routes.newApp, routes.appDetail, routes.appGallery, routes.caseStudy, routes.oauthConsent, routes.photoLibrary, routes.invite, routes.safety, routes.safetyPerson, routes.seen, routes.overview, routes.you, routes.play, routes.features, routes.useCases, routes.explore, routes.checkins, routes.places, routes.atlas, routes.best, routes.lists,
+  routes.list, routes.account, routes.privacy, routes.terms, routes.builtWith, routes.open, routes.openPhilosophy, routes.openCommunity, routes.openData, routes.openPlatform, routes.openSource, routes.openGovernance, routes.openContribute, routes.openSolutions, routes.openFederated, routes.openImpact, routes.openVision, routes.openResearch, routes.world, routes.place, routes.placeGuide, routes.legal, routes.dataRef, routes.progress, routes.community, routes.explorer, routes.explorerShort, routes.profileSettings, routes.admin, routes.adminTab, routes.login, routes.signup, routes.reset, routes.trips, routes.journal, routes.friends, routes.habits, routes.story, routes.storyCompare, routes.wonders, routes.tastes, routes.journeys, routes.tours, routes.tour, routes.plans, routes.plan, routes.continent, routes.bestLists, routes.streets, routes.compare, routes.weekend,
   routes.games, routes.guess, routes.room, routes.challenge, routes.higherLower,
   routes.passport, routes.year, routes.timeMachine, routes.day, routes.bingo, routes.labs, routes.location,
   routes.sharedPlan, routes.seasons,

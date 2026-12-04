@@ -16,6 +16,7 @@
   --card: #FFFFFF;
   --muted: #F5F5FA;          /* quiet surfaces */
   --muted-foreground: #5A5B70;
+  --control-edge: #767690;   /* field and outline-button edges: 4.4:1 on white (WCAG 1.4.11 asks 3:1) */
   --border: #E6E6F0;
   --primary: #5B4BFF;        /* indigo: 5.9:1 on white */
   --primary-foreground: #FFFFFF;
@@ -34,7 +35,7 @@
   --violet: #C04BFF;
   --coral: #FF6A4D;
   --sun: #FFC233;
-  --warn: #9A5E00;
+  --warn: #8A5300;
   --bad: #C0262D;
   --paper: #FBF8F3;
   --provenance: #8F5B00;     /* sun, as text */
@@ -53,6 +54,7 @@
   --card: #13131F;
   --muted: #1B1B2A;
   --muted-foreground: #A3A3BA;
+  --control-edge: #8A8AA5;   /* 5.3:1 on the dark card */
   --border: #2A2A3D;
   --primary: #9C90FF;
   --primary-foreground: #0B0B14;
@@ -77,6 +79,7 @@
   --color-card: var(--card);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-control-edge: var(--control-edge);
   --color-border: var(--border);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
@@ -115,10 +118,14 @@
 
 @layer base {
   * { @apply border-border; }
-  html { font-feature-settings: "cv11", "ss01", "tnum"; }
+  html { font-feature-settings: "cv11", "ss01", "tnum"; scroll-padding-top: 4.5rem; }   /* anchors and focus clear the sticky bars */
   body { @apply bg-background text-foreground antialiased; font-family: var(--font-sans); }
   /* one focus ring everywhere: 2px atlas, offset 2px */
   :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  /* a link inside running text is underlined, so it never depends on colour alone (WCAG 1.4.1); buttons and pill links
+     (anything rounded) keep their own look */
+  :where(p, li, dd, td, figcaption, blockquote) a:not([class*="rounded"]):not([role]) {
+    text-decoration-line: underline; text-decoration-thickness: from-font; text-underline-offset: 0.18em; }
   code, kbd, pre, samp { font-family: var(--font-mono); }
   /* every page and section heading in the display face */
   h1, h2 { font-family: var(--font-display); }
@@ -386,10 +393,10 @@ dialog.mc-search[open]:where(:not([data-closing])) {
 .code-block pre { font-family: var(--font-mono); margin: 0; padding: 0 !important; background: transparent !important; border-radius: 0; }
 .md-content .code-block { margin-block: 1em; }
 
-/* Form fields everywhere (ui/input.tsx and the admin's own controls): 40px, 12px corners, a 3:1 edge; .field-sm for
+/* Form fields everywhere (ui/input.tsx and the admin's own controls): 40px, 12px corners, a 3:1 edge (--control-edge); .field-sm for
    fields that sit inside a table row or a toolbar. Labels sit above their field (.field-label). */
 @layer components {
-  .field { height: 2.5rem; width: auto; border-radius: 0.75rem; border: 1px solid color-mix(in oklab, var(--muted-foreground) 40%, transparent);
+  .field { height: 2.5rem; width: auto; border-radius: 0.75rem; border: 1px solid var(--control-edge);
     background: var(--card); padding: 0 0.875rem; font-size: 0.875rem; transition: border-color .15s; }
   textarea.field { height: auto; padding-block: 0.625rem; line-height: 1.6; }
   .field:focus { border-color: var(--primary); }

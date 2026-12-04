@@ -56,7 +56,7 @@ const openSearch = () => opener?.();
 /** The search icon; any number of them can open the one overlay. */
 export function SearchButton(props: { class?: string; label?: boolean }) {
   return (
-    <button type="button" onClick={openSearch} aria-label="Search (⌘K)" title="Search  ⌘K" data-testid="search-open"
+    <button type="button" onClick={openSearch} aria-label={props.label ? undefined : "Search"} aria-keyshortcuts="Meta+K Control+K" title="Search (⌘K)" data-testid="search-open"
       class={`inline-flex items-center gap-2 rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground ${props.label ? "w-full border bg-card px-3 py-2 text-sm" : "h-9 w-9 justify-center"} ${props.class ?? ""}`}>
       <Search class="h-[18px] w-[18px]" />
       <Show when={props.label}><span class="flex-1 text-left">Search</span><kbd class="rounded border px-1.5 text-[10px]">⌘K</kbd></Show>

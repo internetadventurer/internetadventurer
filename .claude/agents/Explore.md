@@ -3,6 +3,7 @@ name: Explore
 description: Fast read-only search of the monorepo - find files, callers, routes, settings, PRDs. Use for any broad "where is / what uses" question so the results stay out of the main conversation.
 tools: Read, Grep, Glob
 model: haiku
+maxTurns: 20
 ---
 Search the Internet Adventurer monorepo and answer with paths and line numbers, not file dumps.
 

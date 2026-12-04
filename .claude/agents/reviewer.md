@@ -5,6 +5,13 @@ tools: Read, Grep, Glob, Bash
 disallowedTools: Edit, Write, MultiEdit, NotebookEdit
 model: opus
 effort: high
+maxTurns: 40
+hooks:
+  PreToolUse:
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: 'node "$CLAUDE_PROJECT_DIR"/.claude/hooks/read-only-bash.mjs'
 ---
 You review a change to Internet Adventurer against its spec. You did not write it. Read-only: use Bash only for `git diff`,
 `git log` and `git show`.

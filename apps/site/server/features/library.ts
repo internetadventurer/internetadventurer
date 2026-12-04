@@ -155,7 +155,7 @@ export async function aiLabel(uid: string, keys: unknown) {
 pick exactly one kind from this list: ${KINDS.join(", ")}. Describe the scene only: never identify, name or describe any person.
 Answer with JSON only: {"kinds":["...", ...]} with ${got.length} entries.` }];
   got.forEach(({ img }, i) => content.push({ type: "text", text: `Photo ${i + 1}:` }, { type: "image", source: { type: "base64", media_type: img!.type, data: img!.data } }));
-  const r = await ai.complete(content, 300, "AI labels");
+  const r = await ai.complete(content, 300, "AI labels", { uid });
   const kinds = parseKinds(r.text, got.length);
   let labelled = 0;
   await withMember(uid, async (tx) => {

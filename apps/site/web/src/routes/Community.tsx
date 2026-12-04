@@ -100,11 +100,13 @@ export default function Community() {
             <div class="eyebrow text-glow">Leaderboards</div>
             <h2 class="font-display mt-1 text-3xl font-semibold">{continent() ? metric().label : `Most ${metric().label.toLowerCase()}`}</h2>
           </div>
-          <div class="flex flex-wrap gap-1.5" role="tablist" aria-label="Leaderboard metric">
-            <For each={METRICS}>{(m) => (
-              <button role="tab" aria-selected={by() === m.key ? "true" : "false"} onClick={() => setBy(m.key)}
-                class={`rounded-full px-3 py-1.5 text-xs font-medium transition ${by() === m.key ? "aurora" : "ring-1 ring-border text-muted-foreground hover:bg-muted"}`}>{m.label}</button>
-            )}</For>
+          <div class="flex flex-wrap gap-1.5">
+            <div class="contents" role="tablist" aria-label="Leaderboard metric">
+              <For each={METRICS}>{(m) => (
+                <button role="tab" aria-selected={by() === m.key ? "true" : "false"} onClick={() => setBy(m.key)}
+                  class={`rounded-full px-3 py-1.5 text-xs font-medium transition ${by() === m.key ? "aurora" : "ring-1 ring-border text-muted-foreground hover:bg-muted"}`}>{m.label}</button>
+              )}</For>
+            </div>
             <select aria-label="Countries by continent" value={continent() ? by() : ""} onChange={(e) => e.currentTarget.value && setBy(e.currentTarget.value)}
               class={`rounded-full px-3 py-1.5 text-xs font-medium ${continent() ? "aurora" : "ring-1 ring-border text-muted-foreground"} bg-transparent`}>
               <option value="">By continent…</option>

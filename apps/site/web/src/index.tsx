@@ -5,6 +5,9 @@ import { router } from "./router";
 import { injectSpeedInsights } from "@vercel/speed-insights";
 import "./index.css";
 import { watchCode } from "./lib/highlight-watch";
+import { watchErrors } from "./lib/track";
+
+watchErrors();
 
 // After a deploy, a tab opened earlier may ask for a page chunk that no longer exists: reload once to pick up the new build.
 addEventListener("vite:preloadError", (e) => {

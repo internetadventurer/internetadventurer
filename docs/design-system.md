@@ -70,7 +70,9 @@ nothing in it takes no room. `tests/layout.test.ts` fails on a page that narrows
 | Cards and panels | `rounded-3xl` (24px) | `Card` and any `border bg-card` panel, in web and Admin alike |
 | Inputs and small rows | `rounded-xl` (12px) | form fields, list rows, popovers |
 | Shadow | `.glow` (0 1px 2px at 6%) | cards; borders do most of the work |
-| Focus | 2px indigo outline, 2px offset | every interactive element, set once in `index.css` |
+| Focus | 2px indigo outline, 2px offset | every interactive element, set once in `index.css`; a **Skip to content** link comes first on every page, and moving to another page puts focus on its content (`<main id="main">`) |
+| Control edge | `--control-edge` #767690 · #8A8AA5 | the edge of fields and outline buttons: 4.4:1 and 5.3:1 on the card, above the 3:1 WCAG 1.4.11 asks |
+| Chart series | #5B4BFF, #057A5F, #C04BFF, #0077C2, #B4530A, then grey #7A7A94 | `PALETTE` in `lib/utils.ts`, in that order, never cycled: a sixth series is "other". Each is 3:1 on both cards and checked for colour blindness; series are always named, so colour is never the only cue. Every chart also carries its numbers as a table for screen readers (`ChartJS`) |
 
 ## Components
 
@@ -81,7 +83,7 @@ nothing in it takes no room. `tests/layout.test.ts` fails on a page that narrows
 | `Card`, `CardHeader` | `ui/card.tsx` | the panel for web pages and every Admin section |
 | `Audience`, `AudienceRings` | `ui/audience.tsx` | who sees something: a dot for only me, then a ring each for circles, members and public, always with the words |
 | Source chip | `Place.tsx` facts | sun `provenance` on `provenance-soft`, beside every sourced fact |
-| `Input`, `Textarea`, `Field` | `ui/input.tsx` | every form field: 40px high, 12px corners, a 3:1 edge; `Field` gives each a label, help and an error the same way |
+| `Input`, `Textarea`, `Field` | `ui/input.tsx` | every form field: 40px high, 12px corners, a 3:1 edge; `Field` gives each a label, help and an error the same way, and ties the help and error to the field (`aria-describedby`, `aria-invalid`) |
 | `Code`, `CodeTabs`, `CopyButton` | `features/platform/code.tsx` | code Solid renders (the developer docs, the dashboard): a copy button on every block, language tabs whose choice holds across the page; `tone="dark"` puts it on the night panel (the API reference's code column, in both themes) |
 | Syntax highlighting | `lib/highlight.ts`, `lib/highlight-watch.ts` | every code block on the site, Markdown ones included, in the site's own themes (`ia-light`, `ia-dark`): keywords violet, functions indigo, strings teal, numbers sun, comments ink-muted; grammars load on first use |
 | `SecretDialog` | `features/platform/secret.tsx` | a new secret: a modal with one-click copy and the warning that it's shown once |

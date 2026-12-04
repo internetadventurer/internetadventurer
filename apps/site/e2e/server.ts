@@ -5,6 +5,9 @@
  * has a 600-checkin history; "eve" and "max" are new, empty accounts). Email lands in GET /_fake/outbox.
  */
 import { serve } from "@hono/node-server";
+
+// local development: outbound addresses may be the stand-ins on localhost (security/outbound.ts is strict otherwise)
+process.env.NODE_ENV ??= "development";
 import { Hono } from "hono";
 import pg from "pg";
 import { FakeFoursquare, PEOPLE, fakeServices } from "../tests/fake-foursquare.js";

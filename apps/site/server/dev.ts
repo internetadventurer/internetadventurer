@@ -3,6 +3,9 @@
  * Vite serves the SPA on :8000 with hot reload and proxies the API paths to this server on :8001.
  */
 import { serve } from "@hono/node-server";
+
+// local development: outbound addresses may be the stand-ins on localhost (security/outbound.ts is strict otherwise)
+process.env.NODE_ENV ??= "development";
 import { spawn } from "node:child_process";
 import { createApp } from "./app.js";
 import { drainLocal } from "./sync/queue.js";

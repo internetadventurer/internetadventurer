@@ -28,6 +28,7 @@ describes. How the app is built and changed lives with the code, in the
 |---|---|
 | [Operations](operations.md) | dependencies, costs and cost modes, storage, offline mode, backups, the `ia` CLI, scheduled work |
 | [Runbook](runbook.md) | symptom → cause → fix, for whoever is on call |
+| [Incidents](incidents.md) | severity, the first hour, postmortems, the service objectives, restore drills, a leaked secret |
 | [Hosting](hosting.md) | the three designs, what each costs, failing over to Hetzner and the quarterly drill |
 | [DNS and the registrar](dns-migration.md) | Porkbun and Cloudflare for every domain, who does each step, rolling back |
 | [Cost models](models/) | the hosting designs and the growth forecast, as code and their written output |

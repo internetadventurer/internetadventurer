@@ -12,10 +12,15 @@ export const pct = (a: number, b: number) => (b ? Math.round((1000 * a) / b) / 1
  * Readable in light and dark. (Key names kept from the earlier palette, so callers don't change.) */
 export const C = { glow: "#6FF2CF", emerald: "#14C79A", night: "#0E0B24", navy: "#1A1446", deep: "#3A2FB8", blue: "#5B4BFF", azure: "#7B6BFF", sky: "#C9C2FF", ice: "#EEEDFF",
   cyan: "#00A3FF", peri: "#C04BFF", green: "#14C79A", mint: "#6FF2CF", forest: "#057A5F" };
-export const PALETTE = [C.blue, C.green, C.sky, C.navy, C.cyan, C.peri, C.mint, C.deep, C.azure, "#A3A3A3"];
+/** Chart series, in fixed order: five brand hues, each at least 3:1 on the light and dark card and told apart under colour
+ * blindness (checked with the dataviz validator), then grey. A sixth series and beyond is "other": grey, never a reused hue,
+ * and charts label series by name so colour is never the only cue. */
+const SERIES = ["#5B4BFF", "#057A5F", "#C04BFF", "#0077C2", "#B4530A"];
+const OTHER = "#7A7A94";
+export const PALETTE = [...SERIES, OTHER, OTHER, OTHER, OTHER, OTHER];
 export const REGION_COLORS: Record<string, string> = {
-  USA: C.blue, Europe: C.cyan, Asia: C.green, "Americas (ex-USA)": C.peri,
-  "Middle East & Africa": C.sky, Oceania: "#2B4BB8", Unknown: "#A3A3A3",
+  USA: SERIES[0], Europe: SERIES[3], Asia: SERIES[1], "Americas (ex-USA)": SERIES[2],
+  "Middle East & Africa": SERIES[4], Oceania: "#2B4BB8", Unknown: OTHER,   // regions always show their name beside the colour
 };
 /** heatmap / choropleth ramps (low → high) */
 export const RAMPS = {

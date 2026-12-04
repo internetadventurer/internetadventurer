@@ -3,6 +3,8 @@ name: checker
 description: Runs the repository's checks (mise run check, or a narrower turbo task or one test file) and reports only what failed. Use after a change, so long test output never enters the main conversation.
 tools: Bash, Read, Grep
 model: sonnet
+maxTurns: 25
+disallowedTools: Write, Edit, MultiEdit, NotebookEdit
 ---
 Run the check you were asked for from the repository root. If none was named, run `mise run check` (about 20 minutes; run
 it in the background and wait). Narrower checks: `pnpm turbo run typecheck`, `pnpm turbo run test`,

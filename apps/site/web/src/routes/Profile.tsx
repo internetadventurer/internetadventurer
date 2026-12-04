@@ -2,7 +2,7 @@
  * /users/<username> (and its short alias /u/<username>): a member's profile, exactly as much as this viewer may see. Each part has its own audience (public,
  * members, chosen circles or only them), and circles see no more than their own settings allow. The member sees
  * everything, can preview the page as the public, as members or as any circle, and edits it at /profile.
- * Server: features/profile.ts. /people/<handle> redirects here.
+ * Server: features/profile.ts. /u/<handle> redirects here.
  */
 import { useQuery } from "@tanstack/solid-query";
 import { Audience } from "~/components/ui/audience";

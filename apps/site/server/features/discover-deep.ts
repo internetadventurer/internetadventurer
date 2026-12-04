@@ -63,6 +63,8 @@ export async function run(placeId: string, by: { id: string; name?: string | nul
   const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
   let out: any;
   try { out = JSON.parse(json); } catch { throw new Error("Discover's answer wasn't valid JSON; nothing was saved."); }
+  // the model read web pages: keep only short, plain fields, whatever it sends back
+  const cut = (v: unknown, n: number) => (v == null ? null : String(v).slice(0, n));
   const banned = linkOnly(), today = new Date().toISOString().slice(0, 10), dropped: string[] = [];
   let found = 0;
   for (const [cid, v] of Object.entries<any>(out.values ?? {})) {
@@ -73,15 +75,15 @@ export async function run(placeId: string, by: { id: string; name?: string | nul
       : c.read && c.read !== "presence" && readNumber(c.read, v.value) == null ? `not a ${c.read}` : null;
     if (why) { dropped.push(`${cid}: ${why}`); continue; }
     await db().execute(sql`insert into claims(place_id, property, value, unit, as_of, source_id, source_ref, retrieved_at, license, status, contributor, qualifiers)
-      values (${g.place.id}, ${cid}, ${JSON.stringify(v.value)}::jsonb, ${c!.unit}, ${v.as_of ?? null}, ${od.SOURCE}, ${null}, ${nowS()}, 'CC0-1.0', 'pending', ${by.id},
-        ${JSON.stringify({ origin: "discover", url, publisher: v.source.publisher ?? null, status: "found", checked: today, by: `agent:discover (${model})`, note: v.note ?? null })}::jsonb)`);
+      values (${g.place.id}, ${cid}, ${JSON.stringify(v.value)}::jsonb, ${c!.unit}, ${cut(v.as_of, 32)}, ${od.SOURCE}, ${null}, ${nowS()}, 'CC0-1.0', 'pending', ${by.id},
+        ${JSON.stringify({ origin: "discover", url: url.slice(0, 500), publisher: cut(v.source.publisher, 120), status: "found", checked: today, by: `agent:discover (${model})`, note: cut(v.note, 300) })}::jsonb)`);
     found++;
   }
   for (const [topic, a] of Object.entries<any>(out.authorities ?? {})) {
     if (!g.topics.includes(topic) || !/^https:\/\//.test(String(a?.source?.url ?? "")) || !a?.name) { dropped.push(`${topic}: no official source`); continue; }
     await db().execute(sql`insert into claims(place_id, property, value, source_id, retrieved_at, license, status, contributor, qualifiers)
-      values (${g.place.id}, ${`authority.${topic}`}, ${JSON.stringify({ name: a.name, website: a.website ?? null, what: a.what ?? null })}::jsonb, ${od.SOURCE}, ${nowS()}, 'CC0-1.0', 'pending', ${by.id},
-        ${JSON.stringify({ origin: "discover", url: a.source.url, title: a.source.title ?? null, status: "found", checked: today, by: `agent:discover (${model})`, topic })}::jsonb)`);
+      values (${g.place.id}, ${`authority.${topic}`}, ${JSON.stringify({ name: cut(a.name, 120), website: /^https:\/\//.test(String(a.website ?? "")) ? cut(a.website, 300) : null, what: cut(a.what, 300) })}::jsonb, ${od.SOURCE}, ${nowS()}, 'CC0-1.0', 'pending', ${by.id},
+        ${JSON.stringify({ origin: "discover", url: String(a.source.url).slice(0, 500), title: cut(a.source.title, 200), status: "found", checked: today, by: `agent:discover (${model})`, topic })}::jsonb)`);
     found++;
   }
   await stateSet("discover_runs", { ...last, [placeId]: nowS() });

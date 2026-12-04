@@ -159,7 +159,7 @@ function PhotoHistory() {
   const dl = (year: number) => {
     setNote("");
     startJob(`Photos ${year}`, { kind: "photos", scope: { year }, name: `internetadventurer-photos-${year}` })
-      .catch((e: any) => setNote(String(e?.message ?? e).slice(0, 120)));
+      .catch((e: any) => setNote(errText(e)));
   };
   return (
     <Card><CardHeader title={<><Camera class="mr-1.5 inline h-4 w-4" />Photo history</>} subtitle="The photos on your checkins, one ZIP per year" />

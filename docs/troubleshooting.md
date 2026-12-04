@@ -32,7 +32,7 @@ Symptoms first, then the likely cause and the fix. Running the service (site dow
 | `drizzle-kit generate` produces an index on an expression that fails | Function in the expression isn't immutable (e.g. `array_to_string`) | Store a computed column and index that |
 | Playwright `page.route` doesn't intercept an API call | The service worker answered first | Create the context with `serviceWorkers: "block"` |
 | Tests flake on rate limits | Limits too tight for a fast suite | The rate-limit scale setting (50 in tests); change it with `override()` from `server/config.ts`, not an environment variable |
-| `scripts/check-links.ts` reports a dead outside link | A site moved | Update the link in the file it names. The weekly links workflow is paused with GitHub Actions, so run `pnpm --filter @internetadventurer/site exec tsx scripts/check-links.ts` yourself |
+| `scripts/check-links.ts` reports a dead outside link | A site moved | Update the link in the file it names. Run `mise run links` before a release |
 | A paid call happened but nothing was stored | The `ia_member` role lacks a grant on `paid_places` / `paid_searches` | Grants live in the migrations: `SELECT, INSERT, UPDATE` on `paid_places`, `SELECT, INSERT` on `paid_searches` |
 | `tsc` fails with "declared but its value is never read" | `noUnusedLocals` is on in both projects | Remove the leftover import or variable (it's dead code) |
 | `pnpm --filter @internetadventurer/site unused:prod` lists `server/dev.ts` | It's the local dev server, never deployed | Expected; nothing to do |

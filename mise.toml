@@ -90,6 +90,12 @@ description = "The phone app (Expo): its dev server, from apps/mobile"
 dir = "apps/mobile"
 run = "pnpm exec expo start"
 
+[tasks."ai:evals"]
+description = "Run the AI evals against the live model (needs ANTHROPIC_API_KEY; costs a few cents). Run before changing ai.model."
+dir = "apps/site"
+env = { IA_AI_EVALS_LIVE = "1" }
+run = "pnpm exec vitest run tests/ai-evals"
+
 [tasks.docs]
 description = "Redraw the docs' banners, regenerate the environment list from apps/site/server/config.ts, and check every doc"
 dir = "apps/site"
@@ -105,6 +111,16 @@ run = "pnpm exec tsx bin/ia.ts"
 description = "The ops layer's checks: OpenTofu format, the jobs' Python and shell, the hosting cost table"
 dir = "ops"
 run = ["tofu fmt -check -recursive infra", "ruff check --no-cache jobs docs/models", "shellcheck jobs/*.sh", "python3 docs/models/hosting.py --check"]
+
+[tasks."ops:validate"]
+description = "Before an ops change: OpenTofu validate for each stack, and dnscontrol check (needs the providers, so not in check)"
+dir = "ops/infra"
+run = ["for s in storage vercel github hetzner; do tofu -chdir=$s init -backend=false -input=false >/dev/null && tofu -chdir=$s validate || exit 1; done", "cd dns && GCP_PROJECT=check dnscontrol check"]
+
+[tasks.links]
+description = "Check every outside link the site shows; prints the dead ones"
+dir = "apps/site"
+run = "pnpm exec tsx scripts/check-links.ts"
 
 [tasks."ops:plan"]
 description = "Plan one OpenTofu stack: mise run ops:plan storage|vercel|github|hetzner"

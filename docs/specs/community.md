@@ -33,7 +33,7 @@
 - **Preview:** the member sees everything, and a View as switch shows the page as the public, as members or as any one
   circle.
 - **Usernames:** members choose their own (3 to 30 characters, once a day). The old one redirects and stays reserved for
-  a year (`handle_redirects`). `/people/<name>` redirects here.
+  a year (`handle_redirects`). `/u/<name>` redirects here.
 - **Community board:** making totals public lists the member there (`is_public`), and public badges show their level
   (`show_level`). The older Account switches set the same parts.
 - **Marketing line:** *Your travel résumé, one link, shown to each person as you choose.*

@@ -64,6 +64,7 @@ fi
 # ------------------------------------------------------------------------------------------- 3. packages ---
 bold "Packages"
 run sh -c 'cd ../.. && pnpm install --frozen-lockfile'   # every package in the workspace, one lockfile
+run git -C ../.. config core.hooksPath .githooks   # every push to main must have passed mise run check (.githooks/pre-push)
 if [ "$BROWSER" = 1 ]; then
   if [ "$DISTRO" = Darwin ]; then run pnpm exec playwright install chromium; else run pnpm exec playwright install --with-deps chromium; fi
 fi

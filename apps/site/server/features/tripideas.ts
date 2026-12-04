@@ -91,6 +91,36 @@ const MAX_OUT = 2_000;
 const aiStatus = ai.status;
 
 /** A first agenda from the trip's stops and dates, for the travellers to look at and apply. */
+/** The agenda prompt. Pure, so the evals (tests/ai-evals) grade exactly what members get. */
+export function agendaPrompt(input: { destination: string | null; days: { day: number; date: string | null }[]; stops: { ref: string; name: string; lat: number; lng: number }[] }) {
+  return `You plan trip agendas. Arrange these stops into the trip's days so each day is a sensible walking or driving route,
+not too full, with a start time for each stop (HH:MM, 24-hour) and one short reason (under 15 words) for where it sits.
+Use every stop at most once; leave out stops that don't fit. Answer with JSON only, exactly:
+{"days":[{"day":1,"items":[{"ref":"s1","time":"09:30","why":"..."}]}]}
+Trip: ${JSON.stringify(input)}`;
+}
+
+/** Read the model's agenda, trusting nothing: only known stops, each once, real days, real times, short reasons. Null
+ * when it isn't JSON at all. Stops are referred to as s1, s2… in the order given. */
+export function readAgenda(text: string, stops: { id: string; name: string }[], tripDays: number) {
+  let parsed: any;
+  try { parsed = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); } catch { return null; }
+  const byRef = new Map(stops.map((s, i) => [`s${i + 1}`, s]));
+  const placed = new Set<string>();
+  type Item = { id: string; name: string; time: string | null; why: string | null };
+  const days: { day: number; items: Item[] }[] = (Array.isArray(parsed?.days) ? parsed.days : []).map((d: any) => ({
+    day: Math.round(Number(d?.day)),
+    items: (Array.isArray(d?.items) ? d.items : []).map((x: any) => {
+      const s = byRef.get(String(x?.ref));
+      if (!s || placed.has(s.id)) return null;
+      placed.add(s.id);
+      const time = typeof x?.time === "string" && /^([01]?\d|2[0-3]):[0-5]\d$/.test(x.time) ? x.time : null;
+      return { id: s.id, name: s.name, time, why: typeof x?.why === "string" ? x.why.slice(0, 160) : null };
+    }).filter(Boolean) as Item[],
+  })).filter((d: any) => d.day >= 1 && d.day <= tripDays && d.items.length);
+  return { days, placed };
+}
+
 export async function draft(uid: string, id: string) {
   const t = await access(uid, id);
   const why = await ai.blocked();
@@ -101,26 +131,10 @@ export async function draft(uid: string, id: string) {
   const days = Array.from({ length: t.days }, (_, i) => ({ day: i + 1, date: t.start_date ? addDays(t.start_date, i) : null }));
   // only the trip's own stops (name and coordinates) and dates: never notes, people or anyone's history
   const input = { destination: t.destination ?? null, days, stops: stops.map((s, i) => ({ ref: `s${i + 1}`, name: s.name, lat: Math.round(s.lat * 1e4) / 1e4, lng: Math.round(s.lng * 1e4) / 1e4 })) };
-  const prompt = `You plan trip agendas. Arrange these stops into the trip's days so each day is a sensible walking or driving route,
-not too full, with a start time for each stop (HH:MM, 24-hour) and one short reason (under 15 words) for where it sits.
-Use every stop at most once; leave out stops that don't fit. Answer with JSON only, exactly:
-{"days":[{"day":1,"items":[{"ref":"s1","time":"09:30","why":"..."}]}]}
-Trip: ${JSON.stringify(input)}`;
-  const { text, cents: used, model } = await ai.complete(prompt, MAX_OUT);
-  let parsed: any;
-  try { parsed = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); } catch { throw bad("The AI's draft couldn't be read; try again.", 502); }
-  const byRef = new Map(stops.map((s, i) => [`s${i + 1}`, s]));
-  const placed = new Set<string>();
-  const out = (Array.isArray(parsed?.days) ? parsed.days : []).map((d: any) => ({
-    day: Math.round(Number(d?.day)),
-    items: (Array.isArray(d?.items) ? d.items : []).map((x: any) => {
-      const s = byRef.get(String(x?.ref));
-      if (!s || placed.has(s.id)) return null;
-      placed.add(s.id);
-      const time = typeof x?.time === "string" && /^([01]?\d|2[0-3]):[0-5]\d$/.test(x.time) ? x.time : null;
-      return { id: s.id, name: s.name, time, why: typeof x?.why === "string" ? x.why.slice(0, 160) : null };
-    }).filter(Boolean),
-  })).filter((d: any) => d.day >= 1 && d.day <= t.days && d.items.length);
+  const { text, cents: used, model } = await ai.complete(agendaPrompt(input), MAX_OUT, undefined, { uid });
+  const read = readAgenda(text, stops, t.days);
+  if (!read) throw bad("The AI's draft couldn't be read; try again.", 502);
+  const { days: out, placed } = read;
   if (!out.length) throw bad("The AI's draft had no usable days; try again.", 502);
   return { draft: out, unplaced: stops.filter((s) => !placed.has(s.id)).map((s) => s.name), model, cost_usd: used / 100,
     note: "A draft: nothing changes until you apply it. Each reason is the AI's, from the stops' names and places only." };

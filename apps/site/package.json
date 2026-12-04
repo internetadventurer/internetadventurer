@@ -51,6 +51,7 @@
     "tsx": "catalog:"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@internetadventurer/tsconfig": "workspace:*",
     "@playwright/test": "catalog:",
     "@types/geojson": "^7946.0.16",

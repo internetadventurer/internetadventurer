@@ -249,8 +249,8 @@ mise run check   # types, unused code, builds, docs, server and browser tests, t
 ia deploy        # ia check (the same, without the ops checks), then push main (Vercel deploys it)
 ```
 
-GitHub Actions is paused (billing): the workflows in `.github/workflows/` stay but don't run, so nothing checks a push
-for you. Run `mise run check` before every push to `main`, which deploys production.
+There is no CI: GitHub Actions is paused (billing), and the gate runs on your machine. Run `mise run check` before every
+push to `main`, which deploys production; `.githooks/pre-push` (set by `mise run setup`) refuses a push it hasn't passed.
 
 `mise run check` records the exact tree it passed on (`.claude/hooks/checked-tree.mjs`). When Claude Code works in this
 repository, a hook refuses a push to `main` whose commit doesn't match that tree.

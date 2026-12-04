@@ -18,7 +18,7 @@ import { AwsClient } from "aws4fetch";
 import { HTTPException } from "hono/http-exception";
 import { withMember } from "../db/client.js";
 import { kvDel, kvGet, kvSet, nowInt } from "../db/kv.js";
-import { env } from "../env.js";
+import { publicRequest, strict, whyNotPublic } from "../security/outbound.js";
 import { getUser } from "../routes/helpers.js";
 import { EXPORT_TABLES, manifest, page } from "./account-export.js";
 import { seal, unseal } from "./seal.js";
@@ -46,13 +46,10 @@ export function checkEndpoint(raw: string | null | undefined): string | null {
   if (!v) return null;
   let u: URL;
   try { u = new URL(v); } catch { throw bad("The endpoint isn't a web address. Use the full URL your storage provider gives, like https://<account>.r2.cloudflarestorage.com."); }
-  if (env("NODE_ENV") !== "production" && !env("VERCEL")) return u.toString().replace(/\/+$/, "");
-  const host = u.hostname.toLowerCase();
-  if (u.protocol !== "https:" || (u.port && u.port !== "443")) throw bad("The endpoint must use https on the standard port.");
-  if (/^[\d.]+$/.test(host) || host.includes(":") || host === "localhost" || /\.(local|localhost|internal|lan|home|corp)$/.test(host) || !host.includes("."))
-    throw bad("The endpoint must be your storage provider's public host name, not an IP address or a private name.");
-  if (u.username || u.password || (u.pathname && u.pathname !== "/")) throw bad("Give the endpoint as just https://host, with no path or sign-in.");
-  return `https://${host}`;
+  const why = whyNotPublic(v);   // https to a public host name only, in production (security/outbound.ts)
+  if (why) throw bad(`The endpoint ${why}. Use the address your storage provider gives, like https://<account>.r2.cloudflarestorage.com.`);
+  // the origin only, so nothing in a path, query or # can move where objects land (a local stand-in keeps its path)
+  return strict() ? `${u.protocol}//${u.host}` : u.toString().replace(/\/+$/, "");
 }
 
 const objectUrl = (t: Pick<Target, "endpoint" | "region" | "bucket">, key: string) =>
@@ -60,9 +57,12 @@ const objectUrl = (t: Pick<Target, "endpoint" | "region" | "bucket">, key: strin
 
 async function putObject(t: Target, secret: string, key: string, body: string, type = "application/json") {
   const aws = new AwsClient({ accessKeyId: t.keyId, secretAccessKey: secret, service: "s3", region: t.region || "auto" });
-  const r = await aws.fetch(objectUrl(t, key), { method: "PUT", body, headers: { "content-type": type } });
-  if (!r.ok) {
-    const why = (await r.text().catch(() => "")).match(/<Message>([^<]+)<\/Message>/)?.[1];
+  const signed = await aws.sign(objectUrl(t, key), { method: "PUT", body, headers: { "content-type": type } });
+  // the address is checked as it connects (security/outbound.ts), so a name pointed somewhere private later can't be reached
+  const r = await publicRequest(signed.url, { method: "PUT", body, headers: Object.fromEntries(signed.headers), timeoutMs: 30_000 })
+    .catch((e) => { throw new Error(`Your bucket couldn't be reached: ${e?.code === "EPRIVATE" ? e.message : e?.code ?? e?.message ?? "no answer"}.`); });
+  if (r.status < 200 || r.status >= 300) {
+    const why = r.text.match(/<Message>([^<]+)<\/Message>/)?.[1];
     throw new Error(`Your bucket refused the write (HTTP ${r.status}${why ? `: ${why}` : ""}). Check the bucket name, region and that the key can write to it.`);
   }
   return body.length;
@@ -97,7 +97,9 @@ export async function save(uid: string, b: any) {
   const schedule: Schedule = ["off", "daily", "weekly"].includes(b?.schedule) ? b.schedule : "weekly";
   if (!/^[a-z0-9][a-z0-9.\-_]{1,62}$/i.test(bucket)) throw bad("Give the bucket's name (letters, digits, dots and dashes).");
   if (!keyId || !secret) throw bad("Give the access key id and the secret access key for that bucket.");
-  const t: Target = { endpoint: checkEndpoint(b?.endpoint), region: String(b?.region ?? "").trim() || "auto", bucket,
+  const region = String(b?.region ?? "").trim() || "auto";
+  if (!/^[a-z0-9-]{1,32}$/.test(region)) throw bad("The region is a short code like us-east-1 (letters, numbers and dashes).");
+  const t: Target = { endpoint: checkEndpoint(b?.endpoint), region, bucket,
     prefix: String(b?.prefix ?? "").trim().replace(/^\/+|\/+$/g, "").slice(0, 200), keyId, secret: "", schedule };
   if (!t.endpoint && t.region === "auto") throw bad("For AWS S3, give the bucket's region (like us-east-1); for other providers, give the endpoint.");
   try { await putObject(t, secret, `${base(t)}/.write-test`, JSON.stringify({ from: "internetadventurer", at: nowInt() })); }

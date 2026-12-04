@@ -99,7 +99,33 @@ describe("external API", () => {
     expect((await rpc({ method: "initialize", params: { protocolVersion: "2025-06-18" } })).result.serverInfo.name).toBe("internetadventurer");
     const { tools } = (await rpc({ method: "tools/list" })).result;
     expect(tools.map((t: any) => t.name)).toEqual(expect.arrayContaining(["search_open_places", "list_places", "check_in"]));
-    expect((await rpc({ method: "tools/call", params: { name: "list_places", arguments: { limit: 1 } } })).result.isError).toBe(true);   // no credential
+    // no credential: 401 with the challenge that starts OAuth, naming the scope
+    const anon = await v.req("/api/external/mcp", { method: "POST", json: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "list_places", arguments: { limit: 1 } } } });
+    expect(anon.status).toBe(401);
+    expect(anon.headers.get("www-authenticate")).toMatch(/^Bearer resource_metadata="http.*\/\.well-known\/oauth-protected-resource", scope="places"$/);
+    // a credential without the scope: 403 insufficient_scope
+    const narrow = await v.req("/api/external/mcp", { method: "POST", json: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "check_in", arguments: {} } },
+      headers: { authorization: `Bearer ${cityKey}` } });
+    expect(narrow.status).toBe(403);
+    expect(narrow.headers.get("www-authenticate")).toContain('error="insufficient_scope", scope="checkin"');
+    // a credential sees only the tools its scopes allow, plus open data; privacy zones are never offered over MCP
+    const cityTools = (await rpc({ method: "tools/list" }, { authorization: `Bearer ${cityKey}` })).result.tools.map((t: any) => t.name);
+    expect(cityTools).toEqual(expect.arrayContaining(["search_open_places", "list_places"]));
+    expect(cityTools).not.toContain("check_in");
+    expect(tools.map((t: any) => t.name).filter((n: string) => n.includes("privacy_zone"))).toEqual([]);
+    expect(tools.find((t: any) => t.name === "update_checkin")?.annotations.destructiveHint).toBe(true);
+    // versions are negotiated, not echoed; batches are capped
+    expect((await rpc({ method: "initialize", params: { protocolVersion: "1999-01-01" } })).result.protocolVersion).toBe("2025-06-18");
+    expect((await v.req("/api/external/mcp", { method: "POST", json: { jsonrpc: "2.0", id: 1, method: "ping" }, headers: { "mcp-protocol-version": "1999-01-01" } })).status).toBe(400);
+    expect((await v.req("/api/external/mcp", { method: "POST", json: { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2099-01-01" } }, headers: { "mcp-protocol-version": "2099-01-01" } })).status).toBe(200);
+    const badKey = (await rpc({ method: "tools/list" }, { authorization: "Bearer ia_key_notarealkeynotarealkey" })).result.tools.map((t: any) => t.name);
+    expect(badKey).toContain("search_open_places");
+    expect(badKey).not.toContain("list_places");
+    expect((await v.req("/api/external/mcp", { method: "POST", json: Array.from({ length: 11 }, (_, i) => ({ jsonrpc: "2.0", id: i, method: "ping" })) })).status).toBe(400);
+    const from = (o: string) => h.app.request("http://ia.test/api/external/mcp", { method: "POST", headers: { origin: o, "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }) });
+    // a page on another site can't post to it (the site-wide cross-site write guard, which MCP's Origin rule asks for)
+    expect((await from("https://evil.example")).status).toBe(403);
     const mine = await rpc({ method: "tools/call", params: { name: "list_places", arguments: { limit: 1 } } }, { authorization: `Bearer ${key}` });
     expect(mine.result.structuredContent.places).toHaveLength(1);
     expect((await v.req("/api/external/mcp", { method: "POST", json: { jsonrpc: "2.0", method: "notifications/initialized" } })).status).toBe(202);

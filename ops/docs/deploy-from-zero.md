@@ -136,8 +136,8 @@ end of this step.
 3. Create a **private** repository and push the code to it. Protect `main` (no force pushes or deletions; the `github`
    stack in `ops/infra/github` does it).
 4. The gate is `mise run check` on your machine ([Development](../../docs/development.md)): types, knip, the builds, the docs,
-   vitest, the browser suite and the ops checks. The CI workflow (`.github/workflows/ci.yml`) runs the same once GitHub
-   Actions is on; it's paused today (billing), so run the gate yourself before every push to `main`.
+   vitest, the browser suite and the ops checks. `.githooks/pre-push` (set by `mise run setup`) refuses a push to `main`
+   that hasn't passed it. There is no CI workflow: GitHub Actions is paused (billing), and the gate runs locally.
 
 ## 5. Hosting (Vercel)
 

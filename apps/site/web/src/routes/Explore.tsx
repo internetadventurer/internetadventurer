@@ -140,7 +140,7 @@ export default function Explore() {
             <For each={hotInView()} fallback={<p class="text-sm text-muted-foreground">Nothing left to see here — zoom out!</p>}>{(h: any, i) => (
               <button class="group flex w-full items-center gap-3 rounded-xl border p-2.5 text-left transition hover:border-primary/40 hover:bg-muted/50"
                 onClick={() => setFly({ lng: h.lng, lat: h.lat, zoom: 11.5, key: h.city + h.cc })}>
-                <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-xs font-bold text-white" style={{ background: REGION_COLORS[h.region] ?? "#999" }}>{i() + 1}</span>
+                <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-xs font-bold text-white" style={{ background: REGION_COLORS[h.region] ?? REGION_COLORS.Unknown }}>{i() + 1}</span>
                 <div class="min-w-0 flex-1"><div class="truncate text-sm font-medium group-hover:text-primary">{h.city}</div>
                   <div class="truncate text-[11px] text-muted-foreground">{h.country} · {h.to_go} to go · {h.top_to_go} top · {h.done_pct}% done</div></div>
                 <div class="text-right"><div class="text-sm font-semibold tabular-nums">{Math.round(h.score)}</div><div class="text-[10px] text-muted-foreground">score</div></div>

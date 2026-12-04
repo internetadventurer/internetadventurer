@@ -5,11 +5,14 @@
 //          on its own: run `mise run check` on the branch before merging.
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
-  extends: ["config:recommended", ":dependencyDashboard", ":semanticCommitsDisabled"],
+  extends: ["config:recommended", ":dependencyDashboard", ":semanticCommitsDisabled", "helpers:pinGitHubActionDigestsToSemver"],
   schedule: ["before 6am on monday"],
   prConcurrentLimit: 5,
   // let a release settle before proposing it (a yanked or compromised version rarely survives three days)
   minimumReleaseAge: "3 days",
+  // a security fix doesn't wait: Renovate opens it at once, and pnpm's own release-age gate lets it through
+  vulnerabilityAlerts: { enabled: true, labels: ["security"], schedule: ["at any time"], minimumReleaseAge: null },
+  toolSettings: { pnpmMinimumReleaseAgeExcludeSecurityUpdates: true },
   lockFileMaintenance: { enabled: true, schedule: ["before 6am on the first day of the month"] },
   packageRules: [
     {

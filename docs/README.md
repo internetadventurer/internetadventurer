@@ -20,6 +20,7 @@ site and the API live; `ops/`, `sdks/`, `apps/mobile/` and `docs/` are at the re
 | [Contributing](contributing.md) | add who handles what in a place, as an expert or a local, with its source |
 | [Governance](governance.md) | a personal project with no guarantees today; the long-term vision of an independent foundation |
 | [Plan and roadmap](roadmap.md) | what happens next, in order, for members, places, data, the platform and stewardship |
+| [How we build](engineering.md) | the gates, the engineering workers, and the standards for web, mobile, API, operations, design and AI |
 | [Troubleshooting](troubleshooting.md) | what you see, why, and what to do |
 
 ## Building it

@@ -16,7 +16,7 @@ import * as oauth from "../features/oauth.js";
 import * as hooks from "../features/webhooks.js";
 import * as devadmin from "../features/devadmin.js";
 import * as x2 from "../features/extapi2.js";
-import { mcp, openapi, OPS, scopeHelp } from "../features/extapi-spec.js";
+import { MCP_VERSIONS, McpAuth, mcp, openapi, OPS, scopeHelp } from "../features/extapi-spec.js";
 import type { Env } from "./types.js";
 
 export function externalRoutes() {
@@ -24,7 +24,7 @@ export function externalRoutes() {
   const origin = (c: any) => { const u = new URL(c.req.url); return `${c.req.header("x-forwarded-proto") ?? u.protocol.replace(":", "")}://${c.req.header("x-forwarded-host") ?? c.req.header("host") ?? u.host}`; };
   const cors = async (c: any, next: any) => {
     c.header("Access-Control-Allow-Origin", "*");
-    c.header("Access-Control-Allow-Headers", "authorization, content-type, idempotency-key, mcp-protocol-version");
+    c.header("Access-Control-Allow-Headers", "authorization, content-type, idempotency-key, mcp-protocol-version, mcp-method, mcp-name");
     c.header("Access-Control-Expose-Headers", "ratelimit, ratelimit-policy, retry-after, x-request-id, idempotent-replayed, www-authenticate");
     c.header("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS");
     c.header("Access-Control-Max-Age", "86400");
@@ -91,13 +91,35 @@ export function externalRoutes() {
     };
     if (op.method === "GET") app.get(path, handler); else if (op.method === "POST") app.post(path, handler); else if (op.method === "PATCH") app.patch(path, handler); else app.delete(path, handler);
   }
-  // MCP: one JSON-RPC message (or a batch) per POST; no server-to-client stream
+  // MCP: one JSON-RPC message (or a small batch) per POST; no server-to-client stream
   app.post("/api/external/mcp", async (c) => {
     const body = await c.req.json().catch(() => null);
+    // the version header is checked after negotiation (on initialize the client is still asking which version to use)
+    const version = c.req.header("mcp-protocol-version"), initializing = !Array.isArray(body) && body?.method === "initialize";
+    if (version && !initializing && !MCP_VERSIONS.includes(version))
+      return c.json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: `Unsupported MCP-Protocol-Version. This server speaks ${MCP_VERSIONS.join(", ")}.` } }, 400);
     const auth = c.req.header("authorization");
-    if (Array.isArray(body)) { const out = (await Promise.all(body.map((m) => mcp(m, auth)))).filter(Boolean); return out.length ? c.json(out) : c.body(null, 202); }
-    const out = await mcp(body, auth);
-    return out ? c.json(out) : c.body(null, 202);
+    const challenge = (e: McpAuth) => {
+      const meta = `resource_metadata="${origin(c)}/.well-known/oauth-protected-resource"`;
+      c.header("WWW-Authenticate", e.status === 401 ? `Bearer ${meta}${e.scope ? `, scope="${e.scope}"` : ""}`
+        : `Bearer error="insufficient_scope", scope="${e.scope}", ${meta}`);
+    };
+    if (Array.isArray(body)) {
+      if (body.length > 10) return c.json({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Send at most 10 messages in a batch." } }, 400);
+      const out = (await Promise.all(body.map((m) => mcp(m, auth).catch((e) => {
+        if (!(e instanceof McpAuth)) throw e;
+        return { jsonrpc: "2.0", id: m?.id ?? null, result: { content: [{ type: "text", text: e.message }], isError: true } };
+      })))).filter(Boolean);
+      return out.length ? c.json(out) : c.body(null, 202);
+    }
+    try {
+      const out = await mcp(body, auth);
+      return out ? c.json(out) : c.body(null, 202);
+    } catch (e) {
+      if (!(e instanceof McpAuth)) throw e;
+      challenge(e);
+      return c.json({ jsonrpc: "2.0", id: body?.id ?? null, error: { code: -32001, message: e.message } }, e.status);
+    }
   });
   app.get("/api/external/mcp", (c) => c.json({ detail: "This MCP server answers POST only (no event stream)." }, 405));
 

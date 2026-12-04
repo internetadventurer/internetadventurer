@@ -193,7 +193,7 @@ function TripDetail(props: { id: string; onGone: () => void }) {
   }));
   const photos = useMutation(() => ({
     mutationFn: () => startJob("Trip photos", { kind: "photos", scope: { trip: props.id }, name: `trip-${q.data.trip.start}-photos` }),
-    onError: (e: any) => setNote(String(e?.message ?? e).slice(0, 120)),
+    onError: (e: any) => setNote(errText(e)),
   }));
   const share = () => q.data?.share ? `${location.origin}${q.data.share}` : null;
   return (

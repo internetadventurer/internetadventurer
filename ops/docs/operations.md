@@ -262,8 +262,8 @@ and Data freshness has Import now.
 | Open places enrichment | `.github/workflows/ops-places.yml` (or `uv run ops/jobs/places/enrich.py` on a Mac) | monthly, 7th |
 | Protomaps planet to R2 | `.github/workflows/ops-protomaps.yml` | monthly, 3rd |
 | Foursquare Open Source Places (the whole world) to R2 | `.github/workflows/ops-fsq-os.yml` (or `uv run ops/jobs/places/fsq_os_to_r2.py`) | monthly, 12th |
-| External link audit | `.github/workflows/links.yml` (the app) | weekly, Mondays |
-| Tests, types, lint, e2e | `.github/workflows/ci.yml`, and `mise run check` before every push | every push |
+| External link audit | `mise run links` | before a release, by hand |
+| Tests, types, lint, e2e | `mise run check`, enforced by `.githooks/pre-push` | every push to `main` |
 
 GitHub Actions is paused for billing, so the jobs above that run on Actions (enrichment, Protomaps, Foursquare Open
 Source Places, the link audit and CI) are dormant until it's back. Run them by hand meanwhile: `mise run check` for the

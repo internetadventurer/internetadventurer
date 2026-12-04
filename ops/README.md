@@ -29,9 +29,10 @@ ops/
     hosting.md                   the three designs, what each costs, failing over to Hetzner and the quarterly drill
     operations.md                running the service: dependencies, cost modes, storage, offline mode, backups, the ia CLI, scheduled work
     runbook.md                   symptom → cause → fix, for whoever is on call
+    incidents.md                 severity, the first hour, objectives, restore drills, a leaked secret
     dns-migration.md             the registrar and DNS for every domain
     models/                      cost models: hosting.py (designs), forecast.py (growth), paid_places_model.py
-../.github/workflows/ops-*.yml   ops-places, ops-protomaps, ops-fsq-os (the jobs) and ops-ci (checks for this folder); dormant while Actions is paused
+../.github/workflows/ops-*.yml   ops-places, ops-protomaps, ops-fsq-os (the monthly data jobs); dormant while Actions is paused
 ```
 
 ## Where it fits
@@ -91,7 +92,6 @@ is in [docs/dns-migration.md](docs/dns-migration.md).
 ## Checks
 
 `mise run ops:check` from the repository root (also part of `mise run check`): OpenTofu formatting, the jobs' Python (ruff) and shell
-(shellcheck), and the hosting cost table against its model. `ops-ci` adds `tofu validate` per stack and `dnscontrol check`; while
-Actions is paused, run those yourself after changing a stack (`tofu -chdir=infra/<stack> init -backend=false && tofu -chdir=infra/<stack> validate`,
-`cd infra/dns && dnscontrol check`).
+(shellcheck), and the hosting cost table against its model. After changing a stack, also run `mise run ops:validate`
+(`tofu validate` for each stack and `dnscontrol check`; it needs the providers, so it isn't part of the check).
 Every file here starts with `@purpose` and `@why`.

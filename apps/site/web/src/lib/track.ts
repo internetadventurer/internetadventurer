@@ -28,7 +28,7 @@ const WINDOW = 10_000, MAX = 50;
 const queue: { name: string; path: string; detail?: string }[] = [];
 let pending: { readonly activated: boolean } | null = null, ctl: AbortController | null = null;
 
-export function track(name: "story_end" | "map_open" | "map_pan" | "pin_click" | "referral" | "returning", detail?: string, opts?: { once?: string; now?: boolean }) {
+export function track(name: "story_end" | "map_open" | "map_pan" | "pin_click" | "referral" | "returning" | "client_error", detail?: string, opts?: { once?: string; now?: boolean }) {
   if (off()) return;
   if (opts?.once) { if (once.has(opts.once)) return; once.add(opts.once); }
   // the arrival (where a visit came from, returning or new) is known as the page loads: sent then, not held for the batch
@@ -58,4 +58,15 @@ export function arrival(member: boolean) {
     track("returning", seen && now - seen < 30 * 86400_000 ? "yes" : "no", { now: true });
     localStorage.setItem("ia-seen", String(now));
   } catch { /* storage unavailable */ }
+}
+
+/** Count errors pages hit in the browser (their type only, once per type per page), so a broken page shows up in
+ * Admin › Analytics without anyone reporting it. */
+export function watchErrors() {
+  const report = (e: unknown) => {
+    const kind = e instanceof Error ? e.name : "Error";
+    track("client_error", kind, { once: `${location.pathname} ${kind}`, now: true });
+  };
+  addEventListener("error", (ev) => report((ev as ErrorEvent).error));
+  addEventListener("unhandledrejection", (ev) => report((ev as PromiseRejectionEvent).reason));
 }
