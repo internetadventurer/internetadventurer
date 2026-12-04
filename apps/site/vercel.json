@@ -190,7 +190,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' blob: https://tiles.openfreemap.org https://protomaps.github.io https://api.mapbox.com https://www.googleapis.com https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; frame-src https://accounts.google.com/gsi/; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests; report-uri /api/v1/security/csp; report-to csp"
+          "value": "default-src 'self'; script-src 'self' 'sha256-efFa5bTbLahhnuB8Mdc2hIZm/FgUzhd0DcM5hgD8IHw=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' blob: https://tiles.openfreemap.org https://protomaps.github.io https://api.mapbox.com https://www.googleapis.com https://accounts.google.com/gsi/; worker-src 'self' blob:; manifest-src 'self'; frame-src https://accounts.google.com/gsi/; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests; report-uri /api/v1/security/csp; report-to csp"
         },
         {
           "key": "Reporting-Endpoints",

@@ -79,7 +79,7 @@ export default function CirclePage() {
               <label class="flex items-center gap-1.5"><input type="checkbox" checked={c().location === "latest"} onChange={(e) => a.run(() => patch(`/api/v1/circles/${id()}`, { location: e.currentTarget.checked ? "latest" : "off" }))} />Latest check-in</label>
             </fieldset>
             <label class="flex flex-wrap items-center gap-2 text-xs"><span class="font-medium">When they add you to a check-in</span>
-              <select class="rounded-lg border bg-background px-2 py-1" value={c().tag_approval ?? "default"} data-testid="circle-tag-approval"
+              <select class="rounded-lg border bg-paper px-2 py-1" value={c().tag_approval ?? "default"} data-testid="circle-tag-approval"
                 onChange={(e) => a.run(() => patch(`/api/v1/circles/${id()}`, { tag_approval: e.currentTarget.value }), "Saved.")}>
                 <For each={["default", "ask", "auto", "never"]}>{(v) => <option value={v}>{CHOICE[v]}</option>}</For>
               </select></label>
@@ -88,14 +88,14 @@ export default function CirclePage() {
 
         <Card data-testid="circle-members"><CardHeader title="Who's in it" subtitle="They never see which circles they're in." />
           <CardContent class="space-y-4 text-sm">
-            <Show when={d().members.length || d().remote?.members.length} fallback={<p class="text-muted-foreground">No one yet.</p>}>
+            <Show when={d().members.length || d().remote?.members.length} fallback={<p class="text-muted">No one yet.</p>}>
               <ul class="space-y-2">
                 <For each={d().members}>{(m: any) => <li class="flex items-center gap-2"><Avatar who={m} />
                   <Link to="/users/$handle" params={{ handle: m.handle ?? m.id }} class="hover:underline"><PersonName who={m} /></Link>
-                  <button type="button" class="ml-auto text-muted-foreground hover:text-foreground" aria-label={`Remove ${m.name} from ${c().name}`}
+                  <button type="button" class="ml-auto text-muted hover:text-ink" aria-label={`Remove ${m.name} from ${c().name}`}
                     onClick={() => people.run(() => del(`/api/v1/circles/${id()}/members/${m.id}`), `${m.name} removed.`)}><X class="h-4 w-4" /></button></li>}</For>
                 <For each={d().remote?.members ?? []}>{(m: any) => <li class="flex items-center gap-2"><Avatar who={m} /><PersonName who={m} remote />
-                  <button type="button" class="ml-auto text-muted-foreground hover:text-foreground" aria-label={`Remove ${m.name} from ${c().name}`}
+                  <button type="button" class="ml-auto text-muted hover:text-ink" aria-label={`Remove ${m.name} from ${c().name}`}
                     onClick={() => fed.run(() => del(`/api/v1/federation/followers/${m.id}/circles/${id()}`), `${m.name} removed.`)}><X class="h-4 w-4" /></button></li>}</For>
               </ul>
             </Show>
@@ -110,7 +110,7 @@ export default function CirclePage() {
             <Show when={d().pending.length}>
               <div><p class="mb-1 text-xs font-medium">Invited, waiting for a yes</p>
                 <ul class="space-y-1"><For each={d().pending}>{(r: any) => <li class="flex items-center gap-2"><PersonName who={r.to} />
-                  <button type="button" class="text-xs text-muted-foreground hover:underline" onClick={() => people.run(() => del(`/api/v1/connections/${r.id}`), "Cancelled.")}>Cancel</button></li>}</For></ul></div>
+                  <button type="button" class="text-xs text-muted hover:underline" onClick={() => people.run(() => del(`/api/v1/connections/${r.id}`), "Cancelled.")}>Cancel</button></li>}</For></ul></div>
             </Show>
             <form class="flex flex-wrap items-end gap-2 border-t pt-3" onSubmit={(e) => { e.preventDefault(); if (!handle().trim()) return;
               people.run(() => post("/api/v1/connections", { handle: handle(), kind: "invite", circle_id: id() }), (r: any) => r.connected ? "You're connected." : `Invitation sent to ${r.to?.name}: they join ${c().name} if they say yes.`); setHandle(""); }}>
@@ -123,18 +123,18 @@ export default function CirclePage() {
             <Show when={made()}>
               <div class="flex items-center gap-2"><Input readonly value={made()} aria-label="Invite link" onFocus={(e) => e.currentTarget.select()} />
                 <Button size="sm" variant="outline" onClick={() => navigator.clipboard?.writeText(made())}><Copy class="h-3.5 w-3.5" />Copy</Button></div>
-              <p class="text-xs text-muted-foreground">Shown once. Only its fingerprint is kept.</p>
+              <p class="text-xs text-muted">Shown once. Only its fingerprint is kept.</p>
             </Show>
             <Show when={d().links.length}>
               <ul class="space-y-1 text-xs"><For each={d().links}>{(l: any) => <li>Link · {l.uses}/{l.max_uses} used · expires {date(l.expires_at)}
-                <button type="button" class="ml-2 text-muted-foreground hover:underline" onClick={() => people.run(() => del(`/api/v1/circles/links/${l.id}`), "Link revoked.")}>Revoke</button></li>}</For></ul>
+                <button type="button" class="ml-2 text-muted hover:underline" onClick={() => people.run(() => del(`/api/v1/circles/links/${l.id}`), "Link revoked.")}>Revoke</button></li>}</For></ul>
             </Show>
           </CardContent></Card>
       </div>
 
       <Card class="mt-6"><CardHeader title={`Shared with ${c().name}`} subtitle="Your check-ins this circle can see, newest first." />
-        <CardContent class="text-sm"><Show when={d().checkins.length} fallback={<p class="text-muted-foreground">Nothing yet. <Link to="/check-in" class="text-primary hover:underline">Check in</Link></p>}>
-          <ul class="space-y-1"><For each={d().checkins}>{(k: any) => <li><b>{k.name}</b>{k.city ? `, ${k.city}` : ""} · {date(k.at)}{k.note ? <span class="text-muted-foreground"> · “{k.note}”</span> : null}</li>}</For></ul>
+        <CardContent class="text-sm"><Show when={d().checkins.length} fallback={<p class="text-muted">Nothing yet. <Link to="/check-in" class="text-sky-ink hover:underline">Check in</Link></p>}>
+          <ul class="space-y-1"><For each={d().checkins}>{(k: any) => <li><b>{k.name}</b>{k.city ? `, ${k.city}` : ""} · {date(k.at)}{k.note ? <span class="text-muted"> · “{k.note}”</span> : null}</li>}</For></ul>
         </Show></CardContent></Card>
     </Show>
   );

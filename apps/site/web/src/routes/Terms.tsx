@@ -17,7 +17,7 @@ export default function Terms() {
         { id: "acceptance", h: "Agreement & eligibility", body: <>
           <p>These Terms of Use ("Terms") govern your use of internetadventurer.com and its related features (the "Service"), operated
             by Dustin Whittle as a personal project ("we", "us"). By using the Service, creating an account or connecting an import source, you agree to these Terms
-            and to our <Link to="/privacy-policy" class="text-primary">Privacy Policy</Link>. If you do not agree, do not use the Service.</p>
+            and to our <Link to="/privacy-policy" class="text-sky-ink">Privacy Policy</Link>. If you do not agree, do not use the Service.</p>
           <p>You must be at least 18 years old and able to form a binding agreement. The Service is in beta: accounts are approved
             individually and we may decline or revoke access at our discretion.</p>
         </> },
@@ -25,7 +25,7 @@ export default function Terms() {
           <p>The Service is run by one person in his own time and at his own cost. It is not a company, a product or a business, and
             nothing here is a promise. It exists for as long as its operator wants to manage and pay for it, or until donations make it
             self-funded and it moves to an independent non-profit foundation, which is the long-term plan (see
-            <a class="text-primary" href="https://github.com/internetadventurer/internetadventurer/blob/main/docs/governance.md" target="_blank" rel="noopener"> governance</a>).</p>
+            <a class="text-sky-ink" href="https://github.com/internetadventurer/internetadventurer/blob/main/docs/governance.md" target="_blank" rel="noopener"> governance</a>).</p>
           <p>We may transfer the Service, these Terms and the data needed to run it to such a non-profit successor. If that happens,
             we will tell you first, and you can export, back up or delete your data before it moves.</p>
         </> },
@@ -41,7 +41,7 @@ export default function Terms() {
             ("Foursquare") through its official APIs. That content belongs to Foursquare and/or the users who created it, and is
             governed by Foursquare's own terms and privacy policy. We claim no ownership of it and grant you no rights in it.</p>
           <p>We simply retrieve your data with your permission and display it back to you as charts, maps, lists and statistics. Your use
-            of Foursquare and Swarm remains subject to <a class="text-primary" href="https://foursquare.com/legal/terms" target="_blank" rel="noopener">Foursquare's Terms</a>.</p>
+            of Foursquare and Swarm remains subject to <a class="text-sky-ink" href="https://foursquare.com/legal/terms" target="_blank" rel="noopener">Foursquare's Terms</a>.</p>
           <p>Internet Adventurer is an independent project. It is <b>not affiliated with, sponsored or endorsed by Foursquare</b>.
             "Foursquare" and "Swarm" are trademarks of Foursquare Labs, Inc., used only to describe the data source.</p>
         </> },
@@ -90,13 +90,13 @@ export default function Terms() {
             normal.</p>
         </> },
         { id: "warranty", h: "No warranties", body: <>
-          <p class="uppercase">The Service is provided "as is" and "as available", without warranties of any kind, express or implied,
+          <p class="">The Service is provided "as is" and "as available", without warranties of any kind, express or implied,
             including warranties of merchantability, fitness for a particular purpose, accuracy, availability and non-infringement.</p>
           <p>Statistics, scores, distances, maps and rankings are approximate, may be wrong or out of date, and are for fun and personal
             insight only. Do not rely on them for travel, safety, legal, financial or any other decisions.</p>
         </> },
         { id: "liability", h: "Limitation of liability", body: <>
-          <p class="uppercase">To the fullest extent permitted by law, we accept no liability for the Service and will not be liable for
+          <p class="">To the fullest extent permitted by law, we accept no liability for the Service and will not be liable for
             any direct, indirect, incidental, special, consequential or punitive damages, or any loss of data, profits or goodwill, arising
             from or related to the Service, including its shutdown, downtime, errors, or the loss of anything stored in it. Our total
             liability for any claim is limited to zero dollars (US $0), as the Service is provided free of charge.</p>
@@ -107,7 +107,7 @@ export default function Terms() {
           <p>We may update these Terms. The date above shows the latest version; continuing to use the Service after a change means you
             accept it. If any part is unenforceable, the rest remains in effect. These Terms are governed by the laws of the State of
             California, USA, without regard to conflict-of-law rules.</p>
-          <p>Contact: <a class="text-primary" href={`mailto:${CONTACT}`}>{CONTACT}</a>.</p>
+          <p>Contact: <a class="text-sky-ink" href={`mailto:${CONTACT}`}>{CONTACT}</a>.</p>
         </> },
       ]}
     />

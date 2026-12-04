@@ -50,30 +50,30 @@ export function ImportsCard() {
   };
 
   return (
-    <Card data-testid="imports"><CardHeader title="Import location files"
+    <Card id="imports" data-testid="imports"><CardHeader title="Import location files"
       subtitle="Google Timeline in any shape (Takeout, the Android or iPhone export, Timeline Edits, monthly history), GPX, KML, GeoJSON, CSV or Arc. The file is read in your browser; you'll see what it holds before anything is sent." />
       <CardContent class="space-y-3 text-sm">
-        <label class="inline-flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 hover:bg-muted">
+        <label class="inline-flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 hover:bg-surface">
           <Upload class="h-4 w-4" />Choose a file
           <input type="file" class="sr-only" aria-label="Location file" accept=".json,.gpx,.kml,.geojson,.csv,.txt"
             onChange={(e) => { const f = e.currentTarget.files?.[0]; if (f) read(f); e.currentTarget.value = ""; }} /></label>
         <Show when={busy()}><p role="status">{busy()}{progress() ? ` ${progress()}%` : ""}</p></Show>
         <Show when={ready()}>{(r) => (
-          <div class="rounded-xl bg-muted p-3" data-testid="import-preview">
+          <div class="rounded-xl bg-surface p-3" data-testid="import-preview">
             <p><b>{KIND_LABEL[r().kind]}</b> · {n(r().summary.count)} points over {n(r().summary.days)} days
               {r().summary.first ? `, ${date(r().summary.first)} to ${date(r().summary.last)}` : ""}.</p>
-            <p class="mt-1 text-xs text-muted-foreground">They join your private location history. Privacy zones still apply, and you can remove this import later.</p>
+            <p class="mt-1 text-xs text-muted">They join your private location history. Privacy zones still apply, and you can remove this import later.</p>
             <div class="mt-2 flex gap-2"><Button size="sm" disabled={!!busy() || !r().summary.count} onClick={send}>Import {n(r().summary.count)} points</Button>
               <Button size="sm" variant="ghost" onClick={() => setReady(null)}>Cancel</Button></div>
           </div>)}
         </Show>
-        <Show when={msg()}><p role="status" class="rounded-xl bg-muted px-3 py-2">{msg()}</p></Show>
+        <Show when={msg()}><p role="status" class="rounded-xl bg-surface px-3 py-2">{msg()}</p></Show>
         <Show when={list.data?.imports?.length}>
           <ul class="divide-y text-xs"><For each={list.data.imports.filter((i: any) => i.kind !== "strava")}>{(i: any) => <li class="flex flex-wrap items-center gap-2 py-1.5">
-            <span class="font-medium">{i.name}</span><span class="text-muted-foreground">{KIND_LABEL[i.kind as Kind] ?? i.kind} · {n(i.added)} points
+            <span class="font-medium">{i.name}</span><span class="text-muted">{KIND_LABEL[i.kind as Kind] ?? i.kind} · {n(i.added)} points
               {i.first_t ? ` · ${date(i.first_t)} to ${date(i.last_t)}` : ""} · {i.state === "running" ? "unfinished: choose the file again to resume" : i.state === "deleting" ? "removing…" : `imported ${date(i.finished_at)}`}</span>
             <Show when={i.state !== "deleting"}>{(() => { const [sure, setSure] = createSignal(false);
-              return <button type="button" class={`ml-auto hover:underline ${sure() ? "font-semibold text-bad" : "text-muted-foreground"}`} onBlur={() => setSure(false)}
+              return <button type="button" class={`ml-auto hover:underline ${sure() ? "font-semibold text-danger" : "text-muted"}`} onBlur={() => setSure(false)}
                 onClick={async () => { if (!sure()) return setSure(true); await del(`/api/v1/imports/${i.id}`); qc.invalidateQueries({ queryKey: ["imports"] }); }}>
                 {sure() ? `Remove its ${n(i.added)} points?` : "Remove"}</button>; })()}</Show></li>}</For></ul>
         </Show>

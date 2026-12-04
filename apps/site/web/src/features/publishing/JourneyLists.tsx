@@ -14,11 +14,11 @@ type Item = { slug: string; title: string; summary: string | null; author: { nam
 
 function JourneyCards(props: { items: Item[] }) {
   return <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"><For each={props.items}>{(j) => <li>
-    <Link to="/journey/$slug" params={{ slug: j.slug }} class="block h-full rounded-3xl border bg-card p-4 transition hover:border-primary/50">
+    <Link to="/journey/$slug" params={{ slug: j.slug }} class="block h-full rounded-3xl border bg-paper p-4 transition hover:border-action/50">
       <span class="flex gap-1">{j.countries.slice(0, 4).map((cc) => <Flag cc={cc} />)}</span>
       <span class="mt-1 block font-semibold">{j.title}</span>
-      <Show when={j.summary}><span class="mt-1 line-clamp-2 block text-sm text-muted-foreground">{j.summary}</span></Show>
-      <span class="mt-2 block text-xs text-muted-foreground">by {j.author.name} · {j.days} day{j.days === 1 ? "" : "s"} · {j.start}</span>
+      <Show when={j.summary}><span class="mt-1 line-clamp-2 block text-sm text-muted">{j.summary}</span></Show>
+      <span class="mt-2 block text-xs text-muted">by {j.author.name} · {j.days} day{j.days === 1 ? "" : "s"} · {j.start}</span>
     </Link></li>}</For></ul>;
 }
 
@@ -30,7 +30,7 @@ export function JourneysHere(props: { cc: string; city?: string; name: string })
     <section aria-labelledby="journeys-here" data-testid="journeys-here" class="space-y-3">
       <h2 id="journeys-here" class="text-xl font-semibold">Journeys through {props.name}</h2>
       <JourneyCards items={q.data!.journeys} />
-      <p class="text-sm"><Link to="/newsletter" class="text-primary hover:underline">Get new journeys by email</Link>: an editor reads every issue first, and every issue has a one-click unsubscribe.</p>
+      <p class="text-sm"><Link to="/newsletter" class="text-sky-ink hover:underline">Get new journeys by email</Link>: an editor reads every issue first, and every issue has a one-click unsubscribe.</p>
     </section>
   </Show>;
 }
@@ -42,11 +42,11 @@ export function LatestJourneys() {
   return <Show when={q.data?.journeys.length}>
     <section aria-labelledby="latest-journeys" data-testid="latest-journeys" class="my-10 space-y-4">
       <h2 id="latest-journeys" class="text-2xl font-semibold">Journeys from our explorers</h2>
-      <Show when={day.data?.day}>{(d) => <div class="rounded-3xl border bg-card p-4 text-sm" data-testid="random-day">
-        <p class="text-xs font-semibold uppercase tracking-wider text-primary">A random travel day</p>
+      <Show when={day.data?.day}>{(d) => <div class="rounded-3xl border bg-paper p-4 text-sm" data-testid="random-day">
+        <p class="text-xs font-semibold text-sky-ink">A random travel day</p>
         <p class="mt-1"><b>{d().label} of {d().of}</b>{d().date ? ` · ${d().date}` : ""}{d().cities?.length ? ` · ${d().cities.join(", ")}` : ""}</p>
-        <Show when={d().places?.length}><p class="text-muted-foreground">{d().places.slice(0, 6).map((p: any) => p.name).join(" · ")}</p></Show>
-        <div class="mt-2 flex flex-wrap gap-2"><Link to="/journey/$slug" params={{ slug: d().slug }} class="text-primary hover:underline">From “{d().title}”</Link>
+        <Show when={d().places?.length}><p class="text-muted">{d().places.slice(0, 6).map((p: any) => p.name).join(" · ")}</p></Show>
+        <div class="mt-2 flex flex-wrap gap-2"><Link to="/journey/$slug" params={{ slug: d().slug }} class="text-sky-ink hover:underline">From “{d().title}”</Link>
           <Button size="sm" variant="ghost" onClick={() => void day.refetch()}><Shuffle class="h-3.5 w-3.5" />Another day</Button></div>
       </div>}</Show>
       <JourneyCards items={q.data!.journeys} />

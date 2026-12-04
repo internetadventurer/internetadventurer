@@ -11,28 +11,28 @@ export const CONTACT = "privacy@internetadventurer.com";
 export function LegalPage(props: { page: string; title: string; intro: JSX.Element; sections: { id: string; h: string; body: JSX.Element }[] }) {
   return (
     <article class="space-y-6">
-      <div class="eyebrow text-glow">Internet Adventurer · Legal</div>
+      <div class="t-label text-sea-ink">Internet Adventurer · Legal</div>
       <Overridable page={props.page}>
         <h1 class="font-display mt-2 text-4xl font-semibold md:text-5xl">{props.title}</h1>
-        <p class="mt-2 text-sm text-muted-foreground">Effective and last updated {LEGAL_UPDATED}</p>
-        <div class="mt-6 rounded-2xl border border-mint/40 bg-mint/10 p-5 text-[15px] leading-relaxed">{props.intro}</div>
-        <nav class="mt-6 rounded-3xl border bg-card p-5 text-sm">
+        <p class="mt-2 text-sm text-muted">Effective and last updated {LEGAL_UPDATED}</p>
+        <div class="mt-6 rounded-2xl border border-sea/40 bg-sea/10 p-5 text-[15px] leading-relaxed">{props.intro}</div>
+        <nav class="mt-6 rounded-3xl border bg-paper p-5 text-sm">
           <div class="mb-2 font-semibold">Contents</div>
           <ol class="grid list-decimal gap-1 pl-5 sm:grid-cols-2">
-            <For each={props.sections}>{(s) => <li><a href={`#${s.id}`} class="text-muted-foreground hover:text-primary">{s.h}</a></li>}</For>
+            <For each={props.sections}>{(s) => <li><a href={`#${s.id}`} class="text-muted hover:text-sky-ink">{s.h}</a></li>}</For>
           </ol>
         </nav>
         <For each={props.sections}>{(s, i) => (
           <section id={s.id} class="scroll-mt-6 border-b py-6 last:border-0">
             <h2 class="font-display text-2xl font-semibold">{i() + 1}. {s.h}</h2>
-            <div class="legal mt-3 space-y-3 text-[15px] leading-relaxed text-foreground/85">{s.body}</div>
+            <div class="legal mt-3 space-y-3 text-[15px] leading-relaxed text-ink/85">{s.body}</div>
           </section>
         )}</For>
       </Overridable>
-      <p class="mt-6 text-sm text-muted-foreground">
-        Questions? Email <a class="font-medium text-primary" href={`mailto:${CONTACT}`}>{CONTACT}</a>. See also our{" "}
-        <Link to="/privacy-policy" class="font-medium text-primary">Privacy Policy</Link> and{" "}
-        <Link to="/terms-of-use" class="font-medium text-primary">Terms of Use</Link>.
+      <p class="mt-6 text-sm text-muted">
+        Questions? Email <a class="font-medium text-sky-ink" href={`mailto:${CONTACT}`}>{CONTACT}</a>. See also our{" "}
+        <Link to="/privacy-policy" class="font-medium text-sky-ink">Privacy Policy</Link> and{" "}
+        <Link to="/terms-of-use" class="font-medium text-sky-ink">Terms of Use</Link>.
       </p>
     </article>
   );
@@ -62,8 +62,8 @@ export const showsFoursquareData = (path: string) => !NO_FOURSQUARE.test(path);
  */
 export function FoursquareCredit() {
   return (
-    <p class="mt-10 flex items-center gap-2 text-xs text-muted-foreground" data-testid="fsq-credit">
-      Place data on this page <PoweredByFoursquare class="font-medium text-foreground hover:text-primary" />
+    <p class="mt-10 flex items-center gap-2 text-xs text-muted" data-testid="fsq-credit">
+      Place data on this page <PoweredByFoursquare class="font-medium text-ink hover:text-sky-ink" />
     </p>
   );
 }

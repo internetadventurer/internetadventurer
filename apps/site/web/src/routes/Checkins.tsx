@@ -9,7 +9,7 @@ import { useNavigate, useSearch } from "@tanstack/solid-router";
 import { For, Show } from "solid-js";
 import { ChevronRight, X } from "@lucide/solid";
 import { get, getGeo, qs } from "~/lib/api";
-import { compact, date, n, PALETTE } from "~/lib/utils";
+import { compact, date, n, series, brand } from "~/lib/utils";
 import { Card, CardContent, CardHeader } from "~/components/ui/card";
 import { Button } from "~/components/ui/button";
 import { Input, Select } from "~/components/ui/input";
@@ -17,7 +17,7 @@ import { Progress } from "~/components/ui/progress";
 import { Badge } from "~/components/ui/badge";
 import { Skeleton } from "~/components/ui/skeleton";
 import { Stat, PageHeader } from "~/components/Stat";
-import { ChartJS, gradient } from "~/components/ChartJS";
+import { ChartJS } from "~/components/ChartJS";
 import { MapView } from "~/components/MapView";
 import { DataTable, type Col } from "~/components/DataTable";
 
@@ -28,7 +28,7 @@ export default function Checkins() {
   const navigate = useNavigate();
   const set = (patch: Record<string, string>) => {
     void navigate({ to: "/checkins", search: (prev: any) => Object.fromEntries(Object.entries({ ...prev, ...patch }).filter(([, v]) => v)) as any });
-    revealSoon("main header.poster", 250);   // the whole view re-scopes: bring its header into sight and highlight it
+    revealSoon("main header.page-header", 250);   // the whole view re-scopes: bring its header into sight and highlight it
   };
   const q = useQuery(() => ({ queryKey: ["checkins", search()], queryFn: () => get("/api/v1/checkins", search()), placeholderData: keepPreviousData }));
   const geo = useQuery(() => ({ queryKey: ["checkins-geo", search()], queryFn: () => getGeo("/api/v1/checkins/geo", search()), placeholderData: keepPreviousData }));
@@ -41,7 +41,7 @@ export default function Checkins() {
     data: { labels: d().years.map((y: any) => y.y),
       datasets: [{ data: d().years.map((y: any) => y.n), borderRadius: 6,
         backgroundColor: (c: any) => d().years.map((y: any) => !search().year || y.y === search().year
-          ? gradient(c.chart.ctx, c.chart.chartArea, ["#7CC4FF", "#0A5CFF"], true) : "rgba(10,92,255,0.15)") }] },
+          ? brand("chart-1") : brand("sky-soft")) }] },
     options: { plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { grid: { display: false }, ticks: { callback: (v: any) => compact(v) } } },
       onClick: (_: any, els: any[]) => els.length && set({ year: d().years[els[0].index].y === search().year ? "" : d().years[els[0].index].y }),
       onHover: (e: any, els: any[]) => (e.native.target.style.cursor = els.length ? "pointer" : "default") },
@@ -49,7 +49,7 @@ export default function Checkins() {
   const groupsCfg = () => ({
     type: "bar" as const,
     data: { labels: d().groups.map((g: any) => g[0]), datasets: [{ data: d().groups.map((g: any) => g[1]), borderRadius: 6,
-      backgroundColor: d().groups.map((g: any, i: number) => !search().group || g[0] === search().group ? PALETTE[i % PALETTE.length] : PALETTE[i % PALETTE.length] + "33") }] },
+      backgroundColor: d().groups.map((g: any, i: number) => !search().group || g[0] === search().group ? series(i) : series(i) + "33") }] },
     options: { indexAxis: "y" as const, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { callback: (v: any) => compact(v) } }, y: { grid: { display: false } } },
       onClick: (_: any, els: any[]) => els.length && set({ group: d().groups[els[0].index][0] === search().group ? "" : d().groups[els[0].index][0], category: "" }),
       onHover: (e: any, els: any[]) => (e.native.target.style.cursor = els.length ? "pointer" : "default") },
@@ -57,30 +57,30 @@ export default function Checkins() {
   const monthsCfg = () => ({
     type: "bar" as const,
     data: { labels: d().months.map((m: any) => ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+m.m - 1]),
-      datasets: [{ data: d().months.map((m: any) => m.n), borderRadius: 6, backgroundColor: (c: any) => gradient(c.chart.ctx, c.chart.chartArea, ["#06AED4", "#0A5CFF"], true) }] },
+      datasets: [{ data: d().months.map((m: any) => m.n), borderRadius: 6, backgroundColor: brand("chart-1") }] },
     options: { plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { grid: { display: false } } } },
   });
 
   const childCols = (): Col[] => [
     { accessorKey: "name", header: d().child_label, cell: (c) => (
-      <button class="flex items-center gap-1 font-medium hover:text-primary" onClick={() => set(c.row.original.param)}>{c.getValue()}<ChevronRight class="h-3.5 w-3.5 opacity-40" /></button>) },
+      <button class="flex items-center gap-1 font-medium hover:text-sky-ink" onClick={() => set(c.row.original.param)}>{c.getValue()}<ChevronRight class="h-3.5 w-3.5 opacity-40" /></button>) },
     { accessorKey: "n", header: "Checkins", cell: (c) => <span class="font-semibold tabular-nums">{n(c.getValue())}</span>, meta: { class: "text-right" } },
-    { accessorKey: "share", header: "Share", cell: (c) => <div class="flex items-center gap-2"><Progress value={c.getValue()} class="w-24" /><span class="w-10 text-right text-xs text-muted-foreground tabular-nums">{c.getValue()}%</span></div> },
+    { accessorKey: "share", header: "Share", cell: (c) => <div class="flex items-center gap-2"><Progress value={c.getValue()} class="w-24" /><span class="w-10 text-right text-xs text-muted tabular-nums">{c.getValue()}%</span></div> },
     { accessorKey: "venues", header: "Places", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
     { accessorKey: "sub", header: () => d().children[0]?.sub_label ?? "", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
-    { id: "span", header: "First → last", accessorFn: (r) => `${date(r.first, 7)} → ${date(r.last, 7)}`, meta: { class: "text-muted-foreground tabular-nums" } },
+    { id: "span", header: "First → last", accessorFn: (r) => `${date(r.first, 7)} → ${date(r.last, 7)}`, meta: { class: "text-muted tabular-nums" } },
   ];
   const venueCols: Col[] = [
-    { accessorKey: "name", header: "Place", cell: (c) => <div><button class="font-medium hover:text-primary" onClick={() => set({ venue: c.row.original.id })}>{c.getValue()}</button>
-      <a href={venueUrl(c.row.original.id)} target="_blank" rel="noopener" class="ml-1 text-muted-foreground hover:text-primary">↗</a>
+    { accessorKey: "name", header: "Place", cell: (c) => <div><button class="font-medium hover:text-sky-ink" onClick={() => set({ venue: c.row.original.id })}>{c.getValue()}</button>
+      <a href={venueUrl(c.row.original.id)} target="_blank" rel="noopener" class="ml-1 text-muted hover:text-sky-ink">↗</a>
       <GmapsLink id={c.row.original.id} name={c.row.original.name} class="ml-1 align-[-2px]" />
-      <div class="text-xs text-muted-foreground">{c.row.original.category} · {c.row.original.city}, {c.row.original.country}</div></div> },
+      <div class="text-xs text-muted">{c.row.original.category} · {c.row.original.city}, {c.row.original.country}</div></div> },
     { accessorKey: "rating", header: "★", meta: { class: "text-right tabular-nums" } },
-    { id: "span", header: "First → last", accessorFn: (r) => `${date(r.first, 7)} → ${date(r.last, 7)}`, meta: { class: "text-muted-foreground tabular-nums" } },
+    { id: "span", header: "First → last", accessorFn: (r) => `${date(r.first, 7)} → ${date(r.last, 7)}`, meta: { class: "text-muted tabular-nums" } },
     { accessorKey: "n", header: "Checkins", cell: (c) => <span class="font-semibold tabular-nums">{n(c.getValue())}</span>, meta: { class: "text-right" } },
   ];
   const catCols: Col[] = [
-    { accessorKey: "category", header: "Category", cell: (c) => <button class="font-medium hover:text-primary" onClick={() => set({ category: c.getValue() ?? "" })}>{c.getValue() ?? "—"}</button> },
+    { accessorKey: "category", header: "Category", cell: (c) => <button class="font-medium hover:text-sky-ink" onClick={() => set({ category: c.getValue() ?? "" })}>{c.getValue() ?? "—"}</button> },
     { accessorKey: "n", header: "Checkins", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
     { accessorKey: "venues", header: "Places", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
   ];
@@ -88,16 +88,16 @@ export default function Checkins() {
   return (
     <Show when={d()} fallback={<div class="space-y-4"><Skeleton class="h-16" /><Skeleton class="h-96" /></div>}>
       <PageHeader
-        crumbs={<nav class="mb-2 flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
+        crumbs={<nav class="mb-2 flex flex-wrap items-center gap-1 text-sm text-muted">
           <For each={d().crumbs}>{(c: any, i) => <>
             <Show when={i() > 0}><ChevronRight class="h-3.5 w-3.5 opacity-50" /></Show>
-            <button class={i() === d().crumbs.length - 1 ? "font-medium text-foreground" : "hover:text-primary"} onClick={() => set(c.param)}>{c.name}</button>
+            <button class={i() === d().crumbs.length - 1 ? "font-medium text-ink" : "hover:text-sky-ink"} onClick={() => set(c.param)}>{c.name}</button>
           </>}</For></nav>}
-        title={<>{d().crumbs[d().crumbs.length - 1].name}<Show when={search().year}><span class="vibrant-text"> · {search().year}</span></Show></>}
+        title={<>{d().crumbs[d().crumbs.length - 1].name}<Show when={search().year}><span class="text-beacon-ink"> · {search().year}</span></Show></>}
         subtitle={`${n(d().agg.checkins)} checkins · ${date(d().agg.first)} → ${date(d().agg.last)}`}
         actions={<>
           <ExploreLink near={d().crumbs.length > 1 ? nearOf(...d().crumbs.slice(1).map((c: any) => c.name).reverse().slice(0, 3)) : null} q={search().category || null} />
-          <span class="mr-1 text-xs text-muted-foreground">Export</span>
+          <span class="mr-1 text-xs text-muted">Export</span>
           <ExportLinks href={exportHref} />
         </>} />
 
@@ -117,7 +117,7 @@ export default function Checkins() {
             options={d().facets.category.filter((o: any) => o.key).map((o: any) => ({ value: o.key, label: `${o.key} (${n(o.n)})` }))} />
           <Select label="Chain" value={search().chain ?? ""} onChange={(v) => set({ chain: v })}
             options={d().facets.chain.map((o: any) => ({ value: o.key, label: `${o.key} · ${o.locations} loc (${n(o.n)})` }))} />
-          <label class="flex flex-col gap-1"><span class="px-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Venue name</span>
+          <label class="flex flex-col gap-1"><span class="px-1 text-[11px] font-medium text-muted">Venue name</span>
             <Input placeholder="Search…" value={search().q ?? ""} onChange={(e) => set({ q: e.currentTarget.value })} /></label>
         </div>
         <Show when={hasFacets()}>

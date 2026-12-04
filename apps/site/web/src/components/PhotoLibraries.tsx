@@ -23,22 +23,22 @@ export function PhotoLibrariesCard() {
     try { setMsg(ok(await fn())); } catch (e) { setMsg(errText(e)); } finally { setBusy(""); refresh(); }
   };
   return (
-    <Card data-testid="photo-libraries"><CardHeader title="Photo libraries" subtitle="Link Immich or PhotoPrism. Originals stay in your library; we read when and where each photo was taken into your history, and keep small thumbnails for your timeline." />
+    <Card id="photo-libraries" data-testid="photo-libraries"><CardHeader title="Photo libraries" subtitle="Link Immich or PhotoPrism. Originals stay in your library; we read when and where each photo was taken into your history, and keep small thumbnails for your timeline." />
       <CardContent class="space-y-3 text-sm">
         <form class="grid gap-2 md:grid-cols-[auto_1fr_1fr_auto]" onSubmit={(e) => { e.preventDefault();
           run("link", () => post("/api/v1/photo-libraries", { kind: kind(), url: url(), key: key() }), (r) => { setUrl(""); setKey(""); return `Linked ${LABEL[r.kind]} at ${r.host}. Sync it to read your photos.`; }); }}>
-          <select aria-label="Library" class="rounded-full border bg-card px-3 py-1.5" value={kind()} onChange={(e) => setKind(e.currentTarget.value)}>
+          <select aria-label="Library" class="rounded-full border bg-paper px-3 py-1.5" value={kind()} onChange={(e) => setKind(e.currentTarget.value)}>
             <option value="immich">Immich</option><option value="photoprism">PhotoPrism</option></select>
           <Input aria-label="Library address" placeholder="https://photos.example.com" value={url()} onInput={(e) => setUrl(e.currentTarget.value)} />
           <Input aria-label="API key" type="password" autocomplete="off" placeholder="API key" value={key()} onInput={(e) => setKey(e.currentTarget.value)} />
           <Button type="submit" disabled={!!busy() || !url().trim() || !key().trim()}><Images class="h-4 w-4" />Link</Button>
         </form>
-        <p class="text-xs text-muted-foreground">Make a key in {HOW[kind()]}. It's stored encrypted and never shown again.</p>
+        <p class="text-xs text-muted">Make a key in {HOW[kind()]}. It's stored encrypted and never shown again.</p>
         <Show when={q.data?.sources?.length}>
           <ul class="divide-y"><For each={q.data.sources}>{(s: any) => { const [sure, setSure] = createSignal(false);
             return <li class="flex flex-wrap items-center gap-2 py-2">
-              <b>{LABEL[s.kind]}</b><span class="text-muted-foreground">{s.host ? `${s.host} · ` : ""}{n(s.items)} items{s.synced_at ? ` · synced ${date(s.synced_at)}` : ""}</span>
-              <Show when={s.state === "error"}><span class="text-xs text-bad">{s.error}</span></Show>
+              <b>{LABEL[s.kind]}</b><span class="text-muted">{s.host ? `${s.host} · ` : ""}{n(s.items)} items{s.synced_at ? ` · synced ${date(s.synced_at)}` : ""}</span>
+              <Show when={s.state === "error"}><span class="text-xs text-danger">{s.error}</span></Show>
               <span class="ml-auto flex gap-2">
                 <Show when={s.kind !== "upload"}><Button size="sm" variant="outline" disabled={!!busy()} onClick={() => run("sync", () => post(`/api/v1/photo-libraries/${s.id}/sync`), (r) =>
                   `Read ${n(r.added)} items${r.thumbnails ? `, ${n(r.thumbnails)} thumbnails` : ""}.${r.done ? "" : " More to go: sync again."}`)}>Sync</Button></Show>
@@ -49,7 +49,7 @@ export function PhotoLibrariesCard() {
         </Show>
         <Uploads onDone={(t) => { setMsg(t); refresh(); }} />
         <Show when={busy()}><p class="text-xs">{busy() === "sync" ? "Reading your library…" : "Working…"}</p></Show>
-        <Show when={msg()}><p role="status" class="rounded-xl bg-muted px-3 py-2">{msg()}</p></Show>
+        <Show when={msg()}><p role="status" class="rounded-xl bg-surface px-3 py-2">{msg()}</p></Show>
       </CardContent></Card>
   );
 }
@@ -88,11 +88,11 @@ function Uploads(p: { onDone: (text: string) => void }) {
   return (
     <div class="rounded-xl border border-dashed p-3">
       <p class="font-medium">Or upload photos</p>
-      <p class="text-xs text-muted-foreground">Read in your browser: only when and where each was taken, and a small thumbnail, are sent. For Google Photos, choose the folder from a Google Takeout export: its .json files keep each photo's place.</p>
+      <p class="text-xs text-muted">Read in your browser: only when and where each was taken, and a small thumbnail, are sent. For Google Photos, choose the folder from a Google Takeout export: its .json files keep each photo's place.</p>
       <div class="mt-2 flex flex-wrap gap-2">
-        <label class="cursor-pointer rounded-full border px-3 py-1.5 text-xs hover:bg-muted">Choose photos
+        <label class="cursor-pointer rounded-full border px-3 py-1.5 text-xs hover:bg-surface">Choose photos
           <input type="file" multiple accept="image/*,.heic,.json" class="sr-only" aria-label="Photos to upload" onChange={(e) => { go(e.currentTarget.files); e.currentTarget.value = ""; }} /></label>
-        <label class="cursor-pointer rounded-full border px-3 py-1.5 text-xs hover:bg-muted">Choose a Takeout folder
+        <label class="cursor-pointer rounded-full border px-3 py-1.5 text-xs hover:bg-surface">Choose a Takeout folder
           <input type="file" webkitdirectory multiple class="sr-only" aria-label="Takeout folder" onChange={(e) => { go(e.currentTarget.files); e.currentTarget.value = ""; }} /></label>
       </div>
       <Show when={state()}><p role="status" class="mt-2 text-xs">{state()}</p></Show>

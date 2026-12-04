@@ -12,9 +12,9 @@ type Option = { value: string; label: string };
 export function Select(props: { label?: string; value: string; options: Option[]; placeholder?: string; onChange: (v: string) => void; class?: string }) {
   return (
     <label class={cn("flex min-w-0 flex-col gap-1", props.class)}>
-      {props.label && <span class="px-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{props.label}</span>}
+      {props.label && <span class="px-1 text-[11px] font-medium text-muted">{props.label}</span>}
       <select class={cn(field, "appearance-none bg-[length:12px] bg-[right_12px_center] bg-no-repeat pr-8",
-        props.value && "border-primary/40 text-primary")}
+        props.value && "border-action/40 text-sky-ink")}
         style={{ "background-image": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%23999' stroke-width='1.5'/%3E%3C/svg%3E\")" }}
         value={props.value} onChange={(e) => props.onChange(e.currentTarget.value)}>
         <option value="">{props.placeholder ?? "All"}</option>
@@ -43,10 +43,10 @@ export function Field(props: { id: string; label: string; help?: JSX.Element; er
   });
   return (
     <div class={cn("space-y-1.5", props.class)}>
-      <label for={props.id} class="block text-sm font-medium">{props.label}{props.required ? <span class="text-bad" aria-hidden="true"> *</span> : null}</label>
+      <label for={props.id} class="block text-sm font-medium">{props.label}{props.required ? <span class="text-danger" aria-hidden="true"> *</span> : null}</label>
       {child()}
-      {props.help ? <p id={`${props.id}-help`} class="text-xs text-muted-foreground">{props.help}</p> : null}
-      {props.error ? <p id={`${props.id}-error`} class="text-xs text-bad" role="alert"><span class="sr-only">Error: </span>{props.error}</p> : null}
+      {props.help ? <p id={`${props.id}-help`} class="text-xs text-muted">{props.help}</p> : null}
+      {props.error ? <p id={`${props.id}-error`} class="text-xs text-danger" role="alert"><span class="sr-only">Error: </span>{props.error}</p> : null}
     </div>
   );
 }

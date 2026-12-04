@@ -3,7 +3,7 @@ import type * as maplibregl from "maplibre-gl";
 import { whenNearView } from "~/lib/dom";
 import { basemapFallback, basemapStyle, labelFont } from "~/lib/basemap";
 import { loadMapLibre, type MapLibre } from "~/lib/maplibre";
-import { C } from "~/lib/utils";
+import { brand, mapColors } from "~/lib/utils";
 
 type FC = { type: "FeatureCollection"; features: any[] };
 export type ChoroMode = "been" | "best";
@@ -30,10 +30,10 @@ export function ChoroplethMap(props: {
   const fill = (): any => {
     const m = maxBest();
     const blue = ["interpolate", ["linear"], ["sqrt", ["coalesce", ["get", "best_total"], 0]],
-      0, C.ice, Math.sqrt(m) * 0.25, C.sky, Math.sqrt(m) * 0.6, C.blue, Math.sqrt(m), C.navy];
+      0, brand("navy-soft"), Math.sqrt(m) * 0.25, brand("contour"), Math.sqrt(m) * 0.6, brand("field-border"), Math.sqrt(m), brand("navy-ink")];
     const green = props.mode === "best"
-      ? ["interpolate", ["linear"], ["coalesce", ["get", "best_pct"], 0], 0, "#D1FADF", 50, "#32D583", 100, "#05603A"]
-      : ["interpolate", ["linear"], ["coalesce", ["get", "best_pct"], 0], 0, "#6CE9A6", 100, "#039855"];
+      ? ["interpolate", ["linear"], ["coalesce", ["get", "best_pct"], 0], 0, brand("sky-soft"), 50, brand("sky"), 100, brand("sky-ink")]
+      : ["interpolate", ["linear"], ["coalesce", ["get", "best_pct"], 0], 0, brand("sky"), 100, brand("sky-ink")];
     return ["case", ["==", ["get", "been"], 1], green, blue];
   };
   const fit = () => {
@@ -67,15 +67,15 @@ export function ChoroplethMap(props: {
       map!.addLayer({ id: "area-fill", type: "fill", source: "areas",
         paint: { "fill-color": fill(), "fill-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 0.92, 0.72] } }, firstLabel);
       map!.addLayer({ id: "area-line", type: "line", source: "areas",
-        paint: { "line-color": ["case", ["boolean", ["feature-state", "hover"], false], C.navy, "#ffffff"],
+        paint: { "line-color": ["case", ["boolean", ["feature-state", "hover"], false], brand("ink"), brand("paper")],
           "line-width": ["case", ["boolean", ["feature-state", "hover"], false], 2.5, 0.8] } }, firstLabel);
       map!.addSource("pins", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       map!.addLayer({ id: "pin", type: "circle", source: "pins",
-        paint: { "circle-color": ["case", ["==", ["get", "visited"], 1], C.green, C.blue], "circle-radius": 11,
-          "circle-stroke-width": 2.5, "circle-stroke-color": "#fff" } });
+        paint: { "circle-color": ["case", ["==", ["get", "visited"], 1], mapColors().been, mapColors().todo], "circle-radius": 11,
+          "circle-stroke-width": 2.5, "circle-stroke-color": ["case", ["==", ["get", "visited"], 1], mapColors().beenEdge, mapColors().todoEdge] } });
       map!.addLayer({ id: "pin-num", type: "symbol", source: "pins",
         layout: { "text-field": ["to-string", ["get", "vr"]], "text-size": 11, "text-font": labelFont(), "text-allow-overlap": true },
-        paint: { "text-color": "#fff" } });
+        paint: { "text-color": ["case", ["==", ["get", "visited"], 1], brand("on-beacon"), brand("on-action")] } });
       map!.on("mousemove", "area-fill", (e: any) => {
         const f = e.features[0];
         if (hovered !== undefined) map!.setFeatureState({ source: "areas", id: hovered }, { hover: false });
@@ -85,7 +85,7 @@ export function ChoroplethMap(props: {
         const p = f.properties;
         popup!.setLngLat(e.lngLat).setHTML(
           `<b>${p.name}</b><br>` +
-          (p.been ? `<span style="color:${C.green};font-weight:600">✓ been there</span> · ${p.checkins} checkins` : `<span style="color:${C.blue};font-weight:600">not yet</span>`) +
+          (p.been ? `<span class="font-semibold text-sky-ink">✓ Been there</span> · ${p.checkins} checkins` : `<span class="font-semibold text-muted">Not yet</span>`) +
           `<br>${p.best_total ? `${p.best_seen}/${p.best_total} best places seen` : "no best places listed"}` +
           (p.saved_left ? ` · ${p.saved_left} saved to go` : "") + (p.top && p.top !== "null" ? `<br><span style="opacity:.7">#1 ${p.top}</span>` : "")).addTo(map!);
       });
@@ -111,10 +111,10 @@ export function ChoroplethMap(props: {
 /** legend chips for the choropleth */
 export function ChoroLegend(props: { mode?: ChoroMode }) {
   return (
-    <div class="flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
-      <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-5 rounded-sm" style={{ background: "linear-gradient(90deg,#6CE9A6,#039855)" }} />been there{props.mode === "best" ? " (by % of best places seen)" : ""}</span>
-      <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-5 rounded-sm" style={{ background: `linear-gradient(90deg,${C.ice},${C.sky},${C.blue},${C.navy})` }} />not yet · darker = more best places waiting</span>
-      <span class="inline-flex items-center gap-1.5"><span class="grid h-4 w-4 place-items-center rounded-full bg-primary text-[9px] font-bold text-primary-foreground">1</span>top 10 places</span>
+    <div class="flex flex-wrap items-center gap-3 text-[11px] text-muted">
+      <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-5 rounded-sm" style={{ background: `linear-gradient(90deg,${brand("sky-soft")},${brand("sky")},${brand("sky-ink")})` }} />Been there{props.mode === "best" ? " (by % of best places seen)" : ""}</span>
+      <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-5 rounded-sm" style={{ background: `linear-gradient(90deg,${brand("navy-soft")},${brand("contour")},${brand("field-border")},${brand("navy-ink")})` }} />not yet · darker = more best places waiting</span>
+      <span class="inline-flex items-center gap-1.5"><span class="grid h-4 w-4 place-items-center rounded-full bg-action text-[9px] font-bold text-on-action">1</span>top 10 places</span>
     </div>
   );
 }

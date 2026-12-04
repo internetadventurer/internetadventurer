@@ -24,9 +24,9 @@
         "src/**/*.{ts,tsx}!"
       ],
       "ignoreDependencies": [
-        "@fontsource-variable/inter",
+        "@fontsource-variable/atkinson-hyperlegible-next",
         "@fontsource-variable/bricolage-grotesque",
-        "@fontsource-variable/source-serif-4",
+        
         "@fontsource-variable/jetbrains-mono",
         "tailwindcss",
         "flag-icons",

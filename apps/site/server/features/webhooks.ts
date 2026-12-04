@@ -6,6 +6,9 @@
  * Events are thin: they say what changed and where to read it (checkin.created carries the check-in's id and time, not the
  * whole record), so an app always reads the current data through the API with its own scopes.
  *
+ * A member can add endpoints of their own too ("live updates to your site"): the same signing, retries and log, for the
+ * events about their own account (MEMBER_EVENTS), with no app or scope in between, because the data is theirs.
+ *
  * Delivery: tried at once, then after 1 minute, 5, 30, 2 hours, 6 and 24 (the cron sweeps due retries); after 7 failed
  * attempts a delivery is marked failed. An endpoint that fails 50 times in a row is switched off and its developer sees
  * why. Deliveries are kept 30 days for the dashboard's log, with the response code and the first 500 characters back.
@@ -26,9 +29,12 @@ export const EVENTS: Record<string, { scope: string; about: string }> = {
   "proposal.decided": { scope: "", about: "The member accepted or declined a change your app proposed; accepted changes are already applied." },
   "app.disconnected": { scope: "", about: "The member disconnected your app: its tokens no longer work. Delete what you keep for them." },
 };
+/** What a member's own endpoint can hear: everything about their own check-ins and trail. */
+const MEMBER_EVENTS = ["checkin.created", "checkin.deleted", "checkins.synced", "location.added"] as const;
+const MEMBER_LIMIT = 3;
 const RETRY = [60, 300, 1800, 7200, 21600, 86400];
 const now = () => Math.floor(Date.now() / 1000);
-const bad = (m: string, s: 400 | 404 | 409 = 400) => new HTTPException(s, { message: m });
+const bad = (m: string, s: 400 | 404 | 409 | 429 = 400) => new HTTPException(s, { message: m });
 const purpose = "webhook";
 
 function sign(secret: string, id: string, ts: number, body: string) {
@@ -68,58 +74,95 @@ export async function create(uid: string, appId: string, b: { url?: unknown; eve
     values (${id}, ${appId}, ${url}, ${seal(purpose, secret)}, array(select jsonb_array_elements_text(${JSON.stringify(events)}::jsonb)), ${now()})`);
   return { id, secret, ...(await list(uid, appId)) };
 }
-async function ownHook(uid: string, id: string) {
-  const h = await queryOne<any>(db(), sql`select w.* from webhooks w join apps a on a.id = w.app_id where w.id = ${id} and a.owner_id = ${uid}`);
+/** An endpoint this member may manage through this route set: one of their apps' endpoints (the developer dashboard) or
+ * one of their own (Account). Each set reaches only its own kind. */
+type Kind = "app" | "member";
+async function ownHook(uid: string, id: string, kind: Kind = "app") {
+  const h = await queryOne<any>(db(), sql`select w.* from webhooks w left join apps a on a.id = w.app_id
+    where w.id = ${id} and ${kind === "member" ? sql`w.user_id = ${uid}` : sql`a.owner_id = ${uid}`}`);
   if (!h) throw bad("No such endpoint.", 404);
   return h;
 }
-export async function update(uid: string, id: string, b: { events?: unknown; active?: unknown; url?: unknown }) {
-  const h = await ownHook(uid, id);
-  const events = b.events !== undefined ? [...new Set(Array.isArray(b.events) ? b.events.map(String) : [])].filter((e) => e in EVENTS) : h.events;
+/** After a change, the list it belongs to: the app's endpoints, or the member's own. */
+const listFor = (uid: string, h: { app_id: string | null }) => (h.app_id ? list(uid, h.app_id) : mine(uid));
+
+// ------------------------------------------------------------------------------------ a member's own endpoints
+export async function mine(uid: string) {
+  const hooks = await queryRows<any>(db(), sql`select id, url, events, active, created_at, last_status, last_at, failures from webhooks
+    where user_id = ${uid} order by created_at`);
+  return { webhooks: hooks, events: Object.fromEntries(MEMBER_EVENTS.map((e) => [e, EVENTS[e].about])) };
+}
+export async function addMine(uid: string, b: { url?: unknown; events?: unknown }) {
+  const url = httpsUrl(b.url);
+  const asked = Array.isArray(b.events) ? b.events.map(String) : [...MEMBER_EVENTS];
+  const events = [...new Set(asked)].filter((e) => (MEMBER_EVENTS as readonly string[]).includes(e));
+  if (!events.length) throw bad(`Choose events: ${MEMBER_EVENTS.join(", ")}.`);
+  const secret = `whsec_${randomBytes(24).toString("base64")}`;
+  const id = `wh_${randomBytes(8).toString("hex")}`;
+  // the count and the insert in one statement under a per-member lock, so two requests at once can't make a fourth
+  const made = await db().transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`member-webhooks:${uid}`}))`);
+    const n = await queryOne<{ n: number }>(tx as any, sql`select count(*)::int n from webhooks where user_id = ${uid}`);
+    if (Number(n?.n ?? 0) >= MEMBER_LIMIT) return false;
+    await tx.execute(sql`insert into webhooks(id, user_id, url, secret, events, created_at)
+      values (${id}, ${uid}, ${url}, ${seal(purpose, secret)}, array(select jsonb_array_elements_text(${JSON.stringify(events)}::jsonb)), ${now()})`);
+    return true;
+  });
+  if (!made) throw bad(`Up to ${MEMBER_LIMIT} sites. Remove one to add another.`);
+  return { id, secret, ...(await mine(uid)) };
+}
+export async function update(uid: string, id: string, b: { events?: unknown; active?: unknown; url?: unknown }, kind: Kind = "app") {
+  const h = await ownHook(uid, id, kind);
+  const allowed = (e: string) => (h.user_id ? (MEMBER_EVENTS as readonly string[]).includes(e) : e in EVENTS);
+  const events = b.events !== undefined ? [...new Set(Array.isArray(b.events) ? b.events.map(String) : [])].filter(allowed) : h.events;
   if (!events.length) throw bad("Leave at least one event.");
   const url = b.url !== undefined ? httpsUrl(b.url) : h.url;
   const active = b.active !== undefined ? Boolean(b.active) : h.active;
   await db().execute(sql`update webhooks set events = array(select jsonb_array_elements_text(${JSON.stringify(events)}::jsonb)), url = ${url}, active = ${active},
     failures = ${active && !h.active ? 0 : h.failures} where id = ${id}`);
-  return list(uid, h.app_id);
+  return listFor(uid, h);
 }
-export async function remove(uid: string, id: string) {
-  const h = await ownHook(uid, id);
+export async function remove(uid: string, id: string, kind: Kind = "app") {
+  const h = await ownHook(uid, id, kind);
   await db().execute(sql`delete from webhooks where id = ${id}`);
-  return list(uid, h.app_id);
+  return listFor(uid, h);
 }
-export async function rotate(uid: string, id: string) {
-  const h = await ownHook(uid, id);
+export async function rotate(uid: string, id: string, kind: Kind = "app") {
+  const h = await ownHook(uid, id, kind);
   const secret = `whsec_${randomBytes(24).toString("base64")}`;
   await db().execute(sql`update webhooks set secret = ${seal(purpose, secret)} where id = ${id}`);
-  return { secret, ...(await list(uid, h.app_id)) };
+  return { secret, ...(await listFor(uid, h)) };
 }
 /** The endpoint's signing secret, for its developer to copy into their server (it's kept sealed, not hashed, because we sign with it). */
-export async function reveal(uid: string, id: string) {
-  const h = await ownHook(uid, id);
+export async function reveal(uid: string, id: string, kind: Kind = "app") {
+  const h = await ownHook(uid, id, kind);
   return { secret: unseal(purpose, h.secret) };
 }
-export async function deliveries(uid: string, id: string) {
-  await ownHook(uid, id);
+export async function deliveries(uid: string, id: string, kind: Kind = "app") {
+  await ownHook(uid, id, kind);
   return { deliveries: await queryRows(db(), sql`select id, event, payload, attempts, state, response_code, response_body, ms, next_at, created_at, delivered_at
     from webhook_deliveries where webhook_id = ${id} order by created_at desc limit 50`) };
 }
 /** Debug: send a `ping` event now and show exactly what came back. */
-export async function test(uid: string, id: string) {
-  const h = await ownHook(uid, id);
+export async function test(uid: string, id: string, kind: Kind = "app") {
+  const h = await ownHook(uid, id, kind);
+  // a test makes the server call out on demand: ten an endpoint in ten minutes is plenty
+  const recent = await queryOne<{ n: number }>(db(), sql`select count(*)::int n from webhook_deliveries where webhook_id = ${id} and event = 'ping' and created_at > ${now() - 600}`);
+  if (Number(recent?.n ?? 0) >= 10) throw bad("That's ten tests in ten minutes. Try again in a few minutes.", 429);
   const d = await enqueue(h, null, "ping", { message: "A test from Internet Adventurer. Verify the signature, then answer 2xx." });
   return { delivery: await attempt(d) };
 }
 /** Debug: send a past delivery again (a new attempt, same id, so receivers can de-duplicate). */
 export async function redeliver(uid: string, deliveryId: string) {
-  const d = await queryOne<any>(db(), sql`select d.* from webhook_deliveries d join apps a on a.id = d.app_id where d.id = ${deliveryId} and a.owner_id = ${uid}`);
+  const d = await queryOne<any>(db(), sql`select d.* from webhook_deliveries d join webhooks w on w.id = d.webhook_id left join apps a on a.id = w.app_id
+    where d.id = ${deliveryId} and (a.owner_id = ${uid} or w.user_id = ${uid})`);
   if (!d) throw bad("No such delivery.", 404);
   await db().execute(sql`update webhook_deliveries set state = 'pending', next_at = ${now()} where id = ${deliveryId}`);
   return { delivery: await attempt(deliveryId) };
 }
 
 // -------------------------------------------------------------------------------------------------- delivering
-async function enqueue(h: { id: string; app_id: string }, userId: string | null, event: string, data: unknown) {
+async function enqueue(h: { id: string; app_id: string | null }, userId: string | null, event: string, data: unknown) {
   const id = `msg_${randomBytes(12).toString("base64url")}`;
   // who it's about: the member's handle, the same one GET /me answers, so an app serving many members can tell them apart
   const who = userId ? await queryOne<{ handle: string | null }>(db(), sql`select handle from "user" where id = ${userId}`) : null;
@@ -163,7 +206,8 @@ export async function emit(userId: string, event: string, data: Record<string, u
     const hooks = await queryRows<any>(db(), sql`select distinct w.id, w.app_id from webhooks w join apps a on a.id = w.app_id
       where w.active and ${event} = any(w.events) and a.state <> 'suspended' and (a.state = 'approved' or a.owner_id = ${userId})
         and (exists (select 1 from api_keys k where k.app_id = w.app_id and k.user_id = ${userId} and k.kind = 'key' and k.revoked_at is null and ${scope} = any(k.scopes))
-          or exists (select 1 from oauth_grants g where g.app_id = w.app_id and g.user_id = ${userId} and g.revoked_at is null and ${scope} = any(g.scopes)))`);
+          or exists (select 1 from oauth_grants g where g.app_id = w.app_id and g.user_id = ${userId} and g.revoked_at is null and ${scope} = any(g.scopes)))
+      union select w.id, w.app_id from webhooks w where w.user_id = ${userId} and w.active and ${event} = any(w.events)`);
     const ids: string[] = [];
     for (const h of hooks) ids.push(await enqueue(h, userId, event, data));
     if (ids.length) {

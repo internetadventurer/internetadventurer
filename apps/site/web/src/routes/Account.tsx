@@ -4,6 +4,7 @@ import { SavedListsCard } from "~/components/SavedLists";
 import { StravaCard } from "~/components/Strava";
 import { HeldOutCard } from "~/components/HeldOut";
 import { OwnBackupCard } from "~/components/OwnBackup";
+import { LiveUpdatesCard } from "~/components/LiveUpdates";
 import { errText } from "../lib/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
 import { historyUrl, userUrl } from "~/lib/fsq";
@@ -29,8 +30,8 @@ export function Toggle(props: { on: boolean; onChange: (v: boolean) => void; lab
   return (
     <button role="switch" aria-checked={props.on ? "true" : "false"} aria-label={props.label} disabled={props.disabled}
       onClick={() => props.onChange(!props.on)}
-      class={`relative h-6 w-11 shrink-0 rounded-full transition ${props.on ? "bg-primary" : "bg-muted-foreground/30"}`}>
-      <span class={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${props.on ? "left-[22px]" : "left-0.5"}`} />
+      class={`relative h-6 w-11 shrink-0 rounded-full transition ${props.on ? "bg-action" : "bg-muted/30"}`}>
+      <span class={`absolute top-0.5 h-5 w-5 rounded-full bg-white  transition-all ${props.on ? "left-[22px]" : "left-0.5"}`} />
     </button>
   );
 }
@@ -51,19 +52,19 @@ export default function Account() {
   const busy = () => job()?.status === "running";
   const exp = useMutation(() => ({ mutationFn: (photos: boolean) => startJob(photos ? "Full backup with photos" : "Data backup", { kind: "backup", photos }) }));
   return (
-    <Show when={u()} fallback={<Card class="p-6">Sign in to manage your account. <a href={LOGIN} class="font-medium text-primary">Sign in →</a></Card>}>
+    <Show when={u()} fallback={<Card class="p-6">Sign in to manage your account. <a href={LOGIN} class="font-medium text-sky-ink">Sign in →</a></Card>}>
       <PageHeader title="Account" subtitle={<>Signed in as <b>{u().name}</b> · @{u().handle}</>}
-        actions={<Show when={u().fsq_id}><a href={userUrl(u().fsq_id)} target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium ring-1 ring-border hover:bg-muted">Your Foursquare profile ↗</a>
-          <a href={historyUrl(u().fsq_id)} target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium ring-1 ring-border hover:bg-muted">Your checkin history ↗</a></Show>} />
+        actions={<Show when={u().fsq_id}><a href={userUrl(u().fsq_id)} target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium ring-1 ring-line hover:bg-surface">Your Foursquare profile ↗</a>
+          <a href={historyUrl(u().fsq_id)} target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium ring-1 ring-line hover:bg-surface">Your checkin history ↗</a></Show>} />
       <div class="grid gap-4 lg:grid-cols-2">
         <Card><CardHeader title="You" subtitle="Your account and its status" />
           <CardContent class="space-y-3 text-sm">
             <div class="flex items-center gap-3">
               <Show when={u().photo}><img src={u().photo} alt="" class="h-12 w-12 rounded-full" referrerpolicy="no-referrer" /></Show>
-              <div><div class="font-semibold">{u().name}</div><div class="text-muted-foreground">{u().home_city ?? ""}</div></div>
+              <div><div class="font-semibold">{u().name}</div><div class="text-muted">{u().home_city ?? ""}</div></div>
               <Badge variant={u().status === "approved" ? "ok" : "warn"} class="ml-auto">{u().status === "approved" ? (u().is_owner ? "owner" : "approved") : "pending approval"}</Badge>
             </div>
-            <Show when={u().status !== "approved"}><p class="text-muted-foreground">{u().status === "rejected"
+            <Show when={u().status !== "approved"}><p class="text-muted">{u().status === "rejected"
               ? `Beta access wasn't approved${u().status_reason ? `: ${u().status_reason}` : "."}`
               : "Your beta access is waiting for approval. You can still export or delete your account below."}</p></Show>
           </CardContent></Card>
@@ -73,6 +74,7 @@ export default function Account() {
         <Show when={u().status === "approved"}><NewsletterCard /></Show>
         <ImportsCard />
         <PhotoLibrariesCard />
+        <LiveUpdatesCard />
         <SavedListsCard />
         <StravaCard />
         <HeldOutCard />
@@ -86,17 +88,17 @@ export default function Account() {
           <CardContent class="space-y-5 text-sm">
             <div class="flex gap-4" data-testid="account-profile-link">
               <div><div class="flex items-center gap-1.5 font-semibold">{u().public ? <Globe2 class="h-4 w-4" /> : <Lock class="h-4 w-4" />}Your profile page</div>
-                <p class="mt-1 text-muted-foreground">Choose your username and who sees each part of your page: the public, members, chosen circles or only you.
+                <p class="mt-1 text-muted">Choose your username and who sees each part of your page: the public, members, chosen circles or only you.
                   Public travel totals also list you on the community board. Never your individual check-ins unless you share them.</p>
-                <Link to="/profile" class="mt-2 inline-block font-medium text-primary hover:underline">Edit your profile and its privacy</Link></div>
+                <Link to="/profile" class="mt-2 inline-block font-medium text-sky-ink hover:underline">Edit your profile and its privacy</Link></div>
             </div>
             <div class="flex gap-4">
               <Toggle on={!!u().allow_writes} label="Foursquare writes" onChange={(v) => settings.mutate({ allowWrites: v })} />
               <div><div class="font-semibold">Save & publish on my Foursquare account</div>
-                <p class="mt-1 text-muted-foreground">Off by default. When on, the sync may add best-of places to your Saved list, and publishes only the "Best of" lists you choose below. Turning it off stops all writes immediately.</p></div>
+                <p class="mt-1 text-muted">Off by default. When on, the sync may add best-of places to your Saved list, and publishes only the "Best of" lists you choose below. Turning it off stops all writes immediately.</p></div>
             </div>
-            <p class="text-xs text-muted-foreground">See the <Link to="/privacy-policy" class="text-primary">Privacy Policy</Link> and{" "}
-              <Link to="/terms-of-use" class="text-primary">Terms of Use</Link>.</p>
+            <p class="text-xs text-muted">See the <Link to="/privacy-policy" class="text-sky-ink">Privacy Policy</Link> and{" "}
+              <Link to="/terms-of-use" class="text-sky-ink">Terms of Use</Link>.</p>
           </CardContent></Card>
 
         <Show when={u().status === "approved"}><div id="connected-apps"><ConnectedApps testid="account-connected-apps" /></div><Suggestions /></Show>
@@ -112,7 +114,7 @@ export default function Account() {
 
         <Card id="archive" data-testid="my-archive"><CardHeader title="Your archive: download your permanent record" subtitle="Everything you've synced, yours to keep forever, even if any app goes away" />
           <CardContent class="space-y-3 text-sm">
-            <p class="text-muted-foreground">Every synced table as JSON Lines (including the raw Foursquare responses: checkins, lists, friends,
+            <p class="text-muted">Every synced table as JSON Lines (including the raw Foursquare responses: checkins, lists, friends,
               tips, mayorships, photo library), your stats, friends and habits, trips, and your checkins and saved places as GeoJSON and
               KML for maps, plus a plain-JSON <b>record/</b> folder (checkins, places, lists, passport, collections, stickers, every year),
               the community roll-up, everything else of yours (contributions, circles, trips, devices), and a PDF of your life in places. With photos, every photo is included as the original file.
@@ -120,9 +122,9 @@ export default function Account() {
             <div class="flex flex-wrap items-center gap-3">
               <Button disabled={busy()} onClick={() => exp.mutate(true)}><Download class="h-4 w-4" />Full backup with photos</Button>
               <Button variant="outline" disabled={busy()} onClick={() => exp.mutate(false)}><Download class="h-4 w-4" />Data only (smaller)</Button>
-              <a href="/api/v1/account/life.pdf" class="inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm ring-1 ring-border hover:bg-muted"><Download class="h-4 w-4" />Your life in places (PDF)</a>
-              <a href="/api/v1/public/archive/community.json" download="internetadventurer-community.json" class="inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm ring-1 ring-border hover:bg-muted"><Download class="h-4 w-4" />Community roll-up (JSON)</a>
-              <Show when={exp.isError}><span class="text-bad">Backup failed: {errText(exp.error)}</span></Show>
+              <a href="/api/v1/account/life.pdf" class="inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm ring-1 ring-line hover:bg-surface"><Download class="h-4 w-4" />Your life in places (PDF)</a>
+              <a href="/api/v1/public/archive/community.json" download="internetadventurer-community.json" class="inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm ring-1 ring-line hover:bg-surface"><Download class="h-4 w-4" />Community roll-up (JSON)</a>
+              <Show when={exp.isError}><span class="text-danger">Backup failed: {errText(exp.error)}</span></Show>
             </div>
           </CardContent></Card>
 
@@ -133,20 +135,20 @@ export default function Account() {
         <Show when={u().is_owner}>
           <Card><CardHeader title={<><ShieldCheck class="mr-1.5 inline h-4 w-4" />Administrator</>} subtitle="You were the first to sign in" />
             <CardContent class="space-y-3 text-sm">
-              <p class="text-muted-foreground">You approve or deny beta access, and the administrator account can't be deleted.</p>
-              <Link to="/administration" class="inline-flex items-center rounded-full bg-primary px-4 py-2 font-medium text-primary-foreground">Open Admin →</Link>
+              <p class="text-muted">You approve or deny beta access, and the administrator account can't be deleted.</p>
+              <Link to="/administration" class="inline-flex items-center rounded-full bg-action px-4 py-2 font-medium text-on-action">Open Admin →</Link>
             </CardContent></Card>
         </Show>
 
-        <Show when={!u().is_owner}><Card class="border-bad/30"><CardHeader title="Delete account" subtitle="Removes your account, synced data and public stats" />
+        <Show when={!u().is_owner}><Card class="border-danger/30"><CardHeader title="Delete account" subtitle="Removes your account, synced data and public stats" />
           <CardContent class="space-y-3 text-sm">
-            <p class="text-muted-foreground">This can't be undone. If you connected Foursquare, you can also revoke its access in your Foursquare settings.</p>
+            <p class="text-muted">This can't be undone. If you connected Foursquare, you can also revoke its access in your Foursquare settings.</p>
             <Show when={confirmDelete()} fallback={<Button variant="outline" onClick={() => setConfirmDelete(true)}><Trash2 class="h-4 w-4" />Delete my account</Button>}>
-              <div class="flex gap-2"><Button class="bg-bad text-primary-foreground" disabled={del.isPending} onClick={() => del.mutate()}>Yes, delete everything</Button>
+              <div class="flex gap-2"><Button class="bg-danger text-on-action" disabled={del.isPending} onClick={() => del.mutate()}>Yes, delete everything</Button>
                 <Button variant="outline" onClick={() => setConfirmDelete(false)}>Cancel</Button></div>
             </Show>
-            <Show when={delError()}><p role="alert" class="text-bad">{delError()} <Show when={del.error instanceof AuthError && del.error.code === "SESSION_EXPIRED"}>
-              <a href={LOGIN} class="font-medium text-primary">Sign in again →</a></Show></p></Show>
+            <Show when={delError()}><p role="alert" class="text-danger">{delError()} <Show when={del.error instanceof AuthError && del.error.code === "SESSION_EXPIRED"}>
+              <a href={LOGIN} class="font-medium text-sky-ink">Sign in again →</a></Show></p></Show>
           </CardContent></Card></Show>
       </div>
     </Show>
@@ -164,9 +166,9 @@ function PhotoHistory() {
   return (
     <Card><CardHeader title={<><Camera class="mr-1.5 inline h-4 w-4" />Photo history</>} subtitle="The photos on your checkins, one ZIP per year" />
       <CardContent class="space-y-3 text-sm">
-        <Show when={q.data} fallback={<p class="text-muted-foreground">Loading…</p>}>
-          <Show when={q.data.total} fallback={<p class="text-muted-foreground">No photos on your checkins yet.</p>}>
-            <p class="text-muted-foreground">{q.data.total.toLocaleString()} photos. Each ZIP has the original files named by date and place, plus an index.csv.
+        <Show when={q.data} fallback={<p class="text-muted">Loading…</p>}>
+          <Show when={q.data.total} fallback={<p class="text-muted">No photos on your checkins yet.</p>}>
+            <p class="text-muted">{q.data.total.toLocaleString()} photos. Each ZIP has the original files named by date and place, plus an index.csv.
               Single trips can be downloaded from their journal on the Trips page.</p>
             <div class="flex flex-wrap gap-2">
               <For each={q.data.years}>{(y: any) => (
@@ -176,7 +178,7 @@ function PhotoHistory() {
             </div>
           </Show>
         </Show>
-        <Show when={note()}><p role="status" class="text-muted-foreground">{note()}</p></Show>
+        <Show when={note()}><p role="status" class="text-muted">{note()}</p></Show>
       </CardContent></Card>
   );
 }
@@ -199,8 +201,8 @@ function ProfileCard(props: { user: any }) {
             <Input class="mt-1" value={city()} maxlength={120} placeholder="e.g. Lisbon, Portugal" onInput={(e) => setCity(e.currentTarget.value)} /></label>
           <div class="flex items-center gap-3">
             <Button type="submit" disabled={!dirty() || save.isPending}>{save.isPending ? "Saving…" : "Save profile"}</Button>
-            <Show when={save.isSuccess && !dirty()}><span role="status" class="text-muted-foreground">Saved.</span></Show>
-            <Show when={save.isError}><span role="alert" class="text-bad">{errText(save.error)}</span></Show>
+            <Show when={save.isSuccess && !dirty()}><span role="status" class="text-muted">Saved.</span></Show>
+            <Show when={save.isError}><span role="alert" class="text-danger">{errText(save.error)}</span></Show>
           </div>
         </form>
       </CardContent></Card>
@@ -219,14 +221,14 @@ function EmailCard(props: { user: any }) {
           <span class="font-medium">{props.user.email ?? "No email on file"}</span>
           <Show when={props.user.email}><Badge variant={props.user.email_verified ? "ok" : "warn"}>{props.user.email_verified ? "verified" : "from Foursquare"}</Badge></Show>
         </div>
-        <Show when={verified()}><p role="status" class="text-ok">Your new email address is confirmed.</p></Show>
-        <Show when={!change.isSuccess} fallback={<p role="status" class="text-muted-foreground">Check <b>{next()}</b> for a confirmation link (valid for an hour). Your email changes once you open it.</p>}>
+        <Show when={verified()}><p role="status" class="text-sea-ink">Your new email address is confirmed.</p></Show>
+        <Show when={!change.isSuccess} fallback={<p role="status" class="text-muted">Check <b>{next()}</b> for a confirmation link (valid for an hour). Your email changes once you open it.</p>}>
           <form class="flex gap-2" onSubmit={(e) => { e.preventDefault(); change.mutate(); }}>
             <Input type="email" required placeholder="new@example.com" value={next()} onInput={(e) => setNext(e.currentTarget.value)} aria-label="New email address" />
             <Button type="submit" variant="outline" disabled={change.isPending || !next().includes("@")}>{change.isPending ? "Sending…" : "Change"}</Button>
           </form>
         </Show>
-        <Show when={change.isError}><p role="alert" class="text-bad">{errText(change.error)}</p></Show>
+        <Show when={change.isError}><p role="alert" class="text-danger">{errText(change.error)}</p></Show>
       </CardContent></Card>
   );
 }
@@ -294,15 +296,15 @@ function SecurityCard() {
   return (
     <Card data-testid="security"><CardHeader title={<><KeyRound class="mr-1.5 inline h-4 w-4" />Passkeys and two-step sign-in</>} subtitle="Optional ways to keep your account safe" />
       <CardContent class="space-y-5 text-sm">
-        <Show when={msg()}><p role="status" class="rounded-xl bg-muted px-3 py-2">{msg()}</p></Show>
+        <Show when={msg()}><p role="status" class="rounded-xl bg-surface px-3 py-2">{msg()}</p></Show>
         <section aria-labelledby="pk-h" class="space-y-2">
           <h3 id="pk-h" class="font-semibold">Passkeys</h3>
-          <p class="text-muted-foreground">Sign in with Face ID, Touch ID, Windows Hello or a security key. The fastest way in, and it can't be phished.</p>
+          <p class="text-muted">Sign in with Face ID, Touch ID, Windows Hello or a security key. The fastest way in, and it can't be phished.</p>
           <ul class="divide-y">
             <For each={state.data?.passkeys ?? []}>{(p) => (
               <li class="flex items-center gap-3 py-2">
                 <div class="min-w-0 flex-1"><div class="font-medium">{p.name || "Passkey"}</div>
-                  <div class="text-xs text-muted-foreground">{p.deviceType === "multiDevice" ? "Synced" : "This device only"} · added {new Date(p.createdAt).toLocaleDateString()}</div></div>
+                  <div class="text-xs text-muted">{p.deviceType === "multiDevice" ? "Synced" : "This device only"} · added {new Date(p.createdAt).toLocaleDateString()}</div></div>
                 <Button size="sm" variant="outline" disabled={busy()} onClick={() => removePasskey(p.id)}>Delete</Button>
               </li>
             )}</For>
@@ -311,7 +313,7 @@ function SecurityCard() {
         </section>
         <section aria-labelledby="ts-h" class="space-y-2 border-t pt-4">
           <h3 id="ts-h" class="font-semibold">Two-step sign-in <Show when={state.data?.twoStep && stage() === "idle"}><Badge variant="ok">On</Badge></Show></h3>
-          <p class="text-muted-foreground">With it on, signing in with your password or an email link also asks for a code from your authenticator app. Passkeys never ask: they already prove it's you and your device.</p>
+          <p class="text-muted">With it on, signing in with your password or an email link also asks for a code from your authenticator app. Passkeys never ask: they already prove it's you and your device.</p>
           <Show when={stage() === "idle" && state.data && !state.data.twoStep}>
             {passwordField()}
             <Button size="sm" disabled={busy() || (!!state.data?.hasPassword && !password())} onClick={start}>Set up an authenticator app</Button>
@@ -319,7 +321,7 @@ function SecurityCard() {
           <Show when={stage() === "scan"}>
             <p>Scan this with your authenticator app (1Password, Bitwarden, Google Authenticator and others work).</p>
             <div role="img" aria-label="QR code for your authenticator app" class="w-48 rounded-xl border bg-white p-2" innerHTML={renderSVG(uri(), { border: 1 })} />
-            <p class="text-xs text-muted-foreground">Can't scan? Enter this key instead: <code data-testid="totp-key" class="break-all">{secret()}</code></p>
+            <p class="text-xs text-muted">Can't scan? Enter this key instead: <code data-testid="totp-key" class="break-all">{secret()}</code></p>
             <label class="block text-sm font-medium">Then enter the 6-digit code it shows
               <Input inputmode="numeric" autocomplete="one-time-code" value={code()} onInput={(e: any) => setCode(e.currentTarget.value.replace(/\D/g, "").slice(0, 6))} class="mt-1" /></label>
             <div class="flex flex-wrap gap-2">
@@ -330,7 +332,7 @@ function SecurityCard() {
           <Show when={stage() === "codes"}>
             <p><b>Two-step sign-in is on.</b> Save these backup codes somewhere safe, like your password manager. Each one signs you in once if you lose your phone. They won't be shown again.</p>
             <ul aria-label="Backup codes" class="grid grid-cols-2 gap-2 font-mono sm:grid-cols-5">
-              <For each={codes()}>{(c) => <li class="rounded-lg bg-muted px-2 py-1 text-center">{c}</li>}</For>
+              <For each={codes()}>{(c) => <li class="rounded-lg bg-surface px-2 py-1 text-center">{c}</li>}</For>
             </ul>
             <div class="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" onClick={() => navigator.clipboard?.writeText(codes().join("\n"))}>Copy codes</Button>
@@ -363,13 +365,13 @@ function SessionsCard() {
   return (
     <Card><CardHeader title={<><Monitor class="mr-1.5 inline h-4 w-4" />Signed-in devices</>} subtitle="Sign out anywhere you don't recognise" />
       <CardContent class="space-y-3 text-sm">
-        <Show when={list.data} fallback={<p class="text-muted-foreground">Loading…</p>}>
+        <Show when={list.data} fallback={<p class="text-muted">Loading…</p>}>
           <ul class="divide-y">
             <For each={list.data}>{(x) => (
               <li class="flex items-center gap-3 py-2">
                 <div class="min-w-0 flex-1">
                   <div class="font-medium">{device(x.userAgent)} <Show when={x.current}><Badge variant="ok">this device</Badge></Show></div>
-                  <div class="text-xs text-muted-foreground">Signed in {new Date(x.createdAt).toLocaleDateString()} · last active {new Date(x.updatedAt).toLocaleDateString()}</div>
+                  <div class="text-xs text-muted">Signed in {new Date(x.createdAt).toLocaleDateString()} · last active {new Date(x.updatedAt).toLocaleDateString()}</div>
                 </div>
                 <Show when={!x.current}><Button size="sm" variant="outline" disabled={revoke.isPending} onClick={() => revoke.mutate(x.token)}>Sign out</Button></Show>
               </li>
@@ -405,12 +407,12 @@ function OfflineSave() {
   return (
     <Card data-testid="offline"><CardHeader title="Use it offline" subtitle="Browse your atlas with no connection: on a plane, abroad, or if the site is ever down" />
       <CardContent class="space-y-3 text-sm">
-        <p class="text-muted-foreground">Saves every page and your data in this browser (it stays up to date as you browse). Signing out removes it.
+        <p class="text-muted">Saves every page and your data in this browser (it stays up to date as you browse). Signing out removes it.
           {saved() ? ` Last saved ${new Date(saved()!).toLocaleString()}.` : ""}</p>
-        <Show when={supported} fallback={<p class="text-muted-foreground">This browser can't keep an offline copy.</p>}>
+        <Show when={supported} fallback={<p class="text-muted">This browser can't keep an offline copy.</p>}>
           <div class="flex flex-wrap items-center gap-3">
             <Button variant="outline" onClick={save} disabled={Boolean(state() && state()!.done < state()!.total)}><Download class="h-4 w-4" />Save for offline</Button>
-            <Show when={state()}>{(st) => <span role="status" class="text-xs text-muted-foreground">{st().done < st().total ? `Saving ${st().done}/${st().total}…` : `Saved${st().failed ? ` (${st().failed} not available)` : ""}.`}</span>}</Show>
+            <Show when={state()}>{(st) => <span role="status" class="text-xs text-muted">{st().done < st().total ? `Saving ${st().done}/${st().total}…` : `Saved${st().failed ? ` (${st().failed} not available)` : ""}.`}</span>}</Show>
             <button class="text-xs underline" onClick={async () => { await clearOffline(); try { localStorage.removeItem("ia-offline-at"); } catch { /* */ } setState(null); }}>Remove the offline copy</button>
           </div>
         </Show>
@@ -437,26 +439,26 @@ function ConnectionsCard() {
       <CardContent class="space-y-3 text-sm">
         <Show when={q.data}>{(d) => <For each={d().sources}>{(s: any) => (
           <div class="flex flex-wrap items-center gap-3 rounded-xl border p-3">
-            <div class="min-w-0 flex-1"><div class="font-semibold">{s.name}</div><div class="text-xs text-muted-foreground">{s.what}</div></div>
+            <div class="min-w-0 flex-1"><div class="font-semibold">{s.name}</div><div class="text-xs text-muted">{s.what}</div></div>
             <Show when={s.connected} fallback={<Button disabled={busy()} onClick={connect}>{busy() ? "Opening…" : "Connect to import"}</Button>}>
               <Badge variant="ok">Connected</Badge></Show>
           </div>)}</For>}</Show>
-        <p class="text-xs text-muted-foreground">Coming next: Google Timeline, GPX, KML, GeoJSON and your photo library.</p>
+        <p class="text-xs text-muted">Coming next: Google Timeline, GPX, KML, GeoJSON and your photo library.</p>
         <Show when={q.data?.contribute}>{(k) => (
           <div class="space-y-2 border-t pt-3" data-testid="contribute">
             <div class="flex items-center gap-2 font-semibold">Contribute to open data<Show when={k().tier}><Badge variant="ok">Contributor</Badge></Show></div>
-            <p class="text-xs text-muted-foreground">Link the accounts you edit with. We never see your password, only your public username and edit count.</p>
+            <p class="text-xs text-muted">Link the accounts you edit with. We never see your password, only your public username and edit count.</p>
             <For each={k().accounts}>{(a: any) => (
               <div class="flex flex-wrap items-center gap-3 rounded-xl border p-3">
                 <div class="min-w-0 flex-1"><div class="font-semibold">{a.name}</div>
-                  <div class="text-xs text-muted-foreground">{a.connected ? <><a href={a.profile ?? "#"} target="_blank" rel="noopener" class="text-primary hover:underline">{a.username}</a> · {a.since ?? 0} {a.unit} since joining ({a.total ?? 0} in total)</> : a.ready ? `Link to count your ${a.unit}` : "Not available yet"}</div></div>
+                  <div class="text-xs text-muted">{a.connected ? <><a href={a.profile ?? "#"} target="_blank" rel="noopener" class="text-sky-ink hover:underline">{a.username}</a> · {a.since ?? 0} {a.unit} since joining ({a.total ?? 0} in total)</> : a.ready ? `Link to count your ${a.unit}` : "Not available yet"}</div></div>
                 <Show when={!a.connected && a.ready}><Button variant="outline" disabled={busy()} onClick={() => connectTo(a.id)}>Link account</Button></Show>
                 <Show when={a.connected}><Badge variant="ok">Linked</Badge></Show>
               </div>)}</For>
-            <Show when={k().badges.length}><div class="flex flex-wrap gap-1.5"><For each={k().badges}>{(b: any) => <span title={b.rule} class="rounded-full bg-ok-soft px-2.5 py-1 text-xs font-medium text-ok-fg">{b.name}</span>}</For></div></Show>
-            <p class="text-xs"><Link to="/open/impact" class="text-primary hover:underline">See the community's impact →</Link></p>
+            <Show when={k().badges.length}><div class="flex flex-wrap gap-1.5"><For each={k().badges}>{(b: any) => <span title={b.rule} class="rounded-full bg-sea-soft px-2.5 py-1 text-xs font-medium text-sea-ink">{b.name}</span>}</For></div></Show>
+            <p class="text-xs"><Link to="/open/impact" class="text-sky-ink hover:underline">See the community's impact →</Link></p>
           </div>)}</Show>
-        <Show when={err()}><p role="alert" class="text-bad">{err()}</p></Show>
+        <Show when={err()}><p role="alert" class="text-danger">{err()}</p></Show>
       </CardContent></Card>
   );
 }
@@ -488,7 +490,7 @@ function NewsletterCard() {
           <p>{d().state === "confirmed" ? `Subscribed at ${d().email}.` : d().state === "pending" ? "Waiting for you to confirm from your inbox." : "Not subscribed."}</p>
           <Show when={d().state === "confirmed" || d().state === "pending"} fallback={<Button size="sm" disabled={!d().email} onClick={() => change(true)}>Subscribe</Button>}>
             <Button size="sm" variant="outline" onClick={() => change(false)}>Unsubscribe</Button></Show>
-          <Show when={!d().email}><p class="text-xs text-muted-foreground">Add an email address above first.</p></Show>
+          <Show when={!d().email}><p class="text-xs text-muted">Add an email address above first.</p></Show>
         </>}</Show>
         <Show when={msg()}><p role="status" class="text-xs">{msg()}</p></Show>
       </CardContent></Card>
@@ -530,25 +532,25 @@ function DevicesCard() {
         <For each={live()}>{(d: any) => (
           <div class="flex flex-wrap items-center gap-3 rounded-xl border p-3">
             <div class="min-w-0 flex-1"><div class="font-semibold">{d.name}</div>
-              <div class="text-xs text-muted-foreground">{SETUP[d.kind]?.name ?? d.kind} · {Number(d.points ?? 0).toLocaleString()} points{d.last_seen_at ? ` · last seen ${new Date(d.last_seen_at * 1000).toLocaleString()}` : " · waiting for its first point"}</div></div>
+              <div class="text-xs text-muted">{SETUP[d.kind]?.name ?? d.kind} · {Number(d.points ?? 0).toLocaleString()} points{d.last_seen_at ? ` · last seen ${new Date(d.last_seen_at * 1000).toLocaleString()}` : " · waiting for its first point"}</div></div>
             <Button variant="outline" size="sm" onClick={() => revoke(d.id)}>Revoke</Button>
           </div>)}</For>
         <form onSubmit={add} class="flex flex-wrap items-end gap-2">
-          <label class="text-xs font-medium">Tracker<select aria-label="Tracker app" class="mt-1 block rounded-xl border bg-background px-3 py-2 text-sm" value={kind()} onChange={(e) => setKind(e.currentTarget.value)}>
+          <label class="text-xs font-medium">Tracker<select aria-label="Tracker app" class="mt-1 block rounded-xl border bg-paper px-3 py-2 text-sm" value={kind()} onChange={(e) => setKind(e.currentTarget.value)}>
             <For each={Object.entries(SETUP)}>{([k, v]) => <option value={k}>{v.name}</option>}</For></select></label>
           <label class="min-w-40 flex-1 text-xs font-medium">Name<Input aria-label="Device name" placeholder="My phone" value={name()} onInput={(e: any) => setName(e.currentTarget.value)} class="mt-1" /></label>
           <Button type="submit">Add device</Button>
         </form>
         <Show when={fresh()}>{(f) => (
-          <div role="status" class="space-y-1 rounded-xl bg-ok-soft p-3 text-xs text-ok-fg" data-testid="device-token">
+          <div role="status" class="space-y-1 rounded-xl bg-sea-soft p-3 text-xs text-sea-ink" data-testid="device-token">
             <div class="font-semibold">Copy this now; it won't be shown again.</div>
             <code class="block break-all">{SETUP[f().kind].how(url(f().kind), f().token)}</code>
           </div>)}</Show>
         <div class="border-t pt-3">
           <div class="font-semibold">Privacy zones</div>
-          <p class="text-xs text-muted-foreground">Points near these places are hidden from your maps, replays, shares and exports. Add home and work first; 500 m is a good start.</p>
+          <p class="text-xs text-muted">Points near these places are hidden from your maps, replays, shares and exports. Add home and work first; 500 m is a good start.</p>
           <ul class="mt-2 space-y-1"><For each={zones.data?.zones ?? []}>{(z: any) => (
-            <li class="flex items-center gap-2"><span class="flex-1">{z.name} · {z.radius_m} m</span><button type="button" class="text-xs text-bad hover:underline" onClick={() => removeZone(z.id)}>Remove</button></li>)}</For></ul>
+            <li class="flex items-center gap-2"><span class="flex-1">{z.name} · {z.radius_m} m</span><button type="button" class="text-xs text-danger hover:underline" onClick={() => removeZone(z.id)}>Remove</button></li>)}</For></ul>
           <form onSubmit={addZone} class="mt-2 flex flex-wrap items-end gap-2" data-testid="zone-form">
             <Input aria-label="Zone name" value={zone().name} onInput={(e: any) => setZone({ ...zone(), name: e.currentTarget.value })} class="w-28" />
             <Input aria-label="Latitude" placeholder="Latitude" inputmode="decimal" value={zone().lat} onInput={(e: any) => setZone({ ...zone(), lat: e.currentTarget.value })} class="w-28" />
@@ -557,7 +559,7 @@ function DevicesCard() {
             <Button type="submit" variant="outline">Add zone</Button>
           </form>
         </div>
-        <Show when={err()}><p role="alert" class="text-bad">{err()}</p></Show>
+        <Show when={err()}><p role="alert" class="text-danger">{err()}</p></Show>
       </CardContent></Card>
   );
 }

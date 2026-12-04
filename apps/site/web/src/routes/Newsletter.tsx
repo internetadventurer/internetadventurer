@@ -20,7 +20,7 @@ export default function Newsletter() {
   };
   return (
     <div class="space-y-8">
-      <PageHeader title={<>The <span class="vibrant-text">newsletter</span></>}
+      <PageHeader title={<>The <span class="text-beacon-ink">newsletter</span></>}
         subtitle="New journeys from our explorers, now and then. Every issue is read by an editor first, and every issue has a one-click unsubscribe." />
       <Card><CardContent class="space-y-4 pt-5 text-sm" data-testid="newsletter">
         <Switch fallback={
@@ -30,7 +30,7 @@ export default function Newsletter() {
               <Input id="nl-email" type="email" autocomplete="email" required value={email()} onInput={(e) => setEmail(e.currentTarget.value)} class="max-w-72" />
               <Button type="submit" disabled={busy()}><Mail class="h-4 w-4" />Subscribe</Button>
             </div>
-            <p class="text-xs text-muted-foreground">We keep your address and whether you confirmed, nothing else, and never share it. See the <a href="/privacy-policy" class="text-primary hover:underline">Privacy Policy</a>.</p>
+            <p class="text-xs text-muted">We keep your address and whether you confirmed, nothing else, and never share it. See the <a href="/privacy-policy" class="text-sky-ink hover:underline">Privacy Policy</a>.</p>
           </form>}>
           <Match when={search().confirm}>
             <p>Confirm that you want Internet Adventurer's newsletter at this address.</p>
@@ -41,8 +41,8 @@ export default function Newsletter() {
             <Button variant="outline" disabled={busy() || Boolean(said())} onClick={() => go(() => post("/api/v1/public/newsletter/unsubscribe", { token: search().unsubscribe }), "You're unsubscribed. We won't write again.")}>Unsubscribe</Button>
           </Match>
         </Switch>
-        <Show when={said()}><p role="status" class="rounded-xl bg-muted px-3 py-2">{said()}</p></Show>
-        <Show when={err()}><p role="alert" class="rounded-xl bg-bad/10 px-3 py-2 text-bad">{err()}</p></Show>
+        <Show when={said()}><p role="status" class="rounded-xl bg-surface px-3 py-2">{said()}</p></Show>
+        <Show when={err()}><p role="alert" class="rounded-xl bg-danger/10 px-3 py-2 text-danger">{err()}</p></Show>
       </CardContent></Card>
     </div>
   );

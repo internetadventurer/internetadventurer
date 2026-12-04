@@ -13,7 +13,7 @@ import { n } from "~/lib/utils";
 const HERITAGE: Record<string, string> = { unesco: "UNESCO World Heritage", tentative: "On UNESCO's Tentative List", biosphere: "UNESCO Biosphere Reserve", geopark: "UNESCO Global Geopark" };
 const what = (d: any) => d.kind === "unesco" ? `${HERITAGE.unesco}${d.category ? ` (${d.category})` : ""}` : d.kind === "park" ? d.system ?? "Park"
   : d.kind === "trail" ? (d.category ? d.category.charAt(0).toUpperCase() + d.category.slice(1) : "Route") : HERITAGE[d.kind] ?? d.kind;
-const Out = (p: { href?: string | null; children: any }) => <Show when={p.href}><a href={p.href!} target="_blank" rel="noopener" class="text-primary hover:underline">{p.children} ↗</a></Show>;
+const Out = (p: { href?: string | null; children: any }) => <Show when={p.href}><a href={p.href!} target="_blank" rel="noopener" class="text-sky-ink hover:underline">{p.children} ↗</a></Show>;
 
 export function PlaceWorld(props: { slug: string; kind: string }) {
   const q = useQuery(() => ({ queryKey: ["place-world", props.slug], queryFn: () => get(`/api/v1/public/world/place/${props.slug}`) }));
@@ -27,15 +27,15 @@ export function PlaceWorld(props: { slug: string; kind: string }) {
           <h2 class="text-lg font-semibold tracking-tight">Designations</h2>
           <ul class="grid gap-2 sm:grid-cols-2">
             <For each={q.data.designations}>{(d: any) => (
-              <li class="space-y-1 rounded-3xl border bg-card p-4 text-sm">
-                <div class="font-medium">{d.danger ? <AlertTriangle class="mr-1 inline h-4 w-4 text-warn" /> : null}{what(d)}</div>
-                <div class="text-xs text-muted-foreground">{[d.year ? `Since ${d.year}` : null, d.criteria?.length ? `Criteria ${d.criteria.join(", ")}` : null, d.parts ? `${d.parts} parts` : null,
+              <li class="space-y-1 rounded-3xl border bg-paper p-4 text-sm">
+                <div class="font-medium">{d.danger ? <AlertTriangle class="mr-1 inline h-4 w-4 text-warning" /> : null}{what(d)}</div>
+                <div class="text-xs text-muted">{[d.year ? `Since ${d.year}` : null, d.criteria?.length ? `Criteria ${d.criteria.join(", ")}` : null, d.parts ? `${d.parts} parts` : null,
                   d.danger ? "On the List of World Heritage in Danger" : null, d.iucn ? `IUCN ${d.iucn}` : null,
                   d.length_km ? `${n(d.length_km)} km (${d.length_source ?? "Wikidata"})` : null, d.ccs?.length > 1 ? `Crosses ${d.ccs.join(", ")}` : null].filter(Boolean).join(" · ")}</div>
                 <div class="flex flex-wrap gap-3 text-xs">
-                  <Show when={d.kind === "park" && d.system_key}><Link to="/places/parks/system/$system" params={{ system: d.system_key }} class="text-primary hover:underline">Every park in the system</Link></Show>
-                  <Show when={d.kind === "trail"}><Link to="/places/trails" search={{ type: undefined } as any} class="text-primary hover:underline">More routes</Link></Show>
-                  <Show when={["unesco", "tentative", "biosphere", "geopark"].includes(d.kind)}><Link to="/places/heritage/$category" params={{ category: d.kind === "unesco" ? d.category ?? "cultural" : d.kind }} class="text-primary hover:underline">The whole list</Link></Show>
+                  <Show when={d.kind === "park" && d.system_key}><Link to="/places/parks/system/$system" params={{ system: d.system_key }} class="text-sky-ink hover:underline">Every park in the system</Link></Show>
+                  <Show when={d.kind === "trail"}><Link to="/places/trails" search={{ type: undefined } as any} class="text-sky-ink hover:underline">More routes</Link></Show>
+                  <Show when={["unesco", "tentative", "biosphere", "geopark"].includes(d.kind)}><Link to="/places/heritage/$category" params={{ category: d.kind === "unesco" ? d.category ?? "cultural" : d.kind }} class="text-sky-ink hover:underline">The whole list</Link></Show>
                   <Out href={d.unesco}>UNESCO</Out><Out href={d.protected_planet}>Protected Planet</Out><Out href={d.osm}>The route on OpenStreetMap</Out><Out href={d.waymarked}>Waymarked Trails</Out>
                 </div>
               </li>)}</For>
@@ -44,15 +44,15 @@ export function PlaceWorld(props: { slug: string; kind: string }) {
       </Show>
       <For each={groups()}>{([k, title, Icon, to]) => (
         <section class="space-y-3" data-testid={`nearby-${k}`}>
-          <div class="flex flex-wrap items-baseline gap-2"><h2 class="text-lg font-semibold tracking-tight"><Icon class="mr-1 inline h-4 w-4 text-primary" />{title}</h2>
-            <span class="text-xs text-muted-foreground">{around()} · {n(q.data.nearby[k].total)}</span></div>
+          <div class="flex flex-wrap items-baseline gap-2"><h2 class="text-lg font-semibold tracking-tight"><Icon class="mr-1 inline h-4 w-4 text-sky-ink" />{title}</h2>
+            <span class="text-xs text-muted">{around()} · {n(q.data.nearby[k].total)}</span></div>
           <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             <For each={q.data.nearby[k].places}>{(x: any) => (
-              <li><Link to="/place/$slug" params={{ slug: x.slug }} class="flex items-center justify-between gap-2 rounded-xl border bg-card px-3.5 py-2.5 text-sm hover:border-primary/40">
-                <span class="min-w-0"><span class="font-medium">{x.name}</span> <span class="text-xs text-muted-foreground">{what(x)}{x.km != null ? ` · ${x.km} km` : ""}</span></span></Link></li>)}</For>
+              <li><Link to="/place/$slug" params={{ slug: x.slug }} class="flex items-center justify-between gap-2 rounded-xl border bg-paper px-3.5 py-2.5 text-sm hover:border-action/40">
+                <span class="min-w-0"><span class="font-medium">{x.name}</span> <span class="text-xs text-muted">{what(x)}{x.km != null ? ` · ${x.km} km` : ""}</span></span></Link></li>)}</For>
           </ul>
-          <Show when={props.kind === "country" && k === "parks"} fallback={<Link to={to} class="text-sm text-primary hover:underline">See them all →</Link>}>
-            <Link to="/places/parks/country/$cc" params={{ cc: q.data.place.cc }} class="text-sm text-primary hover:underline">Every park system here →</Link></Show>
+          <Show when={props.kind === "country" && k === "parks"} fallback={<Link to={to} class="text-sm text-sky-ink hover:underline">See them all →</Link>}>
+            <Link to="/places/parks/country/$cc" params={{ cc: q.data.place.cc }} class="text-sm text-sky-ink hover:underline">Every park system here →</Link></Show>
         </section>)}</For>
     </Show>
   );

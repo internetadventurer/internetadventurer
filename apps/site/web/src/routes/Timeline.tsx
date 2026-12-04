@@ -45,7 +45,7 @@ export default function Timeline() {
 
   return (
     <>
-      <PageHeader title={<>Your <span class="vibrant-text">timeline</span></>} subtitle="Every day you've been somewhere: check-ins and the visits found in your location history. Fix any visit and your answer wins." />
+      <PageHeader title={<>Your <span class="text-beacon-ink">timeline</span></>} subtitle="Every day you've been somewhere: check-ins and the visits found in your location history. Fix any visit and your answer wins." />
       <AskBox />
       <PhotoMemories />
       <div class="grid gap-4 lg:grid-cols-[1.1fr_1fr]">
@@ -56,15 +56,15 @@ export default function Timeline() {
           <CardContent>
             <Show when={m.data} fallback={<Skeleton class="h-64" />}>
               <div class="grid grid-cols-7 gap-1 text-center text-xs">
-                <For each={["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]}>{(d) => <div class="py-1 text-muted-foreground">{d}</div>}</For>
+                <For each={["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]}>{(d) => <div class="py-1 text-muted">{d}</div>}</For>
                 <For each={Array.from({ length: first() })}>{() => <div />}</For>
                 <For each={Array.from({ length: length() }, (_, i) => `${month()}-${String(i + 1).padStart(2, "0")}`)}>{(d) => {
                   const info = () => byDate().get(d) as any;
                   return <button type="button" aria-label={`${d}${info() ? `: ${info().checkins} check-ins, ${info().visits} visits` : ""}`}
-                    class={`aspect-square rounded-lg p-1 text-left ring-1 transition ${day() === d ? "ring-primary" : "ring-transparent hover:ring-border"} ${info() ? "bg-primary/10" : ""}`}
+                    class={`aspect-square rounded-lg p-1 text-left ring-1 transition ${day() === d ? "ring-action" : "ring-transparent hover:ring-line"} ${info() ? "bg-action/10" : ""}`}
                     onClick={() => open(d)}>
                     <div class="font-medium">{Number(d.slice(8))}</div>
-                    <Show when={info()}><div class="truncate text-[10px] text-muted-foreground">{info().cities?.[0] ?? `${info().visits} visits`}</div></Show>
+                    <Show when={info()}><div class="truncate text-[10px] text-muted">{info().cities?.[0] ?? `${info().visits} visits`}</div></Show>
                   </button>; }}</For>
               </div>
             </Show>
@@ -72,17 +72,17 @@ export default function Timeline() {
               <Show when={msg()}><span role="status" class="text-xs">{msg()}</span></Show></div>
           </CardContent></Card>
 
-        <Card data-testid="timeline-day"><CardHeader title={day() ?? "Pick a day"} subtitle={day() ? <Link to="/day" search={{ date: day()! } as any} class="text-primary hover:underline">Replay this day →</Link> : "Days with something on them are tinted."} />
+        <Card data-testid="timeline-day"><CardHeader title={day() ?? "Pick a day"} subtitle={day() ? <Link to="/day" search={{ date: day()! } as any} class="text-sky-ink hover:underline">Replay this day →</Link> : "Days with something on them are tinted."} />
           <CardContent class="text-sm">
             <Show when={day()}>
               <Show when={visits()} fallback={<Skeleton class="h-32" />}>
-                <ul class="divide-y"><For each={visits()} fallback={<li class="py-2 text-muted-foreground">No visits found this day. Use "Find visits this month", or add one.</li>}>{(v: any) => <VisitRow v={v} onSaved={() => open(day()!)} />}</For></ul>
+                <ul class="divide-y"><For each={visits()} fallback={<li class="py-2 text-muted">No visits found this day. Use "Find visits this month", or add one.</li>}>{(v: any) => <VisitRow v={v} onSaved={() => open(day()!)} />}</For></ul>
               </Show>
               <Show when={pics().length}>
-                <div class="mt-3" data-testid="timeline-photos"><p class="mb-1 text-xs text-muted-foreground">Photos from your library</p>
+                <div class="mt-3" data-testid="timeline-photos"><p class="mb-1 text-xs text-muted">Photos from your library</p>
                   <div class="grid grid-cols-4 gap-1"><For each={pics()}>{(p: any) => <a href={p.open_url} target="_blank" rel="noopener" title={p.city ?? ""}
-                    class="block aspect-square overflow-hidden rounded-lg bg-muted">{p.thumb ? <img src={p.thumb} alt={p.city ? `Photo in ${p.city}` : "Photo"} loading="lazy" class="h-full w-full object-cover" />
-                      : <span class="flex h-full items-center justify-center text-[10px] text-muted-foreground">{hm(p.taken_at)}</span>}</a>}</For></div></div>
+                    class="block aspect-square overflow-hidden rounded-lg bg-surface">{p.thumb ? <img src={p.thumb} alt={p.city ? `Photo in ${p.city}` : "Photo"} loading="lazy" class="h-full w-full object-cover" />
+                      : <span class="flex h-full items-center justify-center text-[10px] text-muted">{hm(p.taken_at)}</span>}</a>}</For></div></div>
               </Show>
               <AddVisit day={day()!} onSaved={() => { open(day()!); qc.invalidateQueries({ queryKey: ["timeline", month()] }); }} />
             </Show>
@@ -98,18 +98,18 @@ function VisitRow(p: { v: any; onSaved: () => void }) {
   return (
     <li class="py-2" data-testid="visit">
       <div class="flex flex-wrap items-center gap-2">
-        <span class="tabular-nums text-muted-foreground">{hm(p.v.start_t)}–{hm(p.v.end_t)}</span>
-        <b>{p.v.name ?? "Somewhere"}</b>{p.v.city ? <span class="text-muted-foreground">{p.v.city}</span> : null}
-        <span class="text-xs text-muted-foreground">{dur(p.v.end_t - p.v.start_t)}</span>
-        <span class={`rounded-full px-2 py-0.5 text-[10px] ${p.v.confidence >= 0.9 ? "bg-primary/15" : p.v.confidence >= 0.5 ? "bg-muted" : "bg-warn/15"}`}>{Math.round(p.v.confidence * 100)}% sure</span>
-        <button type="button" class="ml-auto text-xs text-primary hover:underline" onClick={() => setEditing(!editing())}>Fix</button>
+        <span class="tabular-nums text-muted">{hm(p.v.start_t)}–{hm(p.v.end_t)}</span>
+        <b>{p.v.name ?? "Somewhere"}</b>{p.v.city ? <span class="text-muted">{p.v.city}</span> : null}
+        <span class="text-xs text-muted">{dur(p.v.end_t - p.v.start_t)}</span>
+        <span class={`rounded-full px-2 py-0.5 text-[10px] ${p.v.confidence >= 0.9 ? "bg-action/15" : p.v.confidence >= 0.5 ? "bg-surface" : "bg-warning/15"}`}>{Math.round(p.v.confidence * 100)}% sure</span>
+        <button type="button" class="ml-auto text-xs text-sky-ink hover:underline" onClick={() => setEditing(!editing())}>Fix</button>
       </div>
-      <p class="text-xs text-muted-foreground">{p.v.reason}</p>
+      <p class="text-xs text-muted">{p.v.reason}</p>
       <Show when={editing()}>
         <form class="mt-1 flex gap-2" onSubmit={(e) => { e.preventDefault(); save(); }}>
           <Input aria-label="Where you were" value={name()} onInput={(e) => setName(e.currentTarget.value)} maxlength={120} />
           <Button size="sm" type="submit" disabled={!name().trim()}>Save</Button></form>
-        <Show when={err()}><p class="text-xs text-bad">{err()}</p></Show>
+        <Show when={err()}><p class="text-xs text-danger">{err()}</p></Show>
       </Show>
     </li>
   );
@@ -129,14 +129,14 @@ function AddVisit(p: { day: string; onSaved: () => void }) {
   };
   return (
     <div class="mt-3">
-      <Show when={open()} fallback={<button type="button" class="text-xs text-primary hover:underline" onClick={() => setOpen(true)}>Add a visit by hand</button>}>
+      <Show when={open()} fallback={<button type="button" class="text-xs text-sky-ink hover:underline" onClick={() => setOpen(true)}>Add a visit by hand</button>}>
         <div class="flex flex-wrap items-center gap-2">
           <Input aria-label="Place name" placeholder="Where were you?" value={name()} onInput={(e) => setName(e.currentTarget.value)} class="max-w-56" />
-          <input type="time" aria-label="From" class="rounded-full border bg-card px-2 py-1 text-xs" value={from()} onInput={(e) => setFrom(e.currentTarget.value)} />
-          <input type="time" aria-label="To" class="rounded-full border bg-card px-2 py-1 text-xs" value={to()} onInput={(e) => setTo(e.currentTarget.value)} />
+          <input type="time" aria-label="From" class="rounded-full border bg-paper px-2 py-1 text-xs" value={from()} onInput={(e) => setFrom(e.currentTarget.value)} />
+          <input type="time" aria-label="To" class="rounded-full border bg-paper px-2 py-1 text-xs" value={to()} onInput={(e) => setTo(e.currentTarget.value)} />
           <Button size="sm" disabled={!name().trim()} onClick={save}>Add</Button>
         </div>
-        <Show when={err()}><p class="text-xs text-bad">{err()}</p></Show>
+        <Show when={err()}><p class="text-xs text-danger">{err()}</p></Show>
       </Show>
     </div>
   );
@@ -159,7 +159,7 @@ function AskBox() {
       <Show when={a()}>{(r) => <div>
         <p role="status" class="font-medium">{r().text}</p>
         <Show when={r().items.length}><ul class="mt-2 max-h-64 space-y-1 overflow-auto text-xs"><For each={r().items}>{(i: any) =>
-          <li>{i.label}{i.detail ? <span class="text-muted-foreground"> · {i.detail}</span> : null}{i.when ? <span class="text-muted-foreground"> · {new Date(i.when * 1000).toISOString().slice(0, 10)}</span> : null}</li>}</For></ul></Show>
+          <li>{i.label}{i.detail ? <span class="text-muted"> · {i.detail}</span> : null}{i.when ? <span class="text-muted"> · {new Date(i.when * 1000).toISOString().slice(0, 10)}</span> : null}</li>}</For></ul></Show>
       </div>}</Show>
     </CardContent></Card>
   );
@@ -169,9 +169,9 @@ function AskBox() {
 function PhotoMemories() {
   const m = useQuery(() => ({ queryKey: ["photo-memories"], queryFn: () => get("/api/v1/photo-libraries/memories") }));
   const [q, setQ] = createSignal(""), [found, setFound] = createSignal<any>(null);
-  const tile = (p: any) => <a href={p.open_url ?? undefined} target="_blank" rel="noopener" class="block aspect-square overflow-hidden rounded-lg bg-muted">
+  const tile = (p: any) => <a href={p.open_url ?? undefined} target="_blank" rel="noopener" class="block aspect-square overflow-hidden rounded-lg bg-surface">
     {p.thumb ? <img src={p.thumb} alt={p.city ? `Photo in ${p.city}` : "Photo"} loading="lazy" class="h-full w-full object-cover" />
-      : <span class="flex h-full items-center justify-center text-[10px] text-muted-foreground">{new Date(p.taken_at * 1000).toISOString().slice(0, 10)}</span>}</a>;
+      : <span class="flex h-full items-center justify-center text-[10px] text-muted">{new Date(p.taken_at * 1000).toISOString().slice(0, 10)}</span>}</a>;
   const has = () => (m.data?.on_this_day?.length ?? 0) + (m.data?.here_before?.length ?? 0) > 0;
   return (
     <Show when={m.data}>
@@ -188,7 +188,7 @@ function PhotoMemories() {
           <Button type="submit" variant="outline" disabled={q().trim().length < 2}>Search</Button>
         </form>
         <Show when={found()}>{(f) => <div>
-          <Show when={f().note}><p role="status" class="text-xs text-muted-foreground">{f().note}</p></Show>
+          <Show when={f().note}><p role="status" class="text-xs text-muted">{f().note}</p></Show>
           <div class="grid grid-cols-6 gap-1 md:grid-cols-12"><For each={f().results}>{tile}</For></div></div>}</Show>
       </CardContent></Card>
     </Show>

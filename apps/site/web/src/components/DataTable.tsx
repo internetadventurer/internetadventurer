@@ -46,7 +46,7 @@ export function DataTable<T extends RowData>(props: { data: T[]; columns: Col<T>
         <div class="mb-3 flex flex-wrap items-center gap-2">
           <Show when={props.search !== false}><Input placeholder="Quick search…" value={filter()} onInput={(e) => setFilter(e.currentTarget.value)} class="max-w-60" /></Show>
           {props.toolbar}
-          <span class="ml-auto text-xs text-muted-foreground tabular-nums">{rows().length.toLocaleString()} rows</span>
+          <span class="ml-auto text-xs text-muted tabular-nums">{rows().length.toLocaleString()} rows</span>
         </div>
       </Show>
       <div class="scrollbar-thin overflow-auto rounded-xl" style={{ "max-height": props.maxHeight ? `${props.maxHeight}px` : undefined }}>
@@ -54,7 +54,7 @@ export function DataTable<T extends RowData>(props: { data: T[]; columns: Col<T>
           <THead>
             <For each={table().getHeaderGroups()}>{(hg) => (
               <tr><For each={hg.headers}>{(h) => (
-                <TH class={cn(h.column.getCanSort() && "cursor-pointer select-none hover:text-foreground", (h.column.columnDef.meta as any)?.class)}
+                <TH class={cn(h.column.getCanSort() && "cursor-pointer select-none hover:text-ink", (h.column.columnDef.meta as any)?.class)}
                   onClick={h.column.getToggleSortingHandler()}>
                   {render(h.column.columnDef.header, h.getContext())}
                   {({ asc: " ↑", desc: " ↓" } as Record<string, string>)[h.column.getIsSorted() as string] ?? ""}
@@ -71,10 +71,10 @@ export function DataTable<T extends RowData>(props: { data: T[]; columns: Col<T>
             )}</For>
           </TBody>
         </Table>
-        <Show when={!rows().length}><div class="p-6 text-center text-sm text-muted-foreground">Nothing here.</div></Show>
+        <Show when={!rows().length}><div class="p-6 text-center text-sm text-muted">Nothing here.</div></Show>
       </div>
       <Show when={rows().length > shown()}>
-        <button class="mt-2 w-full rounded-full py-2 text-xs text-muted-foreground hover:bg-muted" onClick={() => setShown(shown() + (props.page ?? 100) * 2)}>
+        <button class="mt-2 w-full rounded-full py-2 text-xs text-muted hover:bg-surface" onClick={() => setShown(shown() + (props.page ?? 100) * 2)}>
           Show more ({(rows().length - shown()).toLocaleString()} left)
         </button>
       </Show>

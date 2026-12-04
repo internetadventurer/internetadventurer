@@ -1,6 +1,6 @@
 import { createMemo, For, Show } from "solid-js";
 import { hierarchy, treemap, treemapSquarify } from "d3-hierarchy";
-import { REGION_COLORS, n } from "~/lib/utils";
+import { n, regionColor, REGIONS } from "~/lib/utils";
 
 type Item = { cc: string; name: string; region: string; n: number; venues: number };
 /** Countries sized by checkins, grouped & colored by region. Click → drill into the country. */
@@ -20,7 +20,7 @@ export function Treemap(props: { items: Item[]; onPick?: (cc: string) => void; h
         const w = l.x1 - l.x0, h = l.y1 - l.y0;
         return (
           <g class="cursor-pointer transition-opacity hover:opacity-85" onClick={() => props.onPick?.(l.data.cc)}>
-            <rect x={l.x0} y={l.y0} width={w} height={h} rx="6" fill={REGION_COLORS[l.data.region] ?? "#999"}
+            <rect x={l.x0} y={l.y0} width={w} height={h} rx="6" fill={regionColor(l.data.region)}
               opacity={0.55 + 0.45 * Math.min(1, l.value / (leaves()[0]?.value || 1))} />
             <Show when={w > 52 && h > 30}>
               <text x={l.x0 + 10} y={l.y0 + 26} class="fill-white font-semibold" style={{ "font-size": `${Math.min(26, Math.max(14, Math.sqrt(w * h) / 9))}px` }}>{w > 130 ? l.data.name : l.data.cc}</text>
@@ -34,7 +34,7 @@ export function Treemap(props: { items: Item[]; onPick?: (cc: string) => void; h
   );
 }
 export function RegionLegend() {
-  return <div class="flex flex-wrap gap-3 text-xs text-muted-foreground">
-    <For each={Object.entries(REGION_COLORS).filter(([k]) => k !== "Unknown")}>{([k, c]) => <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full" style={{ background: c }} />{k}</span>}</For>
+  return <div class="flex flex-wrap gap-3 text-xs text-muted">
+    <For each={REGIONS}>{(k) => <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full" style={{ background: regionColor(k) }} />{k}</span>}</For>
   </div>;
 }

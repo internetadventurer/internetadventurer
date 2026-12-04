@@ -35,7 +35,7 @@ const SECTIONS = [
 const GROUPS = ["Product", "Engineering", "Data", "Research"] as const;
 
 const Badge = (p: { live?: boolean }) => (
-  <span class={`ml-2 rounded-full px-2 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-wider ${p.live ? "bg-good/15 text-good" : "bg-muted text-muted-foreground"}`}>
+  <span class={`ml-2 rounded-full px-2 py-0.5 align-middle text-[10px] font-semibold ${p.live ? "bg-good/15 text-good" : "bg-surface text-muted"}`}>
     {p.live ? "Live" : "Coming"}</span>
 );
 
@@ -44,19 +44,19 @@ function Shell(p: { page: string; eyebrow: string; title: string; lead: string; 
   const loc = useLocation();
   return (
     <div class="space-y-8" data-testid="open-page">
-      <section class="night topo rounded-[28px] p-7 text-white ring-1 ring-white/10 md:p-10">
-        <div class="eyebrow text-mint">{p.eyebrow}</div>
+      <section class="band-navy rounded-[28px] p-7 text-white ring-1 ring-white/10 md:p-10">
+        <div class="t-label text-sea">{p.eyebrow}</div>
         <h1 class="font-display mt-2 text-4xl font-semibold leading-tight md:text-5xl">{p.title}</h1>
         <p class="mt-3 text-white/75">{p.lead}</p>
       </section>
       <nav aria-label="Open" class="space-y-2" data-testid="open-nav">
         <For each={GROUPS}>{(g, i) => (
           <div class="flex flex-wrap items-center gap-2">
-            <span class="w-24 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{g}</span>
-            <Show when={i() === 0}><Link to="/open" class={`rounded-full px-3.5 py-1.5 text-sm ring-1 ring-border ${loc().pathname === "/open" ? "bg-primary text-primary-foreground ring-primary" : "hover:bg-muted"}`}>Overview</Link></Show>
+            <span class="w-24 text-[11px] font-semibold text-muted">{g}</span>
+            <Show when={i() === 0}><Link to="/open" class={`rounded-full px-3.5 py-1.5 text-sm ring-1 ring-line ${loc().pathname === "/open" ? "bg-action text-on-action ring-action" : "hover:bg-surface"}`}>Overview</Link></Show>
             <For each={SECTIONS.filter((s) => s.group === g)}>{(s) => (
               <Link to={s.to} aria-current={loc().pathname === s.to ? "page" : undefined}
-                class={`rounded-full px-3.5 py-1.5 text-sm ring-1 ring-border ${loc().pathname === s.to ? "bg-primary text-primary-foreground ring-primary" : "hover:bg-muted"}`}>{s.label}</Link>)}</For>
+                class={`rounded-full px-3.5 py-1.5 text-sm ring-1 ring-line ${loc().pathname === s.to ? "bg-action text-on-action ring-action" : "hover:bg-surface"}`}>{s.label}</Link>)}</For>
           </div>)}</For>
       </nav>
       <Overridable page={p.page} class="space-y-6">{p.children}</Overridable>
@@ -65,16 +65,16 @@ function Shell(p: { page: string; eyebrow: string; title: string; lead: string; 
 }
 
 const Card = (p: { title?: string; children: JSX.Element; id?: string }) => (
-  <section id={p.id} class="rounded-[24px] border bg-card p-5 md:p-7">
+  <section id={p.id} class="rounded-[24px] border bg-paper p-5 md:p-7">
     <Show when={p.title}><h2 class="font-display text-2xl font-semibold">{p.title}</h2></Show>
-    <div class="mt-3 space-y-3 text-sm leading-relaxed text-muted-foreground">{p.children}</div>
+    <div class="mt-3 space-y-3 text-sm leading-relaxed text-muted">{p.children}</div>
   </section>
 );
 
 const List = (p: { items: [string, string, boolean?][] }) => (
   <ul class="grid gap-2 sm:grid-cols-2">
     <For each={p.items}>{([t, d, live]) => (
-      <li class="rounded-2xl border p-4"><div class="font-semibold text-foreground">{t}<Show when={live !== undefined}><Badge live={live} /></Show></div>
+      <li class="rounded-2xl border p-4"><div class="font-semibold text-ink">{t}<Show when={live !== undefined}><Badge live={live} /></Show></div>
         <p class="mt-1">{d}</p></li>)}</For>
   </ul>
 );
@@ -84,28 +84,28 @@ export default function OpenIndex() {
     <Shell page="open" eyebrow="About" title="Your life in places, and the open guide to every place" lead="Internet Adventurer keeps one archive of everywhere you've been, from every app and device you've used, that outlives any of them, says where every fact came from, and is shared only at the precision you choose. Alongside it is an open guide to every place: who runs what in every US state, city and street, from official sources. It's built in the open: open data in and out, an open API and federation, and open source.">
       <section class="grid gap-3 md:grid-cols-3" data-testid="about">
         <For each={ABOUT}>{([t, d]) => (
-          <div class="rounded-3xl border bg-card p-5"><div class="font-semibold">{t}</div><p class="mt-1 text-sm text-muted-foreground">{d}</p></div>)}</For>
+          <div class="rounded-3xl border bg-paper p-5"><div class="font-semibold">{t}</div><p class="mt-1 text-sm text-muted">{d}</p></div>)}</For>
       </section>
       <For each={GROUPS}>{(g) => (
         <section aria-labelledby={`open-${g}`} data-testid="open-group">
           <h2 id={`open-${g}`} class="font-display mb-3 text-2xl font-semibold">{g}</h2>
           <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <For each={SECTIONS.filter((s) => s.group === g)}>{(s) => (
-              <Link to={s.to} class="rounded-3xl border bg-card p-5 transition hover:border-primary/40">
-                <s.icon class="h-5 w-5 text-primary" /><div class="mt-2 font-semibold">{s.label}</div>
-                <p class="mt-1 text-sm text-muted-foreground">{s.blurb}</p></Link>)}</For>
+              <Link to={s.to} class="rounded-3xl border bg-paper p-5 transition hover:border-action/40">
+                <s.icon class="h-5 w-5 text-sky-ink" /><div class="mt-2 font-semibold">{s.label}</div>
+                <p class="mt-1 text-sm text-muted">{s.blurb}</p></Link>)}</For>
           </div>
         </section>)}</For>
-      <section class="rounded-[24px] border bg-card p-5 md:p-7" aria-labelledby="credits" data-testid="about-credits">
+      <section class="rounded-[24px] border bg-paper p-5 md:p-7" aria-labelledby="credits" data-testid="about-credits">
         <h2 id="credits" class="font-display text-2xl font-semibold">Credits</h2>
-        <div class="mt-3 space-y-3 text-sm leading-relaxed text-muted-foreground">
+        <div class="mt-3 space-y-3 text-sm leading-relaxed text-muted">
           <p data-testid="about-operator">A personal project of Dustin Whittle, run and paid for by him, with no company behind it and no
             guarantees. The long-term plan is for donations to make it self-funded and for an independent non-profit foundation to own it,
-            so it outlasts any one person. <Link to="/open/governance" class="text-primary hover:underline">How that would work</Link>.</p>
-          <p>Made by <a href="https://dustinwhittle.com" target="_blank" rel="noopener" class="text-primary hover:underline">Dustin Whittle</a>, built
-            together with Claude. Place knowledge comes from open data, every source credited on <Link to="/built-with" class="text-primary hover:underline">Built with</Link> and
-            in <Link to="/legal" class="text-primary hover:underline">Legal &amp; data flows</Link>.</p>
-          <p class="flex flex-wrap items-center gap-2"><PoweredByFoursquare class="font-semibold text-foreground hover:text-primary" />
+            so it outlasts any one person. <Link to="/open/governance" class="text-sky-ink hover:underline">How that would work</Link>.</p>
+          <p>Made by <a href="https://dustinwhittle.com" target="_blank" rel="noopener" class="text-sky-ink hover:underline">Dustin Whittle</a>, built
+            together with Claude. Place knowledge comes from open data, every source credited on <Link to="/built-with" class="text-sky-ink hover:underline">Built with</Link> and
+            in <Link to="/legal" class="text-sky-ink hover:underline">Legal &amp; data flows</Link>.</p>
+          <p class="flex flex-wrap items-center gap-2"><PoweredByFoursquare class="font-semibold text-ink hover:text-sky-ink" />
             <span>Imports from Foursquare and Swarm, with each member's permission. Foursquare® and its logos are trademarks of Foursquare Labs, Inc.;
               their use doesn't mean Foursquare endorses Internet Adventurer.</span></p>
         </div>
@@ -133,7 +133,7 @@ export function Philosophy() {
           people loved, and everyone just trying to make a buck or make the business work. I got tired of never getting the
           thing I actually wanted.</p>
         <p>Now I have the chance to make it happen, for everyone.</p>
-        <p class="font-medium text-foreground">Dustin Whittle, founder</p>
+        <p class="font-medium text-ink">Dustin Whittle, founder</p>
       </Card>
       <Card title="Principles">
         <List items={[
@@ -146,8 +146,8 @@ export function Philosophy() {
         ]} />
       </Card>
       <Card title="Where it's headed">
-        <p>Read the full <Link to="/use-cases" class="text-primary underline">roadmap</Link> and how we'll get there on the{" "}
-          <Link to="/open/platform" class="text-primary underline">platform</Link> page.</p>
+        <p>Read the full <Link to="/use-cases" class="text-sky-ink underline">roadmap</Link> and how we'll get there on the{" "}
+          <Link to="/open/platform" class="text-sky-ink underline">platform</Link> page.</p>
       </Card>
     </Shell>
   );
@@ -192,20 +192,20 @@ export function OpenData() {
       <Card title="What we use">
         <ul class="grid gap-2 sm:grid-cols-2">
           <For each={open}>{(f) => (
-            <li class="rounded-2xl border p-4"><div class="font-semibold text-foreground">
+            <li class="rounded-2xl border p-4"><div class="font-semibold text-ink">
               <a href={f.url} target="_blank" rel="noopener" class="hover:underline">{f.name}</a><Badge live={f.status === "live"} /></div>
               <p class="mt-1">{f.what}</p>
-              <p class="mt-1 text-xs">{f.terms.map((t, i) => <>{i ? " · " : ""}<a class="text-primary underline" href={t.url} target="_blank" rel="noopener">{t.label}</a></>)}</p></li>)}</For>
+              <p class="mt-1 text-xs">{f.terms.map((t, i) => <>{i ? " · " : ""}<a class="text-sky-ink underline" href={t.url} target="_blank" rel="noopener">{t.label}</a></>)}</p></li>)}</For>
         </ul>
-        <p>The full list, including the services we call and the sites we only link to, is on <Link to="/data" class="text-primary underline">/data</Link>.</p>
+        <p>The full list, including the services we call and the sites we only link to, is on <Link to="/data" class="text-sky-ink underline">/data</Link>.</p>
       </Card>
       <Card title="Our own dataset: place research and the atlas">
         <p>Criteria, researched values (each with its source, read or found, and when it's next due), ranking profiles, the visa
           relation and the authorities archive, CC0, with its coverage criterion by criterion; and the atlas, every country's
           canonical record with each fact in context.</p>
-        <p><Link to="/open/data/places" class="text-primary underline" data-testid="open-data-places-link">Our place research, its coverage and how to add to it</Link> ·
-          {" "}<a class="text-primary underline" href="/api/v1/public/opendata/download">download the release</a> ·
-          {" "}<a class="text-primary underline" href="/api/v1/public/canonical/countries">download the atlas of countries</a></p>
+        <p><Link to="/open/data/places" class="text-sky-ink underline" data-testid="open-data-places-link">Our place research, its coverage and how to add to it</Link> ·
+          {" "}<a class="text-sky-ink underline" href="/api/v1/public/opendata/download">download the release</a> ·
+          {" "}<a class="text-sky-ink underline" href="/api/v1/public/canonical/countries">download the atlas of countries</a></p>
       </Card>
       <Card title="Giving it back">
         <List items={[
@@ -232,7 +232,7 @@ export function Platform() {
           ["Stays up", "Offline mode serves saved copies if the database stops answering; daily backups to a separate bucket.", true],
           ["Open data index", "Our own copy of Foursquare Open Source Places, read in ranges straight from storage.", true],
         ]} />
-        <p>Every library, service and dataset is on <Link to="/built-with" class="text-primary underline">Built with</Link>.</p>
+        <p>Every library, service and dataset is on <Link to="/built-with" class="text-sky-ink underline">Built with</Link>.</p>
       </Card>
       <Card title="Next">
         <List items={[
@@ -254,11 +254,11 @@ export function Source() {
       <Card title="The repositories">
         <ul class="grid gap-3 md:grid-cols-2" data-testid="repositories">
           <For each={q.data?.repositories ?? []}>{(r: any) => (
-            <li class="rounded-2xl border p-4"><div class="font-semibold text-foreground"><Code2 class="mr-1 inline h-4 w-4 text-primary" />{r.name}</div>
+            <li class="rounded-2xl border p-4"><div class="font-semibold text-ink"><Code2 class="mr-1 inline h-4 w-4 text-sky-ink" />{r.name}</div>
               <p class="mt-1">{r.what}</p><p class="mt-1 text-xs">Start with {r.start} · {r.licence}</p></li>)}</For>
         </ul>
-        <p>The repositories are public on GitHub, with their full history: <a class="text-primary underline" href="https://github.com/internetadventurer/internetadventurer" target="_blank" rel="noopener">the code</a> and <a class="text-primary underline" href="https://github.com/internetadventurer/data" target="_blank" rel="noopener">the research data</a>.
-          Open an issue or a pull request, or help through the site, as below. The code is licensed under the <a class="text-primary underline" href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">GNU AGPL v3.0</a>,
+        <p>The repositories are public on GitHub, with their full history: <a class="text-sky-ink underline" href="https://github.com/internetadventurer/internetadventurer" target="_blank" rel="noopener">the code</a> and <a class="text-sky-ink underline" href="https://github.com/internetadventurer/data" target="_blank" rel="noopener">the research data</a>.
+          Open an issue or a pull request, or help through the site, as below. The code is licensed under the <a class="text-sky-ink underline" href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">GNU AGPL v3.0</a>,
           so anyone can run, study and improve it, and every hosted copy stays as open as this one; the research data is CC0.</p>
       </Card>
       <Card title="Ways to contribute">
@@ -269,17 +269,17 @@ export function Source() {
           ["Improve the code", "Issues and pull requests, every change through the same tests we use (server tests, browser tests and an unused-code check).", false],
           ["Fix upstream", "Link your OpenStreetMap and Wikimedia accounts in Account › Connections; your edits count here.", true],
         ]} />
-        <p>Every source we stand on is credited on <Link to="/built-with" class="text-primary underline">Built with</Link>; the research and its coverage are on <Link to="/open/data/places" class="text-primary underline">our place research</Link>.</p>
+        <p>Every source we stand on is credited on <Link to="/built-with" class="text-sky-ink underline">Built with</Link>; the research and its coverage are on <Link to="/open/data/places" class="text-sky-ink underline">our place research</Link>.</p>
       </Card>
       <Card title="Work to pick up">
         <Show when={q.data} fallback={<p>Loading…</p>}>{(d) => (
           <div class="space-y-3" data-testid="work">
             <div class="grid gap-3 sm:grid-cols-3">
-              <div class="rounded-2xl border p-4"><div class="text-xs">Facts still missing</div><div class="font-display text-2xl font-semibold text-foreground">{n(d().work.missing)}</div></div>
-              <div class="rounded-2xl border p-4"><div class="text-xs">Found, waiting to be read on the source</div><div class="font-display text-2xl font-semibold text-foreground">{n(d().work.found)}</div></div>
-              <div class="rounded-2xl border p-4"><div class="text-xs">Countries with no authorities yet</div><div class="font-display text-2xl font-semibold text-foreground">{n(d().work.countries_without_authorities)} <span class="text-sm font-normal">of {d().work.countries}</span></div></div>
+              <div class="rounded-2xl border p-4"><div class="text-xs">Facts still missing</div><div class="font-display text-2xl font-semibold text-ink">{n(d().work.missing)}</div></div>
+              <div class="rounded-2xl border p-4"><div class="text-xs">Found, waiting to be read on the source</div><div class="font-display text-2xl font-semibold text-ink">{n(d().work.found)}</div></div>
+              <div class="rounded-2xl border p-4"><div class="text-xs">Countries with no authorities yet</div><div class="font-display text-2xl font-semibold text-ink">{n(d().work.countries_without_authorities)} <span class="text-sm font-normal">of {d().work.countries}</span></div></div>
             </div>
-            <div><div class="mb-1 text-sm font-semibold text-foreground">The biggest gaps</div>
+            <div><div class="mb-1 text-sm font-semibold text-ink">The biggest gaps</div>
               <ul class="space-y-1 text-sm"><For each={d().work.gaps}>{(g: any) => <li class="flex justify-between gap-2 border-b py-1"><span>{g.label} <span class="text-xs">· {g.level}</span></span><span class="tabular-nums">{n(g.missing)} of {n(g.places)} missing</span></li>}</For></ul></div>
             <p class="text-xs">Countries without authorities include {d().work.sample_without_authorities.join(", ")}. {d().work.pending_suggestions} suggestions are waiting for an editor.</p>
           </div>)}</Show>
@@ -288,14 +288,14 @@ export function Source() {
         <Show when={q.data} fallback={<p>Loading…</p>}>{(d) => (
           <div class="space-y-3" data-testid="impact">
             <div class="grid gap-3 sm:grid-cols-4">
-              <div class="rounded-2xl border p-4"><div class="text-xs">Members' facts accepted</div><div class="font-display text-2xl font-semibold text-foreground">{n(d().impact.community_facts?.approved ?? 0)}</div></div>
-              <div class="rounded-2xl border p-4"><div class="text-xs">OpenStreetMap edits since linking</div><div class="font-display text-2xl font-semibold text-foreground">{n(d().impact.totals?.osm_since ?? 0)}</div></div>
-              <div class="rounded-2xl border p-4"><div class="text-xs">Wikidata edits since linking</div><div class="font-display text-2xl font-semibold text-foreground">{n(d().impact.totals?.wikidata_since ?? 0)}</div></div>
-              <div class="rounded-2xl border p-4"><div class="text-xs">Research runs</div><div class="font-display text-2xl font-semibold text-foreground">{d().impact.research.reduce((s: number, r: any) => s + r.runs, 0)}</div></div>
+              <div class="rounded-2xl border p-4"><div class="text-xs">Members' facts accepted</div><div class="font-display text-2xl font-semibold text-ink">{n(d().impact.community_facts?.approved ?? 0)}</div></div>
+              <div class="rounded-2xl border p-4"><div class="text-xs">OpenStreetMap edits since linking</div><div class="font-display text-2xl font-semibold text-ink">{n(d().impact.totals?.osm_since ?? 0)}</div></div>
+              <div class="rounded-2xl border p-4"><div class="text-xs">Wikidata edits since linking</div><div class="font-display text-2xl font-semibold text-ink">{n(d().impact.totals?.wikidata_since ?? 0)}</div></div>
+              <div class="rounded-2xl border p-4"><div class="text-xs">Research runs</div><div class="font-display text-2xl font-semibold text-ink">{d().impact.research.reduce((s: number, r: any) => s + r.runs, 0)}</div></div>
             </div>
-            <div><div class="mb-1 text-sm font-semibold text-foreground">Research by author</div>
+            <div><div class="mb-1 text-sm font-semibold text-ink">Research by author</div>
               <ul class="space-y-1 text-sm"><For each={d().impact.research}>{(r: any) => <li class="flex justify-between gap-2 border-b py-1"><span>{r.by}</span><span class="tabular-nums">{r.runs} run{r.runs === 1 ? "" : "s"} · {n(r.values)} values</span></li>}</For></ul></div>
-            <Show when={d().impact.leaderboard?.length}><p class="text-sm">Top contributors: {d().impact.leaderboard.slice(0, 10).map((x: any) => `@${x.handle}`).join(", ")}. The full board is on <Link to="/open/impact" class="text-primary underline">Impact</Link>.</p></Show>
+            <Show when={d().impact.leaderboard?.length}><p class="text-sm">Top contributors: {d().impact.leaderboard.slice(0, 10).map((x: any) => `@${x.handle}`).join(", ")}. The full board is on <Link to="/open/impact" class="text-sky-ink underline">Impact</Link>.</p></Show>
           </div>)}</Show>
       </Card>
     </Shell>
@@ -315,8 +315,8 @@ export function Federated() {
           ["Private stays private", "Non-public check-ins go only to servers whose members you've allowed; live location never leaves its circle's servers.", false],
           ["Run your own server", "Any copy of Internet Adventurer can federate with any other.", false],
         ]} />
-        <p><a class="text-primary underline" href="https://www.w3.org/TR/activitypub/" target="_blank" rel="noopener">The ActivityPub standard</a> ·{" "}
-          <a class="text-primary underline" href="https://www.w3.org/TR/activitystreams-vocabulary/" target="_blank" rel="noopener">Activity Vocabulary (Arrive, Place)</a></p>
+        <p><a class="text-sky-ink underline" href="https://www.w3.org/TR/activitypub/" target="_blank" rel="noopener">The ActivityPub standard</a> ·{" "}
+          <a class="text-sky-ink underline" href="https://www.w3.org/TR/activitystreams-vocabulary/" target="_blank" rel="noopener">Activity Vocabulary (Arrive, Place)</a></p>
       </Card>
     </Shell>
   );
@@ -331,15 +331,15 @@ export function Impact() {
         <div class="grid gap-3 sm:grid-cols-4" data-testid="impact-totals">
           <For each={[[d().totals.contributors, "contributors"], [d().totals.osm_since, "OpenStreetMap changesets"], [d().totals.wikidata_since, "Wikidata edits"],
             [d().community_facts.approved, "community facts shared (CC0)"]] as [number, string][]}>{([v, l]) => (
-            <div class="rounded-3xl border bg-card p-5"><div class="text-3xl font-semibold tabular-nums">{n(v)}</div><div class="mt-1 text-sm text-muted-foreground">{l}</div></div>)}</For>
+            <div class="rounded-3xl border bg-paper p-5"><div class="text-3xl font-semibold tabular-nums">{n(v)}</div><div class="mt-1 text-sm text-muted">{l}</div></div>)}</For>
         </div>
         <Card title="Contributors">
           <Show when={d().leaderboard.length} fallback={<p>No public contributors yet. Link your OpenStreetMap or Wikidata account from your Account page to be the first.</p>}>
             <ol class="divide-y" data-testid="impact-board">
               <For each={d().leaderboard}>{(r: any, i) => (
                 <li class="flex flex-wrap items-center gap-3 py-2.5">
-                  <span class="w-6 text-right font-semibold tabular-nums text-muted-foreground">{i() + 1}</span>
-                  <Link to="/users/$handle" params={{ handle: r.handle }} class="font-medium text-foreground hover:text-primary">{r.name}</Link>
+                  <span class="w-6 text-right font-semibold tabular-nums text-muted">{i() + 1}</span>
+                  <Link to="/users/$handle" params={{ handle: r.handle }} class="font-medium text-ink hover:text-sky-ink">{r.name}</Link>
                   <span class="text-xs">{r.badges.join(" · ")}</span>
                   <span class="ml-auto text-sm tabular-nums">{n(r.since)} since linking{r.osm != null ? ` · ${n(r.osm)} OSM` : ""}{r.wikidata != null ? ` · ${n(r.wikidata)} Wikidata` : ""}</span>
                 </li>)}</For>
@@ -361,7 +361,7 @@ export function Impact() {
 }
 
 
-const Src = (p: { href: string; children: JSX.Element }) => <a href={p.href} rel="noopener" class="text-primary hover:underline">{p.children}</a>;
+const Src = (p: { href: string; children: JSX.Element }) => <a href={p.href} rel="noopener" class="text-sky-ink hover:underline">{p.children}</a>;
 const USE_CASES: [string, string, boolean][] = [
   ["Rescue a check-in history", "Bring your whole history in before its app changes, and keep it readable whatever happens upstream.", true],
   ["Rebuild lost timeline years", "Check-ins, photos and GPS files act as independent witnesses of where you were, each labelled by its source.", false],
@@ -400,13 +400,13 @@ export function Vision() {
         <List items={[["Answers that cite your records", "A question about your travels is answered with links to the check-ins it came from. No record, no answer."],
           ["Trips as shared projects", "Tasks, dates and goals for a trip, with your approval before anything is shared, exported or deleted."],
           ["A quiet assistant with narrow tools", "It stays silent unless something matters, and text it reads can never make it share or export for you."]]} />
-        <p>The open seam is already here: the <Link to="/platform" class="text-primary hover:underline">developer platform</Link> lets any app or assistant you authorize read your archive through scoped, revocable credentials. More in <Link to="/open/research" class="text-primary hover:underline">our research note</Link>.</p>
+        <p>The open seam is already here: the <Link to="/platform" class="text-sky-ink hover:underline">developer platform</Link> lets any app or assistant you authorize read your archive through scoped, revocable credentials. More in <Link to="/open/research" class="text-sky-ink hover:underline">our research note</Link>.</p>
       </Card>
       <Card title="Roadmap" id="roadmap">
         <div class="overflow-x-auto"><table class="w-full min-w-[640px] text-left align-top" data-testid="open-roadmap"><caption class="sr-only">Roadmap by area</caption>
-          <thead><tr class="text-xs uppercase tracking-wider"><th scope="col" class="py-2 pr-3"> </th><th scope="col" class="py-2 pr-3">Now</th><th scope="col" class="py-2 pr-3">Next</th><th scope="col" class="py-2">Later</th></tr></thead>
+          <thead><tr class="text-xs"><th scope="col" class="py-2 pr-3"> </th><th scope="col" class="py-2 pr-3">Now</th><th scope="col" class="py-2 pr-3">Next</th><th scope="col" class="py-2">Later</th></tr></thead>
           <tbody><For each={ROADMAP}>{([area, now, next, later]) => (
-            <tr class="border-t align-top"><th scope="row" class="py-3 pr-3 font-semibold text-foreground">{area}</th><td class="py-3 pr-3">{now}</td><td class="py-3 pr-3">{next}</td><td class="py-3">{later}</td></tr>)}</For></tbody>
+            <tr class="border-t align-top"><th scope="row" class="py-3 pr-3 font-semibold text-ink">{area}</th><td class="py-3 pr-3">{now}</td><td class="py-3 pr-3">{next}</td><td class="py-3">{later}</td></tr>)}</For></tbody>
         </table></div>
         <p>Now needs no AI at all. Next adds intelligence only on top of a merged archive with permissions. Later either writes to the world or depends on many members. This is a direction, not a set of dates.</p>
       </Card>
@@ -445,7 +445,7 @@ export function Research() {
       </Card>
       <Card title="Better together">
         <p>Research on long prompts and on planning benchmarks points the same way: models do better with a small, focused slice of facts and a reliable tool than with everything pasted in. So the archive should be the system of record, supplying facts, ids, totals and permissions, and the model should supply language, planning and one-off analysis.</p>
-        <p>That is how the <Link to="/platform" class="text-primary hover:underline">developer platform</Link> is built. An assistant you authorize connects over MCP with a credential that names exactly what it may read, at the precision you set, and that you can revoke. Only the slice a question needs ever leaves the archive.</p>
+        <p>That is how the <Link to="/platform" class="text-sky-ink hover:underline">developer platform</Link> is built. An assistant you authorize connects over MCP with a credential that names exactly what it may read, at the precision you set, and that you can revoke. Only the slice a question needs ever leaves the archive.</p>
         <p>Sources: <Src href="https://trychroma.com/research/context-rot">context rot</Src>, <Src href="https://arxiv.org/html/2512.22673v3">TravelBench</Src>.</p>
       </Card>
       <Card title="What we don't know">
@@ -481,10 +481,10 @@ export function Governance() {
           Wikidata and OpenTopography.</p>
       </Card>
       <Card title="Plan and roadmap">
-        <p>The dated plan for the product, the world's places, the data and this stewardship is <a class="text-primary hover:underline" href="https://github.com/internetadventurer/internetadventurer/blob/main/docs/roadmap.md" target="_blank" rel="noopener">in the repository</a>.</p>
+        <p>The dated plan for the product, the world's places, the data and this stewardship is <a class="text-sky-ink hover:underline" href="https://github.com/internetadventurer/internetadventurer/blob/main/docs/roadmap.md" target="_blank" rel="noopener">in the repository</a>.</p>
       </Card>
       <Card title="Taking part">
-        <p>Anyone can contribute: code under the project's licence, and facts to the open data with their source. <Link to="/open/contribute" class="text-primary hover:underline">Start here</Link>.</p>
+        <p>Anyone can contribute: code under the project's licence, and facts to the open data with their source. <Link to="/open/contribute" class="text-sky-ink hover:underline">Start here</Link>.</p>
       </Card>
     </Shell>
   );
@@ -497,20 +497,20 @@ export function Contribute() {
     <Shell page="open-contribute" eyebrow={t("contribute.eyebrow")} title={t("contribute.title")} lead={t("contribute.lead")}>
       <Card title={t("contribute.how")}>
         <ol class="list-decimal space-y-1 pl-5 text-sm"><li>{t("contribute.step1")}</li><li>{t("contribute.step2")}</li><li>{t("contribute.step3")}</li></ol>
-        <Show when={q.data}><p class="text-xs text-muted-foreground" data-testid="contribute-counts">{t("contribute.counts", { pending: q.data.suggestions.pending, accepted: q.data.suggestions.accepted })}</p></Show>
-        <p><Link to="/open/solutions" class="text-sm text-primary hover:underline">{t("contribute.guideLink")}</Link></p>
+        <Show when={q.data}><p class="text-xs text-muted" data-testid="contribute-counts">{t("contribute.counts", { pending: q.data.suggestions.pending, accepted: q.data.suggestions.accepted })}</p></Show>
+        <p><Link to="/open/solutions" class="text-sm text-sky-ink hover:underline">{t("contribute.guideLink")}</Link></p>
       </Card>
       <Expertise roles={q.data?.roles ?? []} />
       <section class="space-y-3" data-testid="contribute-roles">
         <h2 class="font-display text-2xl font-semibold">{t("contribute.who")}</h2>
         <ul class="grid gap-3 md:grid-cols-2"><For each={q.data?.roles ?? []}>{(r: any) => (
-          <li class="rounded-3xl border bg-card p-4">
+          <li class="rounded-3xl border bg-paper p-4">
             <div class="flex items-baseline justify-between gap-2"><span class="font-semibold">{tOr(`role.${r.id}`, r.label)}</span>
-              <span class="text-xs text-muted-foreground">{t("contribute.members", { n: r.members === "fewer than 5" ? "<5" : num(Number(r.members)) })}</span></div>
-            <p class="mt-1 text-sm text-muted-foreground">{tOr(`role.${r.id}.asks`, r.asks)}</p>
+              <span class="text-xs text-muted">{t("contribute.members", { n: r.members === "fewer than 5" ? "<5" : num(Number(r.members)) })}</span></div>
+            <p class="mt-1 text-sm text-muted">{tOr(`role.${r.id}.asks`, r.asks)}</p>
             <Show when={r.sections.length && r.sections.length < 10}><p class="mt-1 text-xs">{t("contribute.knows", { list: r.sections.map((x: any) => tOr(`section.${x.id}.title`, x.title)).join(", ") })}</p></Show>
           </li>)}</For></ul>
-        <p class="text-sm text-muted-foreground">{t("contribute.translate")}</p>
+        <p class="text-sm text-muted">{t("contribute.translate")}</p>
       </section>
     </Shell>
   );
@@ -532,12 +532,12 @@ function Expertise(p: { roles: { id: string; label: string }[] }) {
       await mine.refetch(); setState("saved");
     } catch (x) { setErr(errText(x)); setState(""); }
   };
-  const field = "w-full rounded-2xl border bg-background px-3 py-2 text-sm";
+  const field = "w-full rounded-2xl border bg-paper px-3 py-2 text-sm";
   const has = (id: string) => (mine.data?.expertise?.roles ?? []).includes(id);
   return (
     <Card title={t("contribute.yours")} id="expertise">
-      <p class="text-sm text-muted-foreground">{t("contribute.yoursLead")}</p>
-      <Show when={approved(ses.data)} fallback={<a href={LOGIN} class="text-sm text-primary hover:underline">{t("contribute.signIn")}</a>}>
+      <p class="text-sm text-muted">{t("contribute.yoursLead")}</p>
+      <Show when={approved(ses.data)} fallback={<a href={LOGIN} class="text-sm text-sky-ink hover:underline">{t("contribute.signIn")}</a>}>
         <Show when={!mine.isLoading}>
           <form onSubmit={save} class="space-y-3" data-testid="expertise-form">
             <fieldset class="flex flex-wrap gap-2"><For each={p.roles}>{(r) => (
@@ -546,7 +546,7 @@ function Expertise(p: { roles: { id: string; label: string }[] }) {
             <label class="block space-y-1 text-sm">{t("contribute.regions")}<input name="regions" class={field} value={(mine.data?.expertise?.regions ?? []).join(", ")} /></label>
             <label class="block space-y-1 text-sm">{t("contribute.link")}<input name="link" type="url" class={field} value={mine.data?.expertise?.link ?? ""} placeholder="https://" /></label>
             <label class="block space-y-1 text-sm">{t("contribute.note")}<input name="note" class={field} maxlength={300} value={mine.data?.expertise?.note ?? ""} /></label>
-            <button type="submit" class="rounded-2xl bg-primary px-4 py-2 text-sm font-medium text-primary-foreground" disabled={state() === "saving"} data-testid="expertise-save">
+            <button type="submit" class="rounded-2xl bg-action px-4 py-2 text-sm font-medium text-on-action" disabled={state() === "saving"} data-testid="expertise-save">
               {state() === "saving" ? t("common.saving") : t("common.save")}</button>
             <Show when={state() === "saved"}><span class="ml-3 text-sm" role="status" data-testid="expertise-saved">{t("common.saved")}</span></Show>
             <Show when={err()}><p class="text-sm text-destructive" role="alert">{err()}</p></Show>
@@ -571,9 +571,9 @@ export function Solutions() {
         {block(t("solutions.never"), ["solutions.never1", "solutions.never2", "solutions.never3"])}
         <Card title={t("solutions.byRole")}>
           <dl class="grid gap-3 md:grid-cols-2"><For each={q.data?.roles ?? []}>{(r: any) => (
-            <div><dt class="font-semibold">{tOr(`role.${r.id}`, r.label)}</dt><dd class="text-sm text-muted-foreground">{tOr(`role.${r.id}.asks`, r.asks)}</dd></div>)}</For></dl>
+            <div><dt class="font-semibold">{tOr(`role.${r.id}`, r.label)}</dt><dd class="text-sm text-muted">{tOr(`role.${r.id}.asks`, r.asks)}</dd></div>)}</For></dl>
         </Card>
-        <p><Link to="/open/contribute" class="font-medium text-primary hover:underline">{t("solutions.start")}</Link></p>
+        <p><Link to="/open/contribute" class="font-medium text-sky-ink hover:underline">{t("solutions.start")}</Link></p>
       </div>
     </Shell>
   );

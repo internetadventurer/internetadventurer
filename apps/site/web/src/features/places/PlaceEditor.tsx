@@ -21,7 +21,7 @@ function problems(d: Draft): Partial<Record<Field, string>> {
   if (d.url && !WEB.test(d.url.trim())) p.url = "The website isn't a web address.";
   return p;
 }
-const area = "w-full rounded-3xl border bg-card px-3.5 py-2 text-sm outline-none transition focus:border-primary/50 focus:ring-4 focus:ring-ring";
+const area = "w-full rounded-3xl border bg-paper px-3.5 py-2 text-sm outline-none transition focus:border-action/50 focus:ring-4 focus:ring-focus/25";
 let uid = 0;
 
 export function PlaceEditor(props: { draft: Draft; id?: string; here?: Where; submit?: string; onSaved: (r: { id: string; name: string }) => void; onCancel?: () => void }) {
@@ -75,15 +75,15 @@ export function PlaceEditor(props: { draft: Draft; id?: string; here?: Where; su
     } catch (er) { setFail(errText(er)); } finally { setBusy(false); }
   };
   const label = "mb-1 block text-xs font-medium";
-  const Err = (p: { f: Field }) => <Show when={err(p.f)}><p id={fid(`${p.f}-err`)} class="mt-1 text-xs text-bad">{err(p.f)}</p></Show>;
+  const Err = (p: { f: Field }) => <Show when={err(p.f)}><p id={fid(`${p.f}-err`)} class="mt-1 text-xs text-danger">{err(p.f)}</p></Show>;
 
   return (
     <form class="space-y-3 text-sm" onSubmit={save} novalidate data-testid="place-editor" aria-labelledby={fid("title")}>
       <h3 id={fid("title")} tabindex="-1" class="font-semibold">{props.id ? "Edit this place" : "A new place"}</h3>
-      <Show when={!props.id}><p class="text-xs text-muted-foreground">{FROM[d().source ?? "here"]}</p></Show>
+      <Show when={!props.id}><p class="text-xs text-muted">{FROM[d().source ?? "here"]}</p></Show>
       <div><label for={fid("name")} class={label}>Name</label>
         <Input id={fid("name")} value={d().name ?? ""} maxlength={120} autocomplete="off" required onInput={(e) => set("name", e.currentTarget.value)} {...attrs("name")} /><Err f="name" /></div>
-      <div><label for={fid("category")} class={label}>Category <span class="font-normal text-muted-foreground">(optional)</span></label>
+      <div><label for={fid("category")} class={label}>Category <span class="font-normal text-muted">(optional)</span></label>
         <Input id={fid("category")} list={fid("cats")} value={d().category ?? ""} maxlength={80} autocomplete="off" onFocus={loadCats} onInput={(e) => onCategory(e.currentTarget.value)} />
         <datalist id={fid("cats")}><For each={cats()}>{(c) => <option value={c.name} />}</For></datalist></div>
 
@@ -91,10 +91,10 @@ export function PlaceEditor(props: { draft: Draft; id?: string; here?: Where; su
         <legend class={label}>Where it is</legend>
         <PinMap lat={d().lat} lng={d().lng} onMove={move} />
         <div class="flex flex-wrap items-end gap-2">
-          <div><label for={fid("lat")} class="mb-1 block text-[11px] text-muted-foreground">Latitude</label>
+          <div><label for={fid("lat")} class="mb-1 block text-[11px] text-muted">Latitude</label>
             <Input id={fid("lat")} class="w-32" inputmode="decimal" value={d().lat ?? ""} autocomplete="off" {...attrs("where")}
               onChange={(e) => { const v = Number(e.currentTarget.value); setD({ ...d(), lat: e.currentTarget.value && Number.isFinite(v) ? v : null }); }} /></div>
-          <div><label for={fid("lng")} class="mb-1 block text-[11px] text-muted-foreground">Longitude</label>
+          <div><label for={fid("lng")} class="mb-1 block text-[11px] text-muted">Longitude</label>
             <Input id={fid("lng")} class="w-32" inputmode="decimal" value={d().lng ?? ""} autocomplete="off" {...attrs("where")}
               onChange={(e) => { const v = Number(e.currentTarget.value); setD({ ...d(), lng: e.currentTarget.value && Number.isFinite(v) ? v : null }); }} /></div>
           <Button type="button" size="sm" variant="outline" onClick={locate}><LocateFixed class="h-3.5 w-3.5" />Where I am</Button>
@@ -102,21 +102,21 @@ export function PlaceEditor(props: { draft: Draft; id?: string; here?: Where; su
             <Button type="button" size="sm" variant="outline" onClick={fillFromPin}><MapPin class="h-3.5 w-3.5" />Fill in the address from the pin</Button></Show>
         </div>
         <Err f="where" />
-        <Show when={filled()}><p class="text-xs text-muted-foreground">{filled()}</p></Show>
+        <Show when={filled()}><p class="text-xs text-muted">{filled()}</p></Show>
       </fieldset>
 
-      <div><label for={fid("address")} class={label}>Address <span class="font-normal text-muted-foreground">(optional)</span></label>
+      <div><label for={fid("address")} class={label}>Address <span class="font-normal text-muted">(optional)</span></label>
         <textarea id={fid("address")} rows="2" class={area} maxlength={200} autocomplete="off" value={d().address ?? ""} onInput={(e) => set("address", e.currentTarget.value)} /></div>
       <div class="grid gap-3 sm:grid-cols-3">
-        <div><label for={fid("city")} class={label}>City <span class="font-normal text-muted-foreground">(optional)</span></label>
+        <div><label for={fid("city")} class={label}>City <span class="font-normal text-muted">(optional)</span></label>
           <Input id={fid("city")} value={d().city ?? ""} maxlength={80} autocomplete="off" onInput={(e) => set("city", e.currentTarget.value)} /></div>
-        <div><label for={fid("postal")} class={label}>Postcode <span class="font-normal text-muted-foreground">(optional)</span></label>
+        <div><label for={fid("postal")} class={label}>Postcode <span class="font-normal text-muted">(optional)</span></label>
           <Input id={fid("postal")} value={d().postal_code ?? ""} maxlength={20} autocomplete="off" onInput={(e) => set("postal_code", e.currentTarget.value)} /></div>
-        <div><label for={fid("cc")} class={label}>Country code <span class="font-normal text-muted-foreground">(optional)</span></label>
+        <div><label for={fid("cc")} class={label}>Country code <span class="font-normal text-muted">(optional)</span></label>
           <Input id={fid("cc")} value={d().cc ?? ""} maxlength={8} autocomplete="off" autocapitalize="characters" spellcheck={false} placeholder="US"
             onInput={(e) => set("cc", e.currentTarget.value)} {...attrs("cc")} /><Err f="cc" /></div>
       </div>
-      <div><label for={fid("url")} class={label}>Website <span class="font-normal text-muted-foreground">(optional)</span></label>
+      <div><label for={fid("url")} class={label}>Website <span class="font-normal text-muted">(optional)</span></label>
         <Input id={fid("url")} type="text" inputmode="url" value={d().url ?? ""} maxlength={300} autocomplete="off" autocapitalize="none" spellcheck={false}
           placeholder="example.com" onInput={(e) => set("url", e.currentTarget.value)} {...attrs("url")} /><Err f="url" /></div>
 
@@ -124,7 +124,7 @@ export function PlaceEditor(props: { draft: Draft; id?: string; here?: Where; su
         <Button type="submit" disabled={busy()}>{busy() ? "Saving…" : props.submit ?? (props.id ? "Save changes" : "Add place")}</Button>
         <Show when={props.onCancel}><Button type="button" variant="ghost" onClick={() => props.onCancel!()}>Cancel</Button></Show>
       </div>
-      <Show when={fail()}><p role="alert" class="text-xs text-bad">{fail()}</p></Show>
+      <Show when={fail()}><p role="alert" class="text-xs text-danger">{fail()}</p></Show>
       <p class="sr-only" aria-live="polite">{said()}</p>
     </form>
   );

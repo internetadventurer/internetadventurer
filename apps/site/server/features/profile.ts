@@ -3,7 +3,8 @@
  * audience: public, signed-in members, chosen circles, or only the member. Circle audiences respect the circles
  * themselves: a block that maps to a circle setting (countries, cities, places, lists, trips, live location) shows to a
  * circle only as far as that circle's own settings allow, so a circle set to cities never sees places here either.
- * Privacy zones and private homes are removed before anything is shown, whatever the audience.
+ * Privacy zones and private homes are removed before anything is shown, whatever the audience. The public and all
+ * members see cities and up at most: places, and the place of a check-in, stay with circles that see places.
  *
  * The member chooses their username; the old one keeps redirecting (handle_redirects) and stays reserved for a year.
  * The member previews the page as the public, as members, or as any one circle.
@@ -22,6 +23,8 @@ const bad = (message: string, status: 400 | 403 | 404 | 409 = 400) => new HTTPEx
 type Audience = "public" | "members" | "circles" | "me";
 type Cap = "country" | "city" | "place" | "lists" | "trips" | "location";
 const AUDIENCES: Audience[] = ["public", "members", "circles", "me"];
+/** The audiences a block can have: everything, unless it's place-level (then circles and "only you"). */
+const audiencesFor = (key: string): Audience[] => (capOk(BY_KEY.get(key)?.cap, EVERYONE as any) ? AUDIENCES : ["circles", "me"]);
 
 /** Every part of a profile, its default audience and, where a circle setting governs the same thing, its cap. */
 const BLOCKS: { key: string; group: string; label: string; about: string; default: Audience; cap?: Cap }[] = [
@@ -32,7 +35,7 @@ const BLOCKS: { key: string; group: string; label: string; about: string; defaul
   { key: "stats", group: "Travel", label: "Travel totals", about: "Countries, cities, places, check-ins and years.", default: "me" },
   { key: "countries", group: "Travel", label: "Countries map", about: "The countries you've been to, on a globe.", default: "circles", cap: "country" },
   { key: "cities", group: "Travel", label: "Cities", about: "The cities you've been to.", default: "circles", cap: "city" },
-  { key: "places", group: "Travel", label: "Places", about: "The places you've checked in at (never inside a privacy zone).", default: "circles", cap: "place" },
+  { key: "places", group: "Travel", label: "Places", about: "The places you've checked in at (never inside a privacy zone). Circles that see places only.", default: "circles", cap: "place" },
   { key: "checkins", group: "Activity", label: "Recent check-ins", about: "Your latest check-ins, each still limited to the people you shared it with.", default: "circles" },
   { key: "lists", group: "Activity", label: "Lists", about: "The names of your lists.", default: "circles", cap: "lists" },
   { key: "trips", group: "Activity", label: "Trips", about: "Your trips, with their dates and countries.", default: "circles", cap: "trips" },
@@ -52,7 +55,9 @@ type Viewer = { self: boolean; member: boolean; circles: string[]; grant: Grant 
 async function settings(uid: string): Promise<Record<string, Setting>> {
   const rows = await queryRows<{ block: string; audience: Audience; circle_ids: string[] | null }>(db(), sql`select block, audience, circle_ids from profile_blocks where user_id = ${uid}`);
   const saved = new Map(rows.map((r) => [r.block, { audience: r.audience, circles: r.circle_ids }]));
-  return Object.fromEntries(BLOCKS.map((b) => [b.key, saved.get(b.key) ?? { audience: b.default, circles: null }]));
+  // a place-level block saved as public or members before that was ruled out reads as "circles": what it shows anyway
+  const fit = (key: string, s: Setting): Setting => (audiencesFor(key).includes(s.audience) ? s : { audience: "circles", circles: null });
+  return Object.fromEntries(BLOCKS.map((b) => [b.key, fit(b.key, saved.get(b.key) ?? { audience: b.default, circles: null })]));
 }
 
 const capOk = (cap: Cap | undefined, g: Grant | null) => {
@@ -63,12 +68,17 @@ const capOk = (cap: Cap | undefined, g: Grant | null) => {
   if (cap === "location") return g.location;
   return rank(g.precision) >= rank(cap);
 };
-/** Whether this viewer sees a block. Public and members audiences are what they say; circles respect each circle's own settings. */
+/** What everyone outside a circle may see: cities and up, never a place (the promise on the atlas page). Lists, trips and
+ * the latest location are allowed, each at city level. */
+const EVERYONE = { precision: "city", lists: true, trips: true, location: true } as const;
+/** Whether this viewer sees a block. Public and members audiences see at most cities (a place-level block stays with
+ * circles that see places); circles respect each circle's own settings. */
 function sees(key: string, s: Setting, v: Viewer) {
   if (v.self) return true;
+  const cap = BY_KEY.get(key)?.cap;
   switch (s.audience) {
-    case "public": return true;
-    case "members": return v.member;
+    case "public": return capOk(cap, EVERYONE as Grant);
+    case "members": return v.member && capOk(cap, EVERYONE as Grant);
     case "circles": return v.circles.length > 0 && (s.circles == null || s.circles.some((c) => v.circles.includes(c))) && capOk(BY_KEY.get(key)?.cap, v.grant);
     default: return false;
   }
@@ -155,8 +165,10 @@ export async function page(handle: string, viewer: { id: string; approved: boole
     }
   });
   if (can("checkins")) {
-    out.checkins = await queryRows(db(), sql`select id, t at, name, city, cc, note, with_names from shared_checkins
-      where owner_id = ${u.id} and (${v.self} or public or circle_ids && ${sql.param(v.circles)}::text[]) order by t desc limit 20`);
+    // a check-in seen only because it's public shows its city, not the place; one shared with the viewer's circle keeps it
+    const rows = await queryRows<any>(db(), sql`select id, t at, name, city, cc, note, with_names, (circle_ids && ${sql.param(v.circles)}::text[]) in_circle
+      from shared_checkins where owner_id = ${u.id} and (${v.self} or public or circle_ids && ${sql.param(v.circles)}::text[]) order by t desc limit 20`);
+    out.checkins = rows.map(({ in_circle, ...r }) => (v.self || in_circle ? r : { ...r, name: null, with_names: [] }));
   }
   if (can("journeys") || can("photos")) {
     const pubs = await queryRows<any>(db(), sql`select slug, title, summary, published_at, snapshot from publications
@@ -191,7 +203,9 @@ export async function mine(uid: string) {
   return {
     handle: u.handle, name: u.name, photo: u.image, home_city: u.home_city, bio: u.bio, links: Array.isArray(u.links) ? u.links : [],
     handle_changed_at: u.handle_changed_at,
-    blocks: BLOCKS.map((b) => ({ ...b, ...st[b.key], cap_note: b.cap ? CAP_NOTE[b.cap] : null, circles_allowing: allowing(b.cap) })),
+    // a place-level block can't go to the public or all members (they see cities and up): it offers circles and "only you"
+    blocks: BLOCKS.map((b) => ({ ...b, ...st[b.key], cap_note: b.cap ? CAP_NOTE[b.cap] : null, circles_allowing: allowing(b.cap),
+      audiences: audiencesFor(b.key) })),
     circles: circles.map((c) => ({ id: c.id, name: c.name, members: c.members, precision: c.precision })),
     audiences: AUDIENCES,
   };
@@ -222,6 +236,7 @@ export async function save(uid: string, b: { bio?: unknown; links?: unknown; hom
       if (!BY_KEY.has(key)) throw bad(`No profile part called ${key}.`);
       const audience = String(s?.audience ?? "") as Audience;
       if (!AUDIENCES.includes(audience)) throw bad("Choose public, members, circles or only you.");
+      if (!audiencesFor(key).includes(audience)) throw bad(`${BY_KEY.get(key)?.label ?? key} shows exact places, so it can go to circles that see places or only you. The public and all members see cities and up.`);
       let circles: string[] | null = null;
       if (audience === "circles" && Array.isArray(s?.circles)) {
         circles = (s.circles as unknown[]).map(String).filter((c) => own.has(c));

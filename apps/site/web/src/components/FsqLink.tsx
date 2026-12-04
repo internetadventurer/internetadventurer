@@ -9,8 +9,8 @@ export function ExploreLink(props: { near?: string | null; ll?: [number, number]
   return (
     <Show when={props.near || props.ll}>
       <a href={exploreUrl(props)} target="_blank" rel="noopener" title={`Explore ${props.q ?? "the best places"} ${props.near ? `in ${props.near}` : "here"} on Foursquare`}
-        class={cn(props.compact ? "inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary"
-          : "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium ring-1 ring-border hover:bg-muted", props.class)}
+        class={cn(props.compact ? "inline-flex items-center gap-1 text-xs text-muted hover:text-sky-ink"
+          : "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium ring-1 ring-line hover:bg-surface", props.class)}
         onClick={(e) => e.stopPropagation()}>
         <ExternalLink class="h-3.5 w-3.5" />{props.label ?? "Explore on Foursquare"}</a>
     </Show>

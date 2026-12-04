@@ -26,7 +26,7 @@ export function AudiencePicker(props: {
             onClick={() => props.onChange({ ...props.value, public: !props.value.public })}>Public</button>
         </Show>
       </div>
-      <p class="text-xs text-muted-foreground" data-testid="audience-summary">{describe(props.value, circles(), props.fedOn)}</p>
+      <p class="text-xs text-muted" data-testid="audience-summary">{describe(props.value, circles(), props.fedOn)}</p>
       <Show when={props.onRemember}>
         <label class="flex items-center gap-2 text-xs"><input type="checkbox" checked={props.remember} onChange={(e) => props.onRemember!(e.currentTarget.checked)} />
           Use this for my next check-ins too</label>

@@ -108,7 +108,12 @@ describe("federation", () => {
     expect(creates[1].to).toContain(PUBLIC_COLLECTION.href);
     // only public notes can be fetched
     const accept = { headers: { accept: "application/activity+json" } };
-    expect((await fetch(`http://127.0.0.1:${OUR}/ap/notes/${pub.id}`, accept)).status).toBe(200);
+    const note = await fetch(`http://127.0.0.1:${OUR}/ap/notes/${pub.id}`, accept);
+    expect(note.status).toBe(200);
+    // public is cities and up: the note names no place and carries no coordinates
+    const body = await note.text();
+    expect(body).not.toContain("Retiro");
+    expect(body).not.toMatch(/latitude|40\.4153/);
     expect((await fetch(`http://127.0.0.1:${OUR}/ap/notes/${fam.id}`, accept)).status).toBe(404);
   });
 

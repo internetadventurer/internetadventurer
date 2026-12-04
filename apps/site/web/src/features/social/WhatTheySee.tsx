@@ -13,14 +13,14 @@ const ROWS: [keyof Preview & string, string][] = [["countries", "Countries"], ["
 export function WhatTheySee(props: { preview: Preview; name: string }) {
   const shown = () => ROWS.filter(([k]) => props.preview[k] != null);
   return (
-    <section aria-labelledby="what-they-see" class="rounded-2xl border bg-muted/30 p-4 text-sm" data-testid="what-they-see">
+    <section aria-labelledby="what-they-see" class="rounded-2xl border bg-surface/30 p-4 text-sm" data-testid="what-they-see">
       <h3 id="what-they-see" class="mb-2 font-semibold">What {props.name} sees</h3>
-      <Show when={shown().length} fallback={<p class="text-muted-foreground">None of your history: only that you're connected.</p>}>
+      <Show when={shown().length} fallback={<p class="text-muted">None of your history: only that you're connected.</p>}>
         <dl class="grid gap-2 sm:grid-cols-2">
           <For each={shown()}>{([k, label]) => <div>
-            <dt class="text-xs text-muted-foreground">{label}</dt>
+            <dt class="text-xs text-muted">{label}</dt>
             <dd><b>{props.preview[k] as number}</b><Show when={props.preview.examples[k]?.length}>
-              <span class="text-muted-foreground"> · {props.preview.examples[k].join(", ")}{(props.preview[k] as number) > props.preview.examples[k].length ? "…" : ""}</span></Show></dd>
+              <span class="text-muted"> · {props.preview.examples[k].join(", ")}{(props.preview[k] as number) > props.preview.examples[k].length ? "…" : ""}</span></Show></dd>
           </div>}</For>
         </dl>
       </Show>

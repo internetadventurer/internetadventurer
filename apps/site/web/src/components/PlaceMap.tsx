@@ -6,6 +6,7 @@ import { createEffect, onCleanup, onSettled } from "solid-js";
 import type * as maplibregl from "maplibre-gl";
 import { whenNearView } from "~/lib/dom";
 import { basemapFallback, basemapStyle } from "~/lib/basemap";
+import { mapColors } from "~/lib/utils";
 import { loadMapLibre, type MapLibre } from "~/lib/maplibre";
 import { track } from "~/lib/track";
 
@@ -40,11 +41,12 @@ export function PlaceMap(props: { outline?: any | null; pins: Pin[]; center?: { 
     map.addControl(new ml!.NavigationControl({ showCompass: false }), "top-right");
     map.on("load", () => {
       map!.addSource("outline", { type: "geojson", data: outlineFc() as any });
-      map!.addLayer({ id: "outline-fill", type: "fill", source: "outline", paint: { "fill-color": "#0A5CFF", "fill-opacity": 0.08 } });
-      map!.addLayer({ id: "outline-line", type: "line", source: "outline", paint: { "line-color": "#0A5CFF", "line-width": 2 } });
+      const mc = mapColors();
+      map!.addLayer({ id: "outline-fill", type: "fill", source: "outline", paint: { "fill-color": mc.area, "fill-opacity": 0.15 } });
+      map!.addLayer({ id: "outline-line", type: "line", source: "outline", paint: { "line-color": mc.areaEdge, "line-width": 2 } });
       map!.addSource("pins", { type: "geojson", data: pinsFc() as any });
-      map!.addLayer({ id: "pin", type: "circle", source: "pins", paint: { "circle-color": ["case", ["==", ["get", "visited"], 1], "#12B76A", "#0A5CFF"],
-        "circle-radius": 6, "circle-stroke-width": 1.5, "circle-stroke-color": "#fff" } });
+      map!.addLayer({ id: "pin", type: "circle", source: "pins", paint: { "circle-color": ["case", ["==", ["get", "visited"], 1], mc.been, mc.todo],
+        "circle-radius": 6, "circle-stroke-width": 1.5, "circle-stroke-color": ["case", ["==", ["get", "visited"], 1], mc.beenEdge, mc.todoEdge] } });
       track("map_open");
       let panned = false;   // one "moved" per map: a reader exploring, not every frame of a drag
       map!.on("dragend", () => { if (!panned) { panned = true; track("map_pan"); } });
@@ -54,7 +56,7 @@ export function PlaceMap(props: { outline?: any | null; pins: Pin[]; center?: { 
         const box = document.createElement("div");
         const b = document.createElement("b"); b.textContent = p.name; box.append(b);
         if (p.label) { box.append(document.createElement("br")); const s = document.createElement("span"); s.style.opacity = ".7"; s.textContent = p.label; box.append(s); }
-        if (p.slug) { box.append(document.createElement("br")); const a = document.createElement("a"); a.href = `/place/${p.slug}`; a.textContent = "Open its page →"; a.style.color = "#0A5CFF"; box.append(a); }
+        if (p.slug) { box.append(document.createElement("br")); const a = document.createElement("a"); a.href = `/place/${p.slug}`; a.textContent = "Open its page →"; box.append(a); }
         new ml!.Popup({ closeButton: false, offset: 10 }).setLngLat(e.features![0].geometry.coordinates).setDOMContent(box).addTo(map!);
       });
       map!.on("mouseenter", "pin", () => (map!.getCanvas().style.cursor = "pointer"));

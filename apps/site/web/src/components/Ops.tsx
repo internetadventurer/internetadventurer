@@ -28,30 +28,30 @@ export function Fleet() {
   const q = useQuery(() => ({ queryKey: ["admin-ops"], queryFn: () => get("/api/v1/admin/ops"), refetchInterval: 15_000 }));
   const [open, setOpen] = createSignal<string | null>(null);
   return (
-    <Show when={q.data} fallback={<p class="text-sm text-muted-foreground">Loading operations…</p>}>
+    <Show when={q.data} fallback={<p class="text-sm text-muted">Loading operations…</p>}>
       <div class="overflow-x-auto">
         <table class="w-full text-sm" data-testid="ops-fleet">
-          <thead class="text-left text-xs text-muted-foreground"><tr>
+          <thead class="text-left text-xs text-muted"><tr>
             <th class="py-2 pr-3 font-medium">Member</th><th class="pr-3 font-medium">Sync</th><th class="pr-3 text-right font-medium">Queued</th>
             <th class="pr-3 text-right font-medium">Due now</th><th class="pr-3 text-right font-medium">Calls 1 h / 24 h</th>
             <th class="pr-3 font-medium">Rate limits</th><th class="pr-3 font-medium">Last push</th><th class="font-medium">Last pass</th></tr></thead>
           <tbody class="divide-y">
             <For each={q.data.members}>{(m: any) => (<>
-              <tr class="cursor-pointer hover:bg-muted/40" onClick={() => setOpen(open() === m.id ? null : m.id)} aria-expanded={open() === m.id ? "true" : "false"}>
-                <td class="py-2 pr-3"><div class="font-medium">{m.name}</div><div class="text-xs text-muted-foreground">@{m.handle}</div></td>
+              <tr class="cursor-pointer hover:bg-surface/40" onClick={() => setOpen(open() === m.id ? null : m.id)} aria-expanded={open() === m.id ? "true" : "false"}>
+                <td class="py-2 pr-3"><div class="font-medium">{m.name}</div><div class="text-xs text-muted">@{m.handle}</div></td>
                 <td class="pr-3"><Badge variant={m.error ? "bad" : STATE[m.state] ?? "default"}>{m.error ? "error" : m.state}</Badge>
                   <Show when={m.running}> <Badge variant="default"><Activity class="mr-1 inline h-3 w-3 animate-pulse" />running</Badge></Show></td>
                 <td class="pr-3 text-right tabular-nums">{n(m.queue.pending + m.queue.running)}</td>
                 <td class="pr-3 text-right tabular-nums">{n(m.queue.due)}<Show when={m.queue.oldest_due_age > 900}>
-                  <span class="ml-1 text-xs text-warn" title="oldest due task waiting">({Math.round(m.queue.oldest_due_age / 60)} min)</span></Show></td>
+                  <span class="ml-1 text-xs text-warning" title="oldest due task waiting">({Math.round(m.queue.oldest_due_age / 60)} min)</span></Show></td>
                 <td class="pr-3 text-right tabular-nums">{n(m.calls.last_hour)} / {n(m.calls.last_day)}
-                  <Show when={m.calls.errors_hour}><span class="ml-1 text-xs text-bad">{m.calls.errors_hour} err</span></Show></td>
-                <td class="pr-3 text-xs"><Show when={m.limited.length} fallback={<span class="text-muted-foreground">clear</span>}>
+                  <Show when={m.calls.errors_hour}><span class="ml-1 text-xs text-danger">{m.calls.errors_hour} err</span></Show></td>
+                <td class="pr-3 text-xs"><Show when={m.limited.length} fallback={<span class="text-muted">clear</span>}>
                   <For each={m.limited}>{(g: any) => <Badge variant="warn" class="mr-1">{g.group} · {until(g.until)}</Badge>}</For></Show></td>
-                <td class="pr-3 text-xs text-muted-foreground">{ago(m.last_push?.at)}</td>
-                <td class="text-xs text-muted-foreground">{ago(m.last_tick)}</td>
+                <td class="pr-3 text-xs text-muted">{ago(m.last_push?.at)}</td>
+                <td class="text-xs text-muted">{ago(m.last_tick)}</td>
               </tr>
-              <Show when={open() === m.id}><tr><td colspan={8} class="bg-muted/20 p-3"><Drill uid={m.id} /></td></tr></Show>
+              <Show when={open() === m.id}><tr><td colspan={8} class="bg-surface/20 p-3"><Drill uid={m.id} /></td></tr></Show>
             </>)}</For>
           </tbody>
         </table>
@@ -64,23 +64,23 @@ export function Fleet() {
 export function Drill(props: { uid: string }) {
   const q = useQuery(() => ({ queryKey: ["admin-drill", props.uid], queryFn: () => get(`/api/v1/admin/users/${props.uid}/ops`), refetchInterval: 10_000 }));
   return (
-    <Show when={q.data} fallback={<p class="text-sm text-muted-foreground">Loading…</p>}>
+    <Show when={q.data} fallback={<p class="text-sm text-muted">Loading…</p>}>
       <div class="grid gap-4 text-sm lg:grid-cols-2" data-testid="ops-drill">
         <Section title="Queue" icon={<Timer class="h-4 w-4" />}>
-          <p class="text-xs text-muted-foreground">{n(q.data.queue.pending)} pending · {n(q.data.queue.due)} due now · {n(q.data.queue.running)} running ·
+          <p class="text-xs text-muted">{n(q.data.queue.pending)} pending · {n(q.data.queue.due)} due now · {n(q.data.queue.running)} running ·
             {" "}{n(q.data.queue.failed)} failed{q.data.queue.next_at ? ` · next in ${until(q.data.queue.next_at)}` : ""}
             {q.data.lease ? ` · pass running (lease ${until(q.data.lease.until)})` : ""}</p>
-          <table class="mt-2 w-full text-xs"><thead class="text-left text-muted-foreground"><tr><th class="py-1">Stage</th><th>Group</th>
+          <table class="mt-2 w-full text-xs"><thead class="text-left text-muted"><tr><th class="py-1">Stage</th><th>Group</th>
             <th class="text-right">Pending</th><th class="text-right">Done</th><th class="text-right">Failed</th><th class="text-right">Skipped</th><th class="text-right">Next</th></tr></thead>
             <tbody><For each={q.data.queue.stages}>{(s: any) => (
               <tr class="border-t"><td class="py-1">{s.label}</td><td>{s.group}</td><td class="text-right tabular-nums">{n(s.pending + s.running)}</td>
-                <td class="text-right tabular-nums">{n(s.done)}</td><td class={`text-right tabular-nums ${s.failed ? "text-bad" : ""}`}>{n(s.failed)}</td>
+                <td class="text-right tabular-nums">{n(s.done)}</td><td class={`text-right tabular-nums ${s.failed ? "text-danger" : ""}`}>{n(s.failed)}</td>
                 <td class="text-right tabular-nums">{n(s.skipped)}</td><td class="text-right">{s.pending ? until(s.next_at) : "—"}</td></tr>
             )}</For></tbody></table>
           <Show when={q.data.queue.failed.length}>
-            <details class="mt-2"><summary class="cursor-pointer text-xs font-medium text-bad">Failed tasks ({q.data.queue.failed.length})</summary>
+            <details class="mt-2"><summary class="cursor-pointer text-xs font-medium text-danger">Failed tasks ({q.data.queue.failed.length})</summary>
               <ul class="mt-1 space-y-1 text-xs"><For each={q.data.queue.failed}>{(f: any) => (
-                <li><span class="font-medium">{f.kind}</span> <span class="text-muted-foreground">{f.key} · {f.attempts}×</span><div class="text-bad">{f.last_error}</div></li>
+                <li><span class="font-medium">{f.kind}</span> <span class="text-muted">{f.key} · {f.attempts}×</span><div class="text-danger">{f.last_error}</div></li>
               )}</For></ul></details>
           </Show>
         </Section>
@@ -89,7 +89,7 @@ export function Drill(props: { uid: string }) {
           <div class="space-y-2"><For each={q.data.rate}>{(g: any) => (
             <div>
               <div class="flex justify-between text-xs"><span class="font-medium">{g.group}</span>
-                <span class="tabular-nums text-muted-foreground">{n(g.used)} / {n(g.budget)} (limit {n(g.limit)}{g.remaining != null ? `, Foursquare says ${n(g.remaining)} left` : ""})
+                <span class="tabular-nums text-muted">{n(g.used)} / {n(g.budget)} (limit {n(g.limit)}{g.remaining != null ? `, Foursquare says ${n(g.remaining)} left` : ""})
                   {g.wait ? ` · ${g.paused_until ? "paused" : "full"}, frees in ${until(Date.now() / 1000 + g.wait)}` : ""}</span></div>
               <Progress value={Math.min(100, (100 * g.used) / g.budget)} />
             </div>
@@ -102,21 +102,21 @@ export function Drill(props: { uid: string }) {
 
         <Section title="Cache, snapshots & real-time" icon={<Radio class="h-4 w-4" />}>
           <dl class="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
-            <dt class="text-muted-foreground">Data version</dt><dd class="tabular-nums">{q.data.cache.data_version}</dd>
-            <dt class="text-muted-foreground">Dashboard snapshot</dt><dd>{q.data.cache.snapshot_at ? `v${q.data.cache.snapshot_version} · ${ago(q.data.cache.snapshot_at)}` : "stale (rebuilds next pass)"}</dd>
-            <dt class="text-muted-foreground">Planner last ran</dt><dd>{ago(q.data.cache.last_plan_at)}</dd>
-            <dt class="text-muted-foreground">Run</dt><dd>#{q.data.cache.run} · started {ago(q.data.cache.run_started_at)}{q.data.cache.run_finished_at ? ` · finished ${ago(q.data.cache.run_finished_at)}` : ""}</dd>
-            <dt class="text-muted-foreground">Last real-time push</dt><dd>{q.data.realtime.last_push ? `${ago(q.data.realtime.last_push.at)} (checkin ${q.data.realtime.last_push.checkin})` : "none yet"}</dd>
-            <dt class="text-muted-foreground">Last error</dt><dd class={q.data.error ? "text-bad" : ""}>{q.data.error ? `${q.data.error.where}: ${q.data.error.message}` : "none"}</dd>
+            <dt class="text-muted">Data version</dt><dd class="tabular-nums">{q.data.cache.data_version}</dd>
+            <dt class="text-muted">Dashboard snapshot</dt><dd>{q.data.cache.snapshot_at ? `v${q.data.cache.snapshot_version} · ${ago(q.data.cache.snapshot_at)}` : "stale (rebuilds next pass)"}</dd>
+            <dt class="text-muted">Planner last ran</dt><dd>{ago(q.data.cache.last_plan_at)}</dd>
+            <dt class="text-muted">Run</dt><dd>#{q.data.cache.run} · started {ago(q.data.cache.run_started_at)}{q.data.cache.run_finished_at ? ` · finished ${ago(q.data.cache.run_finished_at)}` : ""}</dd>
+            <dt class="text-muted">Last real-time push</dt><dd>{q.data.realtime.last_push ? `${ago(q.data.realtime.last_push.at)} (checkin ${q.data.realtime.last_push.checkin})` : "none yet"}</dd>
+            <dt class="text-muted">Last error</dt><dd class={q.data.error ? "text-danger" : ""}>{q.data.error ? `${q.data.error.where}: ${q.data.error.message}` : "none"}</dd>
           </dl>
         </Section>
 
         <Section title="Recent calls" class="lg:col-span-2">
-          <div class="max-h-64 overflow-auto"><table class="w-full text-xs"><thead class="sticky top-0 bg-card text-left text-muted-foreground"><tr>
+          <div class="max-h-64 overflow-auto"><table class="w-full text-xs"><thead class="sticky top-0 bg-paper text-left text-muted"><tr>
             <th class="py-1">Time</th><th>Group</th><th>Request</th><th class="text-right">Status</th><th class="text-right">Remaining</th></tr></thead>
             <tbody><For each={q.data.calls.recent}>{(r: any) => (
               <tr class="border-t"><td class="py-0.5 tabular-nums">{clock(r.ts)}</td><td>{r.grp}</td><td class="font-mono">{r.method} {r.path}</td>
-                <td class={`text-right tabular-nums ${r.status >= 400 || r.status === 0 ? "text-bad" : ""}`}>{r.status}</td>
+                <td class={`text-right tabular-nums ${r.status >= 400 || r.status === 0 ? "text-danger" : ""}`}>{r.status}</td>
                 <td class="text-right tabular-nums">{r.remaining == null ? "—" : `${n(r.remaining)}/${n(r.lim)}`}</td></tr>
             )}</For></tbody></table></div>
         </Section>
@@ -127,14 +127,14 @@ export function Drill(props: { uid: string }) {
 
 function Section(props: { title: string; icon?: any; class?: string; children: any }) {
   return (
-    <section class={`rounded-xl border bg-card p-3 ${props.class ?? ""}`}>
-      <h4 class="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{props.icon}{props.title}</h4>
+    <section class={`rounded-xl border bg-paper p-3 ${props.class ?? ""}`}>
+      <h4 class="mb-2 flex items-center gap-1.5 text-xs font-semibold text-muted">{props.icon}{props.title}</h4>
       {props.children}
     </section>
   );
 }
 
-const GROUP_COLOR: Record<string, string> = { users: "bg-[#5B4BFF]", lists: "bg-[#14C79A]", venues: "bg-[#C9C2FF]", geo: "bg-[#0B1F4D]" };
+const GROUP_COLOR: Record<string, string> = { users: "bg-chart-1", lists: "bg-chart-2", venues: "bg-chart-3", geo: "bg-chart-4" };
 
 /** 24 hourly columns, stacked by group; red marks rate-limited or failed calls. */
 function CallChart(props: { hourly: any[] }) {
@@ -157,14 +157,14 @@ function CallChart(props: { hourly: any[] }) {
       <div class="flex h-28 items-end gap-0.5" role="img" aria-label="Foursquare calls per hour, last 24 hours">
         <For each={hours()}>{(c) => (
           <div class="flex h-full flex-1 flex-col justify-end" title={`${new Date(c.hour * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}: ${c.total} calls${c.bad ? `, ${c.bad} not OK` : ""}\n${Object.entries(c.groups).map(([g, v]) => `${g} ${v}`).join(" · ")}`}>
-            <For each={Object.entries(c.groups)}>{([g, v]) => <div class={GROUP_COLOR[g] ?? "bg-muted-foreground"} style={{ height: `${(100 * v) / max()}%` }} />}</For>
-            <Show when={c.bad}><div class="h-0.5 bg-bad" /></Show>
+            <For each={Object.entries(c.groups)}>{([g, v]) => <div class={GROUP_COLOR[g] ?? "bg-muted"} style={{ height: `${(100 * v) / max()}%` }} />}</For>
+            <Show when={c.bad}><div class="h-0.5 bg-danger" /></Show>
           </div>
         )}</For>
       </div>
-      <div class="mt-1 flex justify-between text-[10px] text-muted-foreground"><span>24 h ago</span><span>peak {n(max())}/h</span><span>now</span></div>
-      <div class="mt-1 flex flex-wrap gap-2 text-[11px]"><For each={groups()}>{(g) => <span class="flex items-center gap-1"><span class={`h-2 w-2 rounded-sm ${GROUP_COLOR[g] ?? "bg-muted-foreground"}`} />{g}</span>}</For>
-        <span class="flex items-center gap-1"><span class="h-0.5 w-2 bg-bad" />not OK</span></div>
+      <div class="mt-1 flex justify-between text-[10px] text-muted"><span>24 h ago</span><span>peak {n(max())}/h</span><span>now</span></div>
+      <div class="mt-1 flex flex-wrap gap-2 text-[11px]"><For each={groups()}>{(g) => <span class="flex items-center gap-1"><span class={`h-2 w-2 rounded-sm ${GROUP_COLOR[g] ?? "bg-muted"}`} />{g}</span>}</For>
+        <span class="flex items-center gap-1"><span class="h-0.5 w-2 bg-danger" />not OK</span></div>
     </div>
   );
 }

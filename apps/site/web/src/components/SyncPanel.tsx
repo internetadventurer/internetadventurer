@@ -29,7 +29,7 @@ const STATE: Record<string, [string, "ok" | "warn" | "bad" | "default"]> = {
 function PauseNotice(props: { pause: any }) {
   return (
     <Show when={activePause(props.pause)}>{(p) => (
-      <div role="status" data-testid="pause-notice" class="space-y-1 rounded-xl border border-warn/40 bg-warn/10 px-3 py-2 text-sm">
+      <div role="status" data-testid="pause-notice" class="space-y-1 rounded-xl border border-warning/40 bg-warning/10 px-3 py-2 text-sm">
         <Show when={p().groups.length}>
           <p><b>{p().blocked ? "Paused" : "Partly paused"} by Foursquare rate limits</b>: {p().groups.map((g: any) => g.label).join(", ")}.
             {" "}Resumes {resumes(Math.min(...p().groups.map((g: any) => g.until)))}. Nothing to do: it carries on by itself.</p>
@@ -50,31 +50,31 @@ function ProblemNotice(props: { p: any }) {
   return (
     <>
       <Show when={props.p.state === "auth_error"}>
-        <div role="alert" class="rounded-xl border border-bad/40 bg-bad/10 px-3 py-2 text-sm">
+        <div role="alert" class="rounded-xl border border-danger/40 bg-danger/10 px-3 py-2 text-sm">
           <b>Foursquare stopped accepting this sign-in.</b> {props.p.message} Use <i>Reconnect Foursquare</i> to continue.</div>
       </Show>
       <Show when={props.p.error}>{(e) => (
-        <div role="alert" data-testid="sync-error" class="rounded-xl border border-bad/40 bg-bad/10 px-3 py-2 text-sm">
+        <div role="alert" data-testid="sync-error" class="rounded-xl border border-danger/40 bg-danger/10 px-3 py-2 text-sm">
           <b>{e().where === "start" ? "The sync couldn't start" : "The last sync step failed"}</b> ({when(e().at)}):
           <code class="ml-1 break-all text-xs">{e().message}</code>
-          <p class="mt-1 text-xs text-muted-foreground">It retries by itself every couple of minutes while this site is open. Resume sync to try now.</p>
+          <p class="mt-1 text-xs text-muted">It retries by itself every couple of minutes while this site is open. Resume sync to try now.</p>
         </div>
       )}</Show>
       <Show when={props.p.stuck}>{(s) => (
-        <div role="alert" data-testid="sync-stuck" class="rounded-xl border border-bad/40 bg-bad/10 px-3 py-2 text-sm">
+        <div role="alert" data-testid="sync-stuck" class="rounded-xl border border-danger/40 bg-danger/10 px-3 py-2 text-sm">
           <b>The sync looks stuck:</b> {n(s().queued)} tasks are queued but nothing has run since {when(s().since)}.
           Resume sync to restart it{props.p.error ? "; the error above is the last thing that went wrong" : ""}.
         </div>
       )}</Show>
       <Show when={props.p.failed?.length}>
-        <details class="rounded-xl border border-bad/30 px-3 py-2" data-testid="sync-failed">
-          <summary class="cursor-pointer text-xs font-medium text-bad">{props.p.failed.length} task{props.p.failed.length === 1 ? "" : "s"} failed after retries</summary>
+        <details class="rounded-xl border border-danger/30 px-3 py-2" data-testid="sync-failed">
+          <summary class="cursor-pointer text-xs font-medium text-danger">{props.p.failed.length} task{props.p.failed.length === 1 ? "" : "s"} failed after retries</summary>
           <ul class="mt-2 space-y-1.5 text-xs">
             <For each={props.p.failed}>{(f: any) => (
-              <li><b>{f.label}</b> <span class="text-muted-foreground">· {f.attempts} attempts</span><br /><code class="break-all text-muted-foreground">{f.error}</code></li>
+              <li><b>{f.label}</b> <span class="text-muted">· {f.attempts} attempts</span><br /><code class="break-all text-muted">{f.error}</code></li>
             )}</For>
           </ul>
-          <p class="mt-2 text-[11px] text-muted-foreground">Resume sync retries them.</p>
+          <p class="mt-2 text-[11px] text-muted">Resume sync retries them.</p>
         </details>
       </Show>
     </>
@@ -90,13 +90,13 @@ function RateStats(props: { rate: any[]; calls?: number }) {
           <div>
             <div class="flex justify-between gap-2 text-xs">
               <span>{g.label ?? g.group}</span>
-              <span class="tabular-nums text-muted-foreground">{n(g.used)} / {n(g.budget)} this hour
+              <span class="tabular-nums text-muted">{n(g.used)} / {n(g.budget)} this hour
                 {g.pending ? ` · ${n(g.pending)} queued` : ""}{g.frees_at && g.frees_at * 1000 > Date.now() ? ` · frees ${resumes(g.frees_at)}` : ""}</span>
             </div>
             <Progress value={g.budget ? Math.min(100, (100 * g.used) / g.budget) : 0} />
           </div>
         )}</For>
-        <p class="text-[11px] text-muted-foreground">Limits are per member and per hour, as Foursquare reports them; we keep 10% spare.</p>
+        <p class="text-[11px] text-muted">Limits are per member and per hour, as Foursquare reports them; we keep 10% spare.</p>
       </div>
     </details>
   );
@@ -111,7 +111,7 @@ function LiveLine(props: { h: any }) {
     if (h.state === "up_to_date") return `Up to date (checked ${ago(h.last_update)}); ${live}.`;
     return "";
   };
-  return <Show when={text()}><p class="text-xs text-muted-foreground" data-testid="sync-live">{text()}</p></Show>;
+  return <Show when={text()}><p class="text-xs text-muted" data-testid="sync-live">{text()}</p></Show>;
 }
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
@@ -142,34 +142,34 @@ export function SyncProgress(props: { target: Target }) {
     : p()?.stuck ? "stuck" : p()?.complete ? "finished" : activePause(p()?.pause)?.blocked ? "paused"
     : p()?.state === "paused" ? "running" : p()?.state ?? ""] ?? [p()?.state ?? "Not started", "default"];
   return (
-    <Show when={p()} fallback={<p class="text-sm text-muted-foreground">Loading progress…</p>}>
+    <Show when={p()} fallback={<p class="text-sm text-muted">Loading progress…</p>}>
       <div class="space-y-4 text-sm" data-testid={`progress-${props.target.key}`}>
         <div class="flex flex-wrap items-center gap-2">
           <Badge variant={state()[1]}>{state()[0]}</Badge>
-          <span class="text-muted-foreground">Run {p().run || "—"}{p().full ? " · full re-sync" : ""} · last activity {ago(p().last_tick)}</span>
+          <span class="text-muted">Run {p().run || "—"}{p().full ? " · full re-sync" : ""} · last activity {ago(p().last_tick)}</span>
         </div>
         <ProblemNotice p={p()} />
         <PauseNotice pause={p().pause} />
         <div>
-          <div class="mb-1 flex justify-between text-xs text-muted-foreground"><span>{p().message || "—"}</span><span class="tabular-nums">{overall()}%</span></div>
+          <div class="mb-1 flex justify-between text-xs text-muted"><span>{p().message || "—"}</span><span class="tabular-nums">{overall()}%</span></div>
           <Progress value={overall()} aria-label="Overall sync progress" />
         </div>
         <div class="grid grid-cols-3 gap-2 text-center">
           <For each={[["checkins", "Checkins"], ["venues", "Places"], ["saved", "Saved"]] as const}>{([k, label]) => (
-            <div class="rounded-xl bg-muted/50 py-2"><div class="font-semibold tabular-nums">{n(p().totals?.[k] ?? 0)}</div><div class="text-xs text-muted-foreground">{label}</div></div>
+            <div class="rounded-xl bg-surface/50 py-2"><div class="font-semibold tabular-nums">{n(p().totals?.[k] ?? 0)}</div><div class="text-xs text-muted">{label}</div></div>
           )}</For>
         </div>
         <Show when={p().sync?.checkins_stored < p().sync?.profile_checkins}>
-          <p class="text-xs text-muted-foreground">History: {n(p().sync.checkins_stored)} of {n(p().sync.profile_checkins)} checkins · about {p().sync.eta_text} left</p>
+          <p class="text-xs text-muted">History: {n(p().sync.checkins_stored)} of {n(p().sync.profile_checkins)} checkins · about {p().sync.eta_text} left</p>
         </Show>
         <Show when={!detailed() && health.data}><LiveLine h={health.data} /></Show>
         <Show when={detailed() && p().rate?.length}><RateStats rate={p().rate} calls={p().calls_last_hour} /></Show>
         <Show when={detailed()}><details class="rounded-xl border px-3 py-2">
           <summary class="cursor-pointer text-xs font-medium">Stages ({stages().length})</summary>
           <div class="mt-2 space-y-2">
-            <For each={stages()} fallback={<p class="text-xs text-muted-foreground">Nothing queued.</p>}>{(x: any) => (
+            <For each={stages()} fallback={<p class="text-xs text-muted">Nothing queued.</p>}>{(x: any) => (
               <div><div class="flex justify-between text-xs"><span>{x.label}</span>
-                <span class="tabular-nums text-muted-foreground">{n(x.done)}/{n(x.total)}{x.failed ? ` · ${x.failed} failed` : ""}{x.skipped ? ` · ${n(x.skipped)} skipped` : ""}</span></div>
+                <span class="tabular-nums text-muted">{n(x.done)}/{n(x.total)}{x.failed ? ` · ${x.failed} failed` : ""}{x.skipped ? ` · ${n(x.skipped)} skipped` : ""}</span></div>
                 <Progress value={x.pct} /></div>
             )}</For>
           </div>
@@ -178,12 +178,12 @@ export function SyncProgress(props: { target: Target }) {
           <Button disabled={restart.isPending} onClick={() => restart.mutate(false)}>
             <RefreshCw class={`h-4 w-4 ${restart.isPending ? "animate-spin" : ""}`} />{p().complete ? "Sync now" : "Resume sync"}</Button>
           <Show when={confirmFull()} fallback={<Button variant="outline" onClick={() => setConfirmFull(true)}><RotateCcw class="h-4 w-4" />Re-sync everything</Button>}>
-            <Button variant="outline" class="ring-warn" disabled={restart.isPending} onClick={() => restart.mutate(true)}>Yes, re-fetch all history</Button>
+            <Button variant="outline" class="ring-warning" disabled={restart.isPending} onClick={() => restart.mutate(true)}>Yes, re-fetch all history</Button>
             <Button variant="ghost" onClick={() => setConfirmFull(false)}>Cancel</Button>
           </Show>
         </div>
-        <Show when={confirmFull()}><p class="text-xs text-muted-foreground">Re-reads every checkin and list from Foursquare. Your data stays in place and is updated as it arrives; a big history takes a few hours.</p></Show>
-        <Show when={restart.isError}><p class="text-xs text-bad">{errText(restart.error)}</p></Show>
+        <Show when={confirmFull()}><p class="text-xs text-muted">Re-reads every checkin and list from Foursquare. Your data stays in place and is updated as it arrives; a big history takes a few hours.</p></Show>
+        <Show when={restart.isError}><p class="text-xs text-danger">{errText(restart.error)}</p></Show>
       </div>
     </Show>
   );
@@ -229,29 +229,29 @@ export function ListPublisher(props: { target: Target; writes: boolean }) {
   const published = () => ((q.data?.lists ?? []) as Cand[]).some((l) => l.list_id);
   return (
     <div class="space-y-3 text-sm" data-testid={`lists-${props.target.key}`}>
-      <Show when={props.writes} fallback={<p class="text-muted-foreground">{props.target.admin
+      <Show when={props.writes} fallback={<p class="text-muted">{props.target.admin
         ? "This member hasn't turned on Foursquare writes, so lists can't be published for them."
         : "Turn on “Save & publish on my Foursquare account” above to publish lists."}</p>}>
-        <Show when={q.data?.ready} fallback={<p class="text-muted-foreground">{q.isLoading ? "Loading lists…" : "Available once the first sync has read your lists."}</p>}>
-          <p class="text-muted-foreground">Pick what to publish as public lists on {props.target.admin ? "their" : "your"} Foursquare account.
+        <Show when={q.data?.ready} fallback={<p class="text-muted">{q.isLoading ? "Loading lists…" : "Available once the first sync has read your lists."}</p>}>
+          <p class="text-muted">Pick what to publish as public lists on {props.target.admin ? "their" : "your"} Foursquare account.
             Each holds up to 200 places rated 8.8+; big countries split by region. The sync adds places gradually within Foursquare's rate limits.</p>
           <input type="search" placeholder="Filter countries" value={term()} onInput={(e) => setTerm(e.currentTarget.value)}
-            class="w-full rounded-full border bg-background px-3 py-1.5" aria-label="Filter countries" />
+            class="w-full rounded-full border bg-paper px-3 py-1.5" aria-label="Filter countries" />
           <div class="max-h-80 divide-y overflow-auto rounded-xl border">
             <For each={shown()}>{(g) => {
               const places = () => g.lists.reduce((a, l) => a + l.places, 0);
               const published = () => g.lists.reduce((a, l) => a + Math.min(l.published, l.places), 0);
               const queued = () => g.lists.reduce((a, l) => a + l.queued, 0);
               return (
-                <label class="flex cursor-pointer items-start gap-3 px-3 py-2 hover:bg-muted/40">
+                <label class="flex cursor-pointer items-start gap-3 px-3 py-2 hover:bg-surface/40">
                   <input type="checkbox" class="mt-1" checked={sel().has(g.scope)} onChange={() => toggle(g.scope)} aria-label={`Publish ${g.label}`} />
                   <div class="min-w-0 flex-1">
-                    <div class="font-medium">{g.label} <span class="font-normal text-muted-foreground">· {g.lists.length > 1 ? `${g.lists.length} lists · ` : ""}{n(places())} places</span></div>
+                    <div class="font-medium">{g.label} <span class="font-normal text-muted">· {g.lists.length > 1 ? `${g.lists.length} lists · ` : ""}{n(places())} places</span></div>
                     <Show when={published() || queued()}>
-                      <div class="text-xs text-muted-foreground">{n(published())} published{queued() ? ` · ${n(queued())} updates queued` : ""}</div></Show>
+                      <div class="text-xs text-muted">{n(published())} published{queued() ? ` · ${n(queued())} updates queued` : ""}</div></Show>
                   </div>
                   <For each={g.lists.filter((l) => l.url).slice(0, 1)}>{(l) => (
-                    <a href={l.url!} target="_blank" rel="noopener" class="text-primary" onClick={(e) => e.stopPropagation()} title="Open on Foursquare"><ExternalLink class="h-4 w-4" /></a>)}</For>
+                    <a href={l.url!} target="_blank" rel="noopener" class="text-sky-ink" onClick={(e) => e.stopPropagation()} title="Open on Foursquare"><ExternalLink class="h-4 w-4" /></a>)}</For>
                 </label>
               );
             }}</For>
@@ -259,23 +259,23 @@ export function ListPublisher(props: { target: Target; writes: boolean }) {
           <div class="flex flex-wrap items-center gap-2">
             <Button disabled={dispatch.isPending || !changed()} onClick={() => dispatch.mutate()}><ListPlus class="h-4 w-4" />
               {dispatch.isPending ? "Queuing…" : `Publish ${sel().size} selection${sel().size === 1 ? "" : "s"}`}</Button>
-            <Show when={dispatch.data}><span role="status" class="text-muted-foreground">{n(dispatch.data.queued)} list updates queued</span></Show>
-            <Show when={dispatch.isError}><span class="text-bad">{errText(dispatch.error)}</span></Show>
+            <Show when={dispatch.data}><span role="status" class="text-muted">{n(dispatch.data.queued)} list updates queued</span></Show>
+            <Show when={dispatch.isError}><span class="text-danger">{errText(dispatch.error)}</span></Show>
           </div>
-          <p class="text-xs text-muted-foreground">Unticking a list stops updating it; it stays on Foursquare until you delete it there.</p>
+          <p class="text-xs text-muted">Unticking a list stops updating it; it stays on Foursquare until you delete it there.</p>
           <Show when={published() || recreate.data}>
-            <div class="rounded-xl border border-bad/30 p-3">
+            <div class="rounded-xl border border-danger/30 p-3">
               <Show when={confirmRecreate()} fallback={
                 <Button size="sm" variant="outline" onClick={() => setConfirmRecreate(true)}>Delete all best-of lists & recreate</Button>}>
                 <p class="text-xs">This deletes every best-of list the app made on {props.target.admin ? "their" : "your"} Foursquare account
                   (their URLs and followers are lost), then publishes fresh lists for the current selection.</p>
                 <div class="mt-2 flex gap-2">
-                  <Button size="sm" class="bg-bad text-primary-foreground" disabled={recreate.isPending} onClick={() => recreate.mutate()}>Yes, delete and recreate</Button>
+                  <Button size="sm" class="bg-danger text-on-action" disabled={recreate.isPending} onClick={() => recreate.mutate()}>Yes, delete and recreate</Button>
                   <Button size="sm" variant="ghost" onClick={() => setConfirmRecreate(false)}>Cancel</Button>
                 </div>
               </Show>
-              <Show when={recreate.data}><p role="status" class="mt-2 text-xs text-muted-foreground">Deleting {recreate.data.deleting} lists; fresh ones are queued after.</p></Show>
-              <Show when={recreate.isError}><p class="mt-2 text-xs text-bad">{errText(recreate.error)}</p></Show>
+              <Show when={recreate.data}><p role="status" class="mt-2 text-xs text-muted">Deleting {recreate.data.deleting} lists; fresh ones are queued after.</p></Show>
+              <Show when={recreate.isError}><p class="mt-2 text-xs text-danger">{errText(recreate.error)}</p></Show>
             </div>
           </Show>
         </Show>

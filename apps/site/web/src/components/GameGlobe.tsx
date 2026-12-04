@@ -3,7 +3,7 @@ import type * as maplibregl from "maplibre-gl";
 import { loadShapes } from "~/components/Globe";
 import { whenNearView } from "~/lib/dom";
 import { loadMapLibre, type MapLibre } from "~/lib/maplibre";
-import { C } from "~/lib/utils";
+import { night } from "~/lib/utils";
 
 export type Pt = { lat: number; lng: number };
 export type GlobeApi = { spinTo: (p: Pt, ms?: number) => Promise<void>; fly: (p: Pt, zoom?: number) => void; reset: () => void };
@@ -36,7 +36,7 @@ export function GameGlobe(props: { height?: number; pick?: boolean; guess?: Pt |
   const pin = (color: string, label?: string) => {
     const d = document.createElement("div");
     d.className = "game-pin";
-    d.style.cssText = `width:18px;height:18px;border-radius:9999px;background:${color};border:3px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.45)`;
+    d.style.cssText = `width:18px;height:18px;border-radius:9999px;background:${color};border:3px solid ${night("ink")}`;
     if (label) d.title = label;
     return d;
   };
@@ -44,10 +44,10 @@ export function GameGlobe(props: { height?: number; pick?: boolean; guess?: Pt |
     if (!map || !ml || !map.isStyleLoaded()) return;
     markers.splice(0).forEach((m) => m.remove());
     const lines: any[] = [];
-    if (props.guess) markers.push(new ml.Marker({ element: pin("#E8458B", "Your guess") }).setLngLat([props.guess.lng, props.guess.lat]).addTo(map));
-    for (const o of props.others ?? []) markers.push(new ml.Marker({ element: pin(o.color ?? C.sky, o.label) }).setLngLat([o.lng, o.lat]).addTo(map));
+    if (props.guess) markers.push(new ml.Marker({ element: pin(night("beacon"), "Your guess") }).setLngLat([props.guess.lng, props.guess.lat]).addTo(map));
+    for (const o of props.others ?? []) markers.push(new ml.Marker({ element: pin(o.color ?? night("sky"), o.label) }).setLngLat([o.lng, o.lat]).addTo(map));
     if (props.answer) {
-      markers.push(new ml.Marker({ element: pin(C.glow, props.answer.name) }).setLngLat([props.answer.lng, props.answer.lat]).addTo(map));
+      markers.push(new ml.Marker({ element: pin(night("sea"), props.answer.name) }).setLngLat([props.answer.lng, props.answer.lat]).addTo(map));
       for (const g of [props.guess, ...(props.others ?? [])]) if (g) lines.push({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: arc(g, props.answer) } });
     }
     (map.getSource("arcs") as maplibregl.GeoJSONSource | undefined)?.setData({ type: "FeatureCollection", features: lines } as any);
@@ -79,13 +79,13 @@ export function GameGlobe(props: { height?: number; pick?: boolean; guess?: Pt |
       container: el, attributionControl: false, center: [10, 25], zoom: 1.2, minZoom: 0.8, maxZoom: 7, dragRotate: false, pitchWithRotate: false,
       style: {
         version: 8, projection: { type: "globe" },
-        sky: { "atmosphere-blend": 1, "sky-color": C.navy, "horizon-color": C.sky, "fog-color": C.blue } as any,
+        sky: { "atmosphere-blend": 1, "sky-color": night("navy"), "horizon-color": night("sky"), "fog-color": night("navy") } as any,
         sources: { countries: { type: "geojson", data: fc as any }, arcs: { type: "geojson", data: { type: "FeatureCollection", features: [] } as any } },
         layers: [
-          { id: "ocean", type: "background", paint: { "background-color": "#0E0B24" } },
-          { id: "land", type: "fill", source: "countries", paint: { "fill-color": "#2B5AA8", "fill-opacity": 0.95 } },
+          { id: "ocean", type: "background", paint: { "background-color": night("paper") } },
+          { id: "land", type: "fill", source: "countries", paint: { "fill-color": night("navy"), "fill-opacity": 0.95 } },
           { id: "borders", type: "line", source: "countries", paint: { "line-color": "rgba(255,255,255,0.28)", "line-width": 0.6 } },
-          { id: "arcs", type: "line", source: "arcs", paint: { "line-color": "#FFD36E", "line-width": 2.2, "line-dasharray": [2, 1.5] } },
+          { id: "arcs", type: "line", source: "arcs", paint: { "line-color": night("beacon"), "line-width": 2.2, "line-dasharray": [2, 1.5] } },
         ],
       } as any,
     });

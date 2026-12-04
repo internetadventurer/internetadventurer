@@ -16,7 +16,7 @@ export default function Privacy() {
       sections={[
         { id: "who", h: "Who we are", body: <>
           <p>Internet Adventurer (internetadventurer.com) is a free, strictly non-commercial personal project of Dustin Whittle, who runs it and is the data controller. No company is behind it. It is
-            independent of and not affiliated with Foursquare Labs, Inc. Contact: <a class="text-primary" href={`mailto:${CONTACT}`}>{CONTACT}</a>.</p>
+            independent of and not affiliated with Foursquare Labs, Inc. Contact: <a class="text-sky-ink" href={`mailto:${CONTACT}`}>{CONTACT}</a>.</p>
         </> },
         { id: "collect", h: "What we collect", body: <>
           <p><b>From Foursquare, only after you authorize us:</b> your Foursquare user ID, name, handle, profile photo reference, home
@@ -185,7 +185,7 @@ export default function Privacy() {
             <li><b>Correct:</b> update your data in Foursquare or Swarm; we pick up the change on the next sync.</li>
           </ul>
           <p>Depending on where you live (for example under the GDPR or CCPA/CPRA), you may have further rights to access, correct, delete
-            or object to processing. Email <a class="text-primary" href={`mailto:${CONTACT}`}>{CONTACT}</a> and we will respond within 30 days.
+            or object to processing. Email <a class="text-sky-ink" href={`mailto:${CONTACT}`}>{CONTACT}</a> and we will respond within 30 days.
             We do not sell or "share" personal information for cross-context behavioral advertising.</p>
         </> },
         { id: "security", h: "Security", body: <>
@@ -199,7 +199,7 @@ export default function Privacy() {
         </> },
         { id: "changes", h: "Changes & contact", body: <>
           <p>We may update this policy; the date above shows the current version, and material changes will be noted on the site. See also
-            our <Link to="/terms-of-use" class="text-primary">Terms of Use</Link>. Contact: <a class="text-primary" href={`mailto:${CONTACT}`}>{CONTACT}</a>.</p>
+            our <Link to="/terms-of-use" class="text-sky-ink">Terms of Use</Link>. Contact: <a class="text-sky-ink" href={`mailto:${CONTACT}`}>{CONTACT}</a>.</p>
         </> },
       ]}
     />

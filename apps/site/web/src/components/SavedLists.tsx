@@ -48,27 +48,27 @@ export function SavedListsCard() {
     <Card data-testid="saved-lists"><CardHeader title={<><Bookmark class="mr-1.5 inline h-4 w-4" />Google saved lists</>}
       subtitle={'From Google Takeout: "Saved Places.json" (your starred places) or the CSV for each saved list. Read in your browser; you see each list before it comes in.'} />
       <CardContent class="space-y-3 text-sm">
-        <label class="inline-flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 hover:bg-muted">
+        <label class="inline-flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 hover:bg-surface">
           <Bookmark class="h-4 w-4" />Choose files
           <input type="file" multiple class="sr-only" aria-label="Google saved list files" accept=".json,.geojson,.csv"
             onChange={(e) => { const f = e.currentTarget.files; if (f?.length) void read(f); e.currentTarget.value = ""; }} /></label>
         <Show when={ready().length}>
-          <div class="rounded-xl bg-muted p-3" data-testid="saved-preview">
+          <div class="rounded-xl bg-surface p-3" data-testid="saved-preview">
             <ul class="space-y-1"><For each={ready()}>{(l) => { const placed = l.items.filter((i) => i.lat != null).length;
               return <li><b>{l.name}</b> · {n(l.items.length)} places{placed < l.items.length ? `, ${n(placed)} with a location (the rest stay on the list, off maps)` : ""}
-                <span class="block truncate text-xs text-muted-foreground">{l.items.slice(0, 4).map((i) => i.name).join(" · ")}{l.items.length > 4 ? " …" : ""}</span></li>; }}</For></ul>
-            <p class="mt-1 text-xs text-muted-foreground">They become lists of yours, next to your Foursquare lists. Importing the same list again replaces it.</p>
+                <span class="block truncate text-xs text-muted">{l.items.slice(0, 4).map((i) => i.name).join(" · ")}{l.items.length > 4 ? " …" : ""}</span></li>; }}</For></ul>
+            <p class="mt-1 text-xs text-muted">They become lists of yours, next to your Foursquare lists. Importing the same list again replaces it.</p>
             <div class="mt-2 flex gap-2"><Button size="sm" disabled={!!busy()} onClick={send}>Import {ready().length === 1 ? "this list" : `${ready().length} lists`}</Button>
               <Button size="sm" variant="ghost" onClick={() => setReady([])}>Cancel</Button></div>
           </div>
         </Show>
-        <Show when={busy() || msg()}><p role="status" class="rounded-xl bg-muted px-3 py-2">{busy() || msg()}</p></Show>
+        <Show when={busy() || msg()}><p role="status" class="rounded-xl bg-surface px-3 py-2">{busy() || msg()}</p></Show>
         <Show when={q.data?.lists?.length}>
           <ul class="divide-y text-xs"><For each={q.data.lists}>{(l: any) => (
             <li class="flex flex-wrap items-center gap-2 py-1.5">
-              <Link to="/lists/$listId" params={{ listId: l.id }} class="font-medium hover:text-primary">{l.name}</Link>
-              <span class="text-muted-foreground">{n(l.item_count)} places · {n(l.placed)} on the map</span>
-              <button type="button" class={`ml-auto hover:underline ${sure() === l.id ? "font-semibold text-bad" : "text-muted-foreground"}`} onBlur={() => setSure("")}
+              <Link to="/lists/$listId" params={{ listId: l.id }} class="font-medium hover:text-sky-ink">{l.name}</Link>
+              <span class="text-muted">{n(l.item_count)} places · {n(l.placed)} on the map</span>
+              <button type="button" class={`ml-auto hover:underline ${sure() === l.id ? "font-semibold text-danger" : "text-muted"}`} onBlur={() => setSure("")}
                 onClick={() => remove(l.id)}>{sure() === l.id ? `Remove ${l.name}?` : "Remove"}</button>
             </li>)}</For></ul>
         </Show>

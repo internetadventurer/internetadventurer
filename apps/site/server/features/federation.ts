@@ -197,8 +197,11 @@ export function federation(): Federation<void> {
 }
 const ctxOut = (): Context<void> => federation().createContext(new URL(origin()), undefined);
 
+/** A check-in as a note. A public note says the city and country only, no place name or coordinates (public views are cities
+ * and up); a note for followers in the member's circles keeps the place they chose to share with them. */
 function noteOf(ctx: Context<void>, owner: string, r: any, isPublic: boolean, to: URL[] = []) {
-  const where = [r.name, r.city].filter(Boolean).join(", ");
+  if (isPublic) r = { ...r, name: null, lat: null, lng: null };
+  const where = [r.name, r.city, isPublic ? r.cc?.toUpperCase() : null].filter(Boolean).join(", ");
   return new Note({
     id: new URL(`/ap/notes/${r.id}`, origin()), attribution: ctx.getActorUri(owner),
     content: `<p>📍 ${esc(where)}</p>${r.note ? `<p>${esc(r.note)}</p>` : ""}`,

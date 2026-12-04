@@ -24,6 +24,7 @@ import * as tastes from "../features/tastes.js";
 import { member, visitsFor } from "./helpers.js";
 import { download, exportRoute, fmtOf } from "./downloads.js";
 import * as countrydays from "../features/countrydays.js";
+import * as atlasHome from "../features/atlas-home.js";
 import { discoveryOn, friendsOn, unrate } from "../features/switches.js";
 
 const tally = <T>(xs: T[]) => { const m = new Map<T, number>(); for (const x of xs) m.set(x, (m.get(x) ?? 0) + 1); return [...m].sort((a, b) => b[1] - a[1]); };
@@ -68,6 +69,8 @@ export function dataRoutes() {
   });
   app.get("/api/v1/places/breakdown", (c) => member(c, async (tx) => c.json(await versioned(c, tx, "breakdown", () => social.breakdown(tx)))));
   app.get("/api/v1/overview", (c) => member(c, async (tx) => c.json(await cachedOverview(tx))));
+  // the signed-in home: the member's own latest city, so never cached or shared (features/atlas-home.ts)
+  app.get("/api/v1/atlas/home", async (c) => { c.header("Cache-Control", "private, no-store"); return c.json(await atlasHome.home(c.get("user").id)); });
   app.get("/api/v1/globe", (c) => member(c, async (tx) => c.json({ countries: await cachedGlobe(tx) })));
 
   // ------------------------------------------------------------------------------------- checkin explorer

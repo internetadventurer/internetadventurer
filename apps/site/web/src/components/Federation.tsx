@@ -13,7 +13,7 @@ import { Badge } from "~/components/ui/badge";
 import { act } from "~/features/social/api";
 import { useFederation } from "~/features/social/federation";
 import { pill } from "~/features/social/people";
-const who = (a: any) => <span class="font-medium">{a.name ?? a.handle}{a.handle ? <span class="ml-1 text-xs text-muted-foreground">{a.handle}</span> : ""}</span>;
+const who = (a: any) => <span class="font-medium">{a.name ?? a.handle}{a.handle ? <span class="ml-1 text-xs text-muted">{a.handle}</span> : ""}</span>;
 
 export function FederationCard(props: { circles: { id: string; name: string; kind: string }[] }) {
   const f = useFederation(), a = act("federation");
@@ -32,16 +32,16 @@ export function FederationCard(props: { circles: { id: string; name: string; kin
               <span>Your address: <b data-testid="fed-address">{d().address}</b></span>
               <Button size="sm" variant="ghost" onClick={() => run(() => post("/api/v1/federation", { enabled: false }), "Turned off. Other servers can no longer find you.")}>Turn off</Button>
             </Show>
-            <Show when={!d().can_enable}><span class="text-xs text-muted-foreground">Choose a public name in Account first; it becomes your address.</span></Show>
+            <Show when={!d().can_enable}><span class="text-xs text-muted">Choose a public name in Account first; it becomes your address.</span></Show>
           </div>
           <Show when={d().enabled}>
             <div>
               <p class="mb-1 font-medium">Followers</p>
-              <ul class="space-y-2"><For each={d().followers} fallback={<li class="text-muted-foreground">No one yet. Share your address.</li>}>{(f: any) => <li class="flex flex-wrap items-center gap-2">
+              <ul class="space-y-2"><For each={d().followers} fallback={<li class="text-muted">No one yet. Share your address.</li>}>{(f: any) => <li class="flex flex-wrap items-center gap-2">
                 {who(f)}<Show when={f.state === "pending"} fallback={<span class="flex flex-wrap gap-1"><For each={circles()}>{(c) => { const inIt = () => f.circles.includes(c.id);
                   return <button type="button" class={pill(inIt())} aria-pressed={inIt() ? "true" : "false"}
                     onClick={() => run(() => inIt() ? del(`/api/v1/federation/followers/${f.id}/circles/${c.id}`) : put(`/api/v1/federation/followers/${f.id}/circles/${c.id}`))}>{c.name}</button>; }}</For>
-                  <button type="button" class="text-xs text-muted-foreground hover:underline" onClick={() => run(() => del(`/api/v1/federation/followers/${f.id}`), "Removed.")}>Remove</button></span>}>
+                  <button type="button" class="text-xs text-muted hover:underline" onClick={() => run(() => del(`/api/v1/federation/followers/${f.id}`), "Removed.")}>Remove</button></span>}>
                   <Badge>wants to follow</Badge>
                   <Button size="sm" onClick={() => run(() => post(`/api/v1/federation/followers/${f.id}/accept`, {}), "Approved. Choose their circles.")}>Approve</Button>
                   <Button size="sm" variant="ghost" onClick={() => run(() => post(`/api/v1/federation/followers/${f.id}/reject`), "Declined.")}>Decline</Button>
@@ -53,10 +53,10 @@ export function FederationCard(props: { circles: { id: string; name: string; kin
                 <Input aria-label="Their address" placeholder="@name@mastodon.social" value={addr()} onInput={(e) => setAddr(e.currentTarget.value)} class="max-w-72" />
                 <Button type="submit" disabled={!addr().trim()}>Follow</Button></form>
               <ul class="space-y-1"><For each={d().following}>{(f: any) => <li class="flex items-center gap-2">{who(f)}<Badge>{f.state === "accepted" ? "following" : f.state}</Badge>
-                <button type="button" class="text-xs text-muted-foreground hover:underline" onClick={() => run(() => del(`/api/v1/federation/following/${f.id}`), "Unfollowed.")}>Unfollow</button></li>}</For></ul>
+                <button type="button" class="text-xs text-muted hover:underline" onClick={() => run(() => del(`/api/v1/federation/following/${f.id}`), "Unfollowed.")}>Unfollow</button></li>}</For></ul>
             </div>
           </Show>
-          <Show when={msg()}><p role="status" class="rounded-xl bg-muted px-3 py-2">{msg()}</p></Show>
+          <Show when={msg()}><p role="status" class="rounded-xl bg-surface px-3 py-2">{msg()}</p></Show>
         </Show>
       </CardContent></Card>
   );

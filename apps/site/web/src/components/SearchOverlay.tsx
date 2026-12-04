@@ -57,7 +57,7 @@ const openSearch = () => opener?.();
 export function SearchButton(props: { class?: string; label?: boolean }) {
   return (
     <button type="button" onClick={openSearch} aria-label={props.label ? undefined : "Search"} aria-keyshortcuts="Meta+K Control+K" title="Search (⌘K)" data-testid="search-open"
-      class={`inline-flex items-center gap-2 rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground ${props.label ? "w-full border bg-card px-3 py-2 text-sm" : "h-9 w-9 justify-center"} ${props.class ?? ""}`}>
+      class={`inline-flex items-center gap-2 rounded-full text-muted transition hover:bg-surface hover:text-ink ${props.label ? "w-full border bg-paper px-3 py-2 text-sm" : "h-9 w-9 justify-center"} ${props.class ?? ""}`}>
       <Search class="h-[18px] w-[18px]" />
       <Show when={props.label}><span class="flex-1 text-left">Search</span><kbd class="rounded border px-1.5 text-[10px]">⌘K</kbd></Show>
     </button>);
@@ -123,17 +123,17 @@ export function SearchOverlay() {
         onClick={(e) => { if (e.target === dlg) close(); }}>
         <div class="mc-panel">
           <div class="flex items-center gap-3 border-b px-5 py-4">
-            <Search class="h-5 w-5 shrink-0 text-muted-foreground" />
+            <Search class="h-5 w-5 shrink-0 text-muted" />
             <input ref={input} value={q()} onInput={(e) => type(e.currentTarget.value)} onKeyDown={onKey} role="combobox" aria-expanded="true"
               aria-controls="mc-results" aria-activedescendant={flat()[sel()] ? `mc-${sel()}` : undefined} aria-label="Search places, explorers, lists and pages"
-              placeholder="Search places, neighborhoods, explorers, lists…" class="min-w-0 flex-1 bg-transparent font-display text-xl outline-none placeholder:text-muted-foreground/60" />
+              placeholder="Search places, neighborhoods, explorers, lists…" class="min-w-0 flex-1 bg-transparent font-display text-xl outline-none placeholder:text-muted/60" />
             <Show when={busy()}><span class="mc-spin" aria-hidden="true" /></Show>
-            <button type="button" class="rounded-full p-1.5 text-muted-foreground hover:bg-muted" aria-label="Close search" onClick={close}><X class="h-4 w-4" /></button>
+            <button type="button" class="rounded-full p-1.5 text-muted hover:bg-surface" aria-label="Close search" onClick={close}><X class="h-4 w-4" /></button>
           </div>
           <div id="mc-results" role="listbox" class="mc-grid">
             <For each={groups()}>{(g, gi) => (
               <section class="mc-col" style={{ "--g": gi() }} aria-label={g.label}>
-                <h3 class="mb-2 px-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{g.label}</h3>
+                <h3 class="mb-2 px-1 text-[11px] font-semibold tracking-[0.14em] text-muted">{g.label}</h3>
                 <For each={g.hits}>{(h) => {
                   const idx = flat().indexOf(h);
                   return (
@@ -141,15 +141,15 @@ export function SearchOverlay() {
                       onMouseEnter={() => setSel(idx)} onClick={(e) => { e.preventDefault(); go(h); }}
                       {...(/^https?:/.test(h.href) ? { target: "_blank", rel: "noopener" } : {})}>
                       <div class="truncate text-sm font-medium">{h.title}</div>
-                      <Show when={h.subtitle}><div class="truncate text-xs text-muted-foreground">{h.subtitle}</div></Show>
+                      <Show when={h.subtitle}><div class="truncate text-xs text-muted">{h.subtitle}</div></Show>
                     </a>);
                 }}</For>
               </section>)}</For>
             <Show when={dq().length >= 2 && done() && !busy() && groups().length === 0}>
-              <p class="col-span-full py-10 text-center text-sm text-muted-foreground">Nothing matches “{dq()}”. Try a neighborhood, a city or part of a name.</p>
+              <p class="col-span-full py-10 text-center text-sm text-muted">Nothing matches “{dq()}”. Try a neighborhood, a city or part of a name.</p>
             </Show>
           </div>
-          <div class="flex items-center justify-between border-t px-5 py-2.5 text-[11px] text-muted-foreground">
+          <div class="flex items-center justify-between border-t px-5 py-2.5 text-[11px] text-muted">
             <span><kbd>↑</kbd> <kbd>↓</kbd> to move · <kbd>↵</kbd> to open · <kbd>esc</kbd> to close</span>
             <span>Neighborhoods and landmarks from OpenStreetMap, Overture and Foursquare Open Places · world search by Mapbox</span>
           </div>

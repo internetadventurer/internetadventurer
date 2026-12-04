@@ -11,7 +11,7 @@ import { Globe2, Map as MapIcon, Pause, Play, Trash2 } from "@lucide/solid";
 import { del, errText, get, post } from "~/lib/api";
 import { basemapFallback, basemapStyle, labelFont } from "~/lib/basemap";
 import { loadMapLibre, type MapLibre } from "~/lib/maplibre";
-import { n, PALETTE } from "~/lib/utils";
+import { mapColors, n, ramp, series, SERIES_COUNT } from "~/lib/utils";
 import { PageHeader } from "~/components/Stat";
 import { Flag } from "~/components/Flag";
 import { Card, CardContent, CardHeader } from "~/components/ui/card";
@@ -53,7 +53,7 @@ function lines(ps: P[], group: (p: P) => string | null) {
     segs.at(-1)!.push([p.lng, p.lat]);
     last = p; key = k;
   }
-  return [...out].map(([k, segs], i) => ({ type: "Feature", properties: { key: k, color: PALETTE[i % (PALETTE.length - 1)] },
+  return [...out].map(([k, segs], i) => ({ type: "Feature", properties: { key: k, color: series(i % SERIES_COUNT) },
     geometry: { type: "MultiLineString", coordinates: segs.filter((s) => s.length > 1) } }));
 }
 
@@ -193,22 +193,22 @@ export default function LocationMap() {
     map.addControl(new ml!.NavigationControl({ showCompass: false }), "top-right");
     map.on("click", (e) => setPick({ lat: e.lngLat.lat, lng: e.lngLat.lng }));
     map.on("load", () => {
-      const m = map!, empty = fc([]);
+      const m = map!, empty = fc([]), mc = mapColors(), sky = ramp("sky");
       for (const id of ["fog", "heat", "routes", "pts", "areas", "pick", "day", "walked", "now"]) m.addSource(id, { type: "geojson", data: empty });
-      m.addLayer({ id: "fog", type: "fill", source: "fog", layout: { visibility: "none" }, paint: { "fill-color": "#0B1F4D", "fill-opacity": 0.6 } });
+      m.addLayer({ id: "fog", type: "fill", source: "fog", layout: { visibility: "none" }, paint: { "fill-color": mc.navy, "fill-opacity": 0.6 } });
       m.addLayer({ id: "heat", type: "heatmap", source: "heat", layout: { visibility: "none" },
         paint: { "heatmap-weight": ["interpolate", ["linear"], ["get", "n"], 1, 0.2, 50, 1], "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 0, 6, 12, 22],
-          "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(0,0,0,0)", 0.2, "#C9C2FF", 0.5, "#3D7BE0", 0.8, "#5B4BFF", 1, "#0B1F4D"], "heatmap-opacity": 0.85 } });
+          "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(0,0,0,0)", 0.2, sky[0], 0.5, sky[1], 0.8, sky[2], 1, sky[3]], "heatmap-opacity": 0.85 } });
       m.addLayer({ id: "routes", type: "line", source: "routes", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": ["get", "color"], "line-width": 3, "line-opacity": 0.8 } });
-      m.addLayer({ id: "pts", type: "circle", source: "pts", paint: { "circle-color": "#0A5CFF", "circle-radius": 3, "circle-opacity": 0.6, "circle-stroke-width": 0.5, "circle-stroke-color": "#fff" } });
-      m.addLayer({ id: "areas-fill", type: "fill", source: "areas", paint: { "fill-color": "#12B76A", "fill-opacity": 0.18 } });
-      m.addLayer({ id: "areas-line", type: "line", source: "areas", paint: { "line-color": "#12B76A", "line-width": 2 } });
+      m.addLayer({ id: "pts", type: "circle", source: "pts", paint: { "circle-color": mc.been, "circle-radius": 3, "circle-opacity": 0.7, "circle-stroke-width": 0.5, "circle-stroke-color": mc.beenEdge } });
+      m.addLayer({ id: "areas-fill", type: "fill", source: "areas", paint: { "fill-color": mc.area, "fill-opacity": 0.2 } });
+      m.addLayer({ id: "areas-line", type: "line", source: "areas", paint: { "line-color": mc.areaEdge, "line-width": 2 } });
       m.addLayer({ id: "areas-label", type: "symbol", source: "areas", layout: { "text-field": ["get", "label"], "text-size": 12, "text-font": labelFont() },
-        paint: { "text-color": "#0B1F4D", "text-halo-color": "#fff", "text-halo-width": 1.5 } });
-      m.addLayer({ id: "pick", type: "line", source: "pick", paint: { "line-color": "#F79009", "line-width": 2, "line-dasharray": [2, 1] } });
-      m.addLayer({ id: "day", type: "line", source: "day", paint: { "line-color": "#0A5CFF", "line-width": 3, "line-opacity": 0.5, "line-dasharray": [2, 1.4] } });
-      m.addLayer({ id: "walked", type: "line", source: "walked", paint: { "line-color": "#0A5CFF", "line-width": 4 } });
-      m.addLayer({ id: "now", type: "circle", source: "now", paint: { "circle-color": "#FFD36E", "circle-radius": 9, "circle-stroke-width": 3, "circle-stroke-color": "#0B1F4D" } });
+        paint: { "text-color": mc.label, "text-halo-color": mc.halo, "text-halo-width": 1.5 } });
+      m.addLayer({ id: "pick", type: "line", source: "pick", paint: { "line-color": mc.ink, "line-width": 2, "line-dasharray": [2, 1] } });
+      m.addLayer({ id: "day", type: "line", source: "day", paint: { "line-color": mc.route, "line-width": 3, "line-opacity": 0.5, "line-dasharray": [2, 1.4] } });
+      m.addLayer({ id: "walked", type: "line", source: "walked", paint: { "line-color": mc.route, "line-width": 4 } });
+      m.addLayer({ id: "now", type: "circle", source: "now", paint: { "circle-color": mc.todo, "circle-radius": 9, "circle-stroke-width": 3, "circle-stroke-color": mc.halo } });
       ready = true;
       drawPoints(); drawFog(); drawAreas(); drawReplay(); src("heat", heatData()); applyLayers(); setProjection();
     });
@@ -225,32 +225,32 @@ export default function LocationMap() {
   createEffect(() => [on(), dayPts()] as const, () => applyLayers());
   createEffect(globe, () => setProjection());
 
-  const pill = (active: boolean) => `rounded-full px-3 py-1.5 text-xs ring-1 ring-border ${active ? "bg-primary text-primary-foreground ring-primary" : "hover:bg-muted"}`;
+  const pill = (active: boolean) => `rounded-full px-3 py-1.5 text-xs ring-1 ring-line ${active ? "bg-action text-on-action ring-action" : "hover:bg-surface"}`;
   return (
     <>
-      <PageHeader title={<>Your location <span class="vibrant-text">map</span></>}
+      <PageHeader title={<>Your location <span class="text-beacon-ink">map</span></>}
         subtitle="Everywhere your trackers, imports and Strava took you: points, routes, a heatmap, fog of war, your areas, and any day replayed. Only you see it, and your privacy zones stay hidden." />
       <div class="mb-3 flex flex-wrap items-center gap-2" data-testid="location-controls">
         <For each={RANGES}>{([k, l]) => <button type="button" class={pill(range() === k)} aria-pressed={range() === k ? "true" : "false"} onClick={() => { setRange(k); fitted = false; }}>{l}</button>}</For>
-        <span class="mx-1 h-5 w-px bg-border" />
+        <span class="mx-1 h-5 w-px bg-line" />
         <For each={LAYERS}>{([k, l]) => <button type="button" class={pill(on()[k])} aria-pressed={on()[k] ? "true" : "false"} onClick={() => toggle(k)}>{l}</button>}</For>
         <Show when={on().routes}>
-          <select aria-label="Routes by" class="rounded-full border bg-card px-2 py-1 text-xs" value={by()} onChange={(e) => setBy(e.currentTarget.value as any)}>
+          <select aria-label="Routes by" class="rounded-full border bg-paper px-2 py-1 text-xs" value={by()} onChange={(e) => setBy(e.currentTarget.value as any)}>
             <option value="day">A line per day</option><option value="trip">A line per trip</option></select>
         </Show>
-        <span class="mx-1 h-5 w-px bg-border" />
+        <span class="mx-1 h-5 w-px bg-line" />
         <button type="button" class={pill(!globe())} aria-pressed={!globe() ? "true" : "false"} onClick={() => setGlobe(false)}><MapIcon class="mr-1 inline h-3.5 w-3.5" />Map</button>
         <button type="button" class={pill(globe())} aria-pressed={globe() ? "true" : "false"} onClick={() => setGlobe(true)}><Globe2 class="mr-1 inline h-3.5 w-3.5" />Globe</button>
       </div>
-      <Show when={err()}><p role="alert" class="mb-3 rounded-xl bg-bad/10 px-3 py-2 text-sm text-bad">{err()}</p></Show>
+      <Show when={err()}><p role="alert" class="mb-3 rounded-xl bg-danger/10 px-3 py-2 text-sm text-danger">{err()}</p></Show>
       <div class="grid gap-4 xl:grid-cols-[1fr_340px]">
         <Card class="overflow-hidden">
           <div ref={el} class="w-full" style={{ height: "560px" }} data-testid="location-map" />
           <CardContent class="flex flex-wrap items-center gap-x-6 gap-y-1 pt-3 text-sm tabular-nums" data-testid="location-stats">
-            <Show when={pts()} fallback={<span class="text-muted-foreground">Loading your points…</span>}>
+            <Show when={pts()} fallback={<span class="text-muted">Loading your points…</span>}>
               <span><b>{n(stats().points)}</b> points</span><span><b>{n(days().length)}</b> days</span><span><b>{n(stats().km)}</b> km</span>
               <span><b>{n(places()?.countries.length ?? 0)}</b> countries</span><span><b>{n(places()?.cities.length ?? 0)}</b> cities</span>
-              <Show when={pts()!.length === 0}><span class="text-muted-foreground">No points in this range. Add a tracker or import a file on your <Link to="/account" class="text-primary">Account</Link> page.</span></Show>
+              <Show when={pts()!.length === 0}><span class="text-muted">No points in this range. Add a tracker or import a file on your <Link to="/account" class="text-sky-ink">Account</Link> page.</span></Show>
             </Show>
           </CardContent>
         </Card>
@@ -258,7 +258,7 @@ export default function LocationMap() {
         <div class="space-y-4">
           <Card data-testid="replay"><CardHeader title="Replay a day" subtitle="Walk any day of your points as the clock runs (UTC)." />
             <CardContent class="space-y-2 text-sm">
-              <select aria-label="Day to replay" class="w-full rounded-full border bg-card px-3 py-1.5" value={replayDay()} onChange={(e) => openDay(e.currentTarget.value)}>
+              <select aria-label="Day to replay" class="w-full rounded-full border bg-paper px-3 py-1.5" value={replayDay()} onChange={(e) => openDay(e.currentTarget.value)}>
                 <option value="">Choose a day…</option>
                 <For each={days()}>{(d) => <option value={d.day}>{d.day} · {n(d.n)} points</option>}</For>
               </select>
@@ -266,12 +266,12 @@ export default function LocationMap() {
                 <div class="flex items-center gap-3">
                   <Button size="sm" onClick={play}>{playing() ? <><Pause class="h-4 w-4" />Pause</> : <><Play class="h-4 w-4" />Play</>}</Button>
                   <span class="font-display text-xl font-semibold tabular-nums" data-testid="replay-clock">{hm(t())}</span>
-                  <select aria-label="Replay speed" class="ml-auto rounded-full border bg-card px-2 py-1 text-xs" value={speed()} onChange={(e) => setSpeed(Number(e.currentTarget.value))}>
+                  <select aria-label="Replay speed" class="ml-auto rounded-full border bg-paper px-2 py-1 text-xs" value={speed()} onChange={(e) => setSpeed(Number(e.currentTarget.value))}>
                     <option value={900}>15 min a second</option><option value={3600}>an hour a second</option><option value={14400}>4 hours a second</option></select>
                 </div>
                 <input type="range" aria-label="Time of day" class="w-full" min={dayPts()[0].t} max={dayPts().at(-1)!.t} step={30} value={t()}
                   onInput={(e) => { setPlaying(false); setT(Number(e.currentTarget.value)); }} />
-                <button type="button" class="text-xs text-primary hover:underline" onClick={() => openDay("")}>Back to the whole range</button>
+                <button type="button" class="text-xs text-sky-ink hover:underline" onClick={() => openDay("")}>Back to the whole range</button>
               </Show>
             </CardContent></Card>
 
@@ -282,27 +282,27 @@ export default function LocationMap() {
                 <Input aria-label="Radius in metres" type="number" min="50" max="20000" class="w-24" value={radius()} onInput={(e) => setRadius(e.currentTarget.value)} />
                 <Button size="sm" type="submit" disabled={!areaName().trim()}>Add area</Button>
               </form>
-              <p class="text-xs text-muted-foreground">{pick() ? `At ${pick()!.lat.toFixed(4)}, ${pick()!.lng.toFixed(4)}.` : "At the map's centre (or click the map)."}</p>
+              <p class="text-xs text-muted">{pick() ? `At ${pick()!.lat.toFixed(4)}, ${pick()!.lng.toFixed(4)}.` : "At the map's centre (or click the map)."}</p>
               <Show when={msg()}><p role="status" class="text-xs">{msg()}</p></Show>
               <ul class="divide-y">
                 <For each={areas()}>{(a) => (
                   <li class="flex items-center gap-2 py-1.5" data-testid="area">
-                    <button type="button" class="min-w-0 flex-1 truncate text-left font-medium hover:text-primary" onClick={() => map?.flyTo({ center: [a.lng, a.lat], zoom: 14 })}>{a.name}</button>
-                    <span class="text-xs tabular-nums text-muted-foreground">{a.visits} {a.visits === 1 ? "visit" : "visits"}{a.seconds ? ` · ${(a.seconds / 3600).toFixed(1)} h` : ""}</span>
+                    <button type="button" class="min-w-0 flex-1 truncate text-left font-medium hover:text-sky-ink" onClick={() => map?.flyTo({ center: [a.lng, a.lat], zoom: 14 })}>{a.name}</button>
+                    <span class="text-xs tabular-nums text-muted">{a.visits} {a.visits === 1 ? "visit" : "visits"}{a.seconds ? ` · ${(a.seconds / 3600).toFixed(1)} h` : ""}</span>
                     <button type="button" aria-label={sure() === a.id ? `Remove ${a.name}?` : `Remove ${a.name}`} onBlur={() => setSure("")} onClick={() => removeArea(a.id)}
-                      class={sure() === a.id ? "text-xs font-semibold text-bad" : "text-muted-foreground hover:text-bad"}>{sure() === a.id ? "Remove?" : <Trash2 class="h-3.5 w-3.5" />}</button>
+                      class={sure() === a.id ? "text-xs font-semibold text-danger" : "text-muted hover:text-danger"}>{sure() === a.id ? "Remove?" : <Trash2 class="h-3.5 w-3.5" />}</button>
                   </li>)}</For>
               </ul>
             </CardContent></Card>
 
           <Card data-testid="visited"><CardHeader title="Countries and cities" subtitle="Where your points went in this range, by days there." />
             <CardContent class="space-y-3 text-sm">
-              <Show when={places()} fallback={<p class="text-muted-foreground">Loading…</p>}>{(p) => <>
-                <Show when={p().countries.length} fallback={<p class="text-muted-foreground">No countries yet in this range.</p>}>
-                  <ul class="space-y-1"><For each={p().countries}>{(c) => <li class="flex items-center gap-2"><Flag cc={c.cc} /><span class="flex-1">{c.name}</span><span class="text-xs tabular-nums text-muted-foreground">{c.days} {c.days === 1 ? "day" : "days"}</span></li>}</For></ul>
+              <Show when={places()} fallback={<p class="text-muted">Loading…</p>}>{(p) => <>
+                <Show when={p().countries.length} fallback={<p class="text-muted">No countries yet in this range.</p>}>
+                  <ul class="space-y-1"><For each={p().countries}>{(c) => <li class="flex items-center gap-2"><Flag cc={c.cc} /><span class="flex-1">{c.name}</span><span class="text-xs tabular-nums text-muted">{c.days} {c.days === 1 ? "day" : "days"}</span></li>}</For></ul>
                 </Show>
                 <Show when={p().cities.length}>
-                  <div class="flex flex-wrap gap-1.5" data-testid="visited-cities"><For each={p().cities.slice(0, 60)}>{(c) => <span class="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs"><Flag cc={c.cc} />{c.name}<span class="tabular-nums text-muted-foreground">{c.days}d</span></span>}</For></div>
+                  <div class="flex flex-wrap gap-1.5" data-testid="visited-cities"><For each={p().cities.slice(0, 60)}>{(c) => <span class="inline-flex items-center gap-1 rounded-full bg-surface px-2 py-0.5 text-xs"><Flag cc={c.cc} />{c.name}<span class="tabular-nums text-muted">{c.days}d</span></span>}</For></div>
                 </Show>
               </>}</Show>
             </CardContent></Card>

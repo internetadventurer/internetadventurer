@@ -4,7 +4,8 @@ import { cancelJob, dismissJob, job } from "~/lib/jobs";
 import { useQuery, useQueryClient } from "@tanstack/solid-query";
 import { createEffect, createSignal, For, Show } from "solid-js";
 import { FoursquareCredit, showsFoursquareData } from "~/components/Legal";
-import { BookOpen, LogIn, LogOut, MapPin, Moon, Settings, ShieldCheck, Sun } from "@lucide/solid";
+import { BookOpen, LogIn, LogOut, MapPin, Settings, ShieldCheck } from "@lucide/solid";
+import { setThemeChoice, THEME_LABEL, themeChoice, type ThemeChoice } from "../lib/theme";
 import { approved, LOGIN, useSession } from "~/lib/session";
 import { DEFAULT_DESCRIPTION, fullTitle, jsonLd, ldScript, PAGES, SITE_NAME, SITE_ORIGIN } from "~/lib/seo";
 import { sectionOf } from "~/lib/sections";
@@ -49,16 +50,16 @@ const isPublic = (path: string) => PUBLIC_PATHS.has(path) || path.startsWith("/u
 
 function SignInCard(props: { pending: boolean }) {
   return (
-    <div class="night topo mx-auto mt-10 max-w-xl rounded-[24px] p-8 text-center text-white ring-1 ring-white/10">
+    <div class="band-navy mx-auto mt-10 max-w-xl rounded-[24px] p-8 text-center text-white ring-1 ring-white/10">
       <h1 class="font-display text-3xl font-semibold">{props.pending ? "Almost there" : "Sign in to explore"}</h1>
       <p class="mt-3 text-sm text-white/70">{props.pending
         ? "Your beta access is waiting for approval. You'll see your own travels here as soon as it's approved."
         : "This page shows your own travel history. Create a free account, then connect your history to fill it in."}</p>
       <Show when={!props.pending}>
-        <a href="/authentication/signup" class="aurora mt-6 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold">Create a free account</a>
+        <a href="/authentication/signup" class="bg-action text-on-action shadow-lift-hover mt-6 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold">Create a free account</a>
         <a href={LOGIN} class="ml-3 mt-6 inline-flex items-center gap-2 text-sm font-semibold underline"><LogIn class="h-4 w-4" />Sign in</a>
       </Show>
-      <div class="mt-4"><Link to="/" class="text-sm text-mint hover:underline">Back to home</Link></div>
+      <div class="mt-4"><Link to="/" class="text-sm text-sea hover:underline">Back to home</Link></div>
     </div>
   );
 }
@@ -160,11 +161,6 @@ export function Layout() {
   addEventListener("online", () => setOnline(true)); addEventListener("offline", () => setOnline(false));
   const loc = useLocation();
   const router = useRouter();
-  const [dark, setDark] = createSignal(document.documentElement.classList.contains("dark"));
-  const toggle = () => {
-    const d = !dark(); setDark(d);
-    document.documentElement.classList.toggle("dark", d);
-  };
   // a visitor's arrival (referring site, returning or not): once the session is known, members aren't counted
   createEffect(() => (ses.status === "pending" ? null : Boolean(ses.data?.user)), (member) => { if (member !== null) arrival(member); });
   // anonymous page-view counts for the administrator (route + previous route, nothing else); off under Do Not Track / GPC
@@ -194,25 +190,26 @@ export function Layout() {
   });
   return (
     <Show when={!off()} fallback={<SiteOff />}>
-    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-xl focus:bg-card focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:shadow-lg">Skip to content</a>
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-xl focus:bg-paper focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:shadow-(--shadow-lift)">Skip to content</a>
     <div class="flex min-h-screen">
-      <aside class="topo sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r bg-card/60 px-3 py-5 backdrop-blur md:flex">
+      <aside class="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r bg-paper/60 px-3 py-5 backdrop-blur md:flex">
         <Link to="/" class="mb-6 px-2"><Wordmark /></Link>
         <SearchButton label class="mb-3" />
         <Show when={ses.data?.user}>
-          <Link to="/check-in" data-testid="checkin-button" class="aurora mb-3 inline-flex h-10 items-center justify-center gap-2 rounded-full text-sm font-semibold"><MapPin class="h-4 w-4" />Check in</Link>
+          <Link to="/check-in" data-testid="checkin-button" class="mb-3 inline-flex h-10 items-center justify-center gap-2 rounded-full border border-field-border text-sm font-bold hover:bg-surface"><MapPin class="h-4 w-4" />Check in</Link>
         </Show>
-        <nav class="flex flex-col gap-0.5" aria-label="Main">
+        {/* the nav scrolls on its own when a hub's pages run past the window; the account panel stays at the bottom */}
+        <nav class="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1 scrollbar-thin" aria-label="Main">
           <For each={HUBS}>{(h) => {
             const on = () => !offMap() && hub().id === h.id;   // a 404 belongs to no hub
             return (<>
               <Link to={h.to as any} data-active={on() ? "true" : undefined} class={cn("flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm transition",
-                on() ? "bg-primary/10 font-semibold text-primary shadow-[inset_3px_0_0_var(--emerald)]" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+                on() ? "bg-action/10 font-semibold text-sky-ink shadow-[inset_3px_0_0_var(--sea)]" : "text-muted hover:bg-surface hover:text-ink")}>
                 <h.icon class="h-4 w-4" />{h.label}</Link>
               <Show when={on() && h.pages.length}>
                 <div class="mb-1 ml-5 flex flex-col border-l pl-2" data-testid={`subnav-${h.id}`}>
                   <For each={pagesOf(h, cfg.data?.features)}>{(p) => (
-                    <Link to={p.to as any} class={cn("rounded-lg px-2.5 py-1.5 text-[13px] transition", active(p.to) ? "font-semibold text-foreground" : "text-muted-foreground hover:text-foreground")}>{p.label}</Link>)}</For>
+                    <Link to={p.to as any} class={cn("rounded-lg px-2.5 py-1.5 text-[13px] transition", active(p.to) ? "font-semibold text-ink" : "text-muted hover:text-ink")}>{p.label}</Link>)}</For>
                 </div>
               </Show>
             </>);
@@ -220,20 +217,20 @@ export function Layout() {
           <div class="my-2 border-t" />
           <For each={extras()}>{(item) => (<>
             <Link to={item.to} aria-current={active(item.to) ? "page" : undefined} class={cn("flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition",
-              active(item.to) ? "bg-primary/10 font-semibold text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+              active(item.to) ? "bg-action/10 font-semibold text-sky-ink" : "text-muted hover:bg-surface hover:text-ink")}>
               <item.icon class="h-4 w-4" />{item.label}
-              <Show when={item.to === "/account" && approved(ses.data) && ["auth_error", "error"].includes(status.data?.engine?.state)}><span class="ml-auto h-2 w-2 rounded-full bg-bad" /></Show>
+              <Show when={item.to === "/account" && approved(ses.data) && ["auth_error", "error"].includes(status.data?.engine?.state)}><span class="ml-auto h-2 w-2 rounded-full bg-danger" /></Show>
             </Link>
             {/* inside the admin, its sections open under it, grouped by the job at hand */}
             <Show when={item.to === "/administration" && adminSectionOf(loc().pathname)}>{(cur) => (
               <div class="mb-1 ml-5 flex flex-col border-l pl-2" data-testid="subnav-admin" aria-label="Admin sections">
                 <For each={ADMIN_GROUPS}>{(g) => (<>
-                  <div class="px-2.5 pb-0.5 pt-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">{g.label}</div>
+                  <div class="px-2.5 pb-0.5 pt-2 text-[10px] font-semibold text-muted/70">{g.label}</div>
                   <For each={g.sections}>{(s) => (
                     <Link to={adminPath(s.id) as any} aria-current={cur().id === s.id ? "page" : undefined} title={s.what}
-                      class={cn("flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] transition", cur().id === s.id ? "bg-muted font-semibold text-foreground" : "text-muted-foreground hover:text-foreground")}>
+                      class={cn("flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] transition", cur().id === s.id ? "bg-surface font-semibold text-ink" : "text-muted hover:text-ink")}>
                       <s.icon class="h-3.5 w-3.5" />{s.label}
-                      <Show when={queue.data?.[s.id]}><span class="ml-auto rounded-full bg-warn px-1.5 text-[10px] font-semibold text-primary-foreground" aria-label={`${queue.data![s.id]} waiting`} data-testid={`admin-badge-${s.id}`}>{queue.data![s.id]}</span></Show></Link>)}</For>
+                      <Show when={queue.data?.[s.id]}><span class="ml-auto rounded-full bg-warning px-1.5 text-[10px] font-semibold text-on-action" aria-label={`${queue.data![s.id]} waiting`} data-testid={`admin-badge-${s.id}`}>{queue.data![s.id]}</span></Show></Link>)}</For>
                 </>)}</For>
               </div>)}</Show>
           </>)}</For>
@@ -243,35 +240,35 @@ export function Layout() {
             {(s) => {
               const paused = () => { const p = activePause(s().sync?.pause); return p?.blocked ? p : null; };
               return (
-              <Link to="/account" class="block rounded-xl border bg-card p-3 text-xs glow">
+              <Link to="/account" class="block rounded-xl border bg-paper p-3 text-xs">
                 <div class="flex items-center gap-2 font-medium">
-                  <span class={cn("h-2 w-2 rounded-full", paused() ? "bg-warn" : s().engine.state === "running" ? "animate-pulse bg-ok" : s().engine.state === "auth_error" || s().engine.state === "error" ? "bg-bad" : "bg-muted-foreground/40")} />
+                  <span class={cn("h-2 w-2 rounded-full", paused() ? "bg-warning" : s().engine.state === "running" ? "animate-pulse bg-sea-ink" : s().engine.state === "auth_error" || s().engine.state === "error" ? "bg-danger" : "bg-muted/40")} />
                   {paused() ? "Paused" : s().engine.state === "error" ? "Sync error" : s().engine.state === "running" || s().engine.state === "paused" ? "Syncing" : s().engine.state === "auth_error" ? "Reconnect needed" : s().engine.state === "finished" ? "Up to date" : "Idle"}
-                  <span class="ml-auto tabular-nums text-muted-foreground">{s().sync?.eta_text}</span>
+                  <span class="ml-auto tabular-nums text-muted">{s().sync?.eta_text}</span>
                 </div>
                 <Show when={paused()}>{(p) => (
-                  <div class="mt-1 text-muted-foreground" data-testid="sidebar-paused">
+                  <div class="mt-1 text-muted" data-testid="sidebar-paused">
                     {p().groups.length ? "Rate limited" : "Foursquare credits"} · resumes {resumes(p().until)}</div>
                 )}</Show>
-                <div class="mt-1 text-muted-foreground tabular-nums">{(s().totals?.checkins ?? 0).toLocaleString()} checkins · {(s().totals?.saved ?? 0).toLocaleString()} saved</div>
+                <div class="mt-1 text-muted tabular-nums">{(s().totals?.checkins ?? 0).toLocaleString()} checkins · {(s().totals?.saved ?? 0).toLocaleString()} saved</div>
               </Link>
               );
             }}
           </Show>
           <Show when={ses.data}>
             <Show when={ses.data?.user} fallback={
-              <a href={LOGIN} class="aurora flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold">
+              <a href={LOGIN} class="flex items-center justify-center gap-2 rounded-xl border border-field-border px-3 py-2.5 text-sm font-bold hover:bg-surface">
                 <LogIn class="h-4 w-4" />Sign in</a>}>
               {(u) => (
-                <div class="flex items-center gap-2.5 rounded-xl border bg-card p-2.5">
-                  <Show when={u().photo} fallback={<div class="h-8 w-8 rounded-full bg-muted" />}>
+                <div class="flex items-center gap-2.5 rounded-xl border bg-paper p-2.5">
+                  <Show when={u().photo} fallback={<div class="h-8 w-8 rounded-full bg-surface" />}>
                     <img src={u().photo} alt="" class="h-8 w-8 rounded-full object-cover" referrerpolicy="no-referrer" />
                   </Show>
                   <div class="min-w-0 flex-1 leading-tight">
                     <div class="truncate text-sm font-semibold">{u().name}</div>
-                    <div class="text-[11px] text-muted-foreground">{u().status === "approved" ? (u().is_owner ? "Administrator" : "Explorer") : "Beta · pending"}</div>
+                    <div class="text-[11px] text-muted">{u().status === "approved" ? (u().is_owner ? "Administrator" : "Explorer") : "Beta · pending"}</div>
                   </div>
-                  <button onClick={logout} title="Sign out" class="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"><LogOut class="h-4 w-4" /></button>
+                  <button onClick={logout} title="Sign out" class="rounded-lg p-1.5 text-muted hover:bg-surface hover:text-ink"><LogOut class="h-4 w-4" /></button>
                 </div>
               )}
             </Show>
@@ -280,22 +277,22 @@ export function Layout() {
       </aside>
       <SearchOverlay />
       <main id="main" tabindex="-1" class="flex min-h-screen min-w-0 flex-1 flex-col outline-none" data-section={sectionOf(loc().pathname)}>
-        <Show when={!online()}><div role="status" class="sticky top-0 z-30 bg-warn px-4 py-1.5 text-center text-xs font-semibold text-primary-foreground">You're offline: showing the copy saved on this device.</div></Show>
+        <Show when={!online()}><div role="status" class="sticky top-0 z-30 bg-warning px-4 py-1.5 text-center text-xs font-semibold text-on-action">You're offline: showing the copy saved on this device.</div></Show>
         <Show when={online() && serverOffline()}>{(at) => (
-          <div role="status" data-testid="server-offline" class="sticky top-0 z-30 bg-warn px-4 py-1.5 text-center text-xs font-semibold text-primary-foreground">
+          <div role="status" data-testid="server-offline" class="sticky top-0 z-30 bg-warning px-4 py-1.5 text-center text-xs font-semibold text-on-action">
             Internet Adventurer is in offline mode while a service recovers: showing data saved {new Date(at()).toLocaleString()}; changes are paused.</div>)}</Show>
-        <div class="sticky top-0 z-20 flex items-center gap-2 border-b bg-card/85 px-3 py-2 backdrop-blur md:hidden">
+        <div class="sticky top-0 z-20 flex items-center gap-2 border-b bg-paper/85 px-3 py-2 backdrop-blur md:hidden">
           <Link to="/" aria-label="Home"><Logo class="h-8 w-8 shrink-0 rounded-lg" /></Link>
           <span class="min-w-0 flex-1 truncate font-display text-base font-semibold">{hub().label}</span>
           <SearchButton class="h-10 w-10 shrink-0" />
-          <Show when={ses.data?.user}><Link to="/check-in" aria-label="Check in" class="aurora grid h-10 w-10 shrink-0 place-items-center rounded-full"><MapPin class="h-[18px] w-[18px]" /></Link></Show>
+          <Show when={ses.data?.user}><Link to="/check-in" aria-label="Check in" class="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-field-border hover:bg-surface"><MapPin class="h-[18px] w-[18px]" /></Link></Show>
           <Show when={ses.data && !ses.data.user} fallback={
-            <Show when={ses.data?.user}><Link to="/account" aria-label="Account" class="grid h-10 w-10 place-items-center rounded-full text-muted-foreground hover:bg-muted"><Settings class="h-[18px] w-[18px]" /></Link></Show>}>
-            <a href={LOGIN} class="aurora whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-semibold">Sign in</a></Show>
+            <Show when={ses.data?.user}><Link to="/account" aria-label="Account" class="grid h-10 w-10 place-items-center rounded-full text-muted hover:bg-surface"><Settings class="h-[18px] w-[18px]" /></Link></Show>}>
+            <a href={LOGIN} class="whitespace-nowrap rounded-full border border-field-border px-3.5 py-2 text-sm font-bold hover:bg-surface">Sign in</a></Show>
         </div>
         <Show when={hub().pages.length > 1}>
-          <div class="sticky top-[57px] z-10 flex gap-1.5 overflow-x-auto border-b bg-background/85 px-3 py-2 backdrop-blur md:hidden" aria-label={`${hub().label} pages`}>
-            <For each={hub().pages}>{(p) => <Link to={p.to as any} class={cn("whitespace-nowrap rounded-full px-3.5 py-2 text-xs", active(p.to) ? "vibrant text-primary-foreground" : "bg-muted text-muted-foreground")}>{p.label}</Link>}</For>
+          <div class="sticky top-[57px] z-10 flex gap-1.5 overflow-x-auto border-b bg-paper/85 px-3 py-2 backdrop-blur md:hidden" aria-label={`${hub().label} pages`}>
+            <For each={hub().pages}>{(p) => <Link to={p.to as any} class={cn("whitespace-nowrap rounded-full px-3.5 py-2 text-xs", active(p.to) ? "bg-action text-on-action" : "bg-surface text-muted")}>{p.label}</Link>}</For>
           </div>
         </Show>
         <div class="page-frame mx-auto w-full max-w-[1600px] flex-1 px-6 py-6 md:px-10">
@@ -308,44 +305,44 @@ export function Layout() {
             <Show when={ses.data?.user?.fsq_id && showsFoursquareData(loc().pathname)}><FoursquareCredit /></Show>
             <Show when={!loc().pathname.startsWith("/administration") && hub().pages.filter((p) => !active(p.to)).length}>
               <nav class="mt-12 border-t pt-5 text-sm" aria-label={`More in ${hub().label}`} data-testid="related">
-                <div class="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">More in {hub().label}</div>
+                <div class="mb-2 text-xs font-semibold text-muted">More in {hub().label}</div>
                 <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   <For each={hub().pages.filter((p) => !active(p.to)).slice(0, 6)}>{(p) => (
-                    <Link to={p.to as any} class="rounded-2xl border p-3 transition hover:border-primary/40">
-                      <div class="font-medium">{p.label}</div><div class="mt-0.5 text-xs text-muted-foreground">{p.blurb}</div></Link>)}</For>
+                    <Link to={p.to as any} class="rounded-2xl border p-3 transition hover:border-action/40">
+                      <div class="font-medium">{p.label}</div><div class="mt-0.5 text-xs text-muted">{p.blurb}</div></Link>)}</For>
                 </div>
               </nav>
             </Show>
             <JobPanel />
           </Show>
         </div>
-        <nav aria-label="Hubs" data-testid="tabbar" class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-card/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
+        <nav aria-label="Hubs" data-testid="tabbar" class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-paper/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
           <For each={HUBS}>{(h) => (
             <Link to={h.to as any} data-active={hub().id === h.id ? "true" : undefined}
-              class={cn("flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] transition", hub().id === h.id ? "font-semibold text-primary" : "text-muted-foreground")}>
+              class={cn("flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] transition", hub().id === h.id ? "font-semibold text-sky-ink" : "text-muted")}>
               <h.icon class={cn("h-5 w-5 transition", hub().id === h.id && "scale-110")} />{h.short}</Link>)}</For>
         </nav>
-        <footer class="mx-auto mt-auto mb-16 md:mb-0 flex w-full max-w-[1600px] flex-wrap items-center gap-x-4 gap-y-1 border-t px-6 py-6 md:px-10 text-xs text-muted-foreground md:px-8">
-          <Logo class="h-5 w-5 rounded-md" /><span class="font-display font-semibold text-foreground">Internet Adventurer</span>
+        <footer class="mx-auto mt-auto mb-16 md:mb-0 flex w-full max-w-[1600px] flex-wrap items-center gap-x-4 gap-y-1 border-t px-6 py-6 md:px-10 text-xs text-muted md:px-8">
+          <Logo class="h-5 w-5 rounded-md" /><span class="font-display font-semibold text-ink">Internet Adventurer</span>
           <span class="inline-flex items-center gap-1.5">
-            <span data-testid="footer-operator">© {new Date().getFullYear()} <a href="https://dustinwhittle.com" target="_blank" rel="noopener" class="font-medium text-foreground hover:text-primary">{AUTHOR}</a></span>
+            <span data-testid="footer-operator">© {new Date().getFullYear()} <a href="https://dustinwhittle.com" target="_blank" rel="noopener" class="font-medium text-ink hover:text-sky-ink">{AUTHOR}</a></span>
             <span>· a personal project, with no guarantees</span>
           </span>
-          <Link to="/privacy-policy" class="hover:text-foreground">Privacy Policy</Link>
-          <Link to="/terms-of-use" class="hover:text-foreground">Terms of Use</Link>
-          <Link to="/contact" class="hover:text-foreground">Contact</Link>
-          <Link to="/platform" class="hover:text-foreground">Developers</Link>
-          <Link to="/built-with" class="hover:text-foreground">Built with</Link>
-          <Link to="/open" class="hover:text-foreground">About</Link>
-          <Link to="/legal" class="hover:text-foreground">Legal &amp; data</Link>
-          <Link to="/open/contribute" class="hover:text-foreground">{t("footer.contribute")}</Link>
+          <Link to="/privacy-policy" class="hover:text-ink">Privacy Policy</Link>
+          <Link to="/terms-of-use" class="hover:text-ink">Terms of Use</Link>
+          <Link to="/contact" class="hover:text-ink">Contact</Link>
+          <Link to="/platform" class="hover:text-ink">Developers</Link>
+          <Link to="/built-with" class="hover:text-ink">Built with</Link>
+          <Link to="/open" class="hover:text-ink">About</Link>
+          <Link to="/legal" class="hover:text-ink">Legal &amp; data</Link>
+          <Link to="/open/contribute" class="hover:text-ink">{t("footer.contribute")}</Link>
           <label class="inline-flex items-center gap-1"><span class="sr-only">{t("lang.label")}</span>
-            <select value={locale()} onChange={(e) => setLocale(e.currentTarget.value as Locale)} class="rounded-md border bg-background px-1.5 py-0.5 text-xs" data-testid="locale" aria-label={t("lang.label")}>
+            <select value={locale()} onChange={(e) => setLocale(e.currentTarget.value as Locale)} class="rounded-md border bg-paper px-1.5 py-0.5 text-xs" data-testid="locale" aria-label={t("lang.label")}>
               <For each={LOCALES}>{(l) => <option value={l.id} lang={l.id}>{l.name}</option>}</For></select></label>
           <span>Non-commercial</span>
-          <button onClick={toggle} class="inline-flex items-center gap-1 hover:text-foreground" title="Switch light / dark theme">
-            <Show when={dark()} fallback={<Moon class="h-3.5 w-3.5" />}><Sun class="h-3.5 w-3.5" /></Show>{dark() ? "Light" : "Dark"} mode
-          </button>
+          <label class="inline-flex items-center gap-1"><span>Theme</span>
+            <select value={themeChoice()} onChange={(e) => setThemeChoice(e.currentTarget.value as ThemeChoice)} class="rounded-md border border-field-border bg-paper px-1.5 py-0.5 text-xs" data-testid="theme">
+              <For each={["device", "light", "dark"] as ThemeChoice[]}>{(c) => <option value={c}>{THEME_LABEL[c]}</option>}</For></select></label>
         </footer>
       </main>
     </div>
@@ -356,7 +353,7 @@ export function Layout() {
 /** All a visitor sees while the public site is disabled: the logo (the same as off.html, which page loads get). */
 function SiteOff() {
   return (
-    <main class="grid min-h-screen place-items-center bg-background" data-testid="site-off">
+    <main class="grid min-h-screen place-items-center bg-paper" data-testid="site-off">
       <Logo class="h-24 w-24" title={SITE_NAME} />
     </main>
   );
@@ -368,16 +365,16 @@ function JobPanel() {
   return (
     <Show when={job()}>
       {(j) => (
-        <div role="status" data-testid="job-panel" class="fixed bottom-4 right-4 z-50 w-80 rounded-3xl border bg-card p-4 text-sm shadow-xl">
+        <div role="status" data-testid="job-panel" class="fixed bottom-4 right-4 z-50 w-80 rounded-3xl border bg-paper p-4 text-sm shadow-(--shadow-lift)">
           <div class="flex items-center justify-between gap-2">
             <span class="font-semibold">{j().label}</span>
-            <Show when={j().status === "running"} fallback={<button class="text-xs text-muted-foreground hover:text-foreground" onClick={dismissJob}>Close</button>}>
-              <button class="text-xs text-muted-foreground hover:text-bad" onClick={cancelJob}>Cancel</button></Show>
+            <Show when={j().status === "running"} fallback={<button class="text-xs text-muted hover:text-ink" onClick={dismissJob}>Close</button>}>
+              <button class="text-xs text-muted hover:text-danger" onClick={cancelJob}>Cancel</button></Show>
           </div>
-          <Show when={j().status === "running"} fallback={<p class={`mt-1 text-xs ${j().status === "error" ? "text-bad" : "text-ok"}`}>{j().message}</p>}>
-            <div class="mt-1 text-xs text-muted-foreground">{j().phase}{j().total ? ` · ${j().done.toLocaleString()} of ${j().total.toLocaleString()}` : ""}</div>
-            <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"><div class="h-full rounded-full bg-primary transition-[width]" style={{ width: `${pct()}%` }} /></div>
-            <p class="mt-2 text-[11px] text-muted-foreground">Keep this tab open; you can keep browsing.</p>
+          <Show when={j().status === "running"} fallback={<p class={`mt-1 text-xs ${j().status === "error" ? "text-danger" : "text-sea-ink"}`}>{j().message}</p>}>
+            <div class="mt-1 text-xs text-muted">{j().phase}{j().total ? ` · ${j().done.toLocaleString()} of ${j().total.toLocaleString()}` : ""}</div>
+            <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-surface"><div class="h-full rounded-full bg-action transition-[width]" style={{ width: `${pct()}%` }} /></div>
+            <p class="mt-2 text-[11px] text-muted">Keep this tab open; you can keep browsing.</p>
           </Show>
         </div>
       )}

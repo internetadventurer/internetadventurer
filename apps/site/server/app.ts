@@ -228,7 +228,7 @@ export function createApp(extra?: (app: Hono<Env>) => void) {
   });
 
   // offline mode: reads are saved to the durable cache as they're served, and answered from it while the database is down
-  const NOT_CACHED = /^\/api\/v1\/(admin\/|vercel\/|health$|session$|public\/config$|ops\/)/;
+  const NOT_CACHED = /^\/api\/v1\/(admin\/|vercel\/|health$|session$|public\/config$|ops\/)|\/secret$/;   // and never a signing secret
   app.use("/api/v1/*", async (c, next) => {
     const read = c.req.method === "GET" && !NOT_CACHED.test(c.req.path);
     const scope = c.get("maybeUser")?.id ?? "public";

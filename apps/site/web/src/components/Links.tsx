@@ -9,7 +9,7 @@ import { cn } from "~/lib/utils";
 /** A link that leaves the site: opens in a new tab and says so (icon and screen-reader text). */
 export function External(props: { href: string; children: JSX.Element; class?: string; title?: string }) {
   return (
-    <a href={props.href} target="_blank" rel="noopener noreferrer" title={props.title} class={cn("inline-flex items-center gap-0.5 text-primary hover:underline", props.class)}>
+    <a href={props.href} target="_blank" rel="noopener noreferrer" title={props.title} class={cn("inline-flex items-center gap-0.5 text-sky-ink hover:underline", props.class)}>
       {props.children}<ArrowUpRight class="h-3 w-3 shrink-0 opacity-70" aria-hidden="true" /><span class="sr-only"> (opens in a new tab)</span>
     </a>
   );
@@ -20,7 +20,7 @@ export function AdminLink(props: { to: string; label: string }) {
   const ses = useSession();
   return (
     <Show when={ses.data?.user?.is_owner}>
-      <Link to={props.to as any} data-testid="admin-link" class="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground">
+      <Link to={props.to as any} data-testid="admin-link" class="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs text-muted hover:text-ink">
         <Settings2 class="h-3.5 w-3.5" />{props.label}</Link>
     </Show>
   );

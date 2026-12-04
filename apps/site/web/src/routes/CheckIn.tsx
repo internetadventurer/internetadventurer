@@ -77,11 +77,11 @@ export default function CheckInPage() {
 
   return (
     <div class="space-y-8">
-      <PageHeader title={<>Check <span class="vibrant-text">in</span></>} subtitle="It joins your own history. Nobody else sees it unless you choose who." />
+      <PageHeader title={<>Check <span class="text-beacon-ink">in</span></>} subtitle="It joins your own history. Nobody else sees it unless you choose who." />
       <Show when={step() !== "done"}>
         <ol class="mb-4 flex gap-2 text-xs" aria-label="Steps">
           <For each={STEPS}>{(s, i) => <li aria-current={step() === s.id ? "step" : undefined}
-            class={`flex items-center gap-1.5 rounded-full px-3 py-1 ${step() === s.id ? "bg-primary text-primary-foreground" : i() < stepIndex() ? "bg-muted" : "text-muted-foreground ring-1 ring-border"}`}>
+            class={`flex items-center gap-1.5 rounded-full px-3 py-1 ${step() === s.id ? "bg-action text-on-action" : i() < stepIndex() ? "bg-surface" : "text-muted ring-1 ring-line"}`}>
             <span aria-hidden="true">{i() + 1}</span>{s.label}</li>}</For>
         </ol>
       </Show>
@@ -96,13 +96,13 @@ export default function CheckInPage() {
 
         <Show when={pick()}>{(p) => <Show when={step() === "note" || step() === "audience"}>
           <p class="flex flex-wrap items-center gap-1.5 text-sm"><MapPin class="h-4 w-4" /><b>{p().name}</b>
-            <Show when={p().sub}><span class="text-muted-foreground">· {p().sub}</span></Show>
-            <button type="button" class="ml-1 text-xs text-primary hover:underline" onClick={() => setStep("place")}>Change place</button></p>
+            <Show when={p().sub}><span class="text-muted">· {p().sub}</span></Show>
+            <button type="button" class="ml-1 text-xs text-sky-ink hover:underline" onClick={() => setStep("place")}>Change place</button></p>
         </Show>}</Show>
 
         <form hidden={step() !== "note"} aria-labelledby="ci-note" class="space-y-3" onSubmit={(e) => { e.preventDefault(); setStep("audience"); }}>
           <h2 id="ci-note" ref={(el) => (heads.note = el)} tabindex="-1" class="text-base font-semibold">Anything to remember?</h2>
-          <div><label for="ci-note-text" class="mb-1 block text-xs font-medium">Note <span class="font-normal text-muted-foreground">(optional)</span></label>
+          <div><label for="ci-note-text" class="mb-1 block text-xs font-medium">Note <span class="font-normal text-muted">(optional)</span></label>
             <Input id="ci-note-text" value={note()} maxlength={280} onInput={(e) => setNote(e.currentTarget.value)} placeholder="Boats at sunset" enterkeyhint="next" /></div>
           <WithPicker value={company()} onChange={setCompany} />
           <div class="flex gap-2"><Button type="submit">Next</Button><Button type="button" variant="ghost" onClick={() => setStep("place")}>Back</Button></div>
@@ -116,17 +116,17 @@ export default function CheckInPage() {
             <Button type="submit" disabled={busy()}>{busy() ? "Checking in…" : "Check in"}</Button>
             <Button type="button" variant="ghost" onClick={() => setStep("note")}>Back</Button>
           </div>
-          <Show when={fail()}><p role="alert" class="text-sm text-bad">{fail()}</p></Show>
+          <Show when={fail()}><p role="alert" class="text-sm text-danger">{fail()}</p></Show>
         </form>
 
         <Show when={step() === "done" && done()}>{(r) => <section aria-labelledby="ci-done" class="space-y-3">
           <h2 id="ci-done" ref={(el) => (heads.done = el)} tabindex="-1" class="text-base font-semibold">You're checked in</h2>
-          <p role="status" class="rounded-xl bg-muted px-3 py-2 text-sm">Checked in at {r().place.name}{r().said === "Just you" ? ", just for you" : `, shared with ${r().said}`}{r().federated ? ` (sent to ${r().federated} on other servers)` : ""}.
+          <p role="status" class="rounded-xl bg-surface px-3 py-2 text-sm">Checked in at {r().place.name}{r().said === "Just you" ? ", just for you" : `, shared with ${r().said}`}{r().federated ? ` (sent to ${r().federated} on other servers)` : ""}.
             {r().with?.pending ? ` ${r().with.pending} ${r().with.pending === 1 ? "person was" : "people were"} asked to confirm they were there.` : ""}</p>
           <div class="flex flex-wrap gap-2">
             <Button type="button" onClick={again}>Check in again</Button>
-            <Link to="/my-places/$id" params={{ id: r().place.id }} class="inline-flex h-9 items-center rounded-full px-4 text-sm ring-1 ring-border hover:bg-muted">See or edit the place</Link>
-            <Link to="/circles" class="inline-flex h-9 items-center rounded-full px-4 text-sm hover:bg-muted">Your circles</Link>
+            <Link to="/my-places/$id" params={{ id: r().place.id }} class="inline-flex h-9 items-center rounded-full px-4 text-sm ring-1 ring-line hover:bg-surface">See or edit the place</Link>
+            <Link to="/circles" class="inline-flex h-9 items-center rounded-full px-4 text-sm hover:bg-surface">Your circles</Link>
           </div>
         </section>}</Show>
       </CardContent></Card>
@@ -151,16 +151,16 @@ function RecentMine() {
       <Card class="mt-6" data-testid="checkin-mine"><CardContent class="pt-5 text-sm">
         <h2 class="mb-2 text-base font-semibold">Your recent check-ins here</h2>
         <ul class="divide-y"><For each={q.data!.checkins}>{(c: any) => (
-          <li class="py-2"><b>{c.name}</b>{c.city ? `, ${c.city}` : ""} <span class="text-xs text-muted-foreground">· {date(c.at, 16).replace("T", " ")}
+          <li class="py-2"><b>{c.name}</b>{c.city ? `, ${c.city}` : ""} <span class="text-xs text-muted">· {date(c.at, 16).replace("T", " ")}
             · {c.public ? "public" : c.circles?.length ? c.circles.join(", ") : "just you"}</span>
             <Show when={c.with?.length}>
               <ul class="mt-1 flex flex-wrap gap-1.5 text-xs" aria-label="With">
-                <For each={c.with}>{(t: any) => <li class="inline-flex items-center gap-1 rounded-full bg-muted py-0.5 pl-2.5 pr-1">{t.name}
-                  <span class="text-muted-foreground">· {t.member ? STATE[t.state] ?? t.state : "name"}</span>
-                  <button type="button" class="rounded-full p-0.5 hover:bg-background" aria-label={`Take ${t.name} off this check-in`} onClick={() => takeOff(t)}>×</button></li>}</For>
+                <For each={c.with}>{(t: any) => <li class="inline-flex items-center gap-1 rounded-full bg-surface py-0.5 pl-2.5 pr-1">{t.name}
+                  <span class="text-muted">· {t.member ? STATE[t.state] ?? t.state : "name"}</span>
+                  <button type="button" class="rounded-full p-0.5 hover:bg-paper" aria-label={`Take ${t.name} off this check-in`} onClick={() => takeOff(t)}>×</button></li>}</For>
               </ul>
             </Show></li>)}</For></ul>
-        <Show when={msg()}><p role="status" class="mt-2 text-xs text-muted-foreground">{msg()}</p></Show>
+        <Show when={msg()}><p role="status" class="mt-2 text-xs text-muted">{msg()}</p></Show>
       </CardContent></Card>
     </Show>
   );

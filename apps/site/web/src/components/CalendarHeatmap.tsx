@@ -1,7 +1,8 @@
 import { createMemo, createSignal, For } from "solid-js";
 import { n } from "~/lib/utils";
 
-const COLORS = ["var(--muted)", "#DCEBFF", "#7CC4FF", "#3D8BFF", "#0A5CFF", "#0B1F4D"];
+// one hue, quiet to strong in both themes: surface, then the sky tint, fill and ink, then ink itself
+const COLORS = ["var(--surface)", "var(--sky-soft)", "var(--sky)", "var(--sky-ink)", "var(--navy-ink)", "var(--ink)"];
 /** GitHub-style daily heatmap for one year, with a year switcher. */
 export function CalendarHeatmap(props: { data: Record<string, number>; onDay?: (d: string) => void }) {
   const years = createMemo(() => [...new Set(Object.keys(props.data).map((d) => d.slice(0, 4)))].sort());
@@ -29,25 +30,25 @@ export function CalendarHeatmap(props: { data: Record<string, number>; onDay?: (
   return (
     <div>
       <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div class="text-sm"><span class="font-semibold tabular-nums">{n(total())}</span> <span class="text-muted-foreground">checkins on</span> <span class="font-semibold tabular-nums">{active()}</span> <span class="text-muted-foreground">days in {y()}</span>
-          <span class="ml-3 text-xs text-muted-foreground">{hover() ? `${hover()!.d}: ${hover()!.v} checkins` : ""}</span></div>
+        <div class="text-sm"><span class="font-semibold tabular-nums">{n(total())}</span> <span class="text-muted">checkins on</span> <span class="font-semibold tabular-nums">{active()}</span> <span class="text-muted">days in {y()}</span>
+          <span class="ml-3 text-xs text-muted">{hover() ? `${hover()!.d}: ${hover()!.v} checkins` : ""}</span></div>
         <div class="flex flex-wrap gap-1">
           <For each={years()}>{(yy) => (
-            <button class={`rounded-full px-2 py-0.5 text-[11px] tabular-nums transition ${yy === y() ? "vibrant text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}
+            <button class={`rounded-full px-2 py-0.5 text-[11px] tabular-nums transition ${yy === y() ? "bg-action text-on-action" : "text-muted hover:bg-surface"}`}
               onClick={() => setYear(yy)}>{yy}</button>
           )}</For>
         </div>
       </div>
       <svg viewBox="0 0 742 112" class="w-full" style={{ "max-height": "190px" }}>
-        <For each={months}>{(m, i) => <text x={24 + i() * 59.5} y="9" class="fill-current text-muted-foreground" style={{ "font-size": "8px" }}>{m}</text>}</For>
-        <For each={["Mon", "Wed", "Fri"]}>{(d, i) => <text x="0" y={33 + i() * 26} class="fill-current text-[8px] text-muted-foreground">{d}</text>}</For>
+        <For each={months}>{(m, i) => <text x={24 + i() * 59.5} y="9" class="fill-current text-muted" style={{ "font-size": "8px" }}>{m}</text>}</For>
+        <For each={["Mon", "Wed", "Fri"]}>{(d, i) => <text x="0" y={33 + i() * 26} class="fill-current text-[8px] text-muted">{d}</text>}</For>
         <For each={cells()}>{(c) => (
           <rect x={24 + c.x * 13.6} y={14 + c.yy * 13.6} width="11.5" height="11.5" rx="3" fill={COLORS[level(c.v)]}
             class="cursor-pointer transition-opacity hover:opacity-70" onMouseEnter={() => setHover(c)} onMouseLeave={() => setHover(null)}
             onClick={() => props.onDay?.(c.d)}><title>{`${c.d}: ${c.v}`}</title></rect>
         )}</For>
       </svg>
-      <div class="mt-1 flex items-center justify-end gap-1 text-[10px] text-muted-foreground">less <For each={COLORS}>{(c) => <span class="h-2.5 w-2.5 rounded-[3px]" style={{ background: c }} />}</For> more</div>
+      <div class="mt-1 flex items-center justify-end gap-1 text-[10px] text-muted">less <For each={COLORS}>{(c) => <span class="h-2.5 w-2.5 rounded-[3px]" style={{ background: c }} />}</For> more</div>
     </div>
   );
 }

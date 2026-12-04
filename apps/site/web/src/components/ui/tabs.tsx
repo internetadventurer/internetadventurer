@@ -16,11 +16,11 @@ export function Tabs(props: { items: { value: string; label: JSX.Element; conten
   };
   return (
     <div class={props.class}>
-      <div role="tablist" class="relative mb-3 inline-flex rounded-full bg-muted p-1">
+      <div role="tablist" class="relative mb-3 inline-flex rounded-full bg-surface p-1">
         <For each={props.items}>{(it, i) => (
           <button role="tab" aria-selected={current() === it.value ? "true" : "false"} tabindex={current() === it.value ? 0 : -1}
-            class={cn("relative z-10 rounded-full px-3.5 py-1.5 text-xs font-medium text-muted-foreground transition",
-              current() === it.value && "bg-card text-foreground shadow-sm")}
+            class={cn("relative z-10 rounded-full px-3.5 py-1.5 text-xs font-medium text-muted transition",
+              current() === it.value && "bg-paper text-ink ")}
             onClick={() => select(it.value)} onKeyDown={(e) => onKey(e, i())}>{it.label}</button>
         )}</For>
       </div>

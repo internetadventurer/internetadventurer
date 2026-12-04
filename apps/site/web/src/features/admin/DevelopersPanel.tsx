@@ -31,7 +31,7 @@ export function DevelopersPanel() {
   };
   const apps = () => (q.data?.apps ?? []).filter((a: any) => filter() === "all" || a.state === filter());
   return (
-    <Show when={q.data} fallback={<p class="text-sm text-muted-foreground">{q.error ? errText(q.error) : "Loading…"}</p>}>
+    <Show when={q.data} fallback={<p class="text-sm text-muted">{q.error ? errText(q.error) : "Loading…"}</p>}>
       {(d) => (
         <div class="space-y-6" data-testid="admin-developers">
           <div class="grid gap-3 sm:grid-cols-4">
@@ -40,15 +40,15 @@ export function DevelopersPanel() {
             <Stat label="Waiting for review" value={d().waiting} />
             <Stat label="Default hourly limit" value={d().default_limit} hint="per key or token" />
           </div>
-          <Show when={msg()}><p role="status" class="text-sm text-muted-foreground">{msg()}</p></Show>
-          <Show when={err()}><p role="alert" class="text-sm text-bad">{err()}</p></Show>
+          <Show when={msg()}><p role="status" class="text-sm text-muted">{msg()}</p></Show>
+          <Show when={err()}><p role="alert" class="text-sm text-danger">{err()}</p></Show>
           <Card><CardHeader title="Apps" subtitle="The queue first. Rejecting or suspending needs a note: the developer sees it on their dashboard."
             action={<div class="flex flex-wrap gap-1" role="group" aria-label="Show">
               <For each={FILTERS}>{(f) => <button type="button" aria-pressed={filter() === f ? "true" : "false"} onClick={() => setFilter(f)}
-                class={`rounded-full px-2.5 py-1 text-xs ring-1 ${filter() === f ? "bg-ice font-semibold text-primary ring-primary/40" : "ring-border hover:bg-muted"}`}>{f === "all" ? "All" : LABEL[f]}
-                {f === "review" && d().waiting ? <span class="ml-1 rounded-full bg-warn px-1.5 text-[10px] text-primary-foreground">{d().waiting}</span> : null}</button>}</For></div>} />
+                class={`rounded-full px-2.5 py-1 text-xs ring-1 ${filter() === f ? "bg-sky-soft font-semibold text-sky-ink ring-action/40" : "ring-line hover:bg-surface"}`}>{f === "all" ? "All" : LABEL[f]}
+                {f === "review" && d().waiting ? <span class="ml-1 rounded-full bg-warning px-1.5 text-[10px] text-on-action">{d().waiting}</span> : null}</button>}</For></div>} />
             <CardContent class="space-y-3">
-              <Show when={apps().length} fallback={<p class="text-sm text-muted-foreground">No apps here.</p>}>
+              <Show when={apps().length} fallback={<p class="text-sm text-muted">No apps here.</p>}>
                 <For each={apps()}>{(a: any) => <AppRow a={a} act={act} defaultLimit={d().default_limit} />}</For>
               </Show>
             </CardContent></Card>
@@ -67,19 +67,19 @@ function AppRow(props: { a: any; defaultLimit: number; act: (id: string, b: Reco
     <details class="rounded-2xl border p-4" open={a().state === "review"} data-testid="admin-app">
       <summary class="flex cursor-pointer flex-wrap items-center gap-3 text-sm">
         <AppLogo app={a()} />
-        <b>{a().name}</b><Show when={a().verified}><BadgeCheck class="h-4 w-4 text-primary" aria-label="Verified" /></Show>
+        <b>{a().name}</b><Show when={a().verified}><BadgeCheck class="h-4 w-4 text-sky-ink" aria-label="Verified" /></Show>
         <Badge variant={a().state === "review" ? "warn" : a().state === "approved" ? "ok" : ["rejected", "suspended"].includes(a().state) ? "bad" : "outline"}>{LABEL[a().state] ?? a().state}</Badge>
-        <span class="text-xs text-muted-foreground">by {a().owner} · {a().members} members · {a().requests_30d.toLocaleString()} requests in 30 days</span>
+        <span class="text-xs text-muted">by {a().owner} · {a().members} members · {a().requests_30d.toLocaleString()} requests in 30 days</span>
       </summary>
       <div class="mt-3 space-y-3 text-sm">
-        <p>{a().description ?? <span class="text-muted-foreground">No description.</span>}</p>
-        <p class="text-xs text-muted-foreground">{a().website ?? "No website"} · redirects: {(a().redirect_uris ?? []).join(", ") || "none"} · {a().keys} keys · {a().webhooks} webhooks
+        <p>{a().description ?? <span class="text-muted">No description.</span>}</p>
+        <p class="text-xs text-muted">{a().website ?? "No website"} · redirects: {(a().redirect_uris ?? []).join(", ") || "none"} · {a().keys} keys · {a().webhooks} webhooks
           · made {date(a().created_at)}{a().requested_at ? ` · review asked ${date(a().requested_at)}` : ""}</p>
-        <ul class="grid gap-1 rounded-xl bg-muted/50 p-3 text-xs sm:grid-cols-2" aria-label="Review checklist" data-testid="admin-checklist">
+        <ul class="grid gap-1 rounded-xl bg-surface/50 p-3 text-xs sm:grid-cols-2" aria-label="Review checklist" data-testid="admin-checklist">
           <For each={[["Category", a().category], ["Logo", a().logo_url], ["Website", a().website], ["Privacy policy", a().privacy_url], ["Terms of service", a().terms_url],
             ["Guidelines accepted", a().guidelines_version ? `version ${a().guidelines_version}${a().guidelines_accepted_at ? `, ${date(a().guidelines_accepted_at)}` : ""}` : null]] as [string, string | null][]}>{([l, v]) => (
-            <li class="flex items-center gap-1.5"><span class={v ? "text-ok-fg" : "text-bad"} aria-hidden="true">{v ? "✓" : "✗"}</span><span class="font-medium">{l}:</span>
-              <Show when={v} fallback={<span class="text-bad">missing</span>}>{(val) => /^https:\/\//.test(val()) ? <a href={val()} target="_blank" rel="noopener" class="truncate text-primary hover:underline">{val().replace(/^https:\/\//, "")}</a> : <span>{val()}</span>}</Show></li>)}</For>
+            <li class="flex items-center gap-1.5"><span class={v ? "text-sea-ink" : "text-danger"} aria-hidden="true">{v ? "✓" : "✗"}</span><span class="font-medium">{l}:</span>
+              <Show when={v} fallback={<span class="text-danger">missing</span>}>{(val) => /^https:\/\//.test(val()) ? <a href={val()} target="_blank" rel="noopener" class="truncate text-sky-ink hover:underline">{val().replace(/^https:\/\//, "")}</a> : <span>{val()}</span>}</Show></li>)}</For>
         </ul>
         <Show when={a().review_note}><p class="text-xs"><b>Last note:</b> {a().review_note}</p></Show>
         <div><label for={`n-${a().id}`} class="mb-1 block text-xs font-medium">Note to the developer (needed to reject or suspend)</label>

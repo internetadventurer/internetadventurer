@@ -9,9 +9,9 @@ export function ApiKeys() {
   const q = useQuery(() => ({ queryKey: ["developer-apps"], queryFn: () => get<{ apps: any[] }>("/api/v1/developer/apps") }));
   const live = () => (q.data?.apps ?? []).filter((a) => a.keys.length);
   return (
-    <Card data-testid="privacy-api-keys"><CardHeader title="Your own keys" action={<a href="/platform/dashboard" class="text-sm text-primary hover:underline">Manage in the dashboard</a>} />
+    <Card data-testid="privacy-api-keys"><CardHeader title="Your own keys" action={<a href="/platform/dashboard" class="text-sm text-sky-ink hover:underline">Manage in the dashboard</a>} />
       <CardContent class="text-sm">
-        <Show when={live().length} fallback={<p class="text-muted-foreground">None. Nothing outside this site can read your places or check in for you.</p>}>
+        <Show when={live().length} fallback={<p class="text-muted">None. Nothing outside this site can read your places or check in for you.</p>}>
           <ul class="space-y-1"><For each={live()}>{(a) => <li><b>{a.name}</b>: {a.keys.map((k: any) => `${k.name} (${k.scopes.join(", ")}; ${k.precision === "city" ? "cities only" : "exact"})`).join("; ")}</li>}</For></ul>
         </Show>
       </CardContent></Card>

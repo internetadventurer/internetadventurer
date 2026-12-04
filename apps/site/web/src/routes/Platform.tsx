@@ -109,15 +109,15 @@ export function Platform() {
         <section aria-labelledby="hero-code-h" class="grid items-center gap-4 lg:grid-cols-[1fr_1.15fr]" data-testid="platform-hero-code">
           <div class="space-y-4">
             <h2 id="hero-code-h" class="font-display text-3xl font-semibold tracking-tight md:text-4xl">A few lines to a whole travel history</h2>
-            <p class="text-[15px] leading-relaxed text-muted-foreground">Search years of check-ins, correct a place, build a list or a trip journal. Our client libraries follow pages, retry safely and turn problems into errors, in the language you already use.</p>
+            <p class="text-[15px] leading-relaxed text-muted">Search years of check-ins, correct a place, build a list or a trip journal. Our client libraries follow pages, retry safely and turn problems into errors, in the language you already use.</p>
             <ul class="space-y-2 text-sm">
-              <li class="flex gap-2"><BadgeCheck class="mt-0.5 h-4 w-4 shrink-0 text-ok" aria-hidden="true" />Everything the site can do, the API can do</li>
-              <li class="flex gap-2"><BadgeCheck class="mt-0.5 h-4 w-4 shrink-0 text-ok" aria-hidden="true" />Node, TypeScript, Python, PHP, Go, Ruby, curl and Postman</li>
-              <li class="flex gap-2"><BadgeCheck class="mt-0.5 h-4 w-4 shrink-0 text-ok" aria-hidden="true" />Run any operation live from the reference</li>
+              <li class="flex gap-2"><BadgeCheck class="mt-0.5 h-4 w-4 shrink-0 text-sea-ink" aria-hidden="true" />Everything the site can do, the API can do</li>
+              <li class="flex gap-2"><BadgeCheck class="mt-0.5 h-4 w-4 shrink-0 text-sea-ink" aria-hidden="true" />Node, TypeScript, Python, PHP, Go, Ruby, curl and Postman</li>
+              <li class="flex gap-2"><BadgeCheck class="mt-0.5 h-4 w-4 shrink-0 text-sea-ink" aria-hidden="true" />Run any operation live from the reference</li>
             </ul>
             <div class="flex flex-wrap gap-2">
-              <Link to={P.reference as any} class={`bg-primary text-primary-foreground ${pill}`}>API reference <ArrowRight class="h-4 w-4" /></Link>
-              <a href={`${P.docs}#sdks`} class={`border ${pill} hover:bg-muted`}>Client libraries</a>
+              <Link to={P.reference as any} class={`bg-action text-on-action ${pill}`}>API reference <ArrowRight class="h-4 w-4" /></Link>
+              <a href={`${P.docs}#sdks`} class={`border ${pill} hover:bg-surface`}>Client libraries</a>
             </div>
           </div>
           <CodeTabs tone="dark" title="Search, then fix" tabs={HERO_CODE} />
@@ -126,7 +126,7 @@ export function Platform() {
         <DocSection id="parity" title="Everything the site can do" lead="Each member action has an endpoint, behind a scope the member picks on the consent screen.">
           <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" data-testid="platform-parity">
             <For each={PARITY}>{([what, how]) => (
-              <li class="flex flex-col rounded-2xl border bg-card px-4 py-3"><span class="font-semibold">{what}</span><code class="mt-0.5 text-[11px] text-open">{how}</code></li>)}</For>
+              <li class="flex flex-col rounded-2xl border bg-paper px-4 py-3"><span class="font-semibold">{what}</span><code class="mt-0.5 text-[11px] text-sky-ink">{how}</code></li>)}</For>
           </ul>
         </DocSection>
 
@@ -134,9 +134,9 @@ export function Platform() {
           <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             <For each={USE_CASES}>{(u) => (
               <Card class="flex flex-col p-5" data-testid="use-case"><h3 class="font-semibold">{u.title}</h3>
-                <p class="mt-1 font-mono text-[11px] text-open">{u.uses}</p>
-                <p class="mt-2 flex-1 text-sm text-muted-foreground">{u.text}</p>
-                <Link to={u.to as any} class="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">{u.cta} <ArrowRight class="h-3.5 w-3.5" /></Link></Card>)}</For>
+                <p class="mt-1 font-mono text-[11px] text-sky-ink">{u.uses}</p>
+                <p class="mt-2 flex-1 text-sm text-muted">{u.text}</p>
+                <Link to={u.to as any} class="mt-3 inline-flex items-center gap-1 text-sm font-medium text-sky-ink hover:underline">{u.cta} <ArrowRight class="h-3.5 w-3.5" /></Link></Card>)}</For>
           </div>
         </DocSection>
 
@@ -144,16 +144,16 @@ export function Platform() {
           <div class="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
             <ol class="space-y-3">
               <For each={STEPS}>{([t, d, cta, to], i) => (
-                <li class="flex gap-3 rounded-3xl border bg-card p-4">
-                  <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ice text-sm font-semibold text-primary">{i() + 1}</span>
-                  <div class="min-w-0 flex-1"><div class="font-semibold">{t}</div><p class="text-sm text-muted-foreground">{d}</p></div>
-                  <Link to={to as any} class="self-center whitespace-nowrap text-sm font-medium text-primary hover:underline">{cta}</Link>
+                <li class="flex gap-3 rounded-3xl border bg-paper p-4">
+                  <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sky-soft text-sm font-semibold text-sky-ink">{i() + 1}</span>
+                  <div class="min-w-0 flex-1"><div class="font-semibold">{t}</div><p class="text-sm text-muted">{d}</p></div>
+                  <Link to={to as any} class="self-center whitespace-nowrap text-sm font-medium text-sky-ink hover:underline">{cta}</Link>
                 </li>)}</For>
             </ol>
             <div class="space-y-3">
               <Code lang="bash" title="Your first request" code={'curl "https://internetadventurer.com/api/external/v1/open/search?q=lisbon&kind=city"'} />
               <Card class="p-5"><h3 class="mb-2 font-semibold">Our promises to members</h3>
-                <ul class="space-y-3 text-sm"><For each={PROMISES}>{(p) => <li class="flex gap-2"><p.icon class="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" /><span>{p.text}</span></li>}</For></ul></Card>
+                <ul class="space-y-3 text-sm"><For each={PROMISES}>{(p) => <li class="flex gap-2"><p.icon class="mt-0.5 h-4 w-4 shrink-0 text-sky-ink" aria-hidden="true" /><span>{p.text}</span></li>}</For></ul></Card>
             </div>
           </div>
         </DocSection>
@@ -161,17 +161,17 @@ export function Platform() {
         <DocSection id="offer" title="Everything in the platform">
           <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <For each={OFFER}>{(o) => (
-              <Card class="p-4"><o.icon class="h-5 w-5 text-open" aria-hidden="true" />
-                <h3 class="mt-2 font-semibold">{o.title}</h3><p class="mt-1 text-sm text-muted-foreground">{o.text}</p></Card>)}</For>
+              <Card class="p-4"><o.icon class="h-5 w-5 text-sky-ink" aria-hidden="true" />
+                <h3 class="mt-2 font-semibold">{o.title}</h3><p class="mt-1 text-sm text-muted">{o.text}</p></Card>)}</For>
           </div>
         </DocSection>
 
         <Showcase />
 
-        <div class="night topo rounded-[28px] p-8 text-center text-white ring-1 ring-white/10">
+        <div class="band-navy rounded-[28px] p-8 text-center text-white ring-1 ring-white/10">
           <div class="font-display text-3xl font-semibold">Build something people will want to connect.</div>
           <p class="mx-auto mt-2 text-sm text-white/75">Every member with an app gets the Developer badge. Approved apps can join the gallery, and we'll write up the best ones.</p>
-          <Link to={P.newApp as any} class={`mt-5 bg-primary text-primary-foreground ${pill}`}>Create your first app <ArrowRight class="h-4 w-4" /></Link>
+          <Link to={P.newApp as any} class={`mt-5 bg-action text-on-action ${pill}`}>Create your first app <ArrowRight class="h-4 w-4" /></Link>
         </div>
       </div>
     </PlatformPage>
@@ -186,24 +186,24 @@ export function Showcase(props: { title?: string; all?: boolean; category?: stri
     <section aria-labelledby="showcase-h" data-testid="app-showcase">
       <div class="mb-4 flex flex-wrap items-baseline gap-3">
         <h2 id="showcase-h" class="font-display text-2xl font-semibold">{props.title ?? "Built on Internet Adventurer"}</h2>
-        <Show when={!props.all}><Link to={P.gallery as any} class="text-sm text-primary hover:underline">The whole gallery</Link></Show>
+        <Show when={!props.all}><Link to={P.gallery as any} class="text-sm text-sky-ink hover:underline">The whole gallery</Link></Show>
       </div>
-      <Show when={apps().length} fallback={<p class="text-sm text-muted-foreground">{q.isLoading ? "Loading…" : "Nothing listed yet. Yours could be first."}</p>}>
+      <Show when={apps().length} fallback={<p class="text-sm text-muted">{q.isLoading ? "Loading…" : "Nothing listed yet. Yours could be first."}</p>}>
         <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           <For each={apps()}>{(a: any) => (
             <Card class="flex flex-col p-5" data-testid="gallery-app">
               <div class="flex items-center gap-3">
-                <Show when={a.logo_url} fallback={<span class="grid h-10 w-10 place-items-center rounded-xl bg-primary/15 font-display text-lg font-semibold text-primary" aria-hidden="true">{a.name.slice(0, 1)}</span>}>
+                <Show when={a.logo_url} fallback={<span class="grid h-10 w-10 place-items-center rounded-xl bg-action/15 font-display text-lg font-semibold text-sky-ink" aria-hidden="true">{a.name.slice(0, 1)}</span>}>
                   <img src={a.logo_url} alt="" width="40" height="40" class="h-10 w-10 rounded-xl object-cover" loading="lazy" /></Show>
-                <div class="min-w-0"><h3 class="flex items-center gap-1 font-semibold">{a.name}<Show when={a.verified}><BadgeCheck class="h-4 w-4 text-primary" aria-label="Verified" /></Show></h3>
-                  <p class="text-xs text-muted-foreground">{a.category ?? "App"} · by {a.developer}</p></div>
+                <div class="min-w-0"><h3 class="flex items-center gap-1 font-semibold">{a.name}<Show when={a.verified}><BadgeCheck class="h-4 w-4 text-sky-ink" aria-label="Verified" /></Show></h3>
+                  <p class="text-xs text-muted">{a.category ?? "App"} · by {a.developer}</p></div>
               </div>
-              <p class="mt-3 flex-1 text-sm text-muted-foreground">{a.tagline ?? a.description}</p>
+              <p class="mt-3 flex-1 text-sm text-muted">{a.tagline ?? a.description}</p>
               <div class="mt-3 flex flex-wrap items-center gap-3 text-sm">
-                <Show when={a.website}><a href={a.website} target="_blank" rel="noopener" class="text-primary hover:underline">Visit</a></Show>
-                <Show when={a.privacy_url}><a href={a.privacy_url} target="_blank" rel="noopener" class="text-muted-foreground hover:underline">Privacy</a></Show>
-                <Show when={a.case_study}><Link to="/platform/case-studies/$slug" params={{ slug: a.case_study }} class="text-primary hover:underline">Case study</Link></Show>
-                <Show when={a.members}><span class="ml-auto text-xs text-muted-foreground">{a.members} members connected</span></Show>
+                <Show when={a.website}><a href={a.website} target="_blank" rel="noopener" class="text-sky-ink hover:underline">Visit</a></Show>
+                <Show when={a.privacy_url}><a href={a.privacy_url} target="_blank" rel="noopener" class="text-muted hover:underline">Privacy</a></Show>
+                <Show when={a.case_study}><Link to="/platform/case-studies/$slug" params={{ slug: a.case_study }} class="text-sky-ink hover:underline">Case study</Link></Show>
+                <Show when={a.members}><span class="ml-auto text-xs text-muted">{a.members} members connected</span></Show>
               </div>
             </Card>)}</For>
         </div>
@@ -223,17 +223,17 @@ export function AppGallery() {
       subtitle="Personal sites, tools and communities built on the Internet Adventurer API. Every one was reviewed, publishes a privacy policy and terms, and asks members before it sees anything.">
       <div class="space-y-8">
         <label class="flex flex-wrap items-center gap-2 text-sm"><span class="font-medium">Category</span>
-          <select class="h-9 rounded-xl border bg-card px-3" value={cat()} onChange={(e) => setCat(e.currentTarget.value)} data-testid="gallery-category">
+          <select class="h-9 rounded-xl border bg-paper px-3" value={cat()} onChange={(e) => setCat(e.currentTarget.value)} data-testid="gallery-category">
             <option value="">All categories</option><For each={CATEGORIES}>{(c) => <option value={c}>{c}</option>}</For></select></label>
         <Showcase title="Apps" all category={cat() || undefined} />
         <section aria-labelledby="join-h" class="grid gap-4 md:grid-cols-3">
           <h2 id="join-h" class="sr-only">Join the gallery</h2>
           <Card><CardHeader title="List your app" subtitle="Accept the app guidelines and request review from your app's page. Once approved, turn on the gallery listing." />
-            <CardContent class="flex gap-3 text-sm"><Link to={P.guidelines as any} class="text-primary hover:underline">Guidelines</Link><Link to={P.dashboard as any} class="text-primary hover:underline">Dashboard</Link></CardContent></Card>
+            <CardContent class="flex gap-3 text-sm"><Link to={P.guidelines as any} class="text-sky-ink hover:underline">Guidelines</Link><Link to={P.dashboard as any} class="text-sky-ink hover:underline">Dashboard</Link></CardContent></Card>
           <Card><CardHeader title="Share what you learn" subtitle="Questions, recipes and show-and-tell: write to us and we'll feature it." />
-            <CardContent class="flex gap-3 text-sm"><Link to="/community" class="text-primary hover:underline">Community</Link><Link to="/contact" class="text-primary hover:underline">Contact</Link></CardContent></Card>
+            <CardContent class="flex gap-3 text-sm"><Link to="/community" class="text-sky-ink hover:underline">Community</Link><Link to="/contact" class="text-sky-ink hover:underline">Contact</Link></CardContent></Card>
           <Card><CardHeader title="Contribute" subtitle="The OpenAPI document, the SDKs, the MCP server and all of the code are open source." />
-            <CardContent class="flex gap-3 text-sm"><a href="/api/external/v1/openapi.json" class="text-primary hover:underline">OpenAPI</a><Link to={P.docs as any} hash="sdks" class="text-primary hover:underline">SDKs</Link></CardContent></Card>
+            <CardContent class="flex gap-3 text-sm"><a href="/api/external/v1/openapi.json" class="text-sky-ink hover:underline">OpenAPI</a><Link to={P.docs as any} hash="sdks" class="text-sky-ink hover:underline">SDKs</Link></CardContent></Card>
         </section>
       </div>
     </PlatformPage>
@@ -244,12 +244,12 @@ export function CaseStudy() {
   const params = useParams({ strict: false }) as () => { slug?: string };
   const s = () => CASE_STUDIES[params().slug ?? ""];
   return (
-    <Show when={s()} fallback={<div><PageHeader title="No such case study" /><Link to={P.gallery as any} class="text-primary hover:underline">The gallery</Link></div>}>
+    <Show when={s()} fallback={<div><PageHeader title="No such case study" /><Link to={P.gallery as any} class="text-sky-ink hover:underline">The gallery</Link></div>}>
       {(c) => (
         <PlatformPage testid="case-study" title={c().title} subtitle={c().summary} crumbs={[{ to: P.gallery, label: "Gallery" }, { to: P.gallery, label: "Case study" }]}>
         <article class="space-y-6">
           <div class="grid gap-3 sm:grid-cols-3">
-            <For each={c().facts}>{(f) => <Card class="p-4"><div class="text-xs uppercase tracking-wider text-muted-foreground">{f[0]}</div><div class="mt-1 font-semibold">{f[1]}</div></Card>}</For>
+            <For each={c().facts}>{(f) => <Card class="p-4"><div class="text-xs text-muted">{f[0]}</div><div class="mt-1 font-semibold">{f[1]}</div></Card>}</For>
           </div>
           <For each={c().sections}>{(sec) => (
             <section class="space-y-2">
@@ -258,9 +258,9 @@ export function CaseStudy() {
               <Show when={sec.code}><Code code={sec.code!} lang={sec.lang ?? "typescript"} /></Show>
             </section>)}</For>
           <Card class="p-5"><div class="flex flex-wrap items-center gap-3">
-            <Radio class="h-5 w-5 text-primary" aria-hidden="true" />
+            <Radio class="h-5 w-5 text-sky-ink" aria-hidden="true" />
             <span class="flex-1 text-sm">Uses: <For each={c().uses}>{(u, i) => <><Badge variant="outline">{u}</Badge>{i() < c().uses.length - 1 ? " " : ""}</>}</For></span>
-            <a href={c().site} target="_blank" rel="noopener" class="text-sm text-primary hover:underline">Visit {new URL(c().site).host}</a>
+            <a href={c().site} target="_blank" rel="noopener" class="text-sm text-sky-ink hover:underline">Visit {new URL(c().site).host}</a>
           </div></Card>
         </article>
         </PlatformPage>)}

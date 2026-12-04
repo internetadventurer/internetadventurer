@@ -16,12 +16,12 @@ export function StoryTeaser(props: { show: "places" | "cities" | "eras"; title?:
   const title = () => props.title ?? (props.show === "places" ? "Your top places" : props.show === "cities" ? "Cities you keep going back to" : "Eras of your story");
   return (
     <Show when={rows().length}>
-      <Card class={props.class}><CardHeader title={<span class="flex items-center gap-2"><BookOpen class="h-4 w-4 text-primary" />{title()}</span>}
-          action={<Link to="/story" class="flex items-center text-xs font-medium text-primary">Your story<ChevronRight class="h-3.5 w-3.5" /></Link>} />
+      <Card class={props.class}><CardHeader title={<span class="flex items-center gap-2"><BookOpen class="h-4 w-4 text-sky-ink" />{title()}</span>}
+          action={<Link to="/story" class="flex items-center text-xs font-medium text-sky-ink">Your story<ChevronRight class="h-3.5 w-3.5" /></Link>} />
         <CardContent>
           <ol class="space-y-1.5 text-sm"><For each={rows()}>{([a, b], i) => (
-            <li class="flex items-center gap-2"><span class="w-4 text-right text-xs tabular-nums text-muted-foreground">{i() + 1}</span>
-              <span class="min-w-0 flex-1 truncate font-medium">{a}</span><span class="shrink-0 text-xs text-muted-foreground">{b}</span></li>)}</For></ol>
+            <li class="flex items-center gap-2"><span class="w-4 text-right text-xs tabular-nums text-muted">{i() + 1}</span>
+              <span class="min-w-0 flex-1 truncate font-medium">{a}</span><span class="shrink-0 text-xs text-muted">{b}</span></li>)}</For></ol>
         </CardContent></Card>
     </Show>
   );

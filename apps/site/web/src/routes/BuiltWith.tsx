@@ -137,10 +137,10 @@ function Grid(props: { items: Item[] }) {
   return (
     <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
       <For each={props.items}>{(i) => (
-        <a href={i.url} target={i.url.startsWith("/") ? undefined : "_blank"} rel={i.url.startsWith("/") ? undefined : "noopener"} class="rounded-2xl border p-4 transition hover:border-primary/40">
+        <a href={i.url} target={i.url.startsWith("/") ? undefined : "_blank"} rel={i.url.startsWith("/") ? undefined : "noopener"} class="rounded-2xl border p-4 transition hover:border-action/40">
           <div class="font-semibold">{i.name}</div>
-          <div class="mt-0.5 text-sm text-muted-foreground">{i.what}</div>
-          {i.license && <div class="mt-2 text-[11px] uppercase tracking-wider text-muted-foreground">{i.license}</div>}
+          <div class="mt-0.5 text-sm text-muted">{i.what}</div>
+          {i.license && <div class="mt-2 text-[11px] text-muted">{i.license}</div>}
         </a>
       )}</For>
     </div>
@@ -149,19 +149,19 @@ function Grid(props: { items: Item[] }) {
 
 /** Foursquare → queued sync → Postgres (row-level security) → API → app, with the free sources and weekly research on the side. */
 function Architecture() {
-  const box = "fill-[var(--card)] stroke-[var(--border)]";
+  const box = "fill-[var(--paper)] stroke-[var(--line)]";
   const B = (p: { x: number; y: number; w: number; t: string; s: string; hi?: boolean }) => (
     <g>
-      <rect x={p.x} y={p.y} width={p.w} height="58" rx="12" class={p.hi ? "fill-[color-mix(in_oklab,var(--emerald)_14%,transparent)] stroke-[var(--emerald)]" : box} stroke-width="1.5" />
-      <text x={p.x + p.w / 2} y={p.y + 25} text-anchor="middle" class="fill-[var(--foreground)] text-[13px] font-semibold">{p.t}</text>
-      <text x={p.x + p.w / 2} y={p.y + 43} text-anchor="middle" class="fill-[var(--muted-foreground)] text-[11px]">{p.s}</text>
+      <rect x={p.x} y={p.y} width={p.w} height="58" rx="12" class={p.hi ? "fill-[color-mix(in_oklab,var(--sea)_14%,transparent)] stroke-[var(--sea)]" : box} stroke-width="1.5" />
+      <text x={p.x + p.w / 2} y={p.y + 25} text-anchor="middle" class="fill-[var(--ink)] text-[13px] font-semibold">{p.t}</text>
+      <text x={p.x + p.w / 2} y={p.y + 43} text-anchor="middle" class="fill-[var(--muted)] text-[11px]">{p.s}</text>
     </g>
   );
-  const A = (p: { d: string }) => <path d={p.d} class="fill-none stroke-[var(--muted-foreground)]" stroke-width="1.5" marker-end="url(#arrow)" />;
+  const A = (p: { d: string }) => <path d={p.d} class="fill-none stroke-[var(--muted)]" stroke-width="1.5" marker-end="url(#arrow)" />;
   return (
     <svg viewBox="0 0 900 330" class="w-full" role="img" aria-label="Architecture: Foursquare to sync to Postgres to API to app, with open data, weekly research, backups to R2 and a firewall">
       <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-        <path d="M0 0L10 5L0 10z" class="fill-[var(--muted-foreground)]" /></marker></defs>
+        <path d="M0 0L10 5L0 10z" class="fill-[var(--muted)]" /></marker></defs>
       <B x={10} y={30} w={150} t="Your imports" s="check-in apps · files" />
       <B x={200} y={30} w={160} t="Sync (Vercel Queues)" s="rate-limited, resumable" />
       <B x={400} y={30} w={170} t="Postgres (Neon)" s="row-level security" hi />
@@ -173,15 +173,15 @@ function Architecture() {
       <B x={780} y={160} w={110} t="Google Maps" s="hand-off" />
       <A d="M160 59H196" /><A d="M360 59H396" /><A d="M570 59H606" /><A d="M740 59H776" />
       <A d="M280 160V92" /><A d="M485 160V92" /><A d="M675 92V156" /><A d="M835 92V156" />
-      <text x="378" y="140" class="fill-[var(--muted-foreground)] text-[10px]">reference data</text>
-      <text x="690" y="130" class="fill-[var(--muted-foreground)] text-[10px]">publish</text>
+      <text x="378" y="140" class="fill-[var(--muted)] text-[10px]">reference data</text>
+      <text x="690" y="130" class="fill-[var(--muted)] text-[10px]">publish</text>
       <B x={400} y={265} w={170} t="Archive (Cloudflare R2)" s="backups · master copy · media" hi />
       <B x={610} y={265} w={130} t="Firewall & limits" s="edge + app, auto-blocks" />
       <B x={780} y={265} w={110} t="Email (Resend)" s="sign-in links" />
       <B x={10} y={265} w={150} t="Your archive" s="JSON · PDF · offline" />
-      <path d="M440 218V261" class="fill-none stroke-[var(--muted-foreground)]" stroke-width="1.5" stroke-dasharray="4 3" />
+      <path d="M440 218V261" class="fill-none stroke-[var(--muted)]" stroke-width="1.5" stroke-dasharray="4 3" />
       <A d="M400 294H164" /><A d="M675 261V222" /><A d="M835 261V222" />
-      <text x="448" y="246" class="fill-[var(--muted-foreground)] text-[10px]">daily, weekly, on demand</text>
+      <text x="448" y="246" class="fill-[var(--muted)] text-[10px]">daily, weekly, on demand</text>
     </svg>
   );
 }
@@ -191,8 +191,8 @@ export default function BuiltWith() {
   const nums = useQuery(() => ({ queryKey: ["numbers"], queryFn: () => get("/api/v1/public/numbers"), staleTime: 600_000 }));
   return (
     <div class="space-y-8">
-      <section class="night topo rounded-[28px] p-7 text-white ring-1 ring-white/10 md:p-10">
-        <div class="eyebrow text-mint">Built with</div>
+      <section class="band-navy rounded-[28px] p-7 text-white ring-1 ring-white/10 md:p-10">
+        <div class="t-label text-sea">Built with</div>
         <h1 class="font-display mt-2 text-4xl font-semibold md:text-5xl">How Internet Adventurer is made</h1>
         <p class="mt-3 text-white/75">Your life in places, and the open guide to every place: one archive of check-ins, visits, trails, photos and trips that
           outlives any app, beside open research on who runs what in every place. It says where every fact came from, is shared at the precision each member chooses, and opens to any tool they authorize.
@@ -202,86 +202,86 @@ export default function BuiltWith() {
             <For each={[[d().explorers, "public explorers"], [d().checkins, "checkins"], [d().places, "places"], [d().countries, "countries"],
               [d().sites, "wonders & sites"], [d().collections, "collections"]] as [number, string][]}>{([v, l]) => (
               <div><div class="font-display text-3xl font-semibold leading-none">{v >= 10_000 ? compact(v) : n(v)}</div>
-                <div class="mt-1 text-[11px] uppercase tracking-wider text-white/55">{l}</div></div>
+                <div class="mt-1 text-[11px] text-white/55">{l}</div></div>
             )}</For>
           </div>)}</Show>
       </section>
 
-      <section class="rounded-[24px] border bg-card p-5 md:p-6">
-        <div class="eyebrow text-glow"><MapIcon class="mr-1 inline h-3.5 w-3.5" />What it does</div>
+      <section class="rounded-[24px] border bg-paper p-5 md:p-6">
+        <div class="t-label text-sea-ink"><MapIcon class="mr-1 inline h-3.5 w-3.5" />What it does</div>
         <div class="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           <For each={FEATURES}>{(f) => (
-            <Link to={f.to as any} class="rounded-2xl border p-4 transition hover:border-primary/40">
-              <f.icon class="h-5 w-5 text-primary" />
+            <Link to={f.to as any} class="rounded-2xl border p-4 transition hover:border-action/40">
+              <f.icon class="h-5 w-5 text-sky-ink" />
               <div class="mt-2 font-semibold">{f.title}</div>
-              <p class="mt-1 text-sm text-muted-foreground">{f.body}</p>
+              <p class="mt-1 text-sm text-muted">{f.body}</p>
             </Link>
           )}</For>
         </div>
       </section>
 
-      <section class="rounded-[24px] border bg-card p-5 md:p-6">
-        <div class="eyebrow text-glow"><Workflow class="mr-1 inline h-3.5 w-3.5" />Architecture at a glance</div>
+      <section class="rounded-[24px] border bg-paper p-5 md:p-6">
+        <div class="t-label text-sea-ink"><Workflow class="mr-1 inline h-3.5 w-3.5" />Architecture at a glance</div>
         <div class="mt-4 overflow-x-auto"><div class="min-w-[640px]"><Architecture /></div></div>
-        <p class="mt-3 text-sm text-muted-foreground">Members have their own accounts and bring their history in: check-in apps they connect, and
+        <p class="mt-3 text-sm text-muted">Members have their own accounts and bring their history in: check-in apps they connect, and
           timelines, GPS files and photos. A queued, rate-limit-aware import copies it into Postgres, where row-level security keeps every member's
           rows apart, and matches every place to open data, keeping the source of every record. Reference data (parks, wonders, boundaries) comes from open
           sources, with a budgeted research run once a week. Only summary stats reach the community pages.</p>
-        <p class="mt-2 text-sm text-muted-foreground"><ShieldCheck class="mr-1 inline h-3.5 w-3.5" />Built to outlast its dependencies: every table is
+        <p class="mt-2 text-sm text-muted"><ShieldCheck class="mr-1 inline h-3.5 w-3.5" />Built to outlast its dependencies: every table is
           backed up to Cloudflare R2 every day (3 daily, 4 weekly, 6 monthly and every yearly copy kept, and always the newest), with a daily
           master copy of the community roll-up and an archive of photos and sticker images. Deleted accounts leave every backup within 30 days. If Foursquare stopped answering tomorrow, explorers could still sign in with an email link,
           browse everything, and download their whole record as JSON and a PDF.</p>
       </section>
 
-      <section class="night topo relative overflow-hidden rounded-[24px] p-5 text-white ring-1 ring-white/10 md:p-8" data-testid="runs-lean">
-        <div class="eyebrow text-mint"><Gauge class="mr-1 inline h-3.5 w-3.5" />Runs lean, stays up, stays free</div>
+      <section class="band-navy relative overflow-hidden rounded-[24px] p-5 text-white ring-1 ring-white/10 md:p-8" data-testid="runs-lean">
+        <div class="t-label text-sea"><Gauge class="mr-1 inline h-3.5 w-3.5" />Runs lean, stays up, stays free</div>
         <h2 class="mt-2 font-display text-3xl font-semibold leading-tight">About 20 cents a member a year, and it watches its own bill.</h2>
         <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <For each={LEAN}>{(x, i) => (
             <div class="lean-card rounded-2xl bg-white/[0.06] p-4 ring-1 ring-white/10 backdrop-blur" style={{ "--i": i() }}>
-              <x.icon class="h-5 w-5 text-mint" />
+              <x.icon class="h-5 w-5 text-sea" />
               <div class="mt-2 font-semibold">{x.title}</div>
               <p class="mt-1 text-sm text-white/70">{x.body}</p>
             </div>)}</For>
         </div>
       </section>
 
-      <section class="rounded-[24px] border bg-card p-5 md:p-6">
-        <div class="eyebrow text-glow"><Layers class="mr-1 inline h-3.5 w-3.5" />Tech stack</div>
+      <section class="rounded-[24px] border bg-paper p-5 md:p-6">
+        <div class="t-label text-sea-ink"><Layers class="mr-1 inline h-3.5 w-3.5" />Tech stack</div>
         <div class="mt-4 space-y-5">
           <For each={STACK}>{(g) => (<div><h2 class="mb-2 font-display text-xl font-semibold">{g.group}</h2><Grid items={g.items} /></div>)}</For>
         </div>
       </section>
 
-      <section class="rounded-[24px] border border-dashed bg-card p-5 md:p-6" data-testid="planned">
-        <div class="eyebrow text-glow"><Compass class="mr-1 inline h-3.5 w-3.5" />Where it's headed</div>
-        <p class="mt-2 text-sm text-muted-foreground">Two layers, built in phases without a rewrite: a private layer (each member's own relationship
+      <section class="rounded-[24px] border border-dashed bg-paper p-5 md:p-6" data-testid="planned">
+        <div class="t-label text-sea-ink"><Compass class="mr-1 inline h-3.5 w-3.5" />Where it's headed</div>
+        <p class="mt-2 text-sm text-muted">Two layers, built in phases without a rewrite: a private layer (each member's own relationship
           to places, theirs to export or delete) and a public layer (open knowledge about places, improved by people who have been there). AI is a
           client of both, never the product. Planned, not live yet:</p>
         <div class="mt-4"><Grid items={PLANNED} /></div>
       </section>
 
-      <section class="rounded-[24px] border bg-card p-5 md:p-6">
-        <div class="eyebrow text-glow"><Database class="mr-1 inline h-3.5 w-3.5" />Data sources &amp; credits</div>
-        <p class="mt-2 text-sm text-muted-foreground">Open and free sources come first, each credited under its license.</p>
+      <section class="rounded-[24px] border bg-paper p-5 md:p-6">
+        <div class="t-label text-sea-ink"><Database class="mr-1 inline h-3.5 w-3.5" />Data sources &amp; credits</div>
+        <p class="mt-2 text-sm text-muted">Open and free sources come first, each credited under its license.</p>
         <div class="mt-4"><Grid items={DATA} /></div>
-        <div class="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border p-4 text-sm text-muted-foreground" data-testid="fsq-credit-built">
-          <PoweredByFoursquare class="font-semibold text-foreground hover:text-primary" />
+        <div class="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border p-4 text-sm text-muted" data-testid="fsq-credit-built">
+          <PoweredByFoursquare class="font-semibold text-ink hover:text-sky-ink" />
           <span>Imports from Foursquare and Swarm use Foursquare's APIs. Foursquare® and its logos are trademarks of Foursquare Labs, Inc.; using
             them doesn't mean Foursquare endorses Internet Adventurer.</span>
         </div>
       </section>
 
-      <section class="rounded-[24px] border bg-card p-5 md:p-6">
-        <div class="eyebrow text-glow"><Bot class="mr-1 inline h-3.5 w-3.5" />How it was built</div>
-        <div class="mt-3 space-y-3 text-sm leading-relaxed text-muted-foreground">
-          <p>Internet Adventurer is a personal project of Dustin Whittle. He designed it, and wrote it together with <a class="text-primary"
+      <section class="rounded-[24px] border bg-paper p-5 md:p-6">
+        <div class="t-label text-sea-ink"><Bot class="mr-1 inline h-3.5 w-3.5" />How it was built</div>
+        <div class="mt-3 space-y-3 text-sm leading-relaxed text-muted">
+          <p>Internet Adventurer is a personal project of Dustin Whittle. He designed it, and wrote it together with <a class="text-sky-ink"
             href="https://claude.ai" target="_blank" rel="noopener">Claude</a>, Anthropic's AI model. Dustin set the direction and made the
             calls. Claude wrote most of the code, the tests and the data pipelines, and researched the open data sources.</p>
           <p>Every change goes through the same loop: server tests against a fake Foursquare, browser tests with Playwright, an unused-code
             check, then a deploy to Vercel. Your data stays yours. Each member's rows are isolated in Postgres, and your history is private
             unless you share it: a public page with totals, a journal link, or a journey an editor approves.</p>
-          <p class="flex items-center gap-1.5"><Globe2 class="h-4 w-4 text-primary" />Free, with no ads, and nothing sold; open source under the AGPL.</p>
+          <p class="flex items-center gap-1.5"><Globe2 class="h-4 w-4 text-sky-ink" />Free, with no ads, and nothing sold; open source under the AGPL.</p>
         </div>
       </section>
     </div>

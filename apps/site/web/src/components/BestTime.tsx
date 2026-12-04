@@ -19,17 +19,17 @@ export function BestTime(props: { season: any; title?: string; compact?: boolean
     return Math.max(8, Math.round((sh / top) * 100));
   };
   return (
-    <div class="space-y-3 rounded-3xl border bg-card p-4" data-testid="best-time">
+    <div class="space-y-3 rounded-3xl border bg-paper p-4" data-testid="best-time">
       <div class="flex flex-wrap items-baseline gap-2">
-        <CalendarRange class="h-4 w-4 self-center text-primary" />
+        <CalendarRange class="h-4 w-4 self-center text-sky-ink" />
         <span class="font-semibold">{props.title ?? "Best time to go"}</span>
-        <Show when={s()?.best} fallback={<span class="text-sm text-muted-foreground">{s()?.pending ? "Climate data is on its way for this place; check back soon." : "Not enough data yet."}</span>}>
-          <span class="text-sm"><b class="text-primary" data-testid="best-months">{s().best.text}</b>
-            <Show when={s().best.quieter}><span class="text-muted-foreground"> · quieter: {s().best.quieter.text}</span></Show></span>
+        <Show when={s()?.best} fallback={<span class="text-sm text-muted">{s()?.pending ? "Climate data is on its way for this place; check back soon." : "Not enough data yet."}</span>}>
+          <span class="text-sm"><b class="text-sky-ink" data-testid="best-months">{s().best.text}</b>
+            <Show when={s().best.quieter}><span class="text-muted"> · quieter: {s().best.quieter.text}</span></Show></span>
         </Show>
       </div>
       <Show when={s()?.best}>
-        <p class="text-xs text-muted-foreground">{s().best.basis === "climate" ? "Usually " : ""}{s().best.why.join("; ")}.
+        <p class="text-xs text-muted">{s().best.basis === "climate" ? "Usually " : ""}{s().best.why.join("; ")}.
           <Show when={s().best.avoid}> Hardest: {s().best.avoid.text}.</Show>
           <Show when={s()?.place?.name && props.compact}> Measured at {s().climate?.at ?? s().place.name}{s().km != null ? ` (${s().km} km away)` : ""}.</Show></p>
         <Show when={!props.compact}>
@@ -37,14 +37,14 @@ export function BestTime(props: { season: any; title?: string; compact?: boolean
             <For each={M}>{(m, i) => (
               <div class="flex flex-col items-center gap-1" title={`${MONTH[i()]}${s()?.climate ? `: highs ${Math.round(s().climate.months[i()].tmax)} °C, ${Math.round(s().climate.months[i()].rain_days)} rainy days` : ""}${peak().has(i()) ? " · busiest" : ""}`}>
                 <div class="flex h-16 w-full items-end">
-                  <div class={`w-full rounded-t ${best().has(i()) ? "vibrant" : "bg-muted-foreground/25"}`} style={{ height: `${height(i())}%` }} />
+                  <div class={`w-full rounded-t ${best().has(i()) ? "bg-action text-on-action" : "bg-muted/25"}`} style={{ height: `${height(i())}%` }} />
                 </div>
-                <span class={`text-[11px] ${best().has(i()) ? "font-semibold text-primary" : "text-muted-foreground"}`}>{m}</span>
-                <Show when={peak().has(i())}><Users class="h-3 w-3 text-warn" aria-label="busiest" /></Show>
+                <span class={`text-[11px] ${best().has(i()) ? "font-semibold text-sky-ink" : "text-muted"}`}>{m}</span>
+                <Show when={peak().has(i())}><Users class="h-3 w-3 text-warning" aria-label="busiest" /></Show>
               </div>)}</For>
           </div>
           <Show when={s()?.climate}>
-            <div class="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+            <div class="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted">
               <span class="inline-flex items-center gap-1"><Sun class="h-3 w-3" />Highs {Math.round(Math.min(...s().climate.months.map((x: any) => x.tmax)))}–{Math.round(Math.max(...s().climate.months.map((x: any) => x.tmax)))} °C over the year</span>
               <span class="inline-flex items-center gap-1"><CloudRain class="h-3 w-3" />{Math.round(s().climate.months.reduce((a: number, x: any) => a + x.precip_mm, 0))} mm of rain a year</span>
               <Show when={s().community}><span class="inline-flex items-center gap-1"><Users class="h-3 w-3" />Busiest months from {s().community.explorers} explorers' visits</span></Show>
@@ -52,7 +52,7 @@ export function BestTime(props: { season: any; title?: string; compact?: boolean
           </Show>
         </Show>
         <Show when={s()?.climate}>
-          <p class="text-[11px] text-muted-foreground">Climate {s().climate.period}{s().climate.at ? ` at ${s().climate.at}` : ""}: <a href={s().climate.source.url} target="_blank" rel="noopener" class="hover:text-primary">{s().climate.source.text} ↗</a></p>
+          <p class="text-[11px] text-muted">Climate {s().climate.period}{s().climate.at ? ` at ${s().climate.at}` : ""}: <a href={s().climate.source.url} target="_blank" rel="noopener" class="hover:text-sky-ink">{s().climate.source.text} ↗</a></p>
         </Show>
       </Show>
     </div>

@@ -11,7 +11,7 @@
  */
 import { sql } from "drizzle-orm";
 import {
-  bigint, boolean, doublePrecision, index, real, integer, jsonb, pgPolicy, pgRole, pgTable, primaryKey, text, timestamp, unique,
+  bigint, boolean, check, doublePrecision, index, real, integer, jsonb, pgPolicy, pgRole, pgTable, primaryKey, text, timestamp, unique,
 } from "drizzle-orm/pg-core";
 
 export const memberRole = pgRole("ia_member").existing();
@@ -1023,16 +1023,20 @@ export const apiRequests = pgTable("api_requests", {
   ms: integer().notNull(), error: text(),
 }, (t) => [index().on(t.appId, t.at)]).enableRLS();
 
-/** An app's webhook endpoints: signed deliveries (Standard Webhooks) of the events it subscribes to. Server-owned. */
+/** Webhook endpoints: signed deliveries (Standard Webhooks) of the events they subscribe to. An endpoint belongs to an app
+ * (app_id: its developer's servers) or to a member (user_id: the member's own site, "live updates to your site"), never
+ * both. Server-owned. */
 export const webhooks = pgTable("webhooks", {
-  id: text().primaryKey(), appId: text().notNull().references(() => apps.id, { onDelete: "cascade" }), url: text().notNull(),
+  id: text().primaryKey(), appId: text().references(() => apps.id, { onDelete: "cascade" }),
+  userId: text().references(() => user.id, { onDelete: "cascade" }), url: text().notNull(),
   secret: text().notNull(),                                                       // sealed (features/seal.ts)
   events: text().array().notNull(), active: boolean().notNull().default(true), createdAt: epoch().notNull(),
   lastStatus: integer(), lastAt: epoch(), failures: integer().notNull().default(0),
-}, (t) => [index().on(t.appId)]).enableRLS();
+}, (t) => [index().on(t.appId), index().on(t.userId),
+  check("webhooks_one_owner", sql`(${t.appId} is null) <> (${t.userId} is null)`)]).enableRLS();
 
 export const webhookDeliveries = pgTable("webhook_deliveries", {
-  id: text().primaryKey(), webhookId: text().notNull().references(() => webhooks.id, { onDelete: "cascade" }), appId: text().notNull(),
+  id: text().primaryKey(), webhookId: text().notNull().references(() => webhooks.id, { onDelete: "cascade" }), appId: text(),
   userId: text(), event: text().notNull(), payload: jsonb().notNull(), attempts: integer().notNull().default(0),
   state: text().notNull().default("pending"),                                     // pending | delivered | failed
   responseCode: integer(), responseBody: text(), ms: integer(), nextAt: epoch(), createdAt: epoch().notNull(), deliveredAt: epoch(),

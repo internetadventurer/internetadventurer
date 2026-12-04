@@ -105,7 +105,7 @@ lives in these two repositories.
 
 - **Plain words first, detail second.** Each page opens with what it's for; tables and diagrams carry the detail.
 - **One look.** Every page starts with a banner in the site's style, drawn by `apps/site/scripts/docs.ts`; diagrams use the
-  site's palette (celadon `#E3F8F2`, emerald `#057A5F`, dark blue `#5B4BFF`, night `#0B1020`).
+  brand tokens (`web/src/tokens.json`: sky, sea, beacon and navy, see [the design system](design-system.md)).
 - **Always current.** `mise run docs` (also run by the tests) fails on a missing banner or a broken
   relative link. A change that alters behaviour updates its doc in the same commit.
 - **Names as people read them.** Admin paths are written Admin › Section, commands in `code`, products by their own

@@ -35,27 +35,27 @@ export function SwitchesPanel() {
       <CardContent><Show when={q.data}>{(d) => (
         <div class="space-y-3 text-sm">
           <For each={d().switches}>{(s: any) => (
-            <div class={`rounded-2xl border p-4 ${s.on ? "border-warn/50 bg-warn/5" : ""}`} data-testid={`switch-${s.key}`}>
+            <div class={`rounded-2xl border p-4 ${s.on ? "border-warning/50 bg-warning/5" : ""}`} data-testid={`switch-${s.key}`}>
               <div class="flex flex-wrap items-center justify-between gap-3">
-                <div><div class="font-medium">{s.label}</div><p class="mt-0.5 text-xs text-muted-foreground">{s.what}</p></div>
-                <Show when={s.ready} fallback={<span class="rounded-full bg-muted px-3 py-1.5 text-xs font-semibold text-muted-foreground">Defined for later</span>}>
+                <div><div class="font-medium">{s.label}</div><p class="mt-0.5 text-xs text-muted">{s.what}</p></div>
+                <Show when={s.ready} fallback={<span class="rounded-full bg-surface px-3 py-1.5 text-xs font-semibold text-muted">Defined for later</span>}>
                 <button type="button" role="switch" aria-checked={s.on} aria-label={`${s.label}: ${s.on ? "on" : "off"}`} disabled={!!busy()}
                   onClick={() => flip(s.key, !s.on)}
-                  class={`rounded-full px-3 py-1.5 text-xs font-semibold ring-1 disabled:opacity-50 ${s.on ? "bg-good/15 text-good ring-good/40" : "bg-warn/15 text-warn ring-warn/40"}`}>
+                  class={`rounded-full px-3 py-1.5 text-xs font-semibold ring-1 disabled:opacity-50 ${s.on ? "bg-good/15 text-good ring-good/40" : "bg-warning/15 text-warning ring-warning/40"}`}>
                   {busy() === s.key ? "Saving…" : s.on ? "On — switch off" : "Off — switch on"}</button>
                 </Show>
               </div>
               <p class="mt-2 text-xs"><span class="font-medium">When off: </span>{s.off}</p>
               <Show when={s.ready}><input aria-label={`Reason for ${s.label}`} class="field field-sm mt-2 w-full max-w-md" placeholder="Reason (e.g. written exemption, 2026-11-20)"
                 value={reason()[s.key] ?? ""} onInput={(e) => setReason({ ...reason(), [s.key]: e.currentTarget.value })} /></Show>
-              <p class="mt-1 text-xs text-muted-foreground">Stored now: {s.stored == null ? "unknown" : s.stored.toLocaleString()}</p>
+              <p class="mt-1 text-xs text-muted">Stored now: {s.stored == null ? "unknown" : s.stored.toLocaleString()}</p>
               <Show when={!s.on && s.purgeable && s.stored}>
                 <div class="mt-2 flex flex-wrap items-center gap-2">
                   <label class="flex items-center gap-2 text-xs">Type PURGE to delete it for every member
                     <input class="field field-sm w-24" value={confirm()[s.key] ?? ""}
                       onInput={(e) => setConfirm({ ...confirm(), [s.key]: e.currentTarget.value })} /></label>
                   <button type="button" disabled={!!busy() || confirm()[s.key] !== "PURGE"} onClick={() => purge(s.key)}
-                    class="rounded-full bg-bad/90 px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-40">
+                    class="rounded-full bg-danger/90 px-3 py-1.5 text-xs font-semibold text-on-action disabled:opacity-40">
                     {busy() === `purge:${s.key}` ? "Purging…" : "Purge"}</button>
                 </div>
               </Show>

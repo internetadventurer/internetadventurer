@@ -19,19 +19,19 @@ export function ConnectedApps(props: { testid?: string }) {
   return (
     <Card data-testid={props.testid ?? "privacy-apps"}><CardHeader title="Connected apps" subtitle="Apps you allowed on the consent screen. Each sees only what you ticked; disconnect one and its access ends at once." />
       <CardContent class="space-y-3 text-sm">
-        <Show when={(q.data?.apps ?? []).length} fallback={<p class="text-muted-foreground">{q.isLoading ? "Loading…" : <>None yet. <Link to="/platform/gallery" class="text-primary hover:underline">Apps you could connect</Link></>}</p>}>
+        <Show when={(q.data?.apps ?? []).length} fallback={<p class="text-muted">{q.isLoading ? "Loading…" : <>None yet. <Link to="/platform/gallery" class="text-sky-ink hover:underline">Apps you could connect</Link></>}</p>}>
           <ul class="divide-y rounded-2xl border">
             <For each={q.data!.apps}>{(c: any) => (
               <li class="flex flex-wrap items-center gap-3 px-4 py-3" data-testid="connected-app">
-                <Show when={c.logo_url} fallback={<span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-ice font-display text-lg font-semibold text-primary" aria-hidden="true">{c.name.slice(0, 1)}</span>}>
+                <Show when={c.logo_url} fallback={<span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sky-soft font-display text-lg font-semibold text-sky-ink" aria-hidden="true">{c.name.slice(0, 1)}</span>}>
                   <img src={c.logo_url} alt="" class="h-10 w-10 shrink-0 rounded-xl border object-cover" loading="lazy" referrerpolicy="no-referrer" /></Show>
                 <div class="min-w-0 flex-1">
-                  <div class="flex items-center gap-1 font-semibold">{c.name}<Show when={c.verified}><BadgeCheck class="h-4 w-4 text-primary" aria-label="Verified" /></Show></div>
-                  <div class="text-xs text-muted-foreground">{c.scopes.join(", ")} · {c.precision === "city" ? "cities only" : "exact places"} · since {date(c.created_at)}{c.last_used_at ? ` · last used ${date(c.last_used_at)}` : ""}</div>
+                  <div class="flex items-center gap-1 font-semibold">{c.name}<Show when={c.verified}><BadgeCheck class="h-4 w-4 text-sky-ink" aria-label="Verified" /></Show></div>
+                  <div class="text-xs text-muted">{c.scopes.join(", ")} · {c.precision === "city" ? "cities only" : "exact places"} · since {date(c.created_at)}{c.last_used_at ? ` · last used ${date(c.last_used_at)}` : ""}</div>
                   <div class="mt-0.5 flex gap-3 text-xs">
-                    <Show when={c.website}><a href={c.website} target="_blank" rel="noopener" class="text-primary hover:underline">Website</a></Show>
-                    <Show when={c.privacy_url}><a href={c.privacy_url} target="_blank" rel="noopener" class="text-primary hover:underline">Privacy policy</a></Show>
-                    <Show when={c.terms_url}><a href={c.terms_url} target="_blank" rel="noopener" class="text-primary hover:underline">Terms</a></Show>
+                    <Show when={c.website}><a href={c.website} target="_blank" rel="noopener" class="text-sky-ink hover:underline">Website</a></Show>
+                    <Show when={c.privacy_url}><a href={c.privacy_url} target="_blank" rel="noopener" class="text-sky-ink hover:underline">Privacy policy</a></Show>
+                    <Show when={c.terms_url}><a href={c.terms_url} target="_blank" rel="noopener" class="text-sky-ink hover:underline">Terms</a></Show>
                   </div>
                 </div>
                 <Sure label="Disconnect" sure={`Disconnect ${c.name}?`} onDo={async () => {
@@ -40,7 +40,7 @@ export function ConnectedApps(props: { testid?: string }) {
               </li>)}</For>
           </ul>
         </Show>
-        <Show when={note()}><p role="status" class="text-xs text-muted-foreground">{note()}</p></Show>
+        <Show when={note()}><p role="status" class="text-xs text-muted">{note()}</p></Show>
       </CardContent></Card>
   );
 }

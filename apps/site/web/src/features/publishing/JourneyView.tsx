@@ -28,7 +28,7 @@ export function JourneyView(props: { journey: Journey; summary?: string | null; 
   const pins = () => (j().route ?? []).map(([lat, lng], i) => ({ id: String(i), name: `Stop ${i + 1}`, lat, lng }));
   return (
     <article class="space-y-6" data-testid="journey-view">
-      <p class="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+      <p class="flex flex-wrap items-center gap-2 text-sm text-muted">
         <For each={j().countries}>{(cc) => <Flag cc={cc} />}</For>
         <span>{j().start === j().end ? j().start : `${j().start} to ${j().end}`} · {j().days.length} day{j().days.length === 1 ? "" : "s"}{j().km ? ` · about ${j().km.toLocaleString("en-US")} km` : ""}</span>
       </p>
@@ -38,15 +38,15 @@ export function JourneyView(props: { journey: Journey; summary?: string | null; 
       <ol class="space-y-5">
         <For each={j().days}>{(d) => (
           <li>
-            <h3 class="font-semibold">{d.label}{d.date ? <span class="ml-2 text-sm font-normal text-muted-foreground">{d.date}</span> : null}</h3>
-            <Show when={d.cities.length}><p class="text-sm text-muted-foreground">{d.cities.join(" · ")}</p></Show>
+            <h3 class="font-semibold">{d.label}{d.date ? <span class="ml-2 text-sm font-normal text-muted">{d.date}</span> : null}</h3>
+            <Show when={d.cities.length}><p class="text-sm text-muted">{d.cities.join(" · ")}</p></Show>
             <Show when={d.places?.length}>
               <ul class="mt-1 space-y-0.5 text-sm"><For each={d.places}>{(p) => <li>{p.name}
-                <Show when={p.category}><span class="text-muted-foreground"> · {p.category}</span></Show>
-                <Show when={p.note}><span class="block text-muted-foreground">“{p.note}”</span></Show></li>}</For></ul>
+                <Show when={p.category}><span class="text-muted"> · {p.category}</span></Show>
+                <Show when={p.note}><span class="block text-muted">“{p.note}”</span></Show></li>}</For></ul>
             </Show>
             <Show when={d.photos?.length}>
-              <Show when={props.slug && !props.preview} fallback={<p class="mt-1 text-xs text-muted-foreground">{d.photos!.length} photo{d.photos!.length === 1 ? "" : "s"}, shown once published</p>}>
+              <Show when={props.slug && !props.preview} fallback={<p class="mt-1 text-xs text-muted">{d.photos!.length} photo{d.photos!.length === 1 ? "" : "s"}, shown once published</p>}>
                 <div class="mt-2 flex flex-wrap gap-2"><For each={d.photos}>{(p) =>
                   <img src={`/api/v1/public/journeys/${props.slug}/photos/${p.id}?thumb=1`} alt={`${d.label}${d.cities[0] ? `, ${d.cities[0]}` : ""}`}
                     width="160" height="160" loading="lazy" class="h-40 w-40 rounded-xl object-cover" />}</For></div>
@@ -55,7 +55,7 @@ export function JourneyView(props: { journey: Journey; summary?: string | null; 
           </li>)}</For>
       </ol>
       <div ref={end} aria-hidden="true" />
-      <Show when={props.preview && j().hidden}><p class="text-xs text-muted-foreground">{j().hidden} place{j().hidden === 1 ? "" : "s"} inside your privacy zones left out.</p></Show>
+      <Show when={props.preview && j().hidden}><p class="text-xs text-muted">{j().hidden} place{j().hidden === 1 ? "" : "s"} inside your privacy zones left out.</p></Show>
     </article>
   );
 }

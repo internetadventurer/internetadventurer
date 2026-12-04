@@ -26,7 +26,7 @@ export function CountryDays() {
   return (
     <div class="space-y-8" data-testid="country-days">
       <PageHeader title="Days per country" subtitle="Every calendar day you were in a country, year by year, from your check-ins and the stays found in your location history. A day counts once per country." />
-      <Show when={q.data} fallback={<p class="text-sm text-muted-foreground">{q.error ? "Couldn't load your days." : "Counting your days…"}</p>}>{(d) => (
+      <Show when={q.data} fallback={<p class="text-sm text-muted">{q.error ? "Couldn't load your days." : "Counting your days…"}</p>}>{(d) => (
         <div class="space-y-6">
           <div class="grid gap-3 sm:grid-cols-3">
             <Stat label="Countries" value={d().countries.length} />
@@ -37,17 +37,17 @@ export function CountryDays() {
             action={<div class="flex items-center gap-2">
               <select aria-label="Year" class="field field-sm" value={String(year())} onChange={(e) => setYear(e.currentTarget.value === "all" ? "all" : Number(e.currentTarget.value))} data-testid="country-days-year">
                 <option value="all">All years</option><For each={d().years}>{(y) => <option value={y.year}>{y.year} · {y.days} days</option>}</For></select>
-              <a href={csv()} download="days-per-country.csv" class="inline-flex h-9 items-center gap-1.5 rounded-full border border-muted-foreground/40 bg-card px-3 text-sm font-medium hover:bg-muted"><Download class="h-4 w-4" />CSV</a></div>} />
+              <a href={csv()} download="days-per-country.csv" class="inline-flex h-9 items-center gap-1.5 rounded-full border border-muted/40 bg-paper px-3 text-sm font-medium hover:bg-surface"><Download class="h-4 w-4" />CSV</a></div>} />
             <CardContent>
-              <Show when={list().length} fallback={<p class="text-sm text-muted-foreground">No days yet. Check in, or import your location history from Account › Connections.</p>}>
+              <Show when={list().length} fallback={<p class="text-sm text-muted">No days yet. Check in, or import your location history from Account › Connections.</p>}>
                 <table class="w-full text-left text-sm"><caption class="sr-only">Days per country</caption>
-                  <thead><tr class="text-xs text-muted-foreground"><th scope="col" class="py-1">Country</th><th scope="col" class="w-1/2"><span class="sr-only">Share</span></th>
+                  <thead><tr class="text-xs text-muted"><th scope="col" class="py-1">Country</th><th scope="col" class="w-1/2"><span class="sr-only">Share</span></th>
                     <th scope="col" class="text-right">Days</th><Show when={year() !== "all"}><th scope="col" class="text-right">Checked in</th><th scope="col" class="text-right">Seen in location</th></Show></tr></thead>
                   <tbody><For each={list()}>{(c) => (
                     <tr class="border-t" data-testid="country-days-row"><th scope="row" class="py-2 font-medium"><span class="inline-flex items-center gap-2"><Flag cc={c.cc} />{c.country ?? c.cc}</span></th>
-                      <td><div class="h-2 rounded-full bg-primary" style={{ width: `${(100 * c.days) / max()}%` }} /></td>
+                      <td><div class="h-2 rounded-full bg-action" style={{ width: `${(100 * c.days) / max()}%` }} /></td>
                       <td class="text-right tabular-nums font-semibold">{c.days}</td>
-                      <Show when={year() !== "all"}><td class="text-right tabular-nums text-muted-foreground">{c.checkin_days}</td><td class="text-right tabular-nums text-muted-foreground">{c.visit_days}</td></Show></tr>)}</For></tbody>
+                      <Show when={year() !== "all"}><td class="text-right tabular-nums text-muted">{c.checkin_days}</td><td class="text-right tabular-nums text-muted">{c.visit_days}</td></Show></tr>)}</For></tbody>
                 </table>
               </Show>
             </CardContent></Card>

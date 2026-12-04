@@ -20,7 +20,8 @@ addEventListener("vite:preloadError", (e) => {
 });
 addEventListener("load", () => setTimeout(() => { try { sessionStorage.removeItem("ia-reloaded"); } catch {} }, 10_000), { once: true });
 
-// Light mode is always the default; the footer switch changes the theme for this visit only.
+// The theme follows the device unless the visitor pinned Daylight or Night watch (lib/theme.ts; applied before first paint by
+// the hashed script in index.html). The old "theme" key, from when the switch lasted one visit, is cleared once.
 try { localStorage.removeItem("theme"); } catch {}
 
 // Synced data only changes when data_version moves (Layout invalidates then), so views can stay fresh for long.

@@ -1,49 +1,85 @@
 <img src="assets/banner-design-system.svg" alt="Design system: One look for the site, the docs and the admin: tokens, type and components." width="100%" />
 
-The site, the docs and Admin share one design system. This page covers what it is, where it lives and the few rules to follow.
+The site, the docs and Admin share one design system: the shared brand (tokens version 1) that Internet Adventurer has
+in common with dustinwhittle.com and Alyrova. Internet Adventurer keeps its own copy and its own code; it shares only the
+tokens and the rules. This page covers what the system is, where it lives and the rules to follow.
 
-- **The brand book.** The full brand book (logos, motifs, prototypes and every token with its contrast notes) is the **Internet Adventurer** Design System artifact.
-- **The code.** It lives in `web/src/index.css` (tokens) and `web/src/components/ui/` (components).
-- **The docs.** The banners and diagrams in these docs come from the same palette, via `scripts/docs.ts`.
+- **The tokens** live in `web/src/tokens.json`, as data. `web/src/index.css` defines each one as a CSS variable in both
+  themes; `tests/brand-tokens.test.ts` proves the two match, that every text pair passes WCAG 2.2 AA, that no accent is
+  yellow or orange, and that no component sets its own hex colour.
+- **The components** live in `web/src/components/ui/`.
+- **The docs' banners and diagrams** come from the same tokens, via `scripts/docs.ts`.
 
-## The look: vivid explorer
+## The look: the route
 
-Clean pages with plenty of white space, bold display headlines, and one signature: the **horizon gradient**
-(indigo `#5B4BFF` → violet `#C04BFF` → coral `#FF6A4D`). It fills the mark, lights the night panels (heroes and page
-headers), underlines a title, and colours one phrase in a headline (`.text-horizon`). Use it once or twice a page,
-never behind body text.
+Internet Adventurer is the **route**: the lines between places. Its accent is **beacon** (soft pink) for waypoints, map
+pins, route lines and the "new country" moment, one beacon element per view. **Contour** lines sit behind travel
+content (`.contour-bg`, page headers and navy bands draw one shared drawing as a mask). Sky, sea and navy are used as
+in every brand of the family, and the primary button is **action** everywhere.
 
-**The mark** is a trail of dots leading to a pin, white on the horizon tile (`server/data/logo.svg`,
+**The mark** is a trail of dots leading to a pin: a white trail and a beacon pin on a navy tile (`server/data/logo.svg`,
 `web/public/favicon.svg`, `Logo.tsx`; the app icons and `og.png` are rendered from it).
+
+## Two themes
+
+**Daylight** and **Night watch**. The theme follows the device (`prefers-color-scheme`) until the visitor pins one with
+the footer's Theme menu; the pin is `data-theme` on `<html>`, set before first paint by a one-line script in
+`web/index.html` whose hash is the only inline script the CSP allows (`server/security/csp.ts`, `THEME_SCRIPT`). Dark
+values are written twice on purpose (pinned, and following the device) and a test keeps them equal. Tailwind's `dark:`
+variant covers both. Code that draws on a canvas or a map reads colours with `brand()` or `night()` (`lib/utils.ts`).
 
 ## Colour has a job
 
-Every colour means one thing. A page never sets its own colours: it uses the tokens.
+Every colour means one thing. A page never sets its own colours: it uses the tokens (Tailwind classes like
+`bg-sky-soft text-sky-ink`, or `var(--…)`).
 
-| Token (Tailwind) | Light · dark | Means |
-|---|---|---|
-| `primary` (indigo) | #5B4BFF · #9C90FF | you and your actions: buttons, links, your data on maps, focus |
-| `ice` (indigo tint) | #EEEDFF · indigo at 16% | a tint behind indigo: selected chips, the audience badge |
-| `violet`, `coral` | #C04BFF, #FF6A4D | the horizon's other stops: decoration only (gradients, charts), never text |
-| `ok` / teal | #0E9F7E · #3FE0B5 (`mint` #6FF2CF on night) | been there; done |
-| `provenance` (sun) | #8F5B00 · #FFC233 | where a fact came from: source labels, footnote chips (`provenance-soft` behind them) |
-| `open` (sky) | #006FB0 · #4CC3FF | the open layer: open data, the platform, APIs, the app gallery |
-| `warn`, `bad` | #9A5E00 · #FFC24D, #C0262D · #FF8A8F | status only, always with an icon and a word, never decoration |
-| `paper` | #FBF8F3 · #15130F | the archive's reading page: journeys and cited answers |
-| `night`, `navy` | #0E0B24, #1A1446 | the poster ground (heroes, banners) in both themes, lit by the horizon colours |
-| `foreground`, `muted-foreground`, `border` | #0B0B1A, #5A5B70, #E6E6F0 (dark #F4F4FA, #A3A3BA, #2A2A3D) | text and hairlines; a control's edge is never only a hairline |
+| Tokens | Means |
+|---|---|
+| `paper`, `surface`, `line`, `ink`, `muted` | the page, raised panels, hairlines (decorative only), text, secondary text |
+| `action`, `on-action` | the one primary button per view, for the thing the page is for |
+| `sky`, `sky-ink`, `sky-soft` | the voyage: links (`sky-ink` in every brand), visited areas on maps, highlighted panels |
+| `sea`, `sea-ink`, `sea-soft` | the good stuff: done, connected, been there |
+| `beacon`, `beacon-ink`, `beacon-soft` | the route: pins, route lines, the new-place moment, travel callouts |
+| `navy`, `navy-ink`, `navy-soft`, `on-navy` | deep bands (`.band-navy`: heroes, calls to action, the privacy band) and source labels |
+| `lime`, `lime-ink`, `lime-soft` | Alyrova's accent: here only a chart step and the gold tier |
+| `contour` | topographic lines and map grids: decoration only |
+| `danger`, `warning` | status only, always with a word or an icon (`warning` is ours, not shared) |
+| `focus`, `field-border` | the focus ring; the edge of fields and outline buttons (3:1, where `line` isn't) |
 
-Each part of the app keeps its own pair of colours for its page headers (`--sec-a`, `--sec-b`): Story (coral to
-sun), Places (teal to sky), Play (pink to sun), Together (indigo to violet), Info (indigo to coral).
+The rules: a fill takes its `on-*` text, never white (except `on-navy`, which is white); coloured text uses the `*-ink`
+token (the beacon fill fails as text); on a navy band the action button turns paper, and coloured words there are the
+beacon fill, at heading size only.
 
-Text on a coloured fill uses `primary-foreground`, never `text-white`. In dark mode the status fills are light, so white text on them fails contrast.
+**Maps** (`mapColors()` in `lib/utils.ts`): places you've been and the route between them in beacon with a beacon-ink
+edge (the pink alone is under 3:1 on a light map), places still to see in sky-ink, visited areas filled sky with
+sky-ink edges and labels, anything private in the quiet grey. The globes sit on navy in both themes and use the Night
+watch values.
+
+**Charts**: five series, `chart-1` to `chart-5` (sky, beacon and lime at the lightness a chart mark needs in each
+theme), then `field-border` grey for "other", in that order, never cycled (`series()`). They pass the dataviz palette
+validator with no warnings in both themes. Series are always named and every chart carries its numbers as a table for
+screen readers (`ChartJS`). Ramps are one hue each (`ramp("sky")`, `ramp("sea")`). One axis per chart.
 
 ## Type
 
-- **Bricolage Grotesque** for display: every `h1` and `h2`, and `.font-display`, at 700 to 800 with tight tracking.
-- **Inter** for everything else on screen.
-- **Source Serif 4** for long reading on paper (`.paper-prose`): journeys, and later cited answers.
-- **JetBrains Mono** for code, keys and IDs (`code`, `kbd` and `pre` pick it up automatically).
+- **Bricolage Grotesque** (display): every `h1` and `h2`, and `.font-display`.
+- **Atkinson Hyperlegible Next** (body): everything else. Both are self-hosted (`@fontsource-variable/*`), never from
+  Google Fonts.
+- **JetBrains Mono** for code, keys and IDs only (`code`, `kbd` and `pre` pick it up).
+
+| Class | Size / line height / weight | Use |
+|---|---|---|
+| `.t-hero` | 112px (clamps down) / 0.92 / 800 | one per page, the home page's title |
+| `.t-title` | 72px / 0.95 / 800 | page titles |
+| `.t-heading` | 44px / 1.05 / 700 | section headings |
+| `.t-subheading` | 28px / 1.1 / 700 | card titles |
+| `.t-figure` | 40px / 1 / 800, tabular | the number leading a stat tile |
+| `.t-lead` | 22px / 1.5, muted | the intro under a title |
+| `.t-body` | 18px / 1.6 | running text (the body default) |
+| `.t-label` | 15px / 1.35 / 700 | labels, chips, button text: sentence case, never all caps |
+| `.t-small` | 14px / 1.45, muted | footnotes, sources, captions |
+
+Every page ends with where its data comes from.
 
 ## Page layout
 
@@ -69,35 +105,39 @@ nothing in it takes no room. `tests/layout.test.ts` fails on a page that narrows
 | Pills | `rounded-full` | everything you press or read at a glance: buttons, badges, chips, tabs |
 | Cards and panels | `rounded-3xl` (24px) | `Card` and any `border bg-card` panel, in web and Admin alike |
 | Inputs and small rows | `rounded-xl` (12px) | form fields, list rows, popovers |
-| Shadow | `.glow` (0 1px 2px at 6%) | cards; borders do most of the work |
-| Focus | 2px indigo outline, 2px offset | every interactive element, set once in `index.css`; a **Skip to content** link comes first on every page, and moving to another page puts focus on its content (`<main id="main">`) |
-| Control edge | `--control-edge` #767690 · #8A8AA5 | the edge of fields and outline buttons: 4.4:1 and 5.3:1 on the card, above the 3:1 WCAG 1.4.11 asks |
-| Chart series | #5B4BFF, #057A5F, #C04BFF, #0077C2, #B4530A, then grey #7A7A94 | `PALETTE` in `lib/utils.ts`, in that order, never cycled: a sixth series is "other". Each is 3:1 on both cards and checked for colour blindness; series are always named, so colour is never the only cue. Every chart also carries its numbers as a table for screen readers (`ChartJS`) |
+| Shadow | `--shadow-lift` on hover (`.shadow-lift-hover`), `--shadow-hairline` under the header | nothing else casts a shadow |
+| Focus | 2px `focus` outline, 2px offset | every interactive element, set once in `index.css`; a **Skip to content** link comes first on every page, and moving to another page puts focus on its content (`<main id="main">`) |
+| Control edge | `field-border` | the edge of fields and outline buttons: 3:1 on paper and surface in both themes (WCAG 1.4.11) |
+| Radius | `--radius-sm` 6, `md` 8, `lg` 12, `xl` 16, `pill` 999 | the brand's radii |
 
 ## Components
 
 | Component | Where | Rule |
 |---|---|---|
-| `Button` | `ui/button.tsx` | primary is a flat indigo fill (the horizon gradient is for the one hero call to action, `.aurora`); outline has a 3:1 edge; one primary per view |
+| `Button` | `ui/button.tsx` | the default is the `action` fill, one per view; everything else is `outline` (a 3:1 edge), `secondary` or a link. Text is the label style, bold |
 | `Badge` | `ui/badge.tsx` | status variants carry a word, not only a colour |
 | `Card`, `CardHeader` | `ui/card.tsx` | the panel for web pages and every Admin section |
 | `Audience`, `AudienceRings` | `ui/audience.tsx` | who sees something: a dot for only me, then a ring each for circles, members and public, always with the words |
-| Source chip | `Place.tsx` facts | sun `provenance` on `provenance-soft`, beside every sourced fact |
+| Source chip | `Place.tsx` facts | `navy-ink` on `navy-soft`, beside every sourced fact |
 | `Input`, `Textarea`, `Field` | `ui/input.tsx` | every form field: 40px high, 12px corners, a 3:1 edge; `Field` gives each a label, help and an error the same way, and ties the help and error to the field (`aria-describedby`, `aria-invalid`) |
-| `Code`, `CodeTabs`, `CopyButton` | `features/platform/code.tsx` | code Solid renders (the developer docs, the dashboard): a copy button on every block, language tabs whose choice holds across the page; `tone="dark"` puts it on the night panel (the API reference's code column, in both themes) |
-| Syntax highlighting | `lib/highlight.ts`, `lib/highlight-watch.ts` | every code block on the site, Markdown ones included, in the site's own themes (`ia-light`, `ia-dark`): keywords violet, functions indigo, strings teal, numbers sun, comments ink-muted; grammars load on first use |
+| `Code`, `CodeTabs`, `CopyButton` | `features/platform/code.tsx` | code Solid renders (the developer docs, the dashboard): a copy button on every block, language tabs whose choice holds across the page; `tone="dark"` puts it on the navy panel (the API reference's code column, in both themes) |
+| Syntax highlighting | `lib/highlight.ts`, `lib/highlight-watch.ts` | every code block on the site, Markdown ones included, in the site's own themes (`ia-light`, `ia-dark`) built from the tokens: keywords beacon-ink, functions sky-ink, strings sea-ink, numbers lime-ink, comments muted; grammars load on first use |
 | `SecretDialog` | `features/platform/secret.tsx` | a new secret: a modal with one-click copy and the warning that it's shown once |
-| `.md-content` | `index.css` | Markdown in Admin › Docs and Content, site pages and journeys (add `paper-prose` for serif reading) |
+| `YourAtlas` | `components/YourAtlas.tsx` | the signed-in home's top, the brand's reference screen |
+| `.md-content` | `index.css` | Markdown in Admin › Docs and Content, site pages and journeys (`paper-prose` for long reading) |
 
 ## Web, docs and Admin
 
 - **Admin** uses the same `Card`, `Button`, `Badge`, pill tabs and fields as the public pages, and no styles of its own: every hand-written admin control takes the `.field` class (`.field-sm` inside tables and toolbars) with its label above (`.field-label`), and panels sit in `.admin-stack` at one even spacing.
 - **Docs read in the app** (Admin › Docs) render through `.md-content`.
-- **Docs on GitHub** can't load our fonts or CSS, so `scripts/docs.ts` draws each banner from the poster palette. It also checks that every Mermaid diagram uses the shared palette (`MERMAID_INIT`), and `mise run docs` fails on one that doesn't.
+- **Docs on GitHub** can't load our fonts or CSS, so `scripts/docs.ts` draws each banner from the tokens (a navy band, contour lines, the mark). It also checks that every Mermaid diagram uses the shared palette (`MERMAID_INIT`), and `mise run docs` fails on one that doesn't.
 - **Page header subtext** runs the full width of the page column, with no narrower measure of its own.
 
 ## Changing the system
 
-1. Change the token in `web/src/index.css`. If the docs' palette changes too, update `PALETTE` and `MERMAID_INIT` in `scripts/docs.ts`.
-2. Regenerate the banners with `mise run docs`.
-3. Update the Design System artifact so the brand book matches.
+1. Change the value in `web/src/tokens.json`, then the same value in all three blocks of `web/src/index.css` (Daylight,
+   pinned Night watch, and the device's dark mode); `tests/brand-tokens.test.ts` fails until they agree and pass AA.
+2. A change to a `shared` token is a change to the whole family: bump `version` and tell the dustinwhittle.com project.
+   An Internet Adventurer-only token goes under `local`.
+3. Regenerate the banners with `mise run docs`, then screenshot both themes at desktop and phone widths and run the axe
+   check (`e2e/a11y.spec.ts`).

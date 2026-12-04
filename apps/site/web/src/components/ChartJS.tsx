@@ -1,4 +1,5 @@
 import { onCleanup, onSettled, createEffect, createMemo, For, Show } from "solid-js";
+import { isDark, token } from "../lib/theme";
 import { whenConnected } from "~/lib/dom";
 import type { Chart as ChartT, ChartConfiguration } from "chart.js";
 
@@ -15,15 +16,6 @@ const loadChart = () => (loading ??= import("chart.js").then((c) => {
   return c.Chart;
 }));
 
-export function gradient(ctx: CanvasRenderingContext2D, area: { top: number; bottom: number; left: number; right: number } | undefined,
-  stops = ["#0A5CFF", "#7CC4FF", "#06AED4"], vertical = false) {
-  if (!area) return stops[0];
-  const g = vertical ? ctx.createLinearGradient(0, area.bottom, 0, area.top) : ctx.createLinearGradient(area.left, 0, area.right, 0);
-  stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s));
-  return g;
-}
-
-const css = (name: string, fallback: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
 const cell = (v: unknown) => (v == null ? "" : typeof v === "number" ? v.toLocaleString() : typeof v === "object" && "y" in (v as any) ? String((v as any).y) : String(v));
 
 /** Thin Chart.js wrapper: re-renders when the config accessor changes. A canvas says nothing to a screen reader, so every
@@ -37,17 +29,16 @@ export function ChartJS(props: { config: () => ChartConfiguration; height?: numb
   let canvas!: HTMLCanvasElement;
   let chart: ChartT | undefined;
   let disposed = false;
-  const dark = () => document.documentElement.classList.contains("dark");
   let cancel: (() => void) | undefined;
   // Solid 2: effects split into a tracked compute phase and an untracked apply phase
   onSettled(() => {
-    createEffect(() => props.config(), (cfg) => {
+    createEffect(() => ({ cfg: props.config(), dark: isDark() }), ({ cfg }) => {
       cancel?.();
       cancel = whenConnected(canvas, () => {
         loadChart().then((Chart) => {
           if (disposed) return;
-          Chart.defaults.color = css("--muted-foreground", dark() ? "#A3A3BA" : "#5A5B70");
-          Chart.defaults.borderColor = dark() ? "rgba(255,255,255,0.06)" : "rgba(20,10,40,0.06)";
+          Chart.defaults.color = token("muted");      // axis labels: muted text, from the brand tokens
+          Chart.defaults.borderColor = token("line");  // grid lines: the decorative hairline
           chart?.destroy();
           chart = new Chart(canvas, { ...cfg, options: { responsive: true, maintainAspectRatio: false, ...cfg.options } });
         });

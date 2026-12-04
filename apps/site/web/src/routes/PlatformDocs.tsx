@@ -33,16 +33,16 @@ const tabs = (curl: string, python: string, ts: string) => [
 function Contents(props: { items: [string, string][] }) {
   return (
     <nav aria-label="On this page" class="mb-8 flex flex-wrap gap-2 text-sm">
-      <For each={props.items}>{([h, l]) => <a href={`#${h}`} class="rounded-full px-3 py-1 ring-1 ring-border hover:bg-muted">{l}</a>}</For>
+      <For each={props.items}>{([h, l]) => <a href={`#${h}`} class="rounded-full px-3 py-1 ring-1 ring-line hover:bg-surface">{l}</a>}</For>
     </nav>
   );
 }
 function Next(props: { to: string; label: string; text: string }) {
   return (
-    <Link to={props.to as any} class="mt-8 flex items-center gap-3 rounded-3xl border bg-card p-5 hover:border-primary/50">
-      <div class="flex-1"><div class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Next</div>
-        <div class="font-semibold">{props.label}</div><p class="text-sm text-muted-foreground">{props.text}</p></div>
-      <ArrowRight class="h-5 w-5 text-primary" aria-hidden="true" />
+    <Link to={props.to as any} class="mt-8 flex items-center gap-3 rounded-3xl border bg-paper p-5 hover:border-action/50">
+      <div class="flex-1"><div class="text-xs font-semibold text-muted">Next</div>
+        <div class="font-semibold">{props.label}</div><p class="text-sm text-muted">{props.text}</p></div>
+      <ArrowRight class="h-5 w-5 text-sky-ink" aria-hidden="true" />
     </Link>
   );
 }
@@ -58,24 +58,24 @@ export function DocsHome() {
       <div class="space-y-8 text-[15px] leading-relaxed">
         <DocSection id="base" title="Base URL and versions" lead="Every endpoint lives under one versioned base. Changes inside v1 only add things; anything that would break you becomes v2, announced months ahead.">
           <Code lang="http" title="Base URL" code={BASE()} />
-          <p>The whole API is described by an <a class="text-primary hover:underline" href="/api/external/v1/openapi.json">OpenAPI 3.1 document</a>: generate a client from it, import it into Postman, or read the <Link to={P.reference as any} class="text-primary hover:underline">reference</Link>, which is rendered from it.</p>
+          <p>The whole API is described by an <a class="text-sky-ink hover:underline" href="/api/external/v1/openapi.json">OpenAPI 3.1 document</a>: generate a client from it, import it into Postman, or read the <Link to={P.reference as any} class="text-sky-ink hover:underline">reference</Link>, which is rendered from it.</p>
         </DocSection>
 
         <DocSection id="credentials" title="Credentials" lead="Open data needs nothing. A member's data needs a credential, sent as a bearer token.">
           <div class="grid gap-4 md:grid-cols-2">
-            <Card class="p-5"><h3 class="font-semibold">Personal keys <code class="text-xs text-muted-foreground">ia_key_…</code></h3>
-              <p class="mt-1 text-sm text-muted-foreground">For your own data: scripts, your site's build, an assistant. Made in the dashboard, shown once, revoked in one click.</p></Card>
-            <Card class="p-5"><h3 class="font-semibold">OAuth access tokens <code class="text-xs text-muted-foreground">ia_at_…</code></h3>
-              <p class="mt-1 text-sm text-muted-foreground">For other members, who connect your app on the consent screen. They last an hour; refresh tokens rotate on every use.</p></Card>
+            <Card class="p-5"><h3 class="font-semibold">Personal keys <code class="text-xs text-muted">ia_key_…</code></h3>
+              <p class="mt-1 text-sm text-muted">For your own data: scripts, your site's build, an assistant. Made in the dashboard, shown once, revoked in one click.</p></Card>
+            <Card class="p-5"><h3 class="font-semibold">OAuth access tokens <code class="text-xs text-muted">ia_at_…</code></h3>
+              <p class="mt-1 text-sm text-muted">For other members, who connect your app on the consent screen. They last an hour; refresh tokens rotate on every use.</p></Card>
           </div>
           <Code lang="bash" code={`curl "${BASE()}/me" -H "Authorization: Bearer $IA_KEY"`} />
           <p>We keep only a one-way hash of keys, client secrets and tokens, so a secret is shown once, when it's made. Keep it in your server's environment, never in a browser or a repository. Client ids (<code>ia_app_</code> and 32 random hex characters) are public and can't be guessed.</p>
         </DocSection>
 
         <DocSection id="scopes" title="Scopes and precision" lead="A credential does only what its scopes name, and sees places at the precision chosen for it: exact, or cities only (no coordinates or addresses).">
-          <Show when={spec.data} fallback={<p class="text-sm text-muted-foreground">Loading the scopes…</p>}>
-            <div class="overflow-hidden rounded-3xl border bg-card"><table class="w-full text-left text-sm"><caption class="sr-only">Scopes</caption>
-              <thead class="bg-muted/60"><tr class="text-xs uppercase tracking-wider text-muted-foreground"><th scope="col" class="px-4 py-2">Scope</th><th scope="col" class="px-4 py-2">Allows</th></tr></thead>
+          <Show when={spec.data} fallback={<p class="text-sm text-muted">Loading the scopes…</p>}>
+            <div class="overflow-hidden rounded-3xl border bg-paper"><table class="w-full text-left text-sm"><caption class="sr-only">Scopes</caption>
+              <thead class="bg-surface/60"><tr class="text-xs text-muted"><th scope="col" class="px-4 py-2">Scope</th><th scope="col" class="px-4 py-2">Allows</th></tr></thead>
               <tbody><For each={Object.entries<string>(spec.data["x-scopes"])}>{([s, d]) => <tr class="border-t"><th scope="row" class="px-4 py-2 font-mono text-xs font-normal">{s}</th><td class="px-4 py-2">{d}</td></tr>}</For></tbody>
             </table></div>
           </Show>
@@ -88,7 +88,7 @@ export function DocsHome() {
             <li>Send the member to <code>/oauth/authorize</code> with your client id, a registered redirect URI, the scopes and a state.</li>
             <li>They return to your redirect with <code>code</code> and <code>state</code>. Check the state, then swap the code at <code>POST /api/oauth/token</code> with the verifier.</li>
             <li>Use the access token for an hour. Refresh with the refresh token, which changes every time: presenting an old one ends the whole grant.</li>
-            <li>When a member disconnects your app, its tokens stop working and you get an <Link to={`${P.webhooks}#app-disconnected` as any} class="text-primary hover:underline">app.disconnected</Link> webhook.</li>
+            <li>When a member disconnects your app, its tokens stop working and you get an <Link to={`${P.webhooks}#app-disconnected` as any} class="text-sky-ink hover:underline">app.disconnected</Link> webhook.</li>
           </ol>
           <Code lang="http" title="1. Send the member to the consent screen" code={`GET ${ORIGIN()}/oauth/authorize?response_type=code
   &client_id=ia_app_9c2e5d…
@@ -113,15 +113,15 @@ access, refresh = tokens["access_token"], tokens["refresh_token"]`,
     redirect_uri: REDIRECT_URI, code_verifier: verifier }),
 });
 const { access_token, refresh_token, expires_in } = await r.json();`)} />
-          <p>Server apps may also send a client secret (HTTP Basic or <code>client_secret</code>); apps that run in a browser or on a phone use PKCE alone. Discovery documents: <a class="text-primary hover:underline" href="/.well-known/oauth-authorization-server">authorization server</a> (RFC 8414) and <a class="text-primary hover:underline" href="/.well-known/oauth-protected-resource">protected resource</a> (RFC 9728). Revoke a token with <code>POST /api/oauth/revoke</code> (RFC 7009).</p>
-          <p>Apps in development can be connected only by their developer. To reach other members, an app is reviewed: see the <Link to={P.guidelines as any} class="text-primary hover:underline">guidelines</Link>.</p>
+          <p>Server apps may also send a client secret (HTTP Basic or <code>client_secret</code>); apps that run in a browser or on a phone use PKCE alone. Discovery documents: <a class="text-sky-ink hover:underline" href="/.well-known/oauth-authorization-server">authorization server</a> (RFC 8414) and <a class="text-sky-ink hover:underline" href="/.well-known/oauth-protected-resource">protected resource</a> (RFC 9728). Revoke a token with <code>POST /api/oauth/revoke</code> (RFC 7009).</p>
+          <p>Apps in development can be connected only by their developer. To reach other members, an app is reviewed: see the <Link to={P.guidelines as any} class="text-sky-ink hover:underline">guidelines</Link>.</p>
         </DocSection>
 
         <DocSection id="requests" title="Requests, answers and errors">
           <ul class="list-disc space-y-1 pl-5">
             <li>Send and receive JSON (<code>application/json</code>, UTF-8). Times are ISO 8601 in UTC, and Unix seconds where a field ends in <code>at</code>.</li>
             <li>Lists page with a cursor: pass <code>next_cursor</code> (or <code>next_before</code> for check-ins) until it's null. Cursors don't break when new data arrives.</li>
-            <li>Errors are problem details (<a class="text-primary hover:underline" href="https://www.rfc-editor.org/rfc/rfc9457" target="_blank" rel="noopener">RFC 9457</a>, <code>application/problem+json</code>) with a <code>detail</code> that names the problem and, often, a <code>hint</code>. Every answer carries <code>X-Request-Id</code>; quote it when you ask for help.</li>
+            <li>Errors are problem details (<a class="text-sky-ink hover:underline" href="https://www.rfc-editor.org/rfc/rfc9457" target="_blank" rel="noopener">RFC 9457</a>, <code>application/problem+json</code>) with a <code>detail</code> that names the problem and, often, a <code>hint</code>. Every answer carries <code>X-Request-Id</code>; quote it when you ask for help.</li>
             <li>401 means no valid credential (with a <code>WWW-Authenticate</code> header pointing at OAuth discovery), 403 a missing scope, 404 nothing there, 409 a conflict, 422 a reused Idempotency-Key, 429 the hourly limit.</li>
           </ul>
           <Code lang="json" title="403 Forbidden" code={JSON.stringify({ title: "Forbidden", status: 403, detail: "This credential can't use lists.", request_id: "req_01JD…" }, null, 2)} />
@@ -147,13 +147,13 @@ const { access_token, refresh_token, expires_in } = await r.json();`)} />
         <DocSection id="sdks" title="Client libraries" lead="Seven languages, generated from the OpenAPI document so they never drift from the API (install, errors and pages for each: the Libraries page). Each is one file with no build step: copy it into your project. They send your token, retry 429s and 5xx with backoff (honouring Retry-After), put an Idempotency-Key on every POST so a retry never acts twice, raise problem details as errors, follow pages for you (the …All methods) and stream exports.">
           <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="sdk-list">
             <For each={SDK_LANGS}>{(l) => (
-              <li class="flex flex-col gap-1 rounded-2xl border bg-card p-4">
-                <span class="font-semibold">{l.label}</span><span class="text-xs text-muted-foreground">{l.install}</span>
-                <a class="mt-1 text-sm text-primary hover:underline" href={`/sdk/${l.file}`} download>{l.file}</a>
+              <li class="flex flex-col gap-1 rounded-2xl border bg-paper p-4">
+                <span class="font-semibold">{l.label}</span><span class="text-xs text-muted">{l.install}</span>
+                <a class="mt-1 text-sm text-sky-ink hover:underline" href={`/sdk/${l.file}`} download>{l.file}</a>
               </li>)}</For>
-            <li class="flex flex-col gap-1 rounded-2xl border bg-card p-4">
-              <span class="font-semibold">Postman</span><span class="text-xs text-muted-foreground">Every operation with its example; set the token variable.</span>
-              <a class="mt-1 text-sm text-primary hover:underline" href="/sdk/internetadventurer.postman_collection.json" download>internetadventurer.postman_collection.json</a>
+            <li class="flex flex-col gap-1 rounded-2xl border bg-paper p-4">
+              <span class="font-semibold">Postman</span><span class="text-xs text-muted">Every operation with its example; set the token variable.</span>
+              <a class="mt-1 text-sm text-sky-ink hover:underline" href="/sdk/internetadventurer.postman_collection.json" download>internetadventurer.postman_collection.json</a>
             </li>
           </ul>
           <CodeTabs tabs={[
@@ -184,7 +184,7 @@ export function Quickstart() {
             `const r = await fetch("${BASE()}/open/search?q=lisbon&kind=city");\nconsole.log((await r.json()).places);`)} />
         </Step>
         <Step n={2} title="Create an app">
-          <p>Open the <Link to={P.newApp as any} class="text-primary hover:underline">new app wizard</Link>. A name is enough to start; add the logo, category, privacy policy and terms before you ask for review.</p>
+          <p>Open the <Link to={P.newApp as any} class="text-sky-ink hover:underline">new app wizard</Link>. A name is enough to start; add the logo, category, privacy policy and terms before you ask for review.</p>
         </Step>
         <Step n={3} title="Make a personal key">
           <p>On your app's <b>Credentials</b> tab, make a key with the <code>places</code> and <code>checkins</code> scopes. Copy it from the dialog; it's shown once. Then keep it in your environment:</p>
@@ -209,7 +209,7 @@ export function Quickstart() {
 function Step(props: { n: number; title: string; children: any }) {
   return (
     <li class="grid gap-3 md:grid-cols-[3rem_1fr]">
-      <span class="grid h-10 w-10 place-items-center rounded-full bg-ice font-display text-lg font-semibold text-primary">{props.n}</span>
+      <span class="grid h-10 w-10 place-items-center rounded-full bg-sky-soft font-display text-lg font-semibold text-sky-ink">{props.n}</span>
       <div class="min-w-0 space-y-3 text-[15px] leading-relaxed"><h2 class="font-display text-xl font-semibold">{props.title}</h2>{props.children}</div>
     </li>
   );
@@ -261,13 +261,13 @@ export function Libraries() {
       <div class="space-y-8">
         <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="lib-list">
           <For each={SDK_LANGS}>{(l) => (
-            <li class="flex flex-col gap-1 rounded-2xl border bg-card p-4">
-              <span class="font-semibold">{l.label}</span><span class="text-xs text-muted-foreground">{l.install}</span>
-              <a class="mt-1 text-sm text-primary hover:underline" href={`/sdk/${l.file}`} download>{l.file}</a>
+            <li class="flex flex-col gap-1 rounded-2xl border bg-paper p-4">
+              <span class="font-semibold">{l.label}</span><span class="text-xs text-muted">{l.install}</span>
+              <a class="mt-1 text-sm text-sky-ink hover:underline" href={`/sdk/${l.file}`} download>{l.file}</a>
             </li>)}</For>
-          <li class="flex flex-col gap-1 rounded-2xl border bg-card p-4">
-            <span class="font-semibold">Postman</span><span class="text-xs text-muted-foreground">Every operation with its example; set the token variable.</span>
-            <a class="mt-1 text-sm text-primary hover:underline" href="/sdk/internetadventurer.postman_collection.json" download>Postman collection</a>
+          <li class="flex flex-col gap-1 rounded-2xl border bg-paper p-4">
+            <span class="font-semibold">Postman</span><span class="text-xs text-muted">Every operation with its example; set the token variable.</span>
+            <a class="mt-1 text-sm text-sky-ink hover:underline" href="/sdk/internetadventurer.postman_collection.json" download>Postman collection</a>
           </li>
         </ul>
         <DocSection id="install" title="Install" lead="Each library is one file with no build step. Until the packages reach npm, PyPI, Packagist, the Go proxy and RubyGems, download the file into your project.">
@@ -292,7 +292,7 @@ export function Libraries() {
         </DocSection>
         <DocSection id="from-source" title="From the source" lead="The libraries are generated with the API, tested in their own languages, and released together. Building one yourself:">
           <CodeTabs tabs={tab("test")} />
-          <p class="text-sm text-muted-foreground">In the repository: <code>mise run sdk</code> regenerates them from the OpenAPI document, <code>mise run sdk:test</code> runs each package's tests, and <code>mise run sdk:release -- &lt;version&gt;</code> versions and builds them.</p>
+          <p class="text-sm text-muted">In the repository: <code>mise run sdk</code> regenerates them from the OpenAPI document, <code>mise run sdk:test</code> runs each package's tests, and <code>mise run sdk:release -- &lt;version&gt;</code> versions and builds them.</p>
         </DocSection>
       </div>
       <Next to={P.reference} label="API reference" text="Every operation, with its example in each of these libraries and a console to run it live." />
@@ -301,7 +301,7 @@ export function Libraries() {
 }
 
 // -------------------------------------------------------------------------------------------------------- reference
-const METHOD: Record<string, string> = { GET: "bg-ok-soft text-ok-fg", POST: "bg-ice text-primary", PATCH: "bg-warn/15 text-foreground", DELETE: "bg-bad/10 text-bad" };
+const METHOD: Record<string, string> = { GET: "bg-sea-soft text-sea-ink", POST: "bg-sky-soft text-sky-ink", PATCH: "bg-warning/15 text-ink", DELETE: "bg-danger/10 text-danger" };
 const slugOf = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 type RefOp = { path: string; method: string; op: any };
 
@@ -325,7 +325,7 @@ export function Reference() {
   return (
     <PlatformPage wide testid="reference" title="API reference" crumbs={[{ to: P.docs, label: "Documentation" }, { to: P.reference, label: "Reference" }]}
       subtitle={<>Every operation, from the API's own <a href="/api/external/v1/openapi.json" class="underline">OpenAPI 3.1 document</a>, with an example in seven languages and a console to run it live. Each is also an MCP tool.</>}>
-      <Show when={spec.data} fallback={<p class="text-sm text-muted-foreground">{spec.error ? "The reference couldn't be loaded." : "Loading the reference…"}</p>}>
+      <Show when={spec.data} fallback={<p class="text-sm text-muted">{spec.error ? "The reference couldn't be loaded." : "Loading the reference…"}</p>}>
         <div class="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
           <aside class="lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto" aria-label="Operations">
             <label class="mb-3 block"><span class="sr-only">Filter operations</span>
@@ -333,10 +333,10 @@ export function Reference() {
             <nav class="space-y-4 text-sm">
               <For each={groups()}>{(g) => (
                 <Show when={g.items.some(shown)}>
-                  <div><a href={`#${slugOf(g.tag)}`} class="text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground">{g.tag}</a>
+                  <div><a href={`#${slugOf(g.tag)}`} class="text-xs font-semibold text-muted hover:text-ink">{g.tag}</a>
                     <ul class="mt-1 space-y-0.5"><For each={g.items.filter(shown)}>{(o) => (
-                      <li><a href={`#${o.op.operationId}`} class="flex items-start gap-2 rounded-lg px-2 py-1 leading-snug hover:bg-muted">
-                        <span class={`mt-0.5 w-12 shrink-0 rounded px-1 text-center font-mono text-[10px] font-semibold ${METHOD[o.method] ?? "bg-muted"}`}>{o.method}</span>
+                      <li><a href={`#${o.op.operationId}`} class="flex items-start gap-2 rounded-lg px-2 py-1 leading-snug hover:bg-surface">
+                        <span class={`mt-0.5 w-12 shrink-0 rounded px-1 text-center font-mono text-[10px] font-semibold ${METHOD[o.method] ?? "bg-surface"}`}>{o.method}</span>
                         <span>{o.op.summary}</span></a></li>)}</For></ul></div>
                 </Show>)}</For>
             </nav>
@@ -359,11 +359,11 @@ export function Reference() {
 
 function ConsoleToken() {
   return (
-    <div class="rounded-3xl border bg-card p-4 text-sm" data-testid="console-token">
+    <div class="rounded-3xl border bg-paper p-4 text-sm" data-testid="console-token">
       <label class="block space-y-1"><span class="field-label">Your key or access token, to run examples live</span>
         <input type="password" class="field w-full font-mono" autocomplete="off" spellcheck={false} placeholder="ia_key_… (from the dashboard)" value={consoleToken()} onInput={(e) => setConsoleToken(e.currentTarget.value.trim())} /></label>
-      <p class="mt-2 text-xs text-muted-foreground">It stays in this page's memory and goes only to {location.host}; reload and it's gone. Open data works without one.
-        Prefer Postman? <a href="/sdk/internetadventurer.postman_collection.json" download class="text-primary hover:underline">Download the collection</a> and set its <code>token</code> variable.</p>
+      <p class="mt-2 text-xs text-muted">It stays in this page's memory and goes only to {location.host}; reload and it's gone. Open data works without one.
+        Prefer Postman? <a href="/sdk/internetadventurer.postman_collection.json" download class="text-sky-ink hover:underline">Download the collection</a> and set its <code>token</code> variable.</p>
     </div>
   );
 }
@@ -380,24 +380,24 @@ function Operation(o: RefOp) {
       <div class="min-w-0 space-y-4 text-sm">
         <h3 class="font-display text-xl font-semibold">{o.op.summary}</h3>
         <div class="flex flex-wrap items-center gap-2">
-          <span class={`rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold ${METHOD[o.method] ?? "bg-muted"}`}>{o.method}</span>
+          <span class={`rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold ${METHOD[o.method] ?? "bg-surface"}`}>{o.method}</span>
           <code class="text-xs">{o.path}</code>
           <Badge variant="outline">{o.op["x-scope"] ? `scope: ${o.op["x-scope"]}` : o.op.security.length ? "any credential" : "no credential"}</Badge>
         </div>
         <Show when={o.op.description}><p class="leading-relaxed">{o.op.description}</p></Show>
         <Show when={params().length}>
-          <div><h4 class="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Parameters</h4>
+          <div><h4 class="mb-1 text-xs font-semibold text-muted">Parameters</h4>
             <dl class="divide-y border-y">
               <For each={params()}>{(p) => (
                 <div class="py-2.5">
-                  <dt class="flex flex-wrap items-baseline gap-2"><code class="font-semibold">{p.name}</code><span class="text-xs text-muted-foreground">{p.type ?? "string"} · {p.in}</span>
-                    <Show when={p.required}><span class="text-xs font-semibold text-bad">required</span></Show></dt>
-                  <dd class="mt-0.5 text-muted-foreground">{p.description}</dd>
+                  <dt class="flex flex-wrap items-baseline gap-2"><code class="font-semibold">{p.name}</code><span class="text-xs text-muted">{p.type ?? "string"} · {p.in}</span>
+                    <Show when={p.required}><span class="text-xs font-semibold text-danger">required</span></Show></dt>
+                  <dd class="mt-0.5 text-muted">{p.description}</dd>
                 </div>)}</For>
             </dl></div>
         </Show>
-        <Show when={o.method === "POST" && o.op.security.length}><p class="text-xs text-muted-foreground">Accepts an <Link to={`${P.docs}#idempotency` as any} class="text-primary hover:underline">Idempotency-Key</Link> header; the client libraries send one for you.</p></Show>
-        <p class="text-xs text-muted-foreground">MCP tool <code>{snake(o.op.operationId)}</code> · in the libraries <code>{o.op.operationId}</code></p>
+        <Show when={o.method === "POST" && o.op.security.length}><p class="text-xs text-muted">Accepts an <Link to={`${P.docs}#idempotency` as any} class="text-sky-ink hover:underline">Idempotency-Key</Link> header; the client libraries send one for you.</p></Show>
+        <p class="text-xs text-muted">MCP tool <code>{snake(o.op.operationId)}</code> · in the libraries <code>{o.op.operationId}</code></p>
       </div>
       <div class="min-w-0 space-y-3 xl:sticky xl:top-20 xl:self-start">
         <CodeTabs tone="dark" title={`${o.method} ${o.path}`} tabs={snippets(BASE(), o.path, o.method, o.op)} />
@@ -444,7 +444,7 @@ function TryIt(o: RefOp) {
     setBusy(false);
   };
   return (
-    <div class="rounded-xl border border-white/10 bg-night p-3 text-white" data-testid="try-it">
+    <div class="rounded-xl border border-white/10 bg-navy p-3 text-white" data-testid="try-it">
       <button type="button" class="flex w-full items-center gap-2 text-left text-xs font-semibold" aria-expanded={open() ? "true" : "false"} onClick={() => setOpen(!open())}>
         <Play class="h-3.5 w-3.5" aria-hidden="true" />Try it live<span class="ml-auto font-normal text-white/60">{open() ? "Hide" : o.op.security.length && !consoleToken() ? "Paste a key above first" : "Open"}</span></button>
       <Show when={open()}>
@@ -454,11 +454,11 @@ function TryIt(o: RefOp) {
               <input class="rounded-lg border border-white/15 bg-white/5 px-2 py-1 font-mono text-xs text-white placeholder:text-white/40" value={vals()[p.name] ?? ""} placeholder={p.type ?? "string"}
                 required={Boolean(p.required)} onInput={(e) => setVals({ ...vals(), [p.name]: e.currentTarget.value })} /></label>)}</For>
           <Show when={writes}><label class="flex items-center gap-2 text-xs text-white/80"><input type="checkbox" checked={sure()} onChange={(e) => setSure(e.currentTarget.checked)} />This changes real data on the account the key belongs to.</label></Show>
-          <button type="submit" disabled={busy() || (writes && !sure())} class="rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-night disabled:opacity-50">{busy() ? "Sending…" : `Send ${o.method}`}</button>
+          <button type="submit" disabled={busy() || (writes && !sure())} class="rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-navy disabled:opacity-50">{busy() ? "Sending…" : `Send ${o.method}`}</button>
         </form>
         <Show when={res()}>{(r) => (
           <div class="mt-3 space-y-1" role="status">
-            <div class="text-xs text-white/70"><span class={r().status >= 200 && r().status < 300 ? "font-semibold text-ok" : "font-semibold text-bad"}>{r().status || "network error"}</span> · {r().ms} ms{r().limit ? ` · RateLimit ${r().limit}` : ""}</div>
+            <div class="text-xs text-white/70"><span class={r().status >= 200 && r().status < 300 ? "font-semibold text-sea-ink" : "font-semibold text-danger"}>{r().status || "network error"}</span> · {r().ms} ms{r().limit ? ` · RateLimit ${r().limit}` : ""}</div>
             <Code tone="dark" lang="json" title="Live response" code={r().body} />
           </div>)}</Show>
       </Show>
@@ -533,7 +533,7 @@ export async function start() {
     redirect_uri: REDIRECT_URI, scope: "checkins places", state, code_challenge: challenge, code_challenge_method: "S256" });
   return { url, verifier, state };   // keep verifier and state in a sealed cookie
 }`)} />
-          <p>Then swap the code as shown in <Link to={`${P.docs}#oauth` as any} class="text-primary hover:underline">OAuth 2.1</Link>, and refresh before the hour is up.</p>
+          <p>Then swap the code as shown in <Link to={`${P.docs}#oauth` as any} class="text-sky-ink hover:underline">OAuth 2.1</Link>, and refresh before the hour is up.</p>
         </DocSection>
 
         <DocSection id="check-in" title="Check in for a member" lead="Find the place first, then check in with an Idempotency-Key so a retry can't make two.">
@@ -633,7 +633,7 @@ with Client(os.environ["IA_TOKEN"]) as ia:
   --data-urlencode "from=2025-06-01" --data-urlencode "to=2025-08-31" \\
   --data-urlencode "near=38.7166,-9.1313" --data-urlencode "radius_km=1"` },
           ]} />
-          <p class="text-sm text-muted-foreground"><code>near</code> needs exact precision. Dates are whole days in UTC; <code>to</code> includes its day.</p>
+          <p class="text-sm text-muted"><code>near</code> needs exact precision. Dates are whole days in UTC; <code>to</code> includes its day.</p>
         </DocSection>
 
         <DocSection id="proposals" title="Propose corrections the member accepts" lead="Your app can't change a member's places or Foursquare check-ins directly. It proposes; the member accepts or declines in Account › Suggestions; your app hears proposal.decided either way. Accepted changes are already applied when the webhook arrives.">
@@ -718,7 +718,7 @@ foreach ($ia->listPlacesAll(['cc' => 'PT', 'q' => 'pastelaria']) as $p) {
 }
 $ia->addPrivacyZone(['name' => 'Home', 'lat' => 38.7139, 'lng' => -9.1334, 'radius_m' => 400]);` },
           ]} />
-          <p class="text-sm text-muted-foreground">Lists and check-ins from Foursquare are its records and answer 409 to edits; propose a change instead. Lists made here have ids starting <code>ia_l_</code>.</p>
+          <p class="text-sm text-muted">Lists and check-ins from Foursquare are its records and answer 409 to edits; propose a change instead. Lists made here have ids starting <code>ia_l_</code>.</p>
         </DocSection>
       </div>
       <Next to={P.webhooks} label="Webhooks" text="Every event, its payload, signatures and retries." />
@@ -749,7 +749,7 @@ export function WebhooksDoc() {
                 <p class="text-sm">{w.post.summary}</p>
                 <Code lang="json" title="data" code={JSON.stringify(EVENT_EXAMPLE[name] ?? {}, null, 2)} />
               </Card>)}</For>
-            <Show when={!spec.data}><p class="text-sm text-muted-foreground">Loading the events…</p></Show>
+            <Show when={!spec.data}><p class="text-sm text-muted">Loading the events…</p></Show>
           </div>
         </DocSection>
         <DocSection id="payload" title="Payload" lead="Thin by design: ids and counts, never the data itself. Read it through the API, under the same privacy rules.">
@@ -769,7 +769,7 @@ def verify(headers, body: bytes, secret: str) -> bool:
     fresh = abs(time.time() - int(headers["webhook-timestamp"])) < 300
     return fresh and any(hmac.compare_digest(want, s.split(",", 1)[1])
                          for s in headers["webhook-signature"].split())`} />
-          <p>Or use a <Link to={`${P.examples}#verify` as any} class="text-primary hover:underline">Standard Webhooks library</Link>. Deduplicate on <code>webhook-id</code>: a retry carries the same id.</p>
+          <p>Or use a <Link to={`${P.examples}#verify` as any} class="text-sky-ink hover:underline">Standard Webhooks library</Link>. Deduplicate on <code>webhook-id</code>: a retry carries the same id.</p>
         </DocSection>
         <DocSection id="retries" title="Answers and retries">
           <p>Answer with any 2xx within 10 seconds. Otherwise we retry after 1 minute, 5 minutes, 30 minutes, 2 hours, 6 hours and 24 hours, then mark the delivery failed. The dashboard shows every attempt with your server's answer, and can send any delivery again. <b>Send test</b> sends a <code>ping</code> at any time.</p>

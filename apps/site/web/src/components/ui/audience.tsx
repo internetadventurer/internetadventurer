@@ -20,9 +20,9 @@ export function AudienceRings(props: { audience: string; class?: string }) {
 /** The badge: rings, the audience's name and an optional muted note ("cities only"). */
 export function Audience(props: { audience: string; label: string; note?: string; class?: string }) {
   return (
-    <span class={cn("inline-flex h-7 items-center gap-1.5 rounded-full bg-ice pl-1.5 pr-3 text-[13px] font-semibold text-primary", props.class)}>
+    <span class={cn("inline-flex h-7 items-center gap-1.5 rounded-full bg-sky-soft pl-1.5 pr-3 text-[13px] font-semibold text-sky-ink", props.class)}>
       <AudienceRings audience={props.audience} class="h-5 w-5" />{props.label}
-      <Show when={props.note}><small class="text-[13px] font-normal text-muted-foreground">{props.note}</small></Show>
+      <Show when={props.note}><small class="text-[13px] font-normal text-muted">{props.note}</small></Show>
     </span>
   );
 }

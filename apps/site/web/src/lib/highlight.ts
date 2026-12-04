@@ -1,11 +1,13 @@
 /**
- * Syntax highlighting for every code block on the site, in the design system's colours: violet for keywords, indigo for
- * functions, teal for strings, sun for numbers and constants, sky for attributes, ink-muted for comments. Shiki with
+ * Syntax highlighting for every code block on the site, in the brand's text colours (tokens.json): beacon-ink for
+ * keywords, sky-ink for functions and attributes, sea-ink for strings, lime-ink for numbers and constants, navy-ink for
+ * types, muted for comments. Every one passes 4.5:1 on paper and surface (tests/brand-tokens.test.ts). Shiki with
  * the JavaScript regex engine (no WebAssembly); each grammar loads the first time a block in that language appears.
  * One render carries both themes (CSS variables), so dark mode switches without re-highlighting.
  * Used by features/platform/code.tsx and, for Markdown and plain <pre> blocks anywhere, by lib/highlight-watch.ts.
  */
 import type { HighlighterCore, ThemeRegistrationRaw } from "shiki/core";
+import tokens from "../tokens.json";
 
 const theme = (name: string, type: "light" | "dark", c: Record<string, string>): ThemeRegistrationRaw => ({
   name, type,
@@ -26,9 +28,13 @@ const theme = (name: string, type: "light" | "dark", c: Record<string, string>):
     { scope: ["markup.deleted", "invalid"], settings: { foreground: c.bad } },
   ],
 });
-// the tokens from web/src/index.css (light, then dark); every colour reads at 4.5:1 or better on its code background
-const IA_LIGHT = theme("ia-light", "light", { ink: "#0B0B1A", muted: "#5A5B70", atlas: "#4A3BE8", violet: "#9B2FD6", mint: "#057A5F", ochre: "#8F5B00", open: "#006FB0", navy: "#1A1446", bad: "#C0262D" });
-const IA_DARK = theme("ia-dark", "dark", { ink: "#F4F4FA", muted: "#A3A3BA", atlas: "#9C90FF", violet: "#E08BFF", mint: "#6FF2CF", ochre: "#FFC233", open: "#4CC3FF", navy: "#E0D9FF", bad: "#FF8A8F" });
+// the brand tokens, Daylight then Night watch
+const pick = (t: 0 | 1) => {
+  const v = (k: keyof typeof tokens.shared) => tokens.shared[k][t];
+  return { ink: v("ink"), muted: v("muted"), atlas: v("sky-ink"), violet: v("beacon-ink"), mint: v("sea-ink"), ochre: v("lime-ink"), open: v("sky-ink"), navy: v("navy-ink"), bad: v("danger") };
+};
+const IA_LIGHT = theme("ia-light", "light", pick(0));
+const IA_DARK = theme("ia-dark", "dark", pick(1));
 
 /** The grammars we load, by every name a Markdown fence might use. Anything else shows as plain, styled text. */
 /** Ruby, kept small: Shiki's grammar embeds a dozen others (over a megabyte). Enough for the examples we show. */
@@ -85,12 +91,12 @@ export async function decorate(pre: HTMLPreElement) {
   if (named === "mermaid") { await import("./diagram").then((d) => d.drawDiagram(pre, text)); return; }   // drawn, source kept beneath
   const html = await highlight(text.replace(/\n$/, ""), lang);
   const frame = document.createElement("div");
-  frame.className = "code-block not-prose my-4 overflow-hidden rounded-xl border bg-muted/60";
+  frame.className = "code-block not-prose my-4 overflow-hidden rounded-xl border bg-surface/60";
   const head = document.createElement("div");
-  head.className = "flex items-center gap-2 border-b px-3 py-1.5 text-[11px] font-medium text-muted-foreground";
+  head.className = "flex items-center gap-2 border-b px-3 py-1.5 text-[11px] font-medium text-muted";
   const name = document.createElement("span"); name.className = "font-mono"; name.textContent = named ?? (lang ?? "text");
   const copy = document.createElement("button");
-  copy.type = "button"; copy.className = "ml-auto rounded-full px-2 py-0.5 font-semibold hover:bg-muted"; copy.textContent = "Copy";
+  copy.type = "button"; copy.className = "ml-auto rounded-full px-2 py-0.5 font-semibold hover:bg-surface"; copy.textContent = "Copy";
   copy.addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(text); copy.textContent = "Copied"; } catch { copy.textContent = "Select and copy"; }
     setTimeout(() => (copy.textContent = "Copy"), 2000);

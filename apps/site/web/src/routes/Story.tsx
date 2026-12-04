@@ -34,7 +34,7 @@ export default function Story() {
   const d = () => q.data;
   return (
     <Show when={d()} fallback={<Skeleton class="h-96" />}>
-      <PageHeader title={<>Your <span class="vibrant-text">story</span></>}
+      <PageHeader title={<>Your <span class="text-beacon-ink">story</span></>}
         subtitle="Where you've lived, the places you love and keep going back to, how your favourites changed with every move, and how you stack up against other explorers"
         actions={<><ExportLinks href={(f) => `/story/export.${f}?list=all`} name="Your story - every list" /><CompareBox /></>} />
       <div class="mb-6 grid grid-cols-2 gap-4 md:grid-cols-5">
@@ -68,7 +68,7 @@ function CompareBox() {
     <form class="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); const h = handle().trim().replace(/^@/, "");
       if (h) navigate({ to: "/story/compare/$handle", params: { handle: h } }); }}>
       <input value={handle()} onInput={(e) => setHandle(e.currentTarget.value)} placeholder="explorer handle" aria-label="Compare with explorer"
-        class="w-40 rounded-full border bg-background px-3 py-1.5 text-sm" />
+        class="w-40 rounded-full border bg-paper px-3 py-1.5 text-sm" />
       <Button size="sm" variant="outline" type="submit"><Users class="h-4 w-4" />Compare</Button>
     </form>
   );
@@ -91,40 +91,40 @@ function ProposedLists(props: { lists: any[]; writes: boolean }) {
     properties: { id: p.id, name: `#${i + 1} ${p.name}`, category: p.category ?? "", city: p.city ?? "", rating: p.score, ratings: p.checkins,
       visited: true, rank: i + 1 } })) });
   const cols: Col[] = [
-    { id: "rank", header: "#", cell: (c) => <span class="tabular-nums text-muted-foreground">{c.row.index + 1}</span> },
-    { accessorKey: "name", header: "Place", cell: (c) => <div><GmapsLink id={c.row.original.id} name={c.row.original.name} class="mr-1 align-[-2px]" /><a href={venueUrl(c.row.original.id)} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a>
-      <div class="text-xs text-muted-foreground">{c.row.original.category}</div></div> },
-    { accessorKey: "city", header: "Where", cell: (c) => <div>{c.getValue() ?? "—"}<div class="flex items-center gap-1 text-xs text-muted-foreground"><Flag cc={c.row.original.cc} country={c.row.original.country} />{c.row.original.country}</div></div> },
+    { id: "rank", header: "#", cell: (c) => <span class="tabular-nums text-muted">{c.row.index + 1}</span> },
+    { accessorKey: "name", header: "Place", cell: (c) => <div><GmapsLink id={c.row.original.id} name={c.row.original.name} class="mr-1 align-[-2px]" /><a href={venueUrl(c.row.original.id)} target="_blank" rel="noopener" class="font-medium hover:text-sky-ink">{c.getValue()}</a>
+      <div class="text-xs text-muted">{c.row.original.category}</div></div> },
+    { accessorKey: "city", header: "Where", cell: (c) => <div>{c.getValue() ?? "—"}<div class="flex items-center gap-1 text-xs text-muted"><Flag cc={c.row.original.cc} country={c.row.original.country} />{c.row.original.country}</div></div> },
     { accessorKey: "checkins", header: "Checkins", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
     { accessorKey: "years", header: "Years", meta: { class: "text-right tabular-nums" } },
     { accessorKey: "trips", header: "Trips", meta: { class: "text-right tabular-nums" } },
     { accessorKey: "where", header: "", cell: (c) => <span class="flex gap-1">{c.getValue() === "home" ? <Badge variant="ok">home</Badge> : <Badge variant="blue">away</Badge>}
       {c.row.original.liked ? <Badge variant="accent">liked</Badge> : null}</span> },
-    { accessorKey: "last", header: "Last", cell: (c) => <span class="text-xs text-muted-foreground">{date(c.getValue(), 10)}</span> },
+    { accessorKey: "last", header: "Last", cell: (c) => <span class="text-xs text-muted">{date(c.getValue(), 10)}</span> },
   ];
   return (
-    <Card class="mb-6"><CardHeader title={<span class="flex items-center gap-2"><BookOpen class="h-4 w-4 text-primary" />Lists we'd make for you</span>}
+    <Card class="mb-6"><CardHeader title={<span class="flex items-center gap-2"><BookOpen class="h-4 w-4 text-sky-ink" />Lists we'd make for you</span>}
         subtitle="Ranked by how often, over how many years and trips you've been, and what you liked. Preview, download, or publish one to your Foursquare account." />
       <CardContent>
         <div class="mb-4 flex flex-wrap gap-1.5">
           <For each={props.lists}>{(l) => { const Icon = LIST_ICON[l.key] ?? Sparkles; return (
             <button onClick={() => { setKey(l.key); setNote(""); }}
-              class={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs ring-1 ring-border ${key() === l.key ? "vibrant text-primary-foreground ring-0" : "hover:bg-muted"}`}>
-              <Icon class="h-3.5 w-3.5" />{SHORT[l.key]} <span class="opacity-70">{l.places.length}</span>{l.list_id ? <span class="ml-0.5 h-1.5 w-1.5 rounded-full bg-ok" /> : null}</button>); }}</For>
+              class={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs ring-1 ring-line ${key() === l.key ? "bg-action text-on-action ring-0" : "hover:bg-surface"}`}>
+              <Icon class="h-3.5 w-3.5" />{SHORT[l.key]} <span class="opacity-70">{l.places.length}</span>{l.list_id ? <span class="ml-0.5 h-1.5 w-1.5 rounded-full bg-sea-ink" /> : null}</button>); }}</For>
         </div>
         <Reveal on={key()}><Show when={cur()}>{(l) => <>
           <div class="mb-3 flex flex-wrap items-center gap-2">
-            <div class="min-w-0 flex-1"><div class="font-semibold">{l().title}</div><div class="text-xs text-muted-foreground">{l().description}</div></div>
+            <div class="min-w-0 flex-1"><div class="font-semibold">{l().title}</div><div class="text-xs text-muted">{l().description}</div></div>
             <ExportLinks href={(f) => `/story/export.${f}?list=${l().key}`} name={l().title} view={viewOf(l().places)} />
-            <Show when={l().url}><a href={l().url} target="_blank" rel="noopener" class="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs ring-1 ring-border hover:bg-muted">
+            <Show when={l().url}><a href={l().url} target="_blank" rel="noopener" class="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs ring-1 ring-line hover:bg-surface">
               <ExternalLink class="h-3.5 w-3.5" />On Foursquare · {n(l().published)}</a></Show>
-            <Show when={props.writes} fallback={<Link to="/account" class="text-xs text-primary underline">Turn on publishing in Account</Link>}>
+            <Show when={props.writes} fallback={<Link to="/account" class="text-xs text-sky-ink underline">Turn on publishing in Account</Link>}>
               <Show when={l().selected} fallback={<Button size="sm" disabled={act.isPending || !l().places.length} onClick={() => act.mutate({ key: l().key, on: true })}>Publish to Foursquare</Button>}>
                 <Button size="sm" variant="ghost" disabled={act.isPending} onClick={() => act.mutate({ key: l().key, on: false })}>Stop updating</Button></Show>
             </Show>
           </div>
-          <Show when={note()}><p role="status" class="mb-3 text-xs text-muted-foreground">{note()}</p></Show>
-          <Show when={l().places.length} fallback={<p class="py-6 text-center text-sm text-muted-foreground">
+          <Show when={note()}><p role="status" class="mb-3 text-xs text-muted">{note()}</p></Show>
+          <Show when={l().places.length} fallback={<p class="py-6 text-center text-sm text-muted">
             {l().key === "home" ? "No home detected yet, or no place near it you've been to 3+ times." : l().key === "away" ? "No place you've returned to on two different trips yet."
               : l().key === "liked" ? "No liked place you've been to twice yet." : "Nothing here yet."}</p>}>
             <div class="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
@@ -139,17 +139,17 @@ function ProposedLists(props: { lists: any[]; writes: boolean }) {
 
 function Eras(props: { eras: any[]; years: any[] }) {
   return (
-    <Card class="mb-6"><CardHeader title={<span class="flex items-center gap-2"><Home class="h-4 w-4 text-primary" />Eras of your story</span>}
+    <Card class="mb-6"><CardHeader title={<span class="flex items-center gap-2"><Home class="h-4 w-4 text-sky-ink" />Eras of your story</span>}
         subtitle="Each period you lived somewhere: the cities you spent time in, where you travelled and your go-to spots" />
       <CardContent>
-        <Show when={props.eras.length} fallback={<p class="text-sm text-muted-foreground">No home detected yet.</p>}>
+        <Show when={props.eras.length} fallback={<p class="text-sm text-muted">No home detected yet.</p>}>
           <ol class="relative space-y-5 border-l pl-6">
             <For each={[...props.eras].reverse()}>{(e: any) => (
               <li class="relative">
-                <span class="absolute -left-[31px] top-1 grid h-4 w-4 place-items-center rounded-full vibrant ring-4 ring-card" />
+                <span class="absolute -left-[31px] top-1 grid h-4 w-4 place-items-center rounded-full bg-action text-on-action ring-4 ring-paper" />
                 <div class="flex flex-wrap items-baseline gap-x-3">
-                  <h3 class="font-display text-xl font-semibold"><a href={exploreUrl({ near: nearOf(e.home, e.country) })} target="_blank" rel="noopener" class="hover:text-primary"><Flag country={e.country} class="mr-1.5" />{e.home}</a><span class="text-muted-foreground">{e.country ? `, ${e.country}` : ""}</span></h3>
-                  <span class="text-xs text-muted-foreground">{span(e.from, e.to)} · {e.months} months · {n(e.checkins)} checkins · {e.trips} trips · {e.countries} countries</span>
+                  <h3 class="font-display text-xl font-semibold"><a href={exploreUrl({ near: nearOf(e.home, e.country) })} target="_blank" rel="noopener" class="hover:text-sky-ink"><Flag country={e.country} class="mr-1.5" />{e.home}</a><span class="text-muted">{e.country ? `, ${e.country}` : ""}</span></h3>
+                  <span class="text-xs text-muted">{span(e.from, e.to)} · {e.months} months · {n(e.checkins)} checkins · {e.trips} trips · {e.countries} countries</span>
                 </div>
                 <div class="mt-2 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
                   <Mini title="Favourites of this era" rows={(e.favourites ?? []).map((s: any) => [`${s.name}${s.where === "away" ? " ✈" : ""}`, s.era_checkins])} />
@@ -158,8 +158,8 @@ function Eras(props: { eras: any[]; years: any[] }) {
                   <Mini title="Where you travelled" rows={e.travel.map((c: any) => [`${c.city}, ${c.country}`, c.checkins])} />
                 </div>
                 <Show when={(e.categories ?? []).length}>
-                  <div class="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
-                    <span>Most: </span><For each={e.categories}>{(c: any) => <span class="rounded-full bg-muted px-2 py-0.5">{c.name}</span>}</For>
+                  <div class="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
+                    <span>Most: </span><For each={e.categories}>{(c: any) => <span class="rounded-full bg-surface px-2 py-0.5">{c.name}</span>}</For>
                     <span class="ml-1">· {e.new_share}% of checkins at new places</span>
                   </div>
                 </Show>
@@ -168,13 +168,13 @@ function Eras(props: { eras: any[]; years: any[] }) {
         </Show>
         <Show when={props.years.length}>
           <div class="mt-6">
-            <div class="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Your #1 city, year by year</div>
+            <div class="mb-2 text-xs font-semibold text-muted">Your #1 city, year by year</div>
             <div class="flex gap-1.5 overflow-x-auto pb-2">
               <For each={props.years}>{(y: any) => (
                 <div class="min-w-28 rounded-xl border p-2.5 text-xs">
                   <div class="font-semibold tabular-nums">{y.year}</div>
-                  <div class="truncate font-medium text-primary">{y.cities[0]?.city ?? "—"}</div>
-                  <div class="truncate text-muted-foreground">{y.cities.slice(1).map((c: any) => c.city).join(" · ")}</div>
+                  <div class="truncate font-medium text-sky-ink">{y.cities[0]?.city ?? "—"}</div>
+                  <div class="truncate text-muted">{y.cities.slice(1).map((c: any) => c.city).join(" · ")}</div>
                 </div>)}</For>
             </div>
           </div>
@@ -185,11 +185,11 @@ function Eras(props: { eras: any[]; years: any[] }) {
 
 function Mini(props: { title: string; rows: [string, number][] }) {
   return (
-    <div class="rounded-xl bg-muted/50 p-3">
-      <div class="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{props.title}</div>
-      <Show when={props.rows.length} fallback={<div class="text-xs text-muted-foreground">—</div>}>
+    <div class="rounded-xl bg-surface/50 p-3">
+      <div class="mb-1.5 text-[10px] font-semibold text-muted">{props.title}</div>
+      <Show when={props.rows.length} fallback={<div class="text-xs text-muted">—</div>}>
         <ol class="space-y-1 text-sm"><For each={props.rows}>{([name, v]) =>
-          <li class="flex justify-between gap-2"><span class="truncate">{name}</span><span class="tabular-nums text-muted-foreground">{n(v)}</span></li>}</For></ol>
+          <li class="flex justify-between gap-2"><span class="truncate">{name}</span><span class="tabular-nums text-muted">{n(v)}</span></li>}</For></ol>
       </Show>
     </div>
   );
@@ -197,8 +197,8 @@ function Mini(props: { title: string; rows: [string, number][] }) {
 
 /** A city or region linked to Explore, with its country's flag underneath (and a note if it was home). */
 const placeCell = (homeNote: string) => (c: any) => (
-  <div><a href={exploreUrl({ near: nearOf(c.getValue(), c.row.original.country) })} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a>
-    <div class="flex items-center gap-1 text-xs text-muted-foreground"><Flag cc={c.row.original.cc} country={c.row.original.country} />{c.row.original.country}{c.row.original.home ? homeNote : ""}</div></div>);
+  <div><a href={exploreUrl({ near: nearOf(c.getValue(), c.row.original.country) })} target="_blank" rel="noopener" class="font-medium hover:text-sky-ink">{c.getValue()}</a>
+    <div class="flex items-center gap-1 text-xs text-muted"><Flag cc={c.row.original.cc} country={c.row.original.country} />{c.row.original.country}{c.row.original.home ? homeNote : ""}</div></div>);
 
 function Recurring(props: { cities: any[]; regions: any[]; community?: any }) {
   const [by, setBy] = createSignal<"cities" | "regions">("cities");
@@ -209,16 +209,16 @@ function Recurring(props: { cities: any[]; regions: any[]; community?: any }) {
     { accessorKey: "years", header: "Years", meta: { class: "text-right tabular-nums" } },
     { accessorKey: "checkins", header: "Checkins", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
     { accessorKey: "places", header: "Places", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
-    { id: "span", header: "Since", cell: (c) => <span class="text-xs text-muted-foreground">{date(c.row.original.first, 4)}–{date(c.row.original.last, 4)}</span> },
+    { id: "span", header: "Since", cell: (c) => <span class="text-xs text-muted">{date(c.row.original.first, 4)}–{date(c.row.original.last, 4)}</span> },
     { id: "community", header: "Explorers", cell: (c) => { const x: any = comm().get(c.row.original.key);
-      return x ? <span class="text-xs tabular-nums">{x.explorers}{x.community_rank ? ` · #${x.community_rank} overall` : ""}</span> : <span class="text-xs text-muted-foreground">—</span>; } },
+      return x ? <span class="text-xs tabular-nums">{x.explorers}{x.community_rank ? ` · #${x.community_rank} overall` : ""}</span> : <span class="text-xs text-muted">—</span>; } },
   ];
   return (
-    <Card class="mb-6"><CardHeader title={<span class="flex items-center gap-2"><Plane class="h-4 w-4 text-primary" />Where you keep going back</span>}
+    <Card class="mb-6"><CardHeader title={<span class="flex items-center gap-2"><Plane class="h-4 w-4 text-sky-ink" />Where you keep going back</span>}
         subtitle="Cities and regions you've visited on two or more trips"
-        action={<div class="flex rounded-full bg-muted p-1 text-xs">
+        action={<div class="flex rounded-full bg-surface p-1 text-xs">
           <For each={[["cities", "Cities"], ["regions", "Regions"]] as const}>{([k, l]) =>
-            <button class={`rounded-full px-3 py-1 ${by() === k ? "bg-card font-medium shadow-sm" : "text-muted-foreground"}`} onClick={() => setBy(k)}>{l}</button>}</For></div>} />
+            <button class={`rounded-full px-3 py-1 ${by() === k ? "bg-paper font-medium " : "text-muted"}`} onClick={() => setBy(k)}>{l}</button>}</For></div>} />
       <CardContent><DataTable data={props[by()]} columns={cols} maxHeight={480} /></CardContent></Card>
   );
 }
@@ -228,32 +228,32 @@ const METRIC_LABEL: Record<string, string> = { countries: "Countries", cities: "
 function VsCommunity(props: { c: any }) {
   return (
     <div class="grid gap-4 lg:grid-cols-2">
-      <Card><CardHeader title={<span class="flex items-center gap-2"><Users class="h-4 w-4 text-primary" />You and {n(props.c.members)} explorers</span>}
+      <Card><CardHeader title={<span class="flex items-center gap-2"><Users class="h-4 w-4 text-sky-ink" />You and {n(props.c.members)} explorers</span>}
           subtitle="Your percentile among approved members (100 = the most)" />
         <CardContent class="space-y-3">
           <For each={Object.entries(props.c.percentiles)}>{([k, v]: [string, any]) => (
             <div><div class="mb-1 flex justify-between text-sm"><span>{METRIC_LABEL[k] ?? k}</span>
-              <span class="text-xs text-muted-foreground tabular-nums">you {n(v.you)} · median {n(v.median)} · {v.percentile}th percentile</span></div>
+              <span class="text-xs text-muted tabular-nums">you {n(v.you)} · median {n(v.median)} · {v.percentile}th percentile</span></div>
               <Progress value={v.percentile} /></div>)}</For>
         </CardContent></Card>
       <Card><CardHeader title="Your cities, through the community's eyes" subtitle="Explorers who've been, your rank there, and the community favourites you've seen" />
         <CardContent class="space-y-2">
           <For each={props.c.cities.slice(0, 10)}>{(c: any) => (
             <div class="flex items-center gap-3 rounded-xl border p-2.5 text-sm">
-              <div class="min-w-0 flex-1"><div class="truncate font-medium"><Flag cc={c.cc} country={c.country} class="mr-1.5" />{c.name}<span class="text-muted-foreground">, {c.country}</span></div>
-                <div class="text-xs text-muted-foreground">{c.explorers} explorer{c.explorers === 1 ? "" : "s"} · you're #{c.your_rank} by checkins{c.community_rank ? ` · #${c.community_rank} city overall` : ""}</div></div>
+              <div class="min-w-0 flex-1"><div class="truncate font-medium"><Flag cc={c.cc} country={c.country} class="mr-1.5" />{c.name}<span class="text-muted">, {c.country}</span></div>
+                <div class="text-xs text-muted">{c.explorers} explorer{c.explorers === 1 ? "" : "s"} · you're #{c.your_rank} by checkins{c.community_rank ? ` · #${c.community_rank} city overall` : ""}</div></div>
               <Show when={c.community_favourites}><div class="text-right text-xs"><div class="font-semibold tabular-nums">{c.favourites_seen}/{c.community_favourites}</div>
-                <div class="text-muted-foreground">favourites seen</div></div></Show>
+                <div class="text-muted">favourites seen</div></div></Show>
             </div>)}</For>
         </CardContent></Card>
       <Show when={props.c.twins.length}>
         <Card class="lg:col-span-2"><CardHeader title="Explorers who share your cities" subtitle="Public profiles only · compare side by side" />
           <CardContent class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             <For each={props.c.twins}>{(t: any) => (
-              <Link to="/story/compare/$handle" params={{ handle: t.handle }} class="flex items-center gap-3 rounded-xl border p-3 hover:border-primary/40 hover:bg-muted/50">
-                <img src={t.photo || ""} alt="" class="h-9 w-9 rounded-full bg-muted object-cover" />
+              <Link to="/story/compare/$handle" params={{ handle: t.handle }} class="flex items-center gap-3 rounded-xl border p-3 hover:border-action/40 hover:bg-surface/50">
+                <img src={t.photo || ""} alt="" class="h-9 w-9 rounded-full bg-surface object-cover" />
                 <div class="min-w-0 flex-1"><div class="truncate font-medium">{t.name}</div>
-                  <div class="truncate text-xs text-muted-foreground">{t.shared} shared · {t.cities.join(", ")}</div></div>
+                  <div class="truncate text-xs text-muted">{t.shared} shared · {t.cities.join(", ")}</div></div>
               </Link>)}</For>
           </CardContent></Card>
       </Show>
@@ -269,15 +269,15 @@ function Lived(props: { lived: any[] }) {
   const years = (m: number) => m >= 12 ? `${Math.round(m / 1.2) / 10} years` : `${m} months`;
   return (
     <Show when={props.lived.length}>
-      <section class="poster-band mb-6 rounded-[24px] p-5 text-white md:p-6" data-testid="lived">
-        <div class="eyebrow text-mint"><MapPin class="mr-1 inline h-3.5 w-3.5" />Places you lived</div>
+      <section class="band-navy mb-6 rounded-[24px] p-5 text-white md:p-6" data-testid="lived">
+        <div class="t-label text-sea"><MapPin class="mr-1 inline h-3.5 w-3.5" />Places you lived</div>
         <h2 class="font-display mt-1 text-3xl font-semibold">{props.lived.length} home{props.lived.length === 1 ? "" : "s"}, and the spots you made your own</h2>
         <p class="mt-1 text-sm text-white/65">Longest first. Stays under about five weeks count as travel, not a home.</p>
         <div class="mt-4 grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <div class="overflow-hidden rounded-xl ring-1 ring-white/10"><MapView data={geo() as any} mode="checkins" height={380} fitOnData /></div>
           <div class="max-h-[380px] space-y-3 overflow-auto pr-1">
             <For each={props.lived}>{(h: any, i) => (
-              <div class={`rounded-xl p-3 ring-1 ${i() === 0 ? "bg-white/15 ring-mint/50" : "bg-white/5 ring-white/10"}`}>
+              <div class={`rounded-xl p-3 ring-1 ${i() === 0 ? "bg-white/15 ring-sea/50" : "bg-white/5 ring-white/10"}`}>
                 <div class="flex flex-wrap items-baseline justify-between gap-2">
                   <div class="font-semibold"><Flag country={h.country} class="mr-1.5" />{h.home}<span class="text-white/60">{h.country ? `, ${h.country}` : ""}</span></div>
                   <div class="text-xs text-white/60">{years(h.months)} · {n(h.checkins)} checkins</div>
@@ -302,7 +302,7 @@ function LovedCities(props: { rows: any[] }) {
     { accessorKey: "places", header: "Places", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
   ];
   return (
-    <Card><CardHeader title={<span class="flex items-center gap-2"><Heart class="h-4 w-4 text-primary" />Cities you loved</span>}
+    <Card><CardHeader title={<span class="flex items-center gap-2"><Heart class="h-4 w-4 text-sky-ink" />Cities you loved</span>}
         subtitle="Where you keep returning and spend the most days" />
       <CardContent><DataTable data={props.rows} columns={cols} maxHeight={420} search={false} /></CardContent></Card>
   );
@@ -310,15 +310,15 @@ function LovedCities(props: { rows: any[] }) {
 
 function Unloved(props: { rows: any[]; synced: boolean }) {
   const cols: Col[] = [
-    { accessorKey: "name", header: "Place", cell: (c) => <div><GmapsLink id={c.row.original.id} name={c.row.original.name} class="mr-1 align-[-2px]" /><a href={venueUrl(c.row.original.id)} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a>
-      <div class="text-xs text-muted-foreground">{c.row.original.category}{c.row.original.city ? ` · ${c.row.original.city}` : ""}</div></div> },
+    { accessorKey: "name", header: "Place", cell: (c) => <div><GmapsLink id={c.row.original.id} name={c.row.original.name} class="mr-1 align-[-2px]" /><a href={venueUrl(c.row.original.id)} target="_blank" rel="noopener" class="font-medium hover:text-sky-ink">{c.getValue()}</a>
+      <div class="text-xs text-muted">{c.row.original.category}{c.row.original.city ? ` · ${c.row.original.city}` : ""}</div></div> },
     { accessorKey: "checkins", header: "Checkins", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
     { accessorKey: "years", header: "Years", meta: { class: "text-right tabular-nums" } },
   ];
   return (
-    <Card><CardHeader title={<span class="flex items-center gap-2"><Meh class="h-4 w-4 text-primary" />Places you go a lot but never loved</span>}
+    <Card><CardHeader title={<span class="flex items-center gap-2"><Meh class="h-4 w-4 text-sky-ink" />Places you go a lot but never loved</span>}
         subtitle="5+ visits, never liked or saved, on no list you follow — the necessities and the habits" />
-      <CardContent><Show when={props.synced} fallback={<p class="py-6 text-center text-sm text-muted-foreground">Waiting for your likes and saves to sync — until then every regular would look unloved.</p>}>
+      <CardContent><Show when={props.synced} fallback={<p class="py-6 text-center text-sm text-muted">Waiting for your likes and saves to sync — until then every regular would look unloved.</p>}>
         <DataTable data={props.rows} columns={cols} maxHeight={420} search={false} /></Show></CardContent></Card>
   );
 }
@@ -349,26 +349,26 @@ function Trends(props: { rows: any[]; eras: any[] }) {
   ];
   return (
     <Show when={props.rows.length > 1}>
-      <Card class="mb-6"><CardHeader title={<span class="flex items-center gap-2"><Sparkles class="h-4 w-4 text-primary" />Trends</span>}
+      <Card class="mb-6"><CardHeader title={<span class="flex items-center gap-2"><Sparkles class="h-4 w-4 text-sky-ink" />Trends</span>}
           subtitle={<>Busiest year {peak("checkins")?.year} · most countries {peak("countries")?.year} ({peak("countries")?.countries}) · most adventurous {peak("new_share")?.year} ({peak("new_share")?.new_share}% new places) · most time away {peak("days_away")?.year} ({n(peak("days_away")?.days_away ?? 0)} days)</>} />
         <CardContent>
           <div class="mb-3 flex flex-wrap gap-1.5">
             <For each={TREND_METRICS}>{([k, l]) => <button onClick={() => setMetric(k)}
-              class={`rounded-full px-3 py-1 text-xs ring-1 ring-border ${metric() === k ? "vibrant text-primary-foreground ring-0" : "hover:bg-muted"}`}>{l}</button>}</For>
+              class={`rounded-full px-3 py-1 text-xs ring-1 ring-line ${metric() === k ? "bg-action text-on-action ring-0" : "hover:bg-surface"}`}>{l}</button>}</For>
           </div>
-          <div class="flex h-44 items-end gap-1 overflow-x-auto rounded-xl border bg-card px-2 pb-1 pt-3">
+          <div class="flex h-44 items-end gap-1 overflow-x-auto rounded-xl border bg-paper px-2 pb-1 pt-3">
             <For each={props.rows}>{(r: any, i) => {
               const changed = () => i() > 0 && homeIn(r.year) !== homeIn(props.rows[i() - 1].year);
               return (
-                <div class={`group flex h-full min-w-7 flex-1 flex-col items-center justify-end gap-1 ${changed() ? "border-l border-dashed border-primary/40" : ""}`}
+                <div class={`group flex h-full min-w-7 flex-1 flex-col items-center justify-end gap-1 ${changed() ? "border-l border-dashed border-action/40" : ""}`}
                   title={`${r.year} · ${homeIn(r.year)} · ${m()[1]}: ${m()[2](r[metric()] ?? 0)}`}>
-                  <span class="text-[9px] tabular-nums text-muted-foreground opacity-0 group-hover:opacity-100">{m()[2](r[metric()] ?? 0)}</span>
-                  <span class="w-full rounded-t bg-primary/60 group-hover:bg-primary" style={{ height: `${Math.max(2, (75 * (r[metric()] ?? 0)) / max())}%` }} />
-                  <span class="text-[9px] tabular-nums text-muted-foreground">{String(r.year).slice(2)}</span>
+                  <span class="text-[9px] tabular-nums text-muted opacity-0 group-hover:opacity-100">{m()[2](r[metric()] ?? 0)}</span>
+                  <span class="w-full rounded-t bg-action/60 group-hover:bg-action" style={{ height: `${Math.max(2, (75 * (r[metric()] ?? 0)) / max())}%` }} />
+                  <span class="text-[9px] tabular-nums text-muted">{String(r.year).slice(2)}</span>
                 </div>);
             }}</For>
           </div>
-          <p class="mb-4 mt-1 text-[11px] text-muted-foreground">Dashed lines mark a move to a new home.</p>
+          <p class="mb-4 mt-1 text-[11px] text-muted">Dashed lines mark a move to a new home.</p>
           <DataTable data={[...props.rows].reverse()} columns={cols} maxHeight={420} search={false} />
         </CardContent></Card>
     </Show>

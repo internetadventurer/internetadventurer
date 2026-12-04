@@ -26,24 +26,24 @@ export function Suggestions() {
     <Show when={(q.data?.proposals ?? []).length}>
       <Card data-testid="account-suggestions"><CardHeader title="Suggestions" subtitle="Changes your connected apps proposed to your places and check-ins. Nothing changes until you accept." />
         <CardContent class="space-y-3 text-sm">
-          <Show when={waiting().length} fallback={<p class="text-muted-foreground">Nothing waiting.</p>}>
+          <Show when={waiting().length} fallback={<p class="text-muted">Nothing waiting.</p>}>
             <ul class="divide-y rounded-2xl border">
               <For each={waiting()}>{(p) => (
                 <li class="space-y-2 px-4 py-3" data-testid="suggestion">
                   <div class="font-semibold">{p.app ?? "Your own key"} suggests a change to {p.kind === "place" ? "the place" : "your check-in at"} {p.target_name ?? p.target_id}</div>
-                  <Show when={p.note}><p class="text-muted-foreground">“{p.note}”</p></Show>
+                  <Show when={p.note}><p class="text-muted">“{p.note}”</p></Show>
                   <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs">
-                    <For each={Object.entries(p.changes ?? {})}>{([k, v]) => <><dt class="text-muted-foreground">{k.replace(/_/g, " ")}</dt><dd class="font-mono">{show(v)}</dd></>}</For>
+                    <For each={Object.entries(p.changes ?? {})}>{([k, v]) => <><dt class="text-muted">{k.replace(/_/g, " ")}</dt><dd class="font-mono">{show(v)}</dd></>}</For>
                   </dl>
                   <div class="flex gap-2"><Button size="sm" onClick={() => answer(p, true)}>Accept</Button><Button size="sm" variant="outline" onClick={() => answer(p, false)}>Decline</Button></div>
                 </li>)}</For>
             </ul>
           </Show>
           <Show when={answered().length}>
-            <details><summary class="cursor-pointer text-xs text-muted-foreground">Answered ({answered().length})</summary>
-              <ul class="mt-2 space-y-1 text-xs text-muted-foreground"><For each={answered()}>{(p) => <li>{p.app ?? "Your key"} · {p.target_name ?? p.target_id} · {p.state} {date(p.decided_at)}</li>}</For></ul></details>
+            <details><summary class="cursor-pointer text-xs text-muted">Answered ({answered().length})</summary>
+              <ul class="mt-2 space-y-1 text-xs text-muted"><For each={answered()}>{(p) => <li>{p.app ?? "Your key"} · {p.target_name ?? p.target_id} · {p.state} {date(p.decided_at)}</li>}</For></ul></details>
           </Show>
-          <Show when={note()}><p role="status" class="text-xs text-muted-foreground">{note()}</p></Show>
+          <Show when={note()}><p role="status" class="text-xs text-muted">{note()}</p></Show>
         </CardContent></Card>
     </Show>
   );

@@ -9,7 +9,7 @@ describe("content security policy", () => {
   it("allows only what a bare deployment needs", () => {
     const p = policy({});
     expect(directive(p, "connect-src")).toBe("'self' blob: https://tiles.openfreemap.org https://protomaps.github.io");
-    expect(directive(p, "script-src")).toBe("'self'");
+    expect(directive(p, "script-src")).toMatch(/^'self' 'sha256-[A-Za-z0-9+/]+=*'$/);   // and the theme script's hash, nothing else
     expect(directive(p, "frame-src")).toBe("'none'");
     expect(p).toContain("frame-ancestors 'none'");
     expect(p).toContain("object-src 'none'");
@@ -65,5 +65,12 @@ describe("content security policy", () => {
   it("allows Mapbox only while MAPBOX_PUBLIC_TOKEN is set", () => {
     expect(directive(policy({}), "connect-src")).not.toContain("https://api.mapbox.com");
     expect(directive(policy({ MAPBOX_PUBLIC_TOKEN: "pk.new" }), "connect-src")).toContain("https://api.mapbox.com");
+  });
+  it("allows exactly the theme script inline, and the page carries it byte for byte", async () => {
+    const { THEME_SCRIPT } = await import("../server/security/csp.js");
+    const { readFileSync } = await import("node:fs");
+    expect(readFileSync("web/index.html", "utf8")).toContain(`<script>${THEME_SCRIPT}</script>`);
+    expect(directive(policy({}), "script-src").split(" ").filter((s) => s.startsWith("'sha256-"))).toHaveLength(1);
+    expect(directive(policy({}), "script-src")).not.toContain("'unsafe-inline'");
   });
 });

@@ -1,5 +1,5 @@
 /**
- * The docs' look: one banner per page in the design system's poster style (night ground lit by the horizon colours, the mark, a topo pattern),
+ * The docs' look: one banner per page in the brand's style (a navy band, contour lines, the mark with its beacon pin),
  * and a check that every doc starts with its banner and links only to files that exist.
  *   pnpm exec tsx scripts/docs.ts          write docs/assets/banner-*.svg
  *   pnpm exec tsx scripts/docs.ts --check  fail on a missing banner or a broken relative link (tests/docs.test.ts runs it too)
@@ -8,12 +8,14 @@
 import { existsSync, readdirSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import tokens from "../web/src/tokens.json" with { type: "json" };
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");   // the repository root: docs/, README.md, COMPLIANCE.md
-/** The design system's palette (web/src/index.css, docs/design-system.md): the night ground and the horizon gradient. */
-export const PALETTE = { night: "#0E0B24", indigo: "#5B4BFF", violet: "#C04BFF", coral: "#FF6A4D", sky: "#C9C2FF", ink: "#0B0B1A" };
+/** The brand tokens (web/src/tokens.json, Daylight values): banners are a navy band with contour lines and a beacon pin. */
+const T = Object.fromEntries(Object.entries(tokens.shared).map(([k, v]) => [k, v[0]])) as Record<keyof typeof tokens.shared, string>;
+export const PALETTE = { navy: T.navy, beacon: T.beacon, sky: T["sky-soft"], ink: T.ink, white: T["on-navy"] };
 /** Mermaid diagrams in the docs use the same tokens as the site: atlas-soft nodes, atlas edges on nodes, ink text, ink-muted lines. */
-const MERMAID_INIT = '%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#EEEDFF", "primaryTextColor": "#0B0B1A", "primaryBorderColor": "#5B4BFF", "lineColor": "#5A5B70", "secondaryColor": "#E3F8F2", "tertiaryColor": "#F5F5FA", "fontFamily": "Inter, system-ui, sans-serif"}}}%%';
+const MERMAID_INIT = `%%{init: {"theme": "base", "themeVariables": {"primaryColor": "${T["sky-soft"]}", "primaryTextColor": "${T.ink}", "primaryBorderColor": "${T["sky-ink"]}", "lineColor": "${T.muted}", "secondaryColor": "${T["sea-soft"]}", "tertiaryColor": "${T.surface}", "fontFamily": "Atkinson Hyperlegible Next, system-ui, sans-serif"}}}%%`;
 
 /** Every doc and its banner: file, title, and the line under it. */
 export const PAGES: { file: string; slug: string; title: string; line: string; eyebrow: string }[] = [
@@ -62,31 +64,24 @@ function topo(cx: number, cy: number, rings: number, seed: number) {
   }
   return out.join("");
 }
-/** The mark (web/public/favicon.svg: a trail of dots to a pin on the horizon gradient), placed at x, y and scaled. */
+/** The mark (web/public/favicon.svg: a white trail to a beacon pin), placed at x, y and scaled. On the navy band it needs no tile. */
 const mark = (x: number, y: number, s: number) => `<g transform="translate(${x} ${y}) scale(${s})">
-<rect width="64" height="64" rx="18" fill="url(#horizon)"/>
-<path d="M14 48c6 0 8-6 13-9s11-1 15-6 2-11 2-11" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="0.1 7"/>
-<circle cx="14" cy="48" r="3.4" fill="#fff"/>
-<path d="M44 9.5c-6.1 0-11 4.8-11 10.8 0 7.6 9.4 15.1 10.1 15.7.5.4 1.3.4 1.8 0 .7-.6 10.1-8.1 10.1-15.7 0-6-4.9-10.8-11-10.8Z" fill="#fff"/>
-<circle cx="44" cy="20.3" r="4.2" fill="url(#horizon)"/></g>`;
+<path d="M14 48c6 0 8-6 13-9s11-1 15-6 2-11 2-11" fill="none" stroke="${PALETTE.white}" stroke-opacity=".6" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="0.1 7"/>
+<circle cx="14" cy="48" r="3.4" fill="${PALETTE.white}"/>
+<path d="M44 9.5c-6.1 0-11 4.8-11 10.8 0 7.6 9.4 15.1 10.1 15.7.5.4 1.3.4 1.8 0 .7-.6 10.1-8.1 10.1-15.7 0-6-4.9-10.8-11-10.8Z" fill="${PALETTE.beacon}"/>
+<circle cx="44" cy="20.3" r="4.2" fill="${PALETTE.navy}"/></g>`;
 
 export function banner(p: (typeof PAGES)[number]) {
   const big = p.slug === "readme", w = 1200, h = big ? 300 : 200;
-  const display = "'Bricolage Grotesque', Inter, -apple-system, 'Segoe UI', system-ui, sans-serif", sans = "Inter, -apple-system, 'Segoe UI', system-ui, sans-serif";
+  const display = "'Bricolage Grotesque', -apple-system, 'Segoe UI', system-ui, sans-serif", sans = "'Atkinson Hyperlegible Next', -apple-system, 'Segoe UI', system-ui, sans-serif";
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${esc(p.title)}: ${esc(p.line)}">
-<defs>
-<linearGradient id="horizon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${PALETTE.indigo}"/><stop offset=".55" stop-color="${PALETTE.violet}"/><stop offset="1" stop-color="${PALETTE.coral}"/></linearGradient>
-<radialGradient id="l1" cx=".9" cy="0" r=".7"><stop offset="0" stop-color="${PALETTE.violet}" stop-opacity=".5"/><stop offset="1" stop-color="${PALETTE.violet}" stop-opacity="0"/></radialGradient>
-<radialGradient id="l2" cx="0" cy="1" r=".8"><stop offset="0" stop-color="${PALETTE.indigo}" stop-opacity=".55"/><stop offset="1" stop-color="${PALETTE.indigo}" stop-opacity="0"/></radialGradient>
-<radialGradient id="l3" cx="1" cy="1" r=".5"><stop offset="0" stop-color="${PALETTE.coral}" stop-opacity=".4"/><stop offset="1" stop-color="${PALETTE.coral}" stop-opacity="0"/></radialGradient>
-</defs>
-<rect width="${w}" height="${h}" rx="24" fill="${PALETTE.night}"/><rect width="${w}" height="${h}" rx="24" fill="url(#l2)"/><rect width="${w}" height="${h}" rx="24" fill="url(#l1)"/><rect width="${w}" height="${h}" rx="24" fill="url(#l3)"/>
-<g fill="none" stroke="#fff" stroke-opacity=".07" stroke-width="1.2">${topo(w - 170, h / 2, big ? 9 : 6, p.slug.length)}</g>
+<rect width="${w}" height="${h}" rx="24" fill="${PALETTE.navy}"/>
+<g fill="none" stroke="${PALETTE.white}" stroke-opacity=".1" stroke-width="1.2">${topo(w - 170, h / 2, big ? 9 : 6, p.slug.length)}</g>
 ${mark(56, big ? 64 : 40, big ? 1.3 : 0.9)}
-<text x="${big ? 168 : 132}" y="${big ? 92 : 62}" fill="${PALETTE.sky}" font-family="${sans}" font-size="${big ? 18 : 15}" font-weight="700" letter-spacing="3">${esc(p.eyebrow.toUpperCase())}</text>
-<text x="${big ? 168 : 132}" y="${big ? 150 : 108}" fill="#fff" font-family="${display}" font-size="${big ? 62 : 46}" font-weight="800" letter-spacing="-1.5">${esc(p.title)}</text>
-<rect x="${big ? 168 : 132}" y="${big ? 172 : 124}" width="72" height="5" rx="2.5" fill="url(#horizon)"/>
-<text x="${big ? 168 : 132}" y="${big ? 214 : 158}" fill="#fff" fill-opacity=".78" font-family="${sans}" font-size="${big ? 22 : 18}">${esc(p.line)}</text>
+<text x="${big ? 168 : 132}" y="${big ? 92 : 62}" fill="${PALETTE.sky}" font-family="${sans}" font-size="${big ? 18 : 15}" font-weight="700">${esc(p.eyebrow)}</text>
+<text x="${big ? 168 : 132}" y="${big ? 150 : 108}" fill="${PALETTE.white}" font-family="${display}" font-size="${big ? 62 : 46}" font-weight="800" letter-spacing="-1.5">${esc(p.title)}</text>
+<rect x="${big ? 168 : 132}" y="${big ? 172 : 124}" width="72" height="5" rx="2.5" fill="${PALETTE.beacon}"/>
+<text x="${big ? 168 : 132}" y="${big ? 214 : 158}" fill="${PALETTE.white}" fill-opacity=".82" font-family="${sans}" font-size="${big ? 22 : 18}">${esc(p.line)}</text>
 ${big ? `<text x="168" y="256" fill="${PALETTE.sky}" font-family="${sans}" font-size="17">internetadventurer.com</text>` : ""}
 </svg>
 `;

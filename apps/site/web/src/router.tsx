@@ -284,9 +284,9 @@ const routerLink = (p: { href: string; class: string; children: JSX.Element }) =
 function Pending() {
   return (
     <div class="space-y-6">
-      <div class="h-56 animate-pulse rounded-[28px] vibrant opacity-30" />
-      <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 2xl:grid-cols-6">{Array.from({ length: 6 }).map(() => <div class="h-28 animate-pulse rounded-xl bg-muted" />)}</div>
-      <div class="h-64 animate-pulse rounded-xl bg-muted" />
+      <div class="h-56 animate-pulse rounded-[28px] bg-action text-on-action opacity-30" />
+      <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 2xl:grid-cols-6">{Array.from({ length: 6 }).map(() => <div class="h-28 animate-pulse rounded-xl bg-surface" />)}</div>
+      <div class="h-64 animate-pulse rounded-xl bg-surface" />
     </div>
   );
 }

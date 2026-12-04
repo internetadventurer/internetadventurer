@@ -9,20 +9,20 @@ import { HUBS } from "~/lib/hubs";
 
 const SIGNUP = "/authentication/signup";
 const Free = () => (
-  <div class="night topo mt-8 rounded-[28px] p-8 text-center text-white ring-1 ring-white/10" data-testid="free-cta">
+  <div class="band-navy mt-8 rounded-[28px] p-8 text-center text-white ring-1 ring-white/10" data-testid="free-cta">
     <div class="font-display text-3xl font-semibold">Free and open data, all of it.</div>
     <p class="mx-auto mt-2 text-sm text-white/75">No subscription, no ads, nothing sold, and the code is open source. Create your account, connect your history, and your map fills in on its own.</p>
-    <a href={SIGNUP} class="aurora mt-5 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold">Create your free account <ArrowRight class="h-4 w-4" /></a>
+    <a href={SIGNUP} class="bg-action text-on-action shadow-lift-hover mt-5 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold">Create your free account <ArrowRight class="h-4 w-4" /></a>
   </div>
 );
 const Hero = (p: { eyebrow: string; title: string; text: string }) => (
-  <header class="poster mb-8 rounded-[28px] px-6 py-10 md:px-10 md:py-14">
-    <div class="text-xs font-semibold uppercase tracking-[0.18em] text-primary">{p.eyebrow}</div>
+  <header class="page-header mb-8 rounded-[28px] px-6 py-10 md:px-10 md:py-14">
+    <div class="text-xs font-semibold tracking-[0.18em] text-sky-ink">{p.eyebrow}</div>
     <h1 class="mt-2 font-display text-4xl font-semibold leading-tight md:text-5xl">{p.title}</h1>
-    <p class="mt-4 text-base text-muted-foreground">{p.text}</p>
+    <p class="mt-4 text-base text-muted">{p.text}</p>
     <div class="mt-6 flex flex-wrap gap-3">
-      <a href={SIGNUP} class="aurora inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold">Create your free account</a>
-      <Link to="/games" class="inline-flex items-center gap-2 rounded-full border bg-card px-5 py-2.5 text-sm font-semibold">Play without an account</Link>
+      <a href={SIGNUP} class="bg-action text-on-action shadow-lift-hover inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold">Create your free account</a>
+      <Link to="/games" class="inline-flex items-center gap-2 rounded-full border bg-paper px-5 py-2.5 text-sm font-semibold">Play without an account</Link>
     </div>
   </header>
 );
@@ -69,23 +69,23 @@ export function UseCases() {
         text="Internet Adventurer is your life in places, and the open guide to every place: one archive from every app and device you've used, shared only as precisely as you choose, beside an open guide to who runs what in every place, every fact with its source. Free, on open data, and open source." />
       <div class="grid gap-4 md:grid-cols-2">
         <For each={CASES}>{(c, i) => (
-          <section class="rounded-[24px] border bg-card p-6" id={`case-${i() + 1}`}>
-            <div class="flex items-center gap-3"><div class="grid h-11 w-11 place-items-center rounded-xl bg-primary/10 text-primary"><c.icon class="h-5 w-5" /></div>
+          <section class="rounded-[24px] border bg-paper p-6" id={`case-${i() + 1}`}>
+            <div class="flex items-center gap-3"><div class="grid h-11 w-11 place-items-center rounded-xl bg-action/10 text-sky-ink"><c.icon class="h-5 w-5" /></div>
               <h2 class="font-display text-xl font-semibold">{c.title}</h2></div>
-            <p class="mt-3 text-sm text-muted-foreground">{c.text}</p>
-            <ul class="mt-4 flex flex-wrap gap-2"><For each={c.points}>{(p) => <li class="rounded-full bg-muted px-3 py-1 text-xs">{p}</li>}</For></ul>
+            <p class="mt-3 text-sm text-muted">{c.text}</p>
+            <ul class="mt-4 flex flex-wrap gap-2"><For each={c.points}>{(p) => <li class="rounded-full bg-surface px-3 py-1 text-xs">{p}</li>}</For></ul>
           </section>)}</For>
       </div>
       <section class="mt-8" data-testid="next">
         <h2 class="font-display text-2xl font-semibold">Where it's headed</h2>
-        <p class="mt-1 text-sm text-muted-foreground">Built in the open, one phase at a time: intelligence only on top of a merged archive you control. <Link to="/open/vision" class="text-primary underline">The full roadmap</Link></p>
+        <p class="mt-1 text-sm text-muted">Built in the open, one phase at a time: intelligence only on top of a merged archive you control. <Link to="/open/vision" class="text-sky-ink underline">The full roadmap</Link></p>
         <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <For each={NEXT}>{(x) => (
-            <div class="rounded-2xl border border-dashed bg-card p-4"><div class="font-semibold">{x.title}</div>
-              <p class="mt-1.5 text-sm text-muted-foreground">{x.text}</p></div>)}</For>
+            <div class="rounded-2xl border border-dashed bg-paper p-4"><div class="font-semibold">{x.title}</div>
+              <p class="mt-1.5 text-sm text-muted">{x.text}</p></div>)}</For>
         </div>
       </section>
-      <p class="mt-8 text-center text-sm"><Link to="/features" class="font-semibold text-primary underline">See every feature →</Link></p>
+      <p class="mt-8 text-center text-sm"><Link to="/features" class="font-semibold text-sky-ink underline">See every feature →</Link></p>
       <Free />
     </div>
   );
@@ -111,15 +111,15 @@ export function Features() {
       <For each={HUBS.filter((h) => h.pages.length)}>{(h) => (
         <section class="mb-8" id={h.id}>
           <div class="mb-3 flex items-end justify-between gap-4">
-            <div><h2 class="font-display text-2xl font-semibold">{h.label}</h2><p class="text-sm text-muted-foreground">{h.blurb}</p></div>
-            <Link to={h.to as any} class="hidden shrink-0 text-sm font-semibold text-primary sm:block">Open {h.short} →</Link>
+            <div><h2 class="font-display text-2xl font-semibold">{h.label}</h2><p class="text-sm text-muted">{h.blurb}</p></div>
+            <Link to={h.to as any} class="hidden shrink-0 text-sm font-semibold text-sky-ink sm:block">Open {h.short} →</Link>
           </div>
           <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <For each={h.pages.filter((p) => !["/features", "/use-cases"].includes(p.to))}>{(p) => (
-              <Link to={p.to as any} class="rounded-3xl border bg-card p-4 transition hover:border-primary/40">
-                <div class="flex items-center gap-2 font-semibold"><p.icon class="h-4 w-4 text-primary" />{p.label}
-                  <Show when={!p.public}><Lock class="ml-auto h-3.5 w-3.5 text-muted-foreground" aria-label="with a free account" /></Show></div>
-                <p class="mt-1.5 text-sm text-muted-foreground">{p.blurb}</p>
+              <Link to={p.to as any} class="rounded-3xl border bg-paper p-4 transition hover:border-action/40">
+                <div class="flex items-center gap-2 font-semibold"><p.icon class="h-4 w-4 text-sky-ink" />{p.label}
+                  <Show when={!p.public}><Lock class="ml-auto h-3.5 w-3.5 text-muted" aria-label="with a free account" /></Show></div>
+                <p class="mt-1.5 text-sm text-muted">{p.blurb}</p>
               </Link>)}</For>
           </div>
         </section>)}</For>
@@ -127,10 +127,10 @@ export function Features() {
         <h2 class="mb-3 font-display text-2xl font-semibold">Under the hood</h2>
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <For each={PLATFORM}>{(f) => (
-            <div class="rounded-3xl border bg-card p-4"><div class="flex items-center gap-2 font-semibold"><f.icon class="h-4 w-4 text-primary" />{f.title}</div>
-              <p class="mt-1.5 text-sm text-muted-foreground">{f.text}</p></div>)}</For>
+            <div class="rounded-3xl border bg-paper p-4"><div class="flex items-center gap-2 font-semibold"><f.icon class="h-4 w-4 text-sky-ink" />{f.title}</div>
+              <p class="mt-1.5 text-sm text-muted">{f.text}</p></div>)}</For>
         </div>
-        <p class="mt-3 text-xs text-muted-foreground"><Lock class="inline h-3 w-3" /> marks views that fill in from your own history once you sign in, free.</p>
+        <p class="mt-3 text-xs text-muted"><Lock class="inline h-3 w-3" /> marks views that fill in from your own history once you sign in, free.</p>
       </section>
       <Free />
     </div>

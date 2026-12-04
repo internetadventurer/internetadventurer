@@ -27,17 +27,17 @@ export default function PhotoLibrary() {
   const unlabelled = () => d()?.kinds.find((k: any) => k.kind === "unlabelled")?.photos ?? 0;
   return (
     <>
-      <PageHeader title={<>Photo <span class="vibrant-text">library</span></>}
+      <PageHeader title={<>Photo <span class="text-beacon-ink">library</span></>}
         subtitle="Every photo of yours, with where and when it was taken, what kind of scene it is, and where it came from. Only you see this page." />
       <div class="mb-4"><Outcome note={a.note()} err={a.err()} /></div>
       <Show when={d()} fallback={<Skeleton class="h-96" />}>
-        <Show when={d().total} fallback={<Card class="p-6 text-sm">No photos yet. They arrive with your Foursquare history, or link Immich or PhotoPrism, or upload, in <Link to="/account" class="text-primary hover:underline">Account</Link>.</Card>}>
-          <p class="mb-3 text-sm text-muted-foreground" data-testid="library-summary">{d().total.toLocaleString("en-US")} photos · {pct()}% have a place, a date and a kind · every one with its source</p>
+        <Show when={d().total} fallback={<Card class="p-6 text-sm">No photos yet. They arrive with your Foursquare history, or link Immich or PhotoPrism, or upload, in <Link to="/account" class="text-sky-ink hover:underline">Account</Link>.</Card>}>
+          <p class="mb-3 text-sm text-muted" data-testid="library-summary">{d().total.toLocaleString("en-US")} photos · {pct()}% have a place, a date and a kind · every one with its source</p>
           <div class="mb-4 flex flex-wrap items-center gap-1.5" role="group" aria-label="Show">
             <For each={d().years}>{(y: any) => <button type="button" class={pill(d().year === y.year)} aria-pressed={d().year === y.year ? "true" : "false"} onClick={() => setFilter({ year: y.year })}>{y.year} <span class="opacity-70">{y.photos}</span></button>}</For>
-            <label class="ml-2 text-xs">Kind <select class="ml-1 rounded-full border bg-card px-2 py-1 text-xs" value={filter().kind ?? ""} onChange={(e) => setFilter(e.currentTarget.value ? { kind: e.currentTarget.value } : {})}>
+            <label class="ml-2 text-xs">Kind <select class="ml-1 rounded-full border bg-paper px-2 py-1 text-xs" value={filter().kind ?? ""} onChange={(e) => setFilter(e.currentTarget.value ? { kind: e.currentTarget.value } : {})}>
               <option value="">any</option><For each={d().all_kinds}>{(k: string) => <option value={k}>{k}</option>}</For></select></label>
-            <label class="text-xs">Source <select class="ml-1 rounded-full border bg-card px-2 py-1 text-xs" value={filter().source ?? ""} onChange={(e) => setFilter(e.currentTarget.value ? { source: e.currentTarget.value } : {})}>
+            <label class="text-xs">Source <select class="ml-1 rounded-full border bg-paper px-2 py-1 text-xs" value={filter().source ?? ""} onChange={(e) => setFilter(e.currentTarget.value ? { source: e.currentTarget.value } : {})}>
               <option value="">any</option><For each={d().sources}>{(s: any) => <option value={s.source}>{s.source}</option>}</For></select></label>
             <Show when={unlabelled()}><button type="button" class={pill(Boolean(filter().unlabelled))} aria-pressed={filter().unlabelled ? "true" : "false"} onClick={() => setFilter({ unlabelled: !filter().unlabelled })}>Unlabelled {unlabelled()}</button></Show>
             <Show when={d().ai.available && unlabelled()}>
@@ -48,15 +48,15 @@ export default function PhotoLibrary() {
           <Card><CardContent class="pt-5">
             <ul class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5" data-testid="library-grid">
               <For each={d().photos}>{(p: any) => <li class="space-y-1 text-xs">
-                <Show when={p.thumb} fallback={<div class="flex aspect-square items-center justify-center rounded-xl bg-muted text-muted-foreground">No preview</div>}>
+                <Show when={p.thumb} fallback={<div class="flex aspect-square items-center justify-center rounded-xl bg-surface text-muted">No preview</div>}>
                   <img src={p.thumb} alt={`${p.kind ?? "Photo"}${p.place ? ` at ${p.place}` : p.city ? ` in ${p.city}` : ""}, ${p.date}`} loading="lazy" width="200" height="200" class="aspect-square w-full rounded-xl object-cover" /></Show>
                 <p class="truncate font-medium">{p.place ?? p.city ?? "Somewhere"}</p>
-                <p class="text-muted-foreground">{p.date} · {p.source_label}</p>
+                <p class="text-muted">{p.date} · {p.source_label}</p>
                 <label class="flex items-center gap-1"><span class="sr-only">Kind of scene</span>
-                  <select class="w-full rounded-full border bg-card px-2 py-0.5" value={p.kind ?? ""} onChange={(e) => relabel(p.key, e.currentTarget.value)}>
+                  <select class="w-full rounded-full border bg-paper px-2 py-0.5" value={p.kind ?? ""} onChange={(e) => relabel(p.key, e.currentTarget.value)}>
                     <option value="">{p.kind_by === "you" || p.kind_by === "ai" ? "back to the place's kind" : "unlabelled"}</option>
                     <For each={d().all_kinds}>{(k: string) => <option value={k}>{k}</option>}</For></select></label>
-                <Show when={p.kind_by}><p class="text-muted-foreground">{BY[p.kind_by]}</p></Show>
+                <Show when={p.kind_by}><p class="text-muted">{BY[p.kind_by]}</p></Show>
               </li>}</For>
             </ul>
           </CardContent></Card>

@@ -2,6 +2,7 @@ import { createEffect, onCleanup, onSettled } from "solid-js";
 import { venueUrl } from "~/lib/fsq";
 import type * as maplibregl from "maplibre-gl";
 import { whenNearView } from "~/lib/dom";
+import { brand, mapColors, ramp as brandRamp } from "~/lib/utils";
 import { basemapFallback, basemapStyle, labelFont } from "~/lib/basemap";
 import { loadMapLibre, type MapLibre } from "~/lib/maplibre";
 type GeoJSONSource = maplibregl.GeoJSONSource;
@@ -90,36 +91,38 @@ export function MapView(props: {
     map.on("moveend", emitBounds);   // attached now, not on "load": pan/zoom still report if the base map can't load
     map.addControl(new ml!.NavigationControl({ showCompass: false }), "top-right");
     map.on("load", () => {
+      const mc = mapColors();   // read once per map: the theme showing when it was drawn
       map!.addSource("heat", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       map!.addLayer({ id: "heat", type: "heatmap", source: "heat", layout: { visibility: "none" },
         paint: { "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 0, 0.6, 9, 2.2], "heatmap-opacity": 0.85,
-          "heatmap-weight": 1, "heatmap-color": ramp(["#7CC4FF", "#0A5CFF", "#0B1F4D"]), "heatmap-radius": 14 } });
+          "heatmap-weight": 1, "heatmap-color": ramp(brandRamp("sky").slice(1)), "heatmap-radius": 14 } });
       map!.addSource("pts", {
         type: "geojson", data: { type: "FeatureCollection", features: [] }, cluster: true, clusterRadius: 44, clusterMaxZoom: 14,
         clusterProperties: props.mode === "checkins" ? { total: ["+", ["get", "n"]] } : { visited: ["+", ["get", "visited"]] },
       });
       map!.addLayer({ id: "clusters", type: "circle", source: "pts", filter: ["has", "point_count"],
-        paint: { "circle-color": ["step", ["get", "point_count"], "#7CC4FF", 50, "#0A5CFF", 500, "#0B1F4D"],
+        paint: { "circle-color": ["step", ["get", "point_count"], mc.area, 50, mc.areaEdge, 500, mc.navy],
           "circle-radius": ["step", ["get", "point_count"], 14, 25, 18, 200, 24, 2000, 32], "circle-opacity": 0.85,
-          "circle-stroke-width": 3, "circle-stroke-color": "rgba(255,255,255,0.6)" } });
+          "circle-stroke-width": 3, "circle-stroke-color": mc.halo, "circle-stroke-opacity": 0.6 } });
       map!.addLayer({ id: "cluster-count", type: "symbol", source: "pts", filter: ["has", "point_count"],
         layout: { "text-field": ["get", "point_count_abbreviated"], "text-size": 11, "text-font": labelFont() },
-        paint: { "text-color": "#fff" } });
+        paint: { "text-color": ["step", ["get", "point_count"], brand("on-sky"), 50, mc.paper, 500, brand("on-navy")] } });
       map!.addLayer({ id: "pt", type: "circle", source: "pts", filter: ["!", ["has", "point_count"]],
         paint: props.mode === "checkins"
-          ? { "circle-color": ["case", ["==", ["get", "private"], 1], "#A3A3A3", "#0A5CFF"],
+          ? { "circle-color": ["case", ["==", ["get", "private"], 1], mc.quiet, mc.been],
               "circle-radius": ["interpolate", ["linear"], ["get", "n"], 1, 4, 10, 7, 100, 12, 1000, 18],
-              "circle-opacity": 0.8, "circle-stroke-width": 1.5, "circle-stroke-color": "#fff" }
-          : { "circle-color": ["case", ["==", ["get", "visited"], 1], "#12B76A", "#0A5CFF"],
-              "circle-radius": ["case", ["==", ["get", "top"], 1], 7, 5], "circle-stroke-width": 1.5, "circle-stroke-color": "#fff" } });
+              "circle-opacity": 0.85, "circle-stroke-width": 1.5, "circle-stroke-color": mc.beenEdge }
+          : { "circle-color": ["case", ["==", ["get", "visited"], 1], mc.been, mc.todo],
+              "circle-radius": ["case", ["==", ["get", "top"], 1], 7, 5], "circle-stroke-width": 1.5,
+              "circle-stroke-color": ["case", ["==", ["get", "visited"], 1], mc.beenEdge, mc.todoEdge] } });
       map!.addSource("ranked", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       map!.addLayer({ id: "ranked-pin", type: "circle", source: "ranked",
-        paint: { "circle-color": ["case", ["==", ["get", "visited"], 1], "#12B76A", "#0A5CFF"], "circle-radius": 11,
-          "circle-stroke-width": 2.5, "circle-stroke-color": "#fff" } });
+        paint: { "circle-color": ["case", ["==", ["get", "visited"], 1], mc.been, mc.todo], "circle-radius": 11,
+          "circle-stroke-width": 2.5, "circle-stroke-color": ["case", ["==", ["get", "visited"], 1], mc.beenEdge, mc.todoEdge] } });
       map!.addLayer({ id: "ranked-num", type: "symbol", source: "ranked",
         layout: { "text-field": ["to-string", ["get", "vr"]], "text-size": 11, "text-font": labelFont(),
           "text-allow-overlap": true, "icon-allow-overlap": true },
-        paint: { "text-color": "#fff" } });
+        paint: { "text-color": ["case", ["==", ["get", "visited"], 1], brand("on-beacon"), brand("on-action")] } });
       map!.on("click", "clusters", async (e: any) => {
         const f = e.features![0] as any;
         const zoom = await (map!.getSource("pts") as GeoJSONSource).getClusterExpansionZoom(f.properties.cluster_id);
@@ -127,14 +130,14 @@ export function MapView(props: {
       });
       const popup = (f: any) => {
         const p = f.properties;
-        const head = p.vr ? `<span style="color:#0A5CFF;font-weight:700">#${p.vr} in view</span><br>` : "";
+        const head = p.vr ? `<span class="font-bold text-sky-ink">#${p.vr} in view</span><br>` : "";
         const html = props.mode === "checkins"
           ? `<b>${p.name}</b><br><span style="opacity:.7">${p.category} · ${p.city}</span><br>${p.n} checkins`
-          : `${head}<b>${p.name}</b><br><span style="opacity:.7">${p.category} · ${p.city}</span><br>★ ${p.rating} · ${p.ratings} ratings · ${p.visited ? '<span style="color:#12B76A">✓ visited</span>' : "to go"}`;
+          : `${head}<b>${p.name}</b><br><span style="opacity:.7">${p.category} · ${p.city}</span><br>★ ${p.rating} · ${p.ratings} ratings · ${p.visited ? '<span class="text-beacon-ink">✓ visited</span>' : "to go"}`;
         new ml!.Popup({ closeButton: false, offset: 12 }).setLngLat(f.geometry.coordinates)
           // only venues link to Foursquare (country, region and trip pins carry other ids)
-          .setHTML(html + (/^[0-9a-f]{24}$/i.test(String(p.id)) ? `<br><a href="${venueUrl(String(p.id))}" target="_blank" rel="noopener" style="color:#0A5CFF">Open on Foursquare ↗</a>`
-            + ` · <a href="/api/v1/gmaps/${String(p.id)}" target="_blank" rel="noopener" style="color:#1A73E8">Google Maps ↗</a>` : "")).addTo(map!);
+          .setHTML(html + (/^[0-9a-f]{24}$/i.test(String(p.id)) ? `<br><a href="${venueUrl(String(p.id))}" target="_blank" rel="noopener">Open on Foursquare ↗</a>`
+            + ` · <a href="/api/v1/gmaps/${String(p.id)}" target="_blank" rel="noopener">Google Maps ↗</a>` : "")).addTo(map!);
         props.onPick?.(p.id);
       };
       map!.on("click", "pt", (e: any) => popup(e.features![0]));

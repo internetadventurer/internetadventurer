@@ -3,7 +3,7 @@ import type * as maplibregl from "maplibre-gl";
 import countriesUrl from "~/data/countries-globe.json?url";
 import { whenNearView } from "~/lib/dom";
 import { loadMapLibre, type MapLibre } from "~/lib/maplibre";
-import { C } from "~/lib/utils";
+import { night } from "~/lib/utils";
 
 type GlobeCountry = { cc: string; iso_n3: string | null; name: string; checkins: number; places: number;
   best_total: number; best_seen: number; saved_left: number; first: number | null };
@@ -74,18 +74,18 @@ export function Globe(props: { countries?: GlobeCountry[]; height?: number; onPi
       scrollZoom: false, dragRotate: false, pitchWithRotate: false,
       style: {
         version: 8, projection: { type: "globe" },
-        sky: { "atmosphere-blend": 1, "sky-color": C.navy, "horizon-color": C.sky, "fog-color": C.blue } as any,
+        sky: { "atmosphere-blend": 1, "sky-color": night("navy"), "horizon-color": night("sky"), "fog-color": night("navy") } as any,
         sources: { countries: { type: "geojson", data: fc as any } },
         layers: [
-          { id: "ocean", type: "background", paint: { "background-color": "#0E0B24" } },
+          { id: "ocean", type: "background", paint: { "background-color": night("paper") } },
           { id: "land", type: "fill", source: "countries", paint: {
             "fill-color": ["case",
-              ["==", ["get", "been"], 1], ["interpolate", ["linear"], ["get", "heat"], 0, "#D2F0D4", 0.5, "#6FF2CF", 1, "#5FAF7E"],
-              [">", ["get", "waiting"], 0], ["interpolate", ["linear"], ["get", "waiting"], 0, "#24468F", 1, "#C9C2FF"],
-              "#1D3570"],
+              ["==", ["get", "been"], 1], ["interpolate", ["linear"], ["get", "heat"], 0, night("sky"), 1, night("sky-ink")],
+              [">", ["get", "waiting"], 0], ["interpolate", ["linear"], ["get", "waiting"], 0, night("navy"), 1, night("beacon-soft")],
+              night("contour")],
             "fill-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 1, 0.92] } },
           { id: "borders", type: "line", source: "countries", paint: { "line-color": "rgba(255,255,255,0.18)", "line-width": 0.5 } },
-          { id: "hover", type: "line", source: "countries", paint: { "line-color": "#ffffff",
+          { id: "hover", type: "line", source: "countries", paint: { "line-color": night("ink"),
             "line-width": ["case", ["boolean", ["feature-state", "hover"], false], 1.6, 0] } },
         ],
       } as any,

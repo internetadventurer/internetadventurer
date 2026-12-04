@@ -41,12 +41,12 @@ export default function MyPlace() {
           <Show when={editing()} fallback={
             <dl class="grid gap-3 text-sm sm:grid-cols-2">
               <For each={["name", "category", "address", "city", "postal_code", "cc", "url"]}>{(k) => <div>
-                <dt class="text-xs text-muted-foreground">{FIELD[k]}{shown(k) ? " · changed by you" : ""}</dt>
-                <dd>{(p().place as any)[k] ?? <span class="text-muted-foreground">—</span>}
-                  <Show when={shown(k) && p().original[k] != null}><span class="block text-xs text-muted-foreground">was: {String(p().original[k])}</span></Show></dd>
+                <dt class="text-xs text-muted">{FIELD[k]}{shown(k) ? " · changed by you" : ""}</dt>
+                <dd>{(p().place as any)[k] ?? <span class="text-muted">—</span>}
+                  <Show when={shown(k) && p().original[k] != null}><span class="block text-xs text-muted">was: {String(p().original[k])}</span></Show></dd>
               </div>}</For>
-              <div><dt class="text-xs text-muted-foreground">On the map</dt><dd>{p().place.lat?.toFixed(5)}, {p().place.lng?.toFixed(5)}</dd></div>
-              <div><dt class="text-xs text-muted-foreground">Source</dt><dd>{SOURCE[p().source] ?? p().source}</dd></div>
+              <div><dt class="text-xs text-muted">On the map</dt><dd>{p().place.lat?.toFixed(5)}, {p().place.lng?.toFixed(5)}</dd></div>
+              <div><dt class="text-xs text-muted">Source</dt><dd>{SOURCE[p().source] ?? p().source}</dd></div>
             </dl>}>
             <PlaceEditor id={id()} draft={{ source: "here", ref: null, ...p().place }} onCancel={() => setEditing(false)}
               onSaved={() => { setEditing(false); a.clear(); void qc.invalidateQueries({ queryKey: qk.place(id()) }); }} />
@@ -54,16 +54,16 @@ export default function MyPlace() {
         </CardContent></Card>
         <div class="space-y-6">
           <Card><CardHeader title="Your visits" />
-            <CardContent class="text-sm"><Show when={p().visits.count} fallback={<p class="text-muted-foreground">You haven't checked in here yet.</p>}>
+            <CardContent class="text-sm"><Show when={p().visits.count} fallback={<p class="text-muted">You haven't checked in here yet.</p>}>
               <p><b>{p().visits.count}</b> check-in{p().visits.count === 1 ? "" : "s"} · first {date(p().visits.first)} · last {date(p().visits.last)}</p></Show>
-              <Link to="/check-in" class="mt-2 inline-block text-xs text-primary hover:underline">Check in somewhere</Link></CardContent></Card>
+              <Link to="/check-in" class="mt-2 inline-block text-xs text-sky-ink hover:underline">Check in somewhere</Link></CardContent></Card>
           <Card><CardHeader title="Elsewhere" subtitle="Your changes stay here: these only open the other site." />
             <CardContent class="space-y-2 text-sm">
               <For each={[["foursquare", "Foursquare"], ["google", "Google Maps"], ["osm", "OpenStreetMap"]] as const}>{([k, label]) =>
-                <Show when={p().links[k]}><a href={p().links[k]} target="_blank" rel="noopener" class="flex items-center gap-1.5 text-primary hover:underline">
+                <Show when={p().links[k]}><a href={p().links[k]} target="_blank" rel="noopener" class="flex items-center gap-1.5 text-sky-ink hover:underline">
                   <ExternalLink class="h-3.5 w-3.5" />{label}</a></Show>}</For>
               <Show when={p().suggest}>{(s) => <a href={s().url} target="_blank" rel="noopener" data-testid="suggest-fix"
-                class="mt-2 inline-flex h-8 items-center rounded-full px-3 text-xs ring-1 ring-border hover:bg-muted">
+                class="mt-2 inline-flex h-8 items-center rounded-full px-3 text-xs ring-1 ring-line hover:bg-surface">
                 {s().add ? `Add it to ${s().to}` : `Suggest this fix on ${s().to}`}</a>}</Show>
             </CardContent></Card>
           <Show when={p().can_reset || p().can_delete}>

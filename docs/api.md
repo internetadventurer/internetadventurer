@@ -155,6 +155,11 @@ members whose key or grant holds the event's scope; `app.disconnected` and `prop
 (ids and counts) and name the member by the handle `GET /me` returns (`member.handle`); apps read the data through the
 API. The OpenAPI document lists every event under `webhooks`.
 
+A member can add up to three endpoints of their own, with no app (Account › Live updates to your site,
+`/api/v1/account/callbacks`): they hear `checkin.created`, `checkin.deleted`, `checkins.synced` and `location.added`
+about their own account, signed and retried the same way. In the `webhooks` table such an endpoint has `user_id` set
+and no `app_id` (never both).
+
 Signed the Standard Webhooks way: `webhook-id`, `webhook-timestamp`, `webhook-signature: v1,<base64 HMAC-SHA256 of
 id.timestamp.body>` with the endpoint's `whsec_…` secret (sealed at rest). A delivery that doesn't get a 2xx within ten
 seconds is retried after 1 minute, 5, 30, 2 hours, 6 and 24, then marked failed. The dashboard shows each delivery

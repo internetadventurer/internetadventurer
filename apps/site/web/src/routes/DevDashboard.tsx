@@ -34,7 +34,7 @@ const STATE: Record<string, { label: string; tone: "outline" | "warn" | "ok" | "
 };
 const useApps = () => useQuery(() => ({ queryKey: ["developer-apps"], queryFn: () => get<any>("/api/v1/developer/apps") }));
 const SignIn = () => (
-  <Card><CardContent class="pt-5 text-sm">Sign in to create and manage apps. Reading open data needs no account. <Link to="/authentication/login" class="text-primary hover:underline">Sign in</Link></CardContent></Card>
+  <Card><CardContent class="pt-5 text-sm">Sign in to create and manage apps. Reading open data needs no account. <Link to="/authentication/login" class="text-sky-ink hover:underline">Sign in</Link></CardContent></Card>
 );
 
 // ---------------------------------------------------------------------------------------------------- the app list
@@ -47,29 +47,29 @@ export function Dashboard() {
       actions={<Link to={P.newApp as any} data-testid="app-new" class="inline-flex h-10 items-center gap-2 rounded-full border border-white/25 bg-white/10 px-5 text-sm font-semibold text-white hover:bg-white/15"><Plus class="h-4 w-4" />New app</Link>}>
       <Show when={ses.data?.user} fallback={<SignIn />}>
         <div class="space-y-4" data-testid="developer-apps">
-          <Show when={q.error}><p role="alert" class="text-sm text-bad">{errText(q.error)}</p></Show>
+          <Show when={q.error}><p role="alert" class="text-sm text-danger">{errText(q.error)}</p></Show>
           <Show when={q.isSuccess && !q.data.apps.length}>
             <Card class="p-8 text-center"><h2 class="font-display text-2xl font-semibold">Create your first app</h2>
-              <p class="mt-2 text-sm text-muted-foreground">A short wizard: a name, then what members will see, then where to send them back. You can use it with your own account straight away.</p>
-              <Link to={P.newApp as any} class="mt-5 inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">New app <ArrowRight class="h-4 w-4" /></Link></Card>
+              <p class="mt-2 text-sm text-muted">A short wizard: a name, then what members will see, then where to send them back. You can use it with your own account straight away.</p>
+              <Link to={P.newApp as any} class="mt-5 inline-flex h-10 items-center gap-2 rounded-full bg-action px-5 text-sm font-semibold text-on-action">New app <ArrowRight class="h-4 w-4" /></Link></Card>
           </Show>
           <ul class="space-y-3">
             <For each={q.data?.apps ?? []}>{(a: any) => (
               <li><Link to="/platform/dashboard/apps/$id" params={{ id: a.id }} data-testid="dashboard-app"
-                class="flex flex-wrap items-center gap-4 rounded-3xl border bg-card p-4 transition hover:border-primary/50">
+                class="flex flex-wrap items-center gap-4 rounded-3xl border bg-paper p-4 transition hover:border-action/50">
                 <AppLogo app={a} />
                 <div class="min-w-0 flex-1">
-                  <div class="flex flex-wrap items-center gap-2 font-semibold">{a.name}<Show when={a.verified}><BadgeCheck class="h-4 w-4 text-primary" aria-label="Verified" /></Show>
+                  <div class="flex flex-wrap items-center gap-2 font-semibold">{a.name}<Show when={a.verified}><BadgeCheck class="h-4 w-4 text-sky-ink" aria-label="Verified" /></Show>
                     <Badge variant={STATE[a.state]?.tone ?? "outline"}>{STATE[a.state]?.label ?? a.state}</Badge>
                     <Show when={a.gallery}><Badge variant="blue">In the gallery</Badge></Show></div>
-                  <p class="truncate text-sm text-muted-foreground">{a.tagline ?? a.description ?? a.category ?? "No description yet"}</p>
+                  <p class="truncate text-sm text-muted">{a.tagline ?? a.description ?? a.category ?? "No description yet"}</p>
                 </div>
-                <div class="flex gap-6 text-sm"><span><b class="tabular-nums">{a.members}</b> <span class="text-muted-foreground">connected</span></span>
-                  <span><b class="tabular-nums">{a.keys.length}</b> <span class="text-muted-foreground">{a.keys.length === 1 ? "key" : "keys"}</span></span></div>
-                <ChevronRight class="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+                <div class="flex gap-6 text-sm"><span><b class="tabular-nums">{a.members}</b> <span class="text-muted">connected</span></span>
+                  <span><b class="tabular-nums">{a.keys.length}</b> <span class="text-muted">{a.keys.length === 1 ? "key" : "keys"}</span></span></div>
+                <ChevronRight class="h-5 w-5 text-muted" aria-hidden="true" />
               </Link></li>)}</For>
           </ul>
-          <Show when={q.isLoading}><p class="text-sm text-muted-foreground">Loading your apps…</p></Show>
+          <Show when={q.isLoading}><p class="text-sm text-muted">Loading your apps…</p></Show>
         </div>
       </Show>
     </PlatformPage>
@@ -113,9 +113,9 @@ export function NewApp() {
       <Show when={ses.data?.user} fallback={<SignIn />}>
         <ol class="mb-6 grid grid-cols-4 gap-2" aria-label="Steps">
           <For each={STEPS}>{(s, i) => (
-            <li class={cn("flex items-center gap-2 rounded-full px-3 py-2 text-sm ring-1", i() === step() ? "bg-ice font-semibold text-primary ring-primary/40" : i() < step() ? "ring-border" : "text-muted-foreground ring-border")}
+            <li class={cn("flex items-center gap-2 rounded-full px-3 py-2 text-sm ring-1", i() === step() ? "bg-sky-soft font-semibold text-sky-ink ring-action/40" : i() < step() ? "ring-line" : "text-muted ring-line")}
               aria-current={i() === step() ? "step" : undefined}>
-              <span class={cn("grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs", i() < step() ? "bg-ok text-primary-foreground" : "bg-card ring-1 ring-border")}>
+              <span class={cn("grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs", i() < step() ? "bg-sea-ink text-on-action" : "bg-paper ring-1 ring-line")}>
                 <Show when={i() < step()} fallback={i() + 1}><Check class="h-3.5 w-3.5" aria-hidden="true" /></Show></span>
               <span class="truncate">{s}</span></li>)}</For>
         </ol>
@@ -130,7 +130,7 @@ export function NewApp() {
               </Match>
               <Match when={step() === 1}>
                 <Field id="w-cat" label="Category" help="The kind of app it is. The gallery filters by it.">
-                  <select id="w-cat" class="h-10 w-full rounded-xl border border-muted-foreground/40 bg-card px-3.5 text-sm" value={f().category} onChange={set("category")} data-testid="app-category">
+                  <select id="w-cat" class="h-10 w-full rounded-xl border border-muted/40 bg-paper px-3.5 text-sm" value={f().category} onChange={set("category")} data-testid="app-category">
                     <option value="">Choose a category</option><For each={(q.data?.categories ?? []) as string[]}>{(c) => <option value={c}>{c}</option>}</For></select></Field>
                 <Field id="w-desc" label="What it does with members' data" help="Plain words: what you read, why, and what you keep. Shown on the consent screen.">
                   <Textarea id="w-desc" rows={4} maxlength={600} value={f().description} onInput={set("description")} /></Field>
@@ -142,14 +142,14 @@ export function NewApp() {
                 </div>
               </Match>
               <Match when={step() === 2}>
-                <p class="text-sm text-muted-foreground">Members read these on the consent screen before they connect your app, and we check them in review. They must be public pages on your own site. See the <Link to={P.guidelines as any} class="text-primary hover:underline" target="_blank">app guidelines</Link>.</p>
+                <p class="text-sm text-muted">Members read these on the consent screen before they connect your app, and we check them in review. They must be public pages on your own site. See the <Link to={P.guidelines as any} class="text-sky-ink hover:underline" target="_blank">app guidelines</Link>.</p>
                 <Field id="w-privacy" label="Privacy policy"><Input id="w-privacy" type="url" value={f().privacy_url} placeholder="https://example.com/privacy" onInput={set("privacy_url")} /></Field>
                 <Field id="w-terms" label="Terms of service"><Input id="w-terms" type="url" value={f().terms_url} placeholder="https://example.com/terms" onInput={set("terms_url")} /></Field>
               </Match>
               <Match when={step() === 3}>
                 <Field id="w-redir" label="Redirect URIs" help="Where the consent screen sends members back, one a line: https, or http://localhost while you build. Skip it if you'll only use personal keys.">
                   <Textarea id="w-redir" class="font-mono text-xs" rows={3} value={f().redirect_uris} placeholder="https://example.com/oauth/callback" onInput={set("redirect_uris")} /></Field>
-                <p class="rounded-xl bg-muted/60 p-3 text-sm">Next you'll get your client id, and can make a client secret or a personal key. Each secret is shown <b>once</b>.</p>
+                <p class="rounded-xl bg-surface/60 p-3 text-sm">Next you'll get your client id, and can make a client secret or a personal key. Each secret is shown <b>once</b>.</p>
               </Match>
             </Switch>
             <Outcome note="" err={err()} />
@@ -194,7 +194,7 @@ export function AppDetail() {
   return (
     <Show when={ses.data?.user} fallback={<PlatformPage title="Your app" nav={false} crumbs={[{ to: P.dashboard, label: "Dashboard" }]}><SignIn /></PlatformPage>}>
       <Show when={app()} fallback={<PlatformPage title={q.isLoading ? "Loading…" : "No such app"} nav={false} crumbs={[{ to: P.dashboard, label: "Dashboard" }]}>
-        <Show when={!q.isLoading}><Link to={P.dashboard as any} class="text-primary hover:underline">Back to your apps</Link></Show></PlatformPage>}>
+        <Show when={!q.isLoading}><Link to={P.dashboard as any} class="text-sky-ink hover:underline">Back to your apps</Link></Show></PlatformPage>}>
         {(a) => (
           <PlatformPage testid="developer-app" nav={false} title={<span class="inline-flex items-center gap-3">{a().name}<Show when={a().verified}><BadgeCheck class="h-7 w-7" aria-label="Verified" /></Show></span>}
             crumbs={[{ to: P.dashboard, label: "Dashboard" }, { to: P.app(a().id), label: a().name }]}
@@ -208,12 +208,12 @@ export function AppDetail() {
               <nav aria-label="App" class="ml-auto flex flex-wrap gap-1.5" data-testid="app-tabs">
                 <For each={TABS}>{([id, label]) => (
                   <Link to="/platform/dashboard/apps/$id" params={{ id: a().id }} search={{ tab: id } as any} aria-current={tab() === id ? "page" : undefined}
-                    class={cn("rounded-full px-3.5 py-1.5 text-sm ring-1", tab() === id ? "bg-ice font-semibold text-primary ring-primary/40" : "ring-border hover:bg-muted")}>{label}</Link>)}</For>
+                    class={cn("rounded-full px-3.5 py-1.5 text-sm ring-1", tab() === id ? "bg-sky-soft font-semibold text-sky-ink ring-action/40" : "ring-line hover:bg-surface")}>{label}</Link>)}</For>
               </nav>
             </div>
             <div class="mb-4"><Outcome note={note()} err={err()} /></div>
             <Show when={search().made && tab() === "credentials"}>
-              <p class="mb-4 rounded-xl bg-ok-soft p-3 text-sm text-ok-fg" role="status">{a().name} is ready. Make a personal key for your own data, or a client secret if a server will connect members.</p></Show>
+              <p class="mb-4 rounded-xl bg-sea-soft p-3 text-sm text-sea-ink" role="status">{a().name} is ready. Make a personal key for your own data, or a client secret if a server will connect members.</p></Show>
             <Switch>
               <Match when={tab() === "overview"}><Overview app={a()} run={run} /></Match>
               <Match when={tab() === "credentials"}><Credentials app={a()} data={q.data} run={run} /></Match>
@@ -243,15 +243,15 @@ function Overview(props: { app: any; run: Run }) {
       </div>
       <Card><CardHeader title="Going public" subtitle={STATE[a().state]?.what} />
         <CardContent class="space-y-4 text-sm">
-          <Show when={a().review_note}><p class="rounded-xl border-l-4 border-warn bg-warn/10 p-3" data-testid="review-note"><b>From the reviewer:</b> {a().review_note}</p></Show>
+          <Show when={a().review_note}><p class="rounded-xl border-l-4 border-warning bg-warning/10 p-3" data-testid="review-note"><b>From the reviewer:</b> {a().review_note}</p></Show>
           <Show when={["development", "rejected"].includes(a().state)}>
             <Show when={missing().length} fallback={
               <div class="space-y-3">
                 <label class="flex items-start gap-2"><input type="checkbox" class="mt-1" checked={accept()} onChange={(e) => setAccept(e.currentTarget.checked)} data-testid="accept-guidelines" />
-                  <span>I've read and accept the <Link to={P.guidelines as any} target="_blank" class="text-primary hover:underline">app guidelines and developer terms</Link>, and my privacy policy and terms describe what this app does.</span></label>
+                  <span>I've read and accept the <Link to={P.guidelines as any} target="_blank" class="text-sky-ink hover:underline">app guidelines and developer terms</Link>, and my privacy policy and terms describe what this app does.</span></label>
                 <Button data-testid="request-review" disabled={!accept()} onClick={() => props.run(() => post(`/api/v1/developer/apps/${a().id}/review`, { accept_guidelines: GUIDELINES_VERSION }), "Review requested. We'll look at it soon.")}>Request review</Button>
               </div>}>
-              <p>Before review, add {missing().join(", ")} in <Link to="/platform/dashboard/apps/$id" params={{ id: a().id }} search={{ tab: "settings" } as any} class="text-primary hover:underline">Settings</Link>.</p>
+              <p>Before review, add {missing().join(", ")} in <Link to="/platform/dashboard/apps/$id" params={{ id: a().id }} search={{ tab: "settings" } as any} class="text-sky-ink hover:underline">Settings</Link>.</p>
             </Show>
           </Show>
           <Show when={a().state === "review"}>
@@ -260,14 +260,14 @@ function Overview(props: { app: any; run: Run }) {
             <div class="flex flex-wrap items-center gap-3">
               <Button variant={a().gallery ? "outline" : "default"} data-testid="gallery-toggle" onClick={() => props.run(() => put(`/api/v1/developer/apps/${a().id}`, { gallery: !a().gallery }), a().gallery ? "Taken out of the gallery." : "Listed in the gallery.")}>
                 {a().gallery ? "Remove from the gallery" : "List in the gallery"}</Button>
-              <Show when={a().guidelines_version}><span class="text-xs text-muted-foreground">Guidelines accepted: version {a().guidelines_version}</span></Show>
+              <Show when={a().guidelines_version}><span class="text-xs text-muted">Guidelines accepted: version {a().guidelines_version}</span></Show>
             </div></Show>
         </CardContent></Card>
       <Card><CardHeader title="Next steps" />
         <CardContent class="grid gap-3 text-sm md:grid-cols-3">
           <For each={[["Make a credential", "credentials", "A personal key, or a client secret for a server."], ["Add a webhook", "webhooks", "Hear about check-ins and disconnects."], ["Read the quick start", "", "Your first requests, step by step."]]}>{([t, to, d]) => (
-            <Show when={to} fallback={<Link to={P.quickstart as any} class="rounded-2xl border p-4 hover:border-primary/50"><div class="font-semibold">{t}</div><p class="text-muted-foreground">{d}</p></Link>}>
-              <Link to="/platform/dashboard/apps/$id" params={{ id: a().id }} search={{ tab: to } as any} class="rounded-2xl border p-4 hover:border-primary/50"><div class="font-semibold">{t}</div><p class="text-muted-foreground">{d}</p></Link></Show>)}</For>
+            <Show when={to} fallback={<Link to={P.quickstart as any} class="rounded-2xl border p-4 hover:border-action/50"><div class="font-semibold">{t}</div><p class="text-muted">{d}</p></Link>}>
+              <Link to="/platform/dashboard/apps/$id" params={{ id: a().id }} search={{ tab: to } as any} class="rounded-2xl border p-4 hover:border-action/50"><div class="font-semibold">{t}</div><p class="text-muted">{d}</p></Link></Show>)}</For>
         </CardContent></Card>
     </div>
   );
@@ -282,22 +282,22 @@ function Credentials(props: { app: any; data: any; run: Run }) {
       <Card><CardHeader title="OAuth client" subtitle="For connecting members (and yourself) on the consent screen." />
         <CardContent class="space-y-4 text-sm">
           <div class="space-y-1.5"><div class="text-sm font-medium">Client id</div>
-            <div class="flex flex-wrap items-center gap-2 rounded-xl border bg-muted/60 p-2.5"><code class="min-w-0 flex-1 break-all font-mono text-xs" data-testid="client-id">{a().client_id}</code><CopyButton text={a().client_id} /></div>
-            <p class="text-xs text-muted-foreground">Public: put it in your app's configuration. It's 128 random bits, so nobody can guess it.</p></div>
+            <div class="flex flex-wrap items-center gap-2 rounded-xl border bg-surface/60 p-2.5"><code class="min-w-0 flex-1 break-all font-mono text-xs" data-testid="client-id">{a().client_id}</code><CopyButton text={a().client_id} /></div>
+            <p class="text-xs text-muted">Public: put it in your app's configuration. It's 128 random bits, so nobody can guess it.</p></div>
           <div class="space-y-1.5"><div class="text-sm font-medium">Client secret</div>
-            <div class="flex flex-wrap items-center gap-2"><span class="text-muted-foreground">{a().has_secret ? "Set. Only its hash is kept; rotate to get a new one." : "None: a public client using PKCE alone (browser and mobile apps)."}</span>
+            <div class="flex flex-wrap items-center gap-2"><span class="text-muted">{a().has_secret ? "Set. Only its hash is kept; rotate to get a new one." : "None: a public client using PKCE alone (browser and mobile apps)."}</span>
               <span class="ml-auto"><Sure label={a().has_secret ? "Rotate secret" : "Create a secret"} sure={a().has_secret ? "The old one stops working now. Rotate?" : "Create a secret?"}
                 onDo={() => props.run(() => post(`/api/v1/developer/apps/${a().id}/secret`), a().has_secret ? "Secret rotated." : "Secret created.")} /></span></div></div>
           <Code lang="http" title="Endpoints" code={`Authorize  ${location.origin}/oauth/authorize\nToken      ${location.origin}/api/oauth/token\nRevoke     ${location.origin}/api/oauth/revoke`} />
         </CardContent></Card>
       <Card><CardHeader title="Personal keys" subtitle="For your own data: scripts, your site's build, an assistant. A key reads only your account." />
         <CardContent class="space-y-4 text-sm">
-          <Show when={a().keys.length} fallback={<p class="text-muted-foreground">No keys yet.</p>}>
+          <Show when={a().keys.length} fallback={<p class="text-muted">No keys yet.</p>}>
             <ul class="divide-y rounded-2xl border">
               <For each={a().keys}>{(k: any) => (
                 <li class="flex flex-wrap items-center gap-2 px-4 py-3" data-testid="key">
-                  <span class="min-w-0 flex-1"><b>{k.name}</b> <code class="text-xs text-muted-foreground">ia_key_…{k.hint}</code>
-                    <span class="block text-xs text-muted-foreground">{k.scopes.join(", ")} · {k.precision === "city" ? "cities only" : "exact places"}
+                  <span class="min-w-0 flex-1"><b>{k.name}</b> <code class="text-xs text-muted">ia_key_…{k.hint}</code>
+                    <span class="block text-xs text-muted">{k.scopes.join(", ")} · {k.precision === "city" ? "cities only" : "exact places"}
                       {k.last_used_at ? ` · last used ${date(k.last_used_at, 10)}` : " · never used"} · {k.used_this_hour} of {a().limit} this hour</span></span>
                   <Sure label="Revoke" sure="Revoke it?" onDo={() => props.run(() => del(`/api/v1/developer/keys/${k.id}`), `${k.name} no longer works.`)} />
                 </li>)}</For>
@@ -311,10 +311,10 @@ function Credentials(props: { app: any; data: any; run: Run }) {
                 <For each={props.data.scopes as string[]}>{(s) => (
                   <label class="flex items-start gap-2 py-0.5"><input type="checkbox" class="mt-1" checked={scopes().includes(s)}
                     onChange={(e) => setScopes((x) => (e.currentTarget.checked ? [...x, s] : x.filter((y) => y !== s)))} />
-                    <span><code class="text-xs">{s}</code> <span class="text-muted-foreground">{props.data.scope_help[s]}</span></span></label>)}</For>
+                    <span><code class="text-xs">{s}</code> <span class="text-muted">{props.data.scope_help[s]}</span></span></label>)}</For>
               </fieldset>
               <Field id="k-prec" label="Precision">
-                <select id="k-prec" class="h-10 w-full rounded-xl border border-muted-foreground/40 bg-card px-3.5 text-sm" value={precision()} onChange={(e) => setPrecision(e.currentTarget.value)}>
+                <select id="k-prec" class="h-10 w-full rounded-xl border border-muted/40 bg-paper px-3.5 text-sm" value={precision()} onChange={(e) => setPrecision(e.currentTarget.value)}>
                   <option value="exact">Exact places (with coordinates)</option><option value="city">Cities only (no coordinates or addresses)</option></select></Field>
               <div class="flex gap-2"><Button type="submit" disabled={!scopes().length} data-testid="key-create">Create key</Button>
                 <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button></div>
@@ -339,7 +339,7 @@ function Settings(props: { app: any; data: any; run: Run; onDeleted: () => void 
             <div class="grid gap-4 md:grid-cols-2">
               <Field id="s-name" label="Name" required><Input id="s-name" value={f().name} maxlength={60} onInput={set("name")} /></Field>
               <Field id="s-cat" label="Category">
-                <select id="s-cat" class="h-10 w-full rounded-xl border border-muted-foreground/40 bg-card px-3.5 text-sm" value={f().category} onChange={set("category")}>
+                <select id="s-cat" class="h-10 w-full rounded-xl border border-muted/40 bg-paper px-3.5 text-sm" value={f().category} onChange={set("category")}>
                   <option value="">Choose a category</option><For each={(props.data.categories ?? []) as string[]}>{(c) => <option value={c}>{c}</option>}</For></select></Field>
               <Field id="s-tag" label="Tagline"><Input id="s-tag" value={f().tagline} maxlength={140} onInput={set("tagline")} /></Field>
               <Field id="s-web" label="Website"><Input id="s-web" type="url" value={f().website} placeholder="https://" onInput={set("website")} /></Field>
@@ -356,7 +356,7 @@ function Settings(props: { app: any; data: any; run: Run; onDeleted: () => void 
             <Button type="submit" data-testid="app-save">Save changes</Button>
           </form>
         </CardContent></Card>
-      <Card class="border-bad/40"><CardHeader title="Delete this app" subtitle="Its keys, tokens and webhooks stop working, and members are disconnected. This can't be undone." />
+      <Card class="border-danger/40"><CardHeader title="Delete this app" subtitle="Its keys, tokens and webhooks stop working, and members are disconnected. This can't be undone." />
         <CardContent><Sure label="Delete app" sure={`Delete ${a.name} for good?`} onDo={async () => { if (await props.run(() => del(`/api/v1/developer/apps/${a.id}`), `${a.name} is deleted.`)) props.onDeleted(); }} /></CardContent></Card>
     </div>
   );
@@ -370,9 +370,9 @@ function Usage(props: { app: any }) {
     <Card data-testid="app-usage"><CardHeader title="Usage" subtitle="Every request from this app's keys and tokens, by day, endpoint and status."
       action={<div class="flex gap-1" role="group" aria-label="Period"><For each={[7, 30, 90]}>{(d) => (
         <button type="button" aria-pressed={days() === d ? "true" : "false"} onClick={() => setDays(d)}
-          class={cn("rounded-full px-2.5 py-1 text-xs ring-1", days() === d ? "bg-ice font-semibold text-primary ring-primary/40" : "ring-border hover:bg-muted")}>{d} days</button>)}</For></div>} />
+          class={cn("rounded-full px-2.5 py-1 text-xs ring-1", days() === d ? "bg-sky-soft font-semibold text-sky-ink ring-action/40" : "ring-line hover:bg-surface")}>{d} days</button>)}</For></div>} />
       <CardContent>
-        <Show when={q.data} fallback={<p class="text-sm text-muted-foreground">{q.error ? errText(q.error) : "Loading…"}</p>}>{(u) => <UsageView u={u()} />}</Show>
+        <Show when={q.data} fallback={<p class="text-sm text-muted">{q.error ? errText(q.error) : "Loading…"}</p>}>{(u) => <UsageView u={u()} />}</Show>
       </CardContent></Card>
   );
 }
@@ -397,7 +397,7 @@ function Webhooks(props: { app: any; onSecret: (s: Secret) => void }) {
   };
   return (
     <div class="space-y-6" data-testid="app-webhooks">
-      <Show when={err()}><p role="alert" class="text-sm text-bad">{err()}</p></Show>
+      <Show when={err()}><p role="alert" class="text-sm text-danger">{err()}</p></Show>
       <For each={q.data?.webhooks ?? []}>{(h: any) => (
         <Card class="p-5" data-testid="webhook">
           <div class="flex flex-wrap items-center gap-2">
@@ -405,7 +405,7 @@ function Webhooks(props: { app: any; onSecret: (s: Secret) => void }) {
             <Badge variant={h.active ? "ok" : "outline"}>{h.active ? "Active" : "Paused"}</Badge>
             <Show when={h.last_status}><Badge variant={h.last_status < 300 ? "outline" : "bad"}>last {h.last_status}</Badge></Show>
           </div>
-          <p class="mt-1 text-xs text-muted-foreground">{h.events.join(", ")}{h.failures ? ` · ${h.failures} failures in a row` : ""}</p>
+          <p class="mt-1 text-xs text-muted">{h.events.join(", ")}{h.failures ? ` · ${h.failures} failures in a row` : ""}</p>
           <div class="mt-4 flex flex-wrap gap-2">
             <Button size="sm" data-testid="webhook-test" onClick={async () => { await run(() => post(`/api/v1/developer/webhooks/${h.id}/test`)); setOpen(h.id); qc.invalidateQueries({ queryKey: ["deliveries", h.id] }); qc.invalidateQueries({ queryKey: key() }); }}>Send test</Button>
             <Button size="sm" variant="outline" data-testid="webhook-secret" onClick={() => reveal(h.id)}><Eye class="h-4 w-4" />Show signing secret</Button>
@@ -417,9 +417,9 @@ function Webhooks(props: { app: any; onSecret: (s: Secret) => void }) {
           <Show when={open() === h.id}><Deliveries id={h.id} onError={setErr} /></Show>
         </Card>)}</For>
       <Show when={q.isSuccess && !q.data.webhooks.length && !adding()}>
-        <Card class="p-6 text-center text-sm"><p class="text-muted-foreground">No endpoints yet. Add one to hear about check-ins, syncs, location and disconnects within seconds.</p></Card></Show>
+        <Card class="p-6 text-center text-sm"><p class="text-muted">No endpoints yet. Add one to hear about check-ins, syncs, location and disconnects within seconds.</p></Card></Show>
       <Show when={adding()} fallback={<Button variant="outline" onClick={() => setAdding(true)} data-testid="webhook-new"><Plus class="h-4 w-4" />Add an endpoint</Button>}>
-        <Card><CardHeader title="New endpoint" subtitle={<>Signed requests to your server. <Link to={P.webhooks as any} class="text-primary hover:underline">How webhooks work</Link></>} />
+        <Card><CardHeader title="New endpoint" subtitle={<>Signed requests to your server. <Link to={P.webhooks as any} class="text-sky-ink hover:underline">How webhooks work</Link></>} />
           <CardContent>
             <form class="space-y-4" onSubmit={async (e) => { e.preventDefault();
               if (await run(() => post(`/api/v1/developer/apps/${props.app.id}/webhooks`, { url: url(), events: events() }), "Your endpoint's signing secret")) { setUrl(""); setAdding(false); } }}>
@@ -429,7 +429,7 @@ function Webhooks(props: { app: any; onSecret: (s: Secret) => void }) {
                 <For each={Object.entries<any>(q.data?.events ?? {})}>{([ev, d]) => (
                   <label class="flex items-start gap-2 py-0.5"><input type="checkbox" class="mt-1" checked={events().includes(ev)}
                     onChange={(e) => setEvents((x) => (e.currentTarget.checked ? [...x, ev] : x.filter((y) => y !== ev)))} />
-                    <span><code class="text-xs">{ev}</code> <span class="text-muted-foreground">{d.about}{d.scope ? ` Needs ${d.scope}.` : ""}</span></span></label>)}</For>
+                    <span><code class="text-xs">{ev}</code> <span class="text-muted">{d.about}{d.scope ? ` Needs ${d.scope}.` : ""}</span></span></label>)}</For>
               </fieldset>
               <div class="flex gap-2"><Button type="submit" disabled={!url() || !events().length} data-testid="webhook-create">Add endpoint</Button>
                 <Button type="button" variant="ghost" onClick={() => setAdding(false)}>Cancel</Button></div>
@@ -445,20 +445,20 @@ function Deliveries(props: { id: string; onError: (m: string) => void }) {
   const q = useQuery(() => ({ queryKey: ["deliveries", props.id], queryFn: () => get<any>(`/api/v1/developer/webhooks/${props.id}/deliveries`) }));
   return (
     <div class="mt-4 space-y-2" data-testid="deliveries">
-      <Show when={(q.data?.deliveries ?? []).length} fallback={<p class="text-xs text-muted-foreground">{q.isLoading ? "Loading…" : "Nothing sent yet."}</p>}>
+      <Show when={(q.data?.deliveries ?? []).length} fallback={<p class="text-xs text-muted">{q.isLoading ? "Loading…" : "Nothing sent yet."}</p>}>
         <For each={q.data.deliveries}>{(d: any) => (
           <details class="rounded-xl border p-3 text-xs" data-testid="delivery">
             <summary class="flex cursor-pointer flex-wrap items-center gap-2">
               <code>{d.event}</code>
               <Badge variant={d.state === "delivered" ? "ok" : d.state === "failed" ? "bad" : "warn"}>{d.state}</Badge>
-              <span class="text-muted-foreground">{d.response_code ?? "no answer"} · {d.attempts} {d.attempts === 1 ? "try" : "tries"} · {new Date(d.created_at * 1000).toLocaleString()}</span>
+              <span class="text-muted">{d.response_code ?? "no answer"} · {d.attempts} {d.attempts === 1 ? "try" : "tries"} · {new Date(d.created_at * 1000).toLocaleString()}</span>
               <span class="ml-auto"><Button size="sm" variant="outline" onClick={async (e) => { e.preventDefault();
                 try { await post(`/api/v1/developer/deliveries/${d.id}/redeliver`); qc.invalidateQueries({ queryKey: ["deliveries", props.id] }); } catch (x) { props.onError(errText(x, { ref: false })); } }}>Redeliver</Button></span>
             </summary>
             <div class="mt-3 grid gap-3 md:grid-cols-2">
               <Code lang="json" title="Sent" code={JSON.stringify(d.payload, null, 2)} />
               <div class="space-y-1"><Code lang="json" title={`Your server answered${d.ms ? ` in ${d.ms} ms` : ""}`} code={d.response_body || "(empty)"} />
-                <Show when={d.state === "pending" && d.next_at}><p class="text-muted-foreground">Next try {new Date(d.next_at * 1000).toLocaleString()}</p></Show></div>
+                <Show when={d.state === "pending" && d.next_at}><p class="text-muted">Next try {new Date(d.next_at * 1000).toLocaleString()}</p></Show></div>
             </div>
           </details>)}</For>
       </Show>

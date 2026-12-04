@@ -6,6 +6,7 @@ import { createEffect, onCleanup, onSettled } from "solid-js";
 import type * as maplibregl from "maplibre-gl";
 import { whenNearView } from "~/lib/dom";
 import { basemapFallback, basemapStyle } from "~/lib/basemap";
+import { mapColors } from "~/lib/utils";
 import { loadMapLibre } from "~/lib/maplibre";
 
 export function PinMap(props: { lat: number | null; lng: number | null; onMove: (lat: number, lng: number) => void; height?: number; label?: string }) {
@@ -16,7 +17,7 @@ export function PinMap(props: { lat: number | null; lng: number | null; onMove: 
     if (!map || !has()) return;
     const at: [number, number] = [props.lng!, props.lat!];
     if (!marker) {
-      marker = new ml.Marker({ draggable: true, color: "#0A5CFF" }).setLngLat(at).addTo(map);
+      marker = new ml.Marker({ draggable: true, color: mapColors().been }).setLngLat(at).addTo(map);
       marker.on("dragend", () => { const p = marker!.getLngLat(); props.onMove(round(p.lat), round(p.lng)); });
     } else marker.setLngLat(at);
     if (!map.getBounds().contains(at)) map.easeTo({ center: at, duration: 0 });

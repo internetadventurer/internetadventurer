@@ -6,7 +6,7 @@ import type { JSX } from "@solidjs/web";
 export function Safe(props: { children: JSX.Element; label?: string }) {
   return (
     <Errored fallback={(err, reset) => (
-      <div role="alert" class="my-4 rounded-2xl border border-dashed p-4 text-sm text-muted-foreground" data-testid="safe-fallback">
+      <div role="alert" class="my-4 rounded-2xl border border-dashed p-4 text-sm text-muted" data-testid="safe-fallback">
         {props.label ?? "This part"} couldn't load: <span data-testid="safe-error">{errText(err())}</span>
         <button class="ml-2 underline" onClick={reset}>Try again</button>
       </div>)}>

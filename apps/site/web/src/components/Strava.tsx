@@ -44,15 +44,15 @@ export function StravaCard() {
           <For each={q.data.accounts}>{(a: any) => (
             <div class="flex flex-wrap items-center gap-3 rounded-xl border p-3" data-testid="strava-account">
               <div class="min-w-0 flex-1"><div class="font-semibold">{a.name}</div>
-                <div class="text-xs text-muted-foreground">{n(a.activities)} activities · {n(a.added)} points{a.first_t ? ` · ${date(a.first_t)} to ${date(a.last_t)}` : ""}
+                <div class="text-xs text-muted">{n(a.activities)} activities · {n(a.added)} points{a.first_t ? ` · ${date(a.first_t)} to ${date(a.last_t)}` : ""}
                   {a.synced_at ? ` · synced ${date(a.synced_at)}` : " · not synced yet"}</div>
-                <Show when={a.error}><div class="text-xs text-bad">{a.error}</div></Show></div>
+                <Show when={a.error}><div class="text-xs text-danger">{a.error}</div></Show></div>
               <Button size="sm" variant="outline" disabled={busy()} onClick={sync}>Sync</Button>
-              <button type="button" class={`text-xs hover:underline ${sure() === a.account_id ? "font-semibold text-bad" : "text-muted-foreground"}`} onBlur={() => setSure("")}
+              <button type="button" class={`text-xs hover:underline ${sure() === a.account_id ? "font-semibold text-danger" : "text-muted"}`} onBlur={() => setSure("")}
                 onClick={() => unlink(a.account_id)}>{sure() === a.account_id ? "Unlink and remove its points?" : "Unlink"}</button>
             </div>)}</For>
           <Show when={!q.data.accounts.length}><Button disabled={busy()} onClick={link}>{busy() ? "Opening Strava…" : "Link Strava"}</Button></Show>
-          <Show when={msg()}><p role="status" class="rounded-xl bg-muted px-3 py-2">{msg()}</p></Show>
+          <Show when={msg()}><p role="status" class="rounded-xl bg-surface px-3 py-2">{msg()}</p></Show>
         </CardContent></Card>
     </Show>
   );

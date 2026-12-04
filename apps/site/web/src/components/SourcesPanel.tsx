@@ -45,20 +45,20 @@ export function SourcesPanel() {
         <CardContent class="space-y-3 text-sm">
           <div class="flex flex-wrap items-center gap-2">
             <Button size="sm" disabled={busy()} onClick={() => act(() => send("/api/v1/admin/reference/refresh", {}), "Refreshed a slice of the reference.")}>Refresh the reference now</Button>
-            <Link to="/places/world" class="text-primary hover:underline">Open the world index →</Link>
+            <Link to="/places/world" class="text-sky-ink hover:underline">Open the world index →</Link>
           </div>
-          <Show when={note()}><p role="status" class="rounded-xl bg-muted px-3 py-2">{note()}</p></Show>
+          <Show when={note()}><p role="status" class="rounded-xl bg-surface px-3 py-2">{note()}</p></Show>
           <div class="overflow-x-auto"><table class="w-full min-w-[760px] text-left text-xs">
             <thead><tr class="border-b"><th class="py-2 pr-3">Source</th><th class="pr-3">Licence</th><th class="pr-3">Facts</th><th class="pr-3">Level</th><th class="pr-3">Reason for a change</th><th /></tr></thead>
             <tbody><For each={q.data?.sources ?? []}>{(s: any) => (
               <tr class="border-b align-top" data-testid={`source-${s.id}`}>
                 <td class="py-2 pr-3"><a href={s.url} target="_blank" rel="noopener" class="font-semibold hover:underline">{s.name}</a>
-                  <div class="text-muted-foreground">{s.kind}{s.frozen ? " · frozen" : ""}{s.verified === false ? " · link pattern unverified" : ""}</div></td>
+                  <div class="text-muted">{s.kind}{s.frozen ? " · frozen" : ""}{s.verified === false ? " · link pattern unverified" : ""}</div></td>
                 <td class="py-2 pr-3">{s.license}</td>
-                <td class="py-2 pr-3 tabular-nums">{s.claims}<div class="text-muted-foreground">{s.last ? when(s.last) : ""}</div></td>
+                <td class="py-2 pr-3 tabular-nums">{s.claims}<div class="text-muted">{s.last ? when(s.last) : ""}</div></td>
                 <td class="py-2 pr-3"><div class="flex flex-wrap gap-1"><For each={s.levels}>{(lv: string) => (
                   <button type="button" disabled={busy() || s.levels.length === 1} onClick={() => level(s.id, lv)}
-                    class={`rounded-full px-2.5 py-1 ring-1 ${s.level === lv ? "bg-primary text-primary-foreground ring-primary" : "ring-border hover:bg-muted"}`}>{lv}</button>)}</For></div></td>
+                    class={`rounded-full px-2.5 py-1 ring-1 ${s.level === lv ? "bg-action text-on-action ring-action" : "ring-line hover:bg-surface"}`}>{lv}</button>)}</For></div></td>
                 <td class="py-2 pr-3"><Show when={s.levels.length > 1 || s.kind !== "open"}>
                   <input aria-label={`Reason for ${s.name}`} class="field field-sm w-56" placeholder="e.g. written exemption, 2026-11-20" value={reason()[s.id] ?? ""} onInput={(e) => setReason({ ...reason(), [s.id]: e.currentTarget.value })} /></Show></td>
                 <td class="py-2"><Show when={s.kind !== "open" && s.claims > 0}><Button size="sm" variant="outline" disabled={busy() || s.level !== "link"} onClick={() => purge(s.id)}>Purge</Button></Show></td>
@@ -70,14 +70,14 @@ export function SourcesPanel() {
       <Card data-testid="admin-mappings"><CardHeader title="Mappings" subtitle="How each source's raw values become ours, so the data stays consistent. Values no mapping covers yet are listed first; set them here and they apply at the next refresh." />
         <CardContent class="space-y-2 text-sm">
           <Show when={maps.data}>{(m) => (<>
-            <p class="text-xs text-muted-foreground"><For each={Object.entries(m().domains)}>{([d, v]: [string, any], i) => <>{i() ? " · " : ""}<b>{d}</b>: {v.what}</>}</For></p>
+            <p class="text-xs text-muted"><For each={Object.entries(m().domains)}>{([d, v]: [string, any], i) => <>{i() ? " · " : ""}<b>{d}</b>: {v.what}</>}</For></p>
             <div class="max-h-[28rem] overflow-auto"><table class="w-full min-w-[680px] text-left text-xs">
-              <thead class="sticky top-0 bg-card"><tr class="border-b"><th class="py-2 pr-3">Domain</th><th class="pr-3">Source</th><th class="pr-3">Raw value</th><th class="pr-3">Ours</th><th>Set</th></tr></thead>
+              <thead class="sticky top-0 bg-paper"><tr class="border-b"><th class="py-2 pr-3">Domain</th><th class="pr-3">Source</th><th class="pr-3">Raw value</th><th class="pr-3">Ours</th><th>Set</th></tr></thead>
               <tbody><For each={m().mappings}>{(r: any) => (
-                <tr class={`border-b ${r.canonical == null ? "bg-warn/5" : ""}`} data-testid={`map-${r.domain}-${r.raw}`}>
+                <tr class={`border-b ${r.canonical == null ? "bg-warning/5" : ""}`} data-testid={`map-${r.domain}-${r.raw}`}>
                   <td class="py-1.5 pr-3">{r.domain}</td><td class="pr-3">{r.source_id}</td>
-                  <td class="pr-3">{r.raw}{r.seen ? <span class="text-muted-foreground"> (seen {r.seen}×)</span> : ""}</td>
-                  <td class="pr-3">{r.canonical == null ? <b class="text-warn">needs mapping</b> : JSON.stringify(r.canonical)}<span class="text-muted-foreground">{r.origin === "admin" ? ` · by ${r.updated_by}` : ""}</span></td>
+                  <td class="pr-3">{r.raw}{r.seen ? <span class="text-muted"> (seen {r.seen}×)</span> : ""}</td>
+                  <td class="pr-3">{r.canonical == null ? <b class="text-warning">needs mapping</b> : JSON.stringify(r.canonical)}<span class="text-muted">{r.origin === "admin" ? ` · by ${r.updated_by}` : ""}</span></td>
                   <td class="flex gap-1 py-1"><input aria-label={`Map ${r.raw}`} class="field field-sm w-40" placeholder={r.domain === "continent" ? '["Europe"]' : "canonical value"}
                     value={edit()[mkey(r)] ?? ""} onInput={(e) => setEdit({ ...edit(), [mkey(r)]: e.currentTarget.value })} />
                     <Button size="sm" variant="outline" disabled={busy()} onClick={() => saveMap(r)}>Save</Button></td>
@@ -86,12 +86,12 @@ export function SourcesPanel() {
         </CardContent></Card>
       <Card><CardHeader title="Suggestions to review" subtitle="Members' facts. Approved ones show on the place page, credited to the community, as open data (CC0)." />
         <CardContent class="space-y-2 text-sm">
-          <Show when={(pending.data?.claims ?? []).length} fallback={<p class="text-muted-foreground">Nothing waiting.</p>}>
+          <Show when={(pending.data?.claims ?? []).length} fallback={<p class="text-muted">Nothing waiting.</p>}>
             <For each={pending.data.claims}>{(c: any) => (
               <div class="flex flex-wrap items-center gap-3 rounded-xl border p-3">
                 <div class="min-w-0 flex-1"><div><Link to="/place/$slug" params={{ slug: c.slug }} class="font-semibold hover:underline">{c.place}</Link> · {c.property.replace(/_/g, " ")}</div>
                   <div>{String(c.value)}</div>
-                  <div class="text-xs text-muted-foreground">by {c.member ?? "a member"} · {when(c.retrieved_at)}{c.qualifiers?.reference_url ? <> · <a href={c.qualifiers.reference_url} target="_blank" rel="noopener" class="text-primary hover:underline">source</a></> : ""}</div></div>
+                  <div class="text-xs text-muted">by {c.member ?? "a member"} · {when(c.retrieved_at)}{c.qualifiers?.reference_url ? <> · <a href={c.qualifiers.reference_url} target="_blank" rel="noopener" class="text-sky-ink hover:underline">source</a></> : ""}</div></div>
                 <Button size="sm" disabled={busy()} onClick={() => act(() => send(`/api/v1/admin/claims/${c.id}/review`, { approve: true }), "Approved.")}>Approve</Button>
                 <Button size="sm" variant="outline" disabled={busy()} onClick={() => act(() => send(`/api/v1/admin/claims/${c.id}/review`, { approve: false }), "Declined.")}>Decline</Button>
               </div>)}</For>

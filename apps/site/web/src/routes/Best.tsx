@@ -9,7 +9,7 @@ import { Link, useNavigate, useSearch } from "@tanstack/solid-router";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { ChevronRight, ExternalLink, Globe2, Star, Trophy } from "@lucide/solid";
 import { get, qs } from "~/lib/api";
-import { cn, compact, n, pct, REGION_COLORS } from "~/lib/utils";
+import { cn, compact, n, pct, regionColor } from "~/lib/utils";
 import { Card, CardContent, CardHeader } from "~/components/ui/card";
 import { Badge } from "~/components/ui/badge";
 import { Progress } from "~/components/ui/progress";
@@ -34,9 +34,9 @@ export default function Best() {
 export function BestTabs(props: { view: "best" | "leaderboard" }) {
   const navigate = useNavigate();
   return (
-    <div class="mb-3 inline-flex rounded-full bg-muted p-1 text-xs">
+    <div class="mb-3 inline-flex rounded-full bg-surface p-1 text-xs">
       <For each={[["best", "By place"], ["leaderboard", "Leaderboard"]] as const}>{([k, l]) =>
-        <button class={cn("rounded-full px-3.5 py-1.5", props.view === k ? "bg-card font-semibold shadow-sm" : "text-muted-foreground")}
+        <button class={cn("rounded-full px-3.5 py-1.5", props.view === k ? "bg-paper font-semibold " : "text-muted")}
           onClick={() => navigate({ to: "/best", search: (k === "leaderboard" ? { view: k } : {}) as any })}>{l}</button>}</For>
     </div>
   );
@@ -48,7 +48,7 @@ function BestOf() {
   // a drill changes the whole view: bring its header into sight and highlight it
   const go = (p: S, replace = false) => {
     void navigate({ to: "/best", search: (prev: any) => Object.fromEntries(Object.entries(replace ? p : { ...prev, ...p }).filter(([, v]) => v)) as any });
-    revealSoon("main header.poster", 250);
+    revealSoon("main header.page-header", 250);
   };
 
   const sum = useQuery(() => ({ queryKey: ["best"], queryFn: () => get("/api/v1/best"), staleTime: 60_000 }));
@@ -94,11 +94,11 @@ function BestOf() {
   const exportHref = (f: string) => `/best/export.${f}?${qs(search())}`;
 
   const placeCols: Col[] = [
-    { accessorKey: "Rank", header: "#", cell: (c) => <span class={cn("grid h-7 w-7 place-items-center rounded-lg text-xs font-bold tabular-nums", c.getValue() <= 10 ? "vibrant text-primary-foreground" : "bg-muted text-muted-foreground")}>{c.getValue()}</span> },
+    { accessorKey: "Rank", header: "#", cell: (c) => <span class={cn("grid h-7 w-7 place-items-center rounded-lg text-xs font-bold tabular-nums", c.getValue() <= 10 ? "bg-action text-on-action" : "bg-surface text-muted")}>{c.getValue()}</span> },
     { accessorKey: "Name", header: "Place", cell: placeNameCell },
-    { accessorKey: "City", header: "Where", cell: (c) => <div>{c.getValue() || "—"}<div class="text-xs text-muted-foreground">{c.row.original.State ? `${c.row.original.State} · ` : ""}{c.row.original.Country}</div></div> },
-    { accessorKey: "Score", header: "Score", cell: (c) => <span class="inline-flex items-center gap-1 font-semibold tabular-nums" title="Favorites score: curated-list endorsements, your likes and visits, popularity, and rating when known"><Star class="h-3.5 w-3.5 fill-primary text-primary" />{c.getValue() ?? "—"}</span> },
-    { accessorKey: "Rating", header: "Rating", cell: (c) => c.getValue() ? <span class="tabular-nums">{c.getValue()} <span class="text-xs text-muted-foreground">({compact(c.row.original.Ratings)})</span></span> : <span class="text-xs text-muted-foreground">—</span>, meta: { class: "text-right" } },
+    { accessorKey: "City", header: "Where", cell: (c) => <div>{c.getValue() || "—"}<div class="text-xs text-muted">{c.row.original.State ? `${c.row.original.State} · ` : ""}{c.row.original.Country}</div></div> },
+    { accessorKey: "Score", header: "Score", cell: (c) => <span class="inline-flex items-center gap-1 font-semibold tabular-nums" title="Favorites score: curated-list endorsements, your likes and visits, popularity, and rating when known"><Star class="h-3.5 w-3.5 fill-action text-sky-ink" />{c.getValue() ?? "—"}</span> },
+    { accessorKey: "Rating", header: "Rating", cell: (c) => c.getValue() ? <span class="tabular-nums">{c.getValue()} <span class="text-xs text-muted">({compact(c.row.original.Ratings)})</span></span> : <span class="text-xs text-muted">—</span>, meta: { class: "text-right" } },
     { accessorKey: "Status", header: "Status", cell: (c) => c.getValue() === "Visited" ? <Badge variant="ok">visited</Badge> : <Badge variant="outline">to go</Badge> },
     { accessorKey: "On best-of list", header: "List", cell: (c) => c.getValue() === "Yes"
       ? <a href={c.row.original["List URL"] || undefined} target="_blank" rel="noopener" class="inline-flex"><Badge>{c.row.original.List?.replace(/^Best of .*?★[\d.]+\+\s*·?\s*/, "") || "listed"}</Badge></a>
@@ -112,10 +112,10 @@ function BestOf() {
     { accessorKey: "avg_rating", header: "Avg ★", cell: (c) => c.getValue()?.toFixed(2), meta: { class: "text-right tabular-nums" } },
   ];
   const countryCols: Col[] = [
-    { accessorKey: "country", header: "Country", cell: (c) => <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full" style={{ background: REGION_COLORS[c.row.original.region] }} /><Flag cc={c.row.original.cc} /><span class="font-medium">{c.getValue()}</span><span class="text-xs text-muted-foreground">{c.row.original.region}</span></div> },
+    { accessorKey: "country", header: "Country", cell: (c) => <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full" style={{ background: regionColor(c.row.original.region) }} /><Flag cc={c.row.original.cc} /><span class="font-medium">{c.getValue()}</span><span class="text-xs text-muted">{c.row.original.region}</span></div> },
     ...progressCols,
-    { accessorKey: "top_group", header: "Mostly", cell: (c) => <span class="text-muted-foreground">{c.getValue()}</span> },
-    { id: "lists", header: "Foursquare lists", cell: (c) => <div class="flex flex-wrap gap-1"><For each={c.row.original.lists} fallback={<span class="text-xs text-muted-foreground">pending</span>}>{(l: any) =>
+    { accessorKey: "top_group", header: "Mostly", cell: (c) => <span class="text-muted">{c.getValue()}</span> },
+    { id: "lists", header: "Foursquare lists", cell: (c) => <div class="flex flex-wrap gap-1"><For each={c.row.original.lists} fallback={<span class="text-xs text-muted">pending</span>}>{(l: any) =>
       <a href={l.url || undefined} target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}><Badge>{l.part > 1 ? `part ${l.part}` : "list"} · {l.items ?? 0}</Badge></a>}</For></div> },
   ];
   const stateCols: Col[] = [
@@ -139,21 +139,21 @@ function BestOf() {
   ];
 
   const Crumbs = () => (
-    <nav class="mb-2 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-      <button class="hover:text-primary" onClick={() => go({}, true)}>World</button>
-      <Show when={regionName()}><ChevronRight class="h-3 w-3" /><button class="hover:text-primary" onClick={() => go({ region: regionName() }, true)}>{regionName()}</button></Show>
-      <Show when={country()}><ChevronRight class="h-3 w-3" /><button class="hover:text-primary" onClick={() => go({ cc: search().cc }, true)}><Flag cc={search().cc} class="mr-1" />{country().country}</button></Show>
-      <Show when={search().macro}><ChevronRight class="h-3 w-3" /><button class="hover:text-primary" onClick={() => go({ cc: search().cc, macro: search().macro }, true)}>{search().macro}</button></Show>
-      <Show when={search().state}><ChevronRight class="h-3 w-3" /><button class="hover:text-primary" onClick={() => go({ cc: search().cc, macro: search().macro, state: search().state }, true)}>{search().state}</button></Show>
-      <Show when={search().province}><ChevronRight class="h-3 w-3" /><button class="hover:text-primary" onClick={() => go({ cc: search().cc, macro: search().macro, state: search().state, province: search().province }, true)}>{search().province}</button></Show>
-      <Show when={search().city}><ChevronRight class="h-3 w-3" /><span class="text-foreground">{search().city}</span></Show>
+    <nav class="mb-2 flex flex-wrap items-center gap-1 text-xs text-muted">
+      <button class="hover:text-sky-ink" onClick={() => go({}, true)}>World</button>
+      <Show when={regionName()}><ChevronRight class="h-3 w-3" /><button class="hover:text-sky-ink" onClick={() => go({ region: regionName() }, true)}>{regionName()}</button></Show>
+      <Show when={country()}><ChevronRight class="h-3 w-3" /><button class="hover:text-sky-ink" onClick={() => go({ cc: search().cc }, true)}><Flag cc={search().cc} class="mr-1" />{country().country}</button></Show>
+      <Show when={search().macro}><ChevronRight class="h-3 w-3" /><button class="hover:text-sky-ink" onClick={() => go({ cc: search().cc, macro: search().macro }, true)}>{search().macro}</button></Show>
+      <Show when={search().state}><ChevronRight class="h-3 w-3" /><button class="hover:text-sky-ink" onClick={() => go({ cc: search().cc, macro: search().macro, state: search().state }, true)}>{search().state}</button></Show>
+      <Show when={search().province}><ChevronRight class="h-3 w-3" /><button class="hover:text-sky-ink" onClick={() => go({ cc: search().cc, macro: search().macro, state: search().state, province: search().province }, true)}>{search().province}</button></Show>
+      <Show when={search().city}><ChevronRight class="h-3 w-3" /><span class="text-ink">{search().city}</span></Show>
     </nav>
   );
 
   return (
     <Show when={s()} fallback={<Skeleton class="h-96" />}>
       <PageHeader crumbs={<><BestTabs view="best" /><Crumbs /></>}
-        title={<>Best of <span class="vibrant-text">{title()}</span></>}
+        title={<>Best of <span class="text-beacon-ink">{title()}</span></>}
         subtitle={<>The places truly worth your time: rated ★{s().rule.min_rating}+ ({s().rule.min_ratings}+ ratings), or backed by the expert lists you follow, your likes and repeat visits. The same picks power your “Best of &lt;Country&gt;” lists on Foursquare ({s().rule.list_cap} per list).</>}
         actions={<><ExploreLink near={level() === "world" ? null : nearOf(search().city, search().province, search().state, country()?.country ?? search().region)} q={search().group || null} />
           <ExportLinks href={exportHref} view={viewOf((places.data?.rows ?? []).map((r: any) => ({ lat: r.Latitude, lng: r.Longitude })))} /></>} />
@@ -171,18 +171,18 @@ function BestOf() {
       <Show when={level() === "world"}>
         <div class="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <For each={s().regions}>{(r: any) => (
-            <button onClick={() => go({ region: r.region }, true)} class="group rounded-xl border bg-card p-4 text-left transition glow hover:border-primary/60">
-              <div class="flex items-center gap-2 text-sm font-semibold"><span class="h-2.5 w-2.5 rounded-full" style={{ background: REGION_COLORS[r.region] }} />{r.region}<ChevronRight class="ml-auto h-4 w-4 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-primary" /></div>
-              <div class="mt-2 flex items-baseline gap-2"><span class="text-2xl font-bold tabular-nums">{compact(r.places)}</span><span class="text-xs text-muted-foreground">places · {r.countries} {r.countries === 1 ? "country" : "countries"}</span></div>
-              <Progress class="mt-3" value={r.pct} /><div class="mt-1 text-xs text-muted-foreground tabular-nums">{r.pct}% visited · {compact(r.to_go)} to go</div>
+            <button onClick={() => go({ region: r.region }, true)} class="group rounded-xl border bg-paper p-4 text-left transition hover:border-action/60">
+              <div class="flex items-center gap-2 text-sm font-semibold"><span class="h-2.5 w-2.5 rounded-full" style={{ background: regionColor(r.region) }} />{r.region}<ChevronRight class="ml-auto h-4 w-4 text-muted transition group-hover:translate-x-0.5 group-hover:text-sky-ink" /></div>
+              <div class="mt-2 flex items-baseline gap-2"><span class="text-2xl font-bold tabular-nums">{compact(r.places)}</span><span class="text-xs text-muted">places · {r.countries} {r.countries === 1 ? "country" : "countries"}</span></div>
+              <Progress class="mt-3" value={r.pct} /><div class="mt-1 text-xs text-muted tabular-nums">{r.pct}% visited · {compact(r.to_go)} to go</div>
             </button>
           )}</For>
-          <Link to="/best" search={{ view: "leaderboard", scope: "world" } as any} class="group hero rounded-xl p-4 text-white transition hover:ring-2 hover:ring-sky">
+          <Link to="/best" search={{ view: "leaderboard", scope: "world" } as any} class="group band-navy rounded-xl p-4 text-white transition hover:ring-2 hover:ring-sky">
             <div class="flex items-center gap-2 text-sm font-semibold"><Globe2 class="h-4 w-4 text-sky" />Best of the World<ChevronRight class="ml-auto h-4 w-4 text-white/60 transition group-hover:translate-x-0.5" /></div>
             <div class="mt-2 flex items-baseline gap-2"><span class="text-2xl font-bold tabular-nums">{s().world.size}</span><span class="text-xs text-white/70">best-scoring places anywhere</span></div>
             <div class="mt-3 text-xs text-white/70">{s().world.list?.list_id ? <>Public list · {n(s().world.list.item_count ?? 0)} published</> : "Public list pending"}</div>
           </Link>
-          <Link to="/best" search={{ view: "leaderboard", scope: "saved" } as any} class="group rounded-xl bg-navy p-4 text-white transition hover:ring-2 hover:ring-primary">
+          <Link to="/best" search={{ view: "leaderboard", scope: "saved" } as any} class="group rounded-xl bg-navy p-4 text-white transition hover:ring-2 hover:ring-action">
             <div class="flex items-center gap-2 text-sm font-semibold"><Trophy class="h-4 w-4 text-sky" />Best of my saved<ChevronRight class="ml-auto h-4 w-4 text-white/60 transition group-hover:translate-x-0.5" /></div>
             <div class="mt-2 flex items-baseline gap-2"><span class="text-2xl font-bold tabular-nums">{compact(s().top.places)}</span><span class="text-xs text-white/70">saved · ★{s().top.min_rating}+</span></div>
             <div class="mt-3 text-xs text-white/70">{s().top.list ? <>Public list · {n(s().top.list.item_count ?? 0)} places</> : "Public list pending"}</div>
@@ -193,9 +193,9 @@ function BestOf() {
       {/* macro-regions (country level) */}
       <Show when={(level() === "country" || (level() === "state" && search().macro)) && p()?.macros?.length}>
         <div class="mb-6 flex flex-wrap gap-1.5">
-          <button class={cn("rounded-full px-3 py-1.5 text-xs", !search().macro ? "vibrant text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground")}
+          <button class={cn("rounded-full px-3 py-1.5 text-xs", !search().macro ? "bg-action text-on-action" : "bg-surface text-muted hover:text-ink")}
             onClick={() => go({ cc: search().cc }, true)}>All of {country()?.country}</button>
-          <For each={p()!.macros}>{(m: any) => <button class={cn("rounded-full px-3 py-1.5 text-xs", search().macro === m.macro ? "vibrant text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground")}
+          <For each={p()!.macros}>{(m: any) => <button class={cn("rounded-full px-3 py-1.5 text-xs", search().macro === m.macro ? "bg-action text-on-action" : "bg-surface text-muted hover:text-ink")}
             onClick={() => go({ cc: search().cc, macro: search().macro === m.macro ? "" : m.macro }, true)}>{m.macro} <span class="opacity-60 tabular-nums">{m.places} · {m.pct}%</span></button>}</For>
         </div>
       </Show>
@@ -203,7 +203,7 @@ function BestOf() {
       <TopCards rows={ranked()} title={`Top 10 in ${title()}`} />
 
       <Card class="mb-6">
-        <CardHeader title={<span class="flex items-center gap-2"><Globe2 class="h-4 w-4 text-primary" />Map</span>}
+        <CardHeader title={<span class="flex items-center gap-2"><Globe2 class="h-4 w-4 text-sky-ink" />Map</span>}
           subtitle="Green = visited · blue = to go · numbered pins = top 10 in view · pan or zoom to scope the table" />
         <CardContent>
           <Show when={p()} fallback={<Skeleton class="h-[460px]" />}>
@@ -212,10 +212,10 @@ function BestOf() {
           {/* place-type filter chips */}
           <Show when={p()?.groups.length}>
             <div class="mt-3 flex flex-wrap gap-1.5">
-              <button class={cn("rounded-full px-3 py-1 text-xs", !search().group ? "vibrant text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground")} onClick={() => go({ group: "" })}>All types</button>
-              <For each={p()!.groups}>{(g: any) => <button class={cn("rounded-full px-3 py-1 text-xs", search().group === g[0] ? "vibrant text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground")} onClick={() => go({ group: search().group === g[0] ? "" : g[0] })}>{g[0]} <span class="opacity-60 tabular-nums">{g[1]}</span></button>}</For>
-              <span class="mx-1 w-px self-stretch bg-border" />
-              <For each={["To go", "Visited"]}>{(st) => <button class={cn("rounded-full px-3 py-1 text-xs", search().status === st ? "bg-foreground text-background" : "bg-muted text-muted-foreground hover:text-foreground")} onClick={() => go({ status: search().status === st ? "" : st })}>{st}</button>}</For>
+              <button class={cn("rounded-full px-3 py-1 text-xs", !search().group ? "bg-action text-on-action" : "bg-surface text-muted hover:text-ink")} onClick={() => go({ group: "" })}>All types</button>
+              <For each={p()!.groups}>{(g: any) => <button class={cn("rounded-full px-3 py-1 text-xs", search().group === g[0] ? "bg-action text-on-action" : "bg-surface text-muted hover:text-ink")} onClick={() => go({ group: search().group === g[0] ? "" : g[0] })}>{g[0]} <span class="opacity-60 tabular-nums">{g[1]}</span></button>}</For>
+              <span class="mx-1 w-px self-stretch bg-line" />
+              <For each={["To go", "Visited"]}>{(st) => <button class={cn("rounded-full px-3 py-1 text-xs", search().status === st ? "bg-ink text-paper" : "bg-surface text-muted hover:text-ink")} onClick={() => go({ status: search().status === st ? "" : st })}>{st}</button>}</For>
             </div>
           </Show>
         </CardContent>
@@ -237,8 +237,8 @@ function BestOf() {
               <DataTable data={p()?.cities ?? []} columns={cityCols} maxHeight={640} onRowClick={(r: any) => go({ city: r.city === "—" ? "" : r.city })} />) }] : []),
             { value: "places", label: <>Places in view <span class="opacity-60">{n(inView().length)}</span></>, content: () => (
               <>
-                <p class="mb-3 text-xs text-muted-foreground tabular-nums">{n(inView().length)} of {n(p()?.total ?? 0)} in view · {n(inView().filter((r: any) => r.Status === "Visited").length)} visited · {n(inView().filter((r: any) => r.Status !== "Visited").length)} to go
-                  <Show when={country()?.lists?.length}> · <For each={country().lists}>{(l: any) => <a href={l.url} target="_blank" rel="noopener" class="ml-1 inline-flex items-center gap-0.5 text-primary hover:underline">{l.name}<ExternalLink class="h-3 w-3" /></a>}</For></Show></p>
+                <p class="mb-3 text-xs text-muted tabular-nums">{n(inView().length)} of {n(p()?.total ?? 0)} in view · {n(inView().filter((r: any) => r.Status === "Visited").length)} visited · {n(inView().filter((r: any) => r.Status !== "Visited").length)} to go
+                  <Show when={country()?.lists?.length}> · <For each={country().lists}>{(l: any) => <a href={l.url} target="_blank" rel="noopener" class="ml-1 inline-flex items-center gap-0.5 text-sky-ink hover:underline">{l.name}<ExternalLink class="h-3 w-3" /></a>}</For></Show></p>
                 <DataTable data={inView()} columns={placeCols} maxHeight={720} />
               </>) },
           ]} />

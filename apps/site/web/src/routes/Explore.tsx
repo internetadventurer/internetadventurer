@@ -7,7 +7,7 @@ import { Link } from "@tanstack/solid-router";
 import { createMemo, createSignal, For, Show } from "solid-js";
 import { Crosshair, Flame, Layers, MapPinned, Sparkles, Star } from "@lucide/solid";
 import { get, getGeo } from "~/lib/api";
-import { compact, n, pct, PALETTE, REGION_COLORS , RAMPS } from "~/lib/utils";
+import { compact, n, pct, series, regionColor, ramp } from "~/lib/utils";
 import { Card, CardContent, CardHeader } from "~/components/ui/card";
 import { Badge } from "~/components/ui/badge";
 import { Progress } from "~/components/ui/progress";
@@ -19,9 +19,9 @@ import { DataTable, type Col } from "~/components/DataTable";
 
 type Mode = "togo" | "best" | "been";
 const MODES: { id: Mode; label: string; hint: string; colors: string[] }[] = [
-  { id: "togo", label: "Left to see", hint: "Saved places you haven't been to, weighted by favorites score", colors: RAMPS.togo },
-  { id: "best", label: "Best places", hint: "Every saved place weighted by its favorites score — where the best places cluster", colors: RAMPS.best },
-  { id: "been", label: "Been there", hint: "Your checkins, weighted by visits", colors: RAMPS.been },
+  { id: "togo", label: "Left to see", hint: "Saved places you haven't been to, weighted by favorites score", colors: ramp("sky") },
+  { id: "best", label: "Best places", hint: "Every saved place weighted by its favorites score — where the best places cluster", colors: ramp("sky") },
+  { id: "been", label: "Been there", hint: "Your checkins, weighted by visits", colors: ramp("sea") },
 ];
 
 export default function Explore() {
@@ -75,40 +75,40 @@ export default function Explore() {
   });
 
   const cols: Col[] = [
-    { accessorKey: "name", header: "Place", cell: (c) => <div><GmapsLink id={c.row.original.id} name={c.row.original.name} class="mr-1 align-[-2px]" /><a href={venueUrl(c.row.original.id)} target="_blank" rel="noopener" class="font-medium hover:text-primary" onClick={(e) => e.stopPropagation()}>{c.getValue()}</a>
-      <div class="text-xs text-muted-foreground">{c.row.original.category} · {c.row.original.group}</div></div> },
-    { accessorKey: "city", header: "Where", cell: (c) => <div>{c.getValue()}<div class="text-xs text-muted-foreground">{c.row.original.country}</div></div> },
-    { accessorKey: "rating", header: "Rating", cell: (c) => c.getValue() ? <span class="inline-flex items-center gap-1 font-semibold"><Star class="h-3.5 w-3.5 fill-primary text-primary" />{c.getValue()}</span> : "—" },
+    { accessorKey: "name", header: "Place", cell: (c) => <div><GmapsLink id={c.row.original.id} name={c.row.original.name} class="mr-1 align-[-2px]" /><a href={venueUrl(c.row.original.id)} target="_blank" rel="noopener" class="font-medium hover:text-sky-ink" onClick={(e) => e.stopPropagation()}>{c.getValue()}</a>
+      <div class="text-xs text-muted">{c.row.original.category} · {c.row.original.group}</div></div> },
+    { accessorKey: "city", header: "Where", cell: (c) => <div>{c.getValue()}<div class="text-xs text-muted">{c.row.original.country}</div></div> },
+    { accessorKey: "rating", header: "Rating", cell: (c) => c.getValue() ? <span class="inline-flex items-center gap-1 font-semibold"><Star class="h-3.5 w-3.5 fill-action text-sky-ink" />{c.getValue()}</span> : "—" },
     { accessorKey: "ratings", header: "Ratings", cell: (c) => compact(c.getValue()), meta: { class: "text-right tabular-nums" } },
-    { accessorKey: "w", header: "Score", cell: (c) => <span class="tabular-nums text-muted-foreground">{c.getValue()}</span>, meta: { class: "text-right" } },
+    { accessorKey: "w", header: "Score", cell: (c) => <span class="tabular-nums text-muted">{c.getValue()}</span>, meta: { class: "text-right" } },
     { accessorKey: "visited", header: "Status", cell: (c) => c.getValue() ? <Badge variant="ok">visited</Badge> : <Badge>to go</Badge> },
   ];
 
   return (
     <>
-      <PageHeader title={<>Explore <span class="vibrant-text">the world</span></>}
+      <PageHeader title={<>Explore <span class="text-beacon-ink">the world</span></>}
         subtitle="Every place you've saved and been, on one map. Pan, zoom or tap a cluster: the hotspots, stats and table follow what you see." />
       <Show when={saved.isSuccess && !feats().length}>
-        <Card class="mb-6 border-primary/30 bg-primary/5 p-4 text-sm">
+        <Card class="mb-6 border-action/30 bg-action/5 p-4 text-sm">
           <b>Your saved and liked places are still downloading.</b>{" "}
           <Show when={lists.data?.sync} fallback="Explore fills in as soon as they arrive.">{(s) => <>
             {Number(s().pending) + Number(s().running) > 0 ? `${s().pending} list pages queued` : "Nothing queued — re-index from Lists"}
             {s().last_error && /rate limited/.test(s().last_error) ? ` · Foursquare's hourly limit: ${s().last_error.replace(/^rate limited on \w+ /, "")}` : ""}
-            . <a href="/lists" class="text-primary underline">See list sync</a></>}</Show>
+            . <a href="/lists" class="text-sky-ink underline">See list sync</a></>}</Show>
         </Card>
       </Show>
       <Card class="mb-6 overflow-hidden">
         <div class="flex flex-wrap items-center gap-3 border-b px-5 py-3">
-          <div class="flex rounded-full bg-muted p-1">
+          <div class="flex rounded-full bg-surface p-1">
             <For each={MODES}>{(m) => (
-              <button class={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition ${mode() === m.id ? "vibrant text-primary-foreground shadow" : "text-muted-foreground hover:text-foreground"}`}
+              <button class={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition ${mode() === m.id ? "bg-action text-on-action " : "text-muted hover:text-ink"}`}
                 onClick={() => setMode(m.id)}>{m.id === "togo" ? <Sparkles class="h-3.5 w-3.5" /> : m.id === "best" ? <Star class="h-3.5 w-3.5" /> : <Flame class="h-3.5 w-3.5" />}{m.label}</button>)}</For>
           </div>
-          <span class="text-xs text-muted-foreground">{MODES.find((m) => m.id === mode())!.hint}</span>
+          <span class="text-xs text-muted">{MODES.find((m) => m.id === mode())!.hint}</span>
           <div class="ml-auto flex items-center gap-2">
-            <button class={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs ${points() ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`} onClick={() => setPoints(!points())}>
+            <button class={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs ${points() ? "bg-action/10 text-sky-ink" : "bg-surface text-muted"}`} onClick={() => setPoints(!points())}>
               <Layers class="h-3.5 w-3.5" />{points() ? "Pins on" : "Pins off"}</button>
-            <button class="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"
+            <button class="flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-xs text-muted hover:text-ink"
               onClick={() => setFly({ lng: 10, lat: 30, zoom: 1.3, key: Math.random() })}><Crosshair class="h-3.5 w-3.5" />World</button>
             <Show when={bounds() && bounds()!.e - bounds()!.w < 20}>
               <ExploreLink ll={[(bounds()!.s + bounds()!.n) / 2, (bounds()!.w + bounds()!.e) / 2]} label="Explore this area on Foursquare" /></Show>
@@ -118,9 +118,9 @@ export default function Explore() {
           <MapView data={saved.data} mode="places" heat={heat()} showPoints={points()} height={510} fitOnData={false}
             onBounds={setBounds} flyTo={fly()} />
         </Show>
-        <div class="flex flex-wrap items-center gap-4 border-t px-5 py-2.5 text-xs text-muted-foreground">
-          <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-ok" />visited</span>
-          <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-primary" />to go</span>
+        <div class="flex flex-wrap items-center gap-4 border-t px-5 py-2.5 text-xs text-muted">
+          <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-sea-ink" />visited</span>
+          <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-action" />to go</span>
           <span>bigger pin = top place</span>
           <span class="flex items-center gap-1.5">heat: <span class="h-2.5 w-24 rounded-full" style={{ background: `linear-gradient(90deg, ${MODES.find((m) => m.id === mode())!.colors.join(",")})` }} /></span>
         </div>
@@ -137,13 +137,13 @@ export default function Explore() {
       <div class="grid gap-4 lg:grid-cols-3">
         <Card class="lg:col-span-1"><CardHeader title="Where to go next" subtitle="Cities in view ranked by the quality of what's left — click to fly there" />
           <CardContent class="space-y-2">
-            <For each={hotInView()} fallback={<p class="text-sm text-muted-foreground">Nothing left to see here — zoom out!</p>}>{(h: any, i) => (
-              <button class="group flex w-full items-center gap-3 rounded-xl border p-2.5 text-left transition hover:border-primary/40 hover:bg-muted/50"
+            <For each={hotInView()} fallback={<p class="text-sm text-muted">Nothing left to see here — zoom out!</p>}>{(h: any, i) => (
+              <button class="group flex w-full items-center gap-3 rounded-xl border p-2.5 text-left transition hover:border-action/40 hover:bg-surface/50"
                 onClick={() => setFly({ lng: h.lng, lat: h.lat, zoom: 11.5, key: h.city + h.cc })}>
-                <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-xs font-bold text-white" style={{ background: REGION_COLORS[h.region] ?? REGION_COLORS.Unknown }}>{i() + 1}</span>
-                <div class="min-w-0 flex-1"><div class="truncate text-sm font-medium group-hover:text-primary">{h.city}</div>
-                  <div class="truncate text-[11px] text-muted-foreground">{h.country} · {h.to_go} to go · {h.top_to_go} top · {h.done_pct}% done</div></div>
-                <div class="text-right"><div class="text-sm font-semibold tabular-nums">{Math.round(h.score)}</div><div class="text-[10px] text-muted-foreground">score</div></div>
+                <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-xs font-bold text-white" style={{ background: regionColor(h.region) }}>{i() + 1}</span>
+                <div class="min-w-0 flex-1"><div class="truncate text-sm font-medium group-hover:text-sky-ink">{h.city}</div>
+                  <div class="truncate text-[11px] text-muted">{h.country} · {h.to_go} to go · {h.top_to_go} top · {h.done_pct}% done</div></div>
+                <div class="text-right"><div class="text-sm font-semibold tabular-nums">{Math.round(h.score)}</div><div class="text-[10px] text-muted">score</div></div>
                 <ExploreLink compact near={nearOf(h.city, h.country)} label="" />
               </button>)}</For>
           </CardContent></Card>
@@ -151,10 +151,10 @@ export default function Explore() {
           <CardContent class="space-y-3">
             <For each={stats().groups}>{([g, d], i) => (
               <button class={`block w-full text-left ${group() && group() !== g ? "opacity-40" : ""}`} onClick={() => setGroup(group() === g ? "" : g)}>
-                <div class="mb-1 flex justify-between text-sm"><span class="font-medium">{g}</span><span class="text-xs text-muted-foreground tabular-nums">{n(d.togo)} to go of {n(d.total)}</span></div>
-                <div class="flex h-2.5 overflow-hidden rounded-full bg-muted">
-                  <div style={{ width: `${pct(d.total - d.togo, stats().groups[0]?.[1].total || 1)}%`, background: "var(--ok)" }} />
-                  <div style={{ width: `${pct(d.togo, stats().groups[0]?.[1].total || 1)}%`, background: PALETTE[i() % PALETTE.length] }} />
+                <div class="mb-1 flex justify-between text-sm"><span class="font-medium">{g}</span><span class="text-xs text-muted tabular-nums">{n(d.togo)} to go of {n(d.total)}</span></div>
+                <div class="flex h-2.5 overflow-hidden rounded-full bg-surface">
+                  <div style={{ width: `${pct(d.total - d.togo, stats().groups[0]?.[1].total || 1)}%`, background: "var(--sea-ink)" }} />
+                  <div style={{ width: `${pct(d.togo, stats().groups[0]?.[1].total || 1)}%`, background: series(i()) }} />
                 </div>
               </button>)}</For>
           </CardContent></Card>
@@ -189,28 +189,28 @@ function Discover(props: { onFly: (lng: number, lat: number) => void }) {
   const places = () => (cur()?.places ?? []).filter((p: any) => !hideBeen() || !p.visited);
   return (
     <Show when={q.data && (q.data.cities.length || q.data.budget.enabled)}>
-      <Card class="mt-6"><CardHeader title={<span class="flex items-center gap-2"><Sparkles class="h-4 w-4 text-primary" />Discover: best rated around your cities</span>}
+      <Card class="mt-6"><CardHeader title={<span class="flex items-center gap-2"><Sparkles class="h-4 w-4 text-sky-ink" />Discover: best rated around your cities</span>}
           subtitle={<>Foursquare's own rating order within 15 km · each city is looked up once and shared{q.data!.budget.enabled ? "" : " · new cities paused (paid lookups are off)"}</>}
-          action={<label class="flex items-center gap-1.5 text-xs text-muted-foreground"><input type="checkbox" checked={hideBeen()} onChange={(e) => setHideBeen(e.currentTarget.checked)} />Hide visited</label>} />
+          action={<label class="flex items-center gap-1.5 text-xs text-muted"><input type="checkbox" checked={hideBeen()} onChange={(e) => setHideBeen(e.currentTarget.checked)} />Hide visited</label>} />
         <CardContent>
-          <Show when={q.data!.cities.length} fallback={<p class="text-sm text-muted-foreground">Discovery runs after your lists finish syncing — check back soon.</p>}>
+          <Show when={q.data!.cities.length} fallback={<p class="text-sm text-muted">Discovery runs after your lists finish syncing — check back soon.</p>}>
             <div class="mb-4 flex flex-wrap gap-1.5">
               <For each={q.data!.cities}>{(c: any) => (
                 <button onClick={() => setCity(c.id)} title={WHY[c.why] ?? ""}
-                  class={`rounded-full px-3 py-1 text-xs ring-1 ring-border ${cur()?.id === c.id ? "vibrant text-primary-foreground ring-0" : "hover:bg-muted"}`}>
+                  class={`rounded-full px-3 py-1 text-xs ring-1 ring-line ${cur()?.id === c.id ? "bg-action text-on-action ring-0" : "hover:bg-surface"}`}>
                   {c.name} <span class="opacity-60">{c.places.length - c.visited}</span></button>)}</For>
             </div>
-            <Show when={cur()}>{(c) => <p class="mb-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">{c().name}, {c().country} · picked from your {WHY[c().why] ?? c().why} ·
+            <Show when={cur()}>{(c) => <p class="mb-3 flex flex-wrap items-center gap-2 text-xs text-muted">{c().name}, {c().country} · picked from your {WHY[c().why] ?? c().why} ·
               {" "}{c().visited} of {c().places.length} visited · {c().saved} saved <ExploreLink compact near={`${c().name}, ${c().country}`} /></p>}</Show>
             <ol class="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
-              <For each={places()} fallback={<li class="text-sm text-muted-foreground">You've been to all of them here.</li>}>{(p: any) => (
+              <For each={places()} fallback={<li class="text-sm text-muted">You've been to all of them here.</li>}>{(p: any) => (
                 <li class="flex items-center gap-3 rounded-xl border p-2.5">
-                  <span class={`grid h-7 w-7 shrink-0 place-items-center rounded-lg text-xs font-bold ${p.rank <= 10 ? "vibrant text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{p.rank}</span>
+                  <span class={`grid h-7 w-7 shrink-0 place-items-center rounded-lg text-xs font-bold ${p.rank <= 10 ? "bg-action text-on-action" : "bg-surface text-muted"}`}>{p.rank}</span>
                   <button class="min-w-0 flex-1 text-left" onClick={() => props.onFly(p.lng, p.lat)}>
-                    <div class="truncate text-sm font-medium hover:text-primary">{p.name}</div>
-                    <div class="truncate text-[11px] text-muted-foreground">{p.category ?? "Place"}</div></button>
+                    <div class="truncate text-sm font-medium hover:text-sky-ink">{p.name}</div>
+                    <div class="truncate text-[11px] text-muted">{p.category ?? "Place"}</div></button>
                   {p.visited ? <Badge variant="ok">been</Badge> : p.saved ? <Badge>saved</Badge> : null}
-                  <a href={venueUrl(p.id)} target="_blank" rel="noopener" class="text-xs text-muted-foreground hover:text-primary" aria-label={`${p.name} on Foursquare`}>↗</a>
+                  <a href={venueUrl(p.id)} target="_blank" rel="noopener" class="text-xs text-muted hover:text-sky-ink" aria-label={`${p.name} on Foursquare`}>↗</a>
                 </li>)}</For>
             </ol>
           </Show>
@@ -225,21 +225,21 @@ function SavedProgress() {
   const [by, setBy] = createSignal<"countries" | "regions" | "groups">("countries");
   const cols: Col[] = [
     { accessorKey: "name", header: "", cell: (c) => by() === "countries"
-      ? <Link to="/checkins" search={{ cc: c.row.original.key } as any} class="font-medium hover:text-primary">{c.getValue()}</Link>
-      : <span class="flex items-center gap-2 font-medium"><Show when={by() === "regions"}><span class="h-2.5 w-2.5 rounded-full" style={{ background: REGION_COLORS[c.row.original.key] }} /></Show>{c.getValue()}</span> },
+      ? <Link to="/checkins" search={{ cc: c.row.original.key } as any} class="font-medium hover:text-sky-ink">{c.getValue()}</Link>
+      : <span class="flex items-center gap-2 font-medium"><Show when={by() === "regions"}><span class="h-2.5 w-2.5 rounded-full" style={{ background: regionColor(c.row.original.key) }} /></Show>{c.getValue()}</span> },
     { accessorKey: "total", header: "Saved", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
     { accessorKey: "visited", header: "Visited", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
-    { id: "togo", header: "To go", accessorFn: (r) => r.total - r.visited, cell: (c) => <span class="text-primary">{n(c.getValue())}</span>, meta: { class: "text-right tabular-nums" } },
+    { id: "togo", header: "To go", accessorFn: (r) => r.total - r.visited, cell: (c) => <span class="text-sky-ink">{n(c.getValue())}</span>, meta: { class: "text-right tabular-nums" } },
     { accessorKey: "top", header: "Top", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
-    { id: "done", header: "Done", accessorFn: (r) => pct(r.visited, r.total), cell: (c) => <div class="flex items-center gap-2"><Progress value={c.getValue()} tone="ok" class="w-24" /><span class="text-xs text-muted-foreground tabular-nums">{c.getValue()}%</span></div> },
+    { id: "done", header: "Done", accessorFn: (r) => pct(r.visited, r.total), cell: (c) => <div class="flex items-center gap-2"><Progress value={c.getValue()} tone="ok" class="w-24" /><span class="text-xs text-muted tabular-nums">{c.getValue()}%</span></div> },
   ];
   return (
     <Show when={q.data?.total}>
       <Card class="mt-6"><CardHeader title={`Saved & liked · ${n(q.data.visited)} of ${n(q.data.total)} visited (${pct(q.data.visited, q.data.total)}%)`}
           subtitle="Your whole list, not just the map view"
-          action={<div class="flex rounded-full bg-muted p-1 text-xs">
+          action={<div class="flex rounded-full bg-surface p-1 text-xs">
             <For each={[["countries", "Countries"], ["regions", "Regions"], ["groups", "Types"]] as const}>{([k, l]) =>
-              <button class={`rounded-full px-3 py-1 ${by() === k ? "bg-card font-medium shadow-sm" : "text-muted-foreground"}`} onClick={() => setBy(k)}>{l}</button>}</For></div>} />
+              <button class={`rounded-full px-3 py-1 ${by() === k ? "bg-paper font-medium " : "text-muted"}`} onClick={() => setBy(k)}>{l}</button>}</For></div>} />
         <CardContent><DataTable data={q.data[by()]} columns={cols} maxHeight={480} /></CardContent></Card>
     </Show>
   );

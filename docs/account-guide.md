@@ -18,6 +18,9 @@ is the formal version; if the two ever disagree, the policy wins.
 - **Explorer level and badges** are a separate opt-in: when on, the community counts your level and your public page
   shows your level and earned badges, never the numbers behind them. Your own progress is always on the Progress page.
 - Never public: individual checkins, times, shouts, homes, where your trips went, or who you were with.
+- **Public views show cities and up.** The public and all signed-in members never see a place: your Places list goes
+  only to circles that see places (or only you), your latest location shows its city, and a check-in you share publicly
+  (also on the fediverse) names its city and country, not the place. Homes and privacy zones never leave your account.
 - Switch either off at any time; you disappear from public pages, boards and levels within minutes.
 - Sharing one trip journal makes an unlisted link anyone with it can read; stop sharing and it stops working at once.
 
@@ -85,6 +88,10 @@ is the formal version; if the two ever disagree, the policy wins.
   encrypted, and never show it again. Back up now, or every day or week. Each backup is the full archive, in its own
   dated folder, with `latest.json` pointing at the newest complete one. Remove the bucket and we forget the key at
   once; the backups already in it stay yours.
+- **Live updates to your site:** in Account, add up to three https endpoints of your own. When you check in here,
+  remove a check-in, a sync brings in new ones, or points join your trail, we send a short signed message (what changed
+  and when, the Standard Webhooks way) so your site can update itself; it reads the details with an API key you make.
+  The home page's "Bring every source" shows whether one is connected.
 - **Offline copy:** save your data on this device and browse with no connection. It's removed when you sign out, and
   when a different account signs in on the same device.
 - Data you've exported is yours, and stays yours if you leave.

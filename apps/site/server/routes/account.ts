@@ -9,6 +9,7 @@ import { kvGet } from "../db/kv.js";
 import * as exp from "../features/account-export.js";
 import * as ops from "../features/ops.js";
 import * as own from "../features/own-backup.js";
+import * as hooks from "../features/webhooks.js";
 import { cachedStatus, publishStats } from "../features/snapshots.js";
 import { STAGE_LABELS } from "../sync/engine.js";
 import { recordSyncError, restartSync, syncWrites } from "../sync/worker.js";
@@ -99,6 +100,17 @@ export function accountRoutes() {
   app.put("/api/v1/account/backup", async (c) => c.json(await own.save(c.get("user").id, await c.req.json().catch(() => ({})))));
   app.delete("/api/v1/account/backup", async (c) => c.json(await own.remove(c.get("user").id)));
   app.post("/api/v1/account/backup/run", async (c) => c.json(await own.runNow(c.get("user").id)));
+  // live updates to your site: the member's own signed webhook endpoints (features/webhooks.ts, MEMBER_EVENTS)
+  const me = (c: any) => c.get("user").id as string;
+  const json = (c: any) => c.req.json().catch(() => ({}));
+  app.get("/api/v1/account/callbacks", async (c) => { c.header("Cache-Control", "private, no-store"); return c.json(await hooks.mine(me(c))); });
+  app.post("/api/v1/account/callbacks", async (c) => c.json(await hooks.addMine(me(c), await json(c)), 201));
+  app.put("/api/v1/account/callbacks/:id", async (c) => c.json(await hooks.update(me(c), c.req.param("id"), await json(c), "member")));
+  app.delete("/api/v1/account/callbacks/:id", async (c) => c.json(await hooks.remove(me(c), c.req.param("id"), "member")));
+  app.post("/api/v1/account/callbacks/:id/secret", async (c) => c.json(await hooks.rotate(me(c), c.req.param("id"), "member")));
+  app.get("/api/v1/account/callbacks/:id/secret", async (c) => { c.header("Cache-Control", "private, no-store"); return c.json(await hooks.reveal(me(c), c.req.param("id"), "member")); });
+  app.post("/api/v1/account/callbacks/:id/test", async (c) => c.json(await hooks.test(me(c), c.req.param("id"), "member")));
+  app.get("/api/v1/account/callbacks/:id/deliveries", async (c) => c.json(await hooks.deliveries(me(c), c.req.param("id"), "member")));
 
   app.post("/api/v1/sync/restart", async (c) => c.json(await startSync(c.get("user").id, Boolean((await c.req.json().catch(() => ({}))).full))));
   app.get("/api/v1/sync/progress", async (c) => c.json(await progress(c.get("user").id)));

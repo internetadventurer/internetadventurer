@@ -19,7 +19,7 @@ import { WithYou } from "~/features/social/Together";
 import { ConnectedApps } from "~/components/ConnectedApps";
 import { ApiKeys } from "~/features/social/ApiKeys";
 
-const go = "text-xs text-primary hover:underline";
+const go = "text-xs text-sky-ink hover:underline";
 
 export default function PrivacyCenter() {
   const q = useQuery(() => ({ queryKey: qk.privacy, queryFn: () => get("/api/v1/privacy") }));
@@ -28,7 +28,7 @@ export default function PrivacyCenter() {
   const links = () => p() ? p().links.invites.length + p().links.journals.length + p().links.plans.length + p().links.alerts.length : 0;
   return (
     <Show when={p()} fallback={<Skeleton class="h-96" />}>
-      <PageHeader title={<>Privacy <span class="vibrant-text">center</span></>}
+      <PageHeader title={<>Privacy <span class="text-beacon-ink">center</span></>}
         subtitle="Everything that decides who sees what of yours. Nothing is shared until you choose; here's everything you've chosen." />
       <div class="contents"><Outcome note={a.note() || aud.note()} err={a.err() || aud.err()} /></div>
       <div class="grid gap-4 lg:grid-cols-2">
@@ -36,27 +36,27 @@ export default function PrivacyCenter() {
           <CardContent class="space-y-1 text-sm">
             <p class="flex items-center gap-1.5">{p().profile.public ? <Globe2 class="h-4 w-4" /> : <Lock class="h-4 w-4" />}
               {p().profile.public ? "On: your name, photo, home city and summary stats are public. Never single check-ins, times or where you are." : "Off: only you and your circles see anything."}</p>
-            <Show when={p().profile.public}><p class="text-muted-foreground">Explorer level and badges: {p().profile.level ? "shown" : "hidden"}.</p></Show>
+            <Show when={p().profile.public}><p class="text-muted">Explorer level and badges: {p().profile.level ? "shown" : "hidden"}.</p></Show>
           </CardContent></Card>
 
         <Card data-testid="privacy-checkins"><CardHeader title="New check-ins go to" action={<Link to="/check-in" class={go}>Check in</Link>} />
           <CardContent class="space-y-2 text-sm">
             <p><b>{describe(p().checkins.audience, p().circles, p().federation.enabled)}</b>
-              <span class="text-muted-foreground">{p().checkins.audience.remembered ? " · remembered from your last choice" : " · until you choose otherwise"}</span></p>
+              <span class="text-muted">{p().checkins.audience.remembered ? " · remembered from your last choice" : " · until you choose otherwise"}</span></p>
             <Show when={p().checkins.audience.remembered}>
               <button type="button" class={go} onClick={() => aud.run(() => put("/api/v1/checkin/audience", { forget: true }), "Forgotten: new check-ins start as just you.")}>Forget it</button></Show>
-            <p class="text-xs text-muted-foreground">{p().checkins.shared_recently} check-in{p().checkins.shared_recently === 1 ? "" : "s"} shared in the last two months.</p>
+            <p class="text-xs text-muted">{p().checkins.shared_recently} check-in{p().checkins.shared_recently === 1 ? "" : "s"} shared in the last two months.</p>
           </CardContent></Card>
 
         <Card class="lg:col-span-2" data-testid="privacy-circles"><CardHeader title="Your circles" subtitle={`${p().connections} connection${p().connections === 1 ? "" : "s"}. Someone in several circles sees the widest of them.`}
           action={<Link to="/circles" class={go}>All circles</Link>} />
           <CardContent>
             <table class="w-full text-left text-sm">
-              <thead class="text-xs text-muted-foreground"><tr><th class="py-1.5 font-medium">Circle</th><th class="font-medium">Sees</th><th class="font-medium">Also</th><th class="text-right font-medium">People</th></tr></thead>
+              <thead class="text-xs text-muted"><tr><th class="py-1.5 font-medium">Circle</th><th class="font-medium">Sees</th><th class="font-medium">Also</th><th class="text-right font-medium">People</th></tr></thead>
               <tbody class="divide-y"><For each={p().circles}>{(c: any) => <tr>
                 <td class="py-2"><Link to="/circles/$id" params={{ id: c.id }} class="font-medium hover:underline">{c.name}</Link></td>
                 <td>{PRECISION[c.precision]?.label}</td>
-                <td class="text-muted-foreground">{[c.lists && "lists", c.trips && "trips", c.latest && "latest check-in"].filter(Boolean).join(", ") || "—"}</td>
+                <td class="text-muted">{[c.lists && "lists", c.trips && "trips", c.latest && "latest check-in"].filter(Boolean).join(", ") || "—"}</td>
                 <td class="text-right">{c.people}{c.followers ? ` + ${c.followers} on other servers` : ""}</td>
               </tr>}</For></tbody>
             </table>
@@ -65,24 +65,24 @@ export default function PrivacyCenter() {
         <WithYou />
         <Card data-testid="privacy-zones"><CardHeader title="Privacy zones" action={<Link to="/account" class={go}>Change in Account</Link>} />
           <CardContent class="text-sm"><p>{p().zones.count ? `${p().zones.count} zone${p().zones.count === 1 ? "" : "s"}: nothing inside them is shown as an exact place, to anyone.` : "None yet. Add home or work so exact places around them never show."}</p>
-            <Show when={p().devices}><p class="mt-1 text-xs text-muted-foreground">{p().devices} device{p().devices === 1 ? "" : "s"} recording your location. Your trail is never shown to anyone.</p></Show>
+            <Show when={p().devices}><p class="mt-1 text-xs text-muted">{p().devices} device{p().devices === 1 ? "" : "s"} recording your location. Your trail is never shown to anyone.</p></Show>
           </CardContent></Card>
 
         <Card data-testid="privacy-links"><CardHeader title="Links you've shared" subtitle="Anyone with one of these can open what it points to, until it ends or you revoke it." />
           <CardContent class="space-y-2 text-sm">
-            <Show when={links()} fallback={<p class="text-muted-foreground">None open.</p>}>
+            <Show when={links()} fallback={<p class="text-muted">None open.</p>}>
               <ul class="space-y-2">
                 <For each={p().links.invites}>{(l: any) => <li class="flex flex-wrap items-center gap-2">Invite into {l.circle ?? "Friends"}
-                  <span class="text-xs text-muted-foreground">{l.uses}/{l.max_uses} used · ends {date(l.expires_at)}</span>
+                  <span class="text-xs text-muted">{l.uses}/{l.max_uses} used · ends {date(l.expires_at)}</span>
                   <Sure class="ml-auto" label="Revoke" sure="Revoke it?" onDo={() => a.run(() => del(`/api/v1/circles/links/${l.id}`), "Invite link revoked.")} /></li>}</For>
                 <For each={p().links.journals}>{(l: any) => <li class="flex flex-wrap items-center gap-2">A trip journal
-                  <span class="text-xs text-muted-foreground">since {date(l.created_at)}</span>
+                  <span class="text-xs text-muted">since {date(l.created_at)}</span>
                   <Sure class="ml-auto" label="Revoke" sure="Revoke it?" onDo={() => a.run(() => post(`/api/v1/trips/${encodeURIComponent(l.trip_id)}/share`, { shared: false }), "Journal link revoked.")} /></li>}</For>
                 <For each={p().links.plans}>{(l: any) => <li class="flex flex-wrap items-center gap-2">Plan: {l.title}
-                  <span class="text-xs text-muted-foreground">since {date(l.created_at)}</span>
+                  <span class="text-xs text-muted">since {date(l.created_at)}</span>
                   <Sure class="ml-auto" label="Revoke" sure="Revoke it?" onDo={() => a.run(() => del(`/api/v1/plans/${l.id}/link`), "Plan link revoked.")} /></li>}</For>
                 <For each={p().links.alerts}>{(l: any) => <li class="flex flex-wrap items-center gap-2">Safety alert ({l.reason === "sos" ? "SOS" : "overdue"})
-                  <span class="text-xs text-muted-foreground">ends {date(l.expires_at, 16).replace("T", " ")}</span>
+                  <span class="text-xs text-muted">ends {date(l.expires_at, 16).replace("T", " ")}</span>
                   <Sure class="ml-auto" label="Revoke" sure="Revoke it?" onDo={() => a.run(() => del(`/api/v1/safety/links/${l.id}`), "Alert link revoked.")} /></li>}</For>
               </ul>
             </Show>

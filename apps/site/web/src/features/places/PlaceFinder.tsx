@@ -13,7 +13,7 @@ import { draftFrom, places, type Candidate, type Draft, type Found, type Where }
 export type Picked = { venue_id?: string; place_id?: string; name: string; sub?: string };
 type Further = { provider: "osm" | "foursquare" | "google"; places: Candidate[]; credit?: string; blocked?: string };
 const LABEL = { osm: "OpenStreetMap", foursquare: "Foursquare", google: "Google" } as const;
-const row = "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm hover:bg-muted focus-visible:bg-muted";
+const row = "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm hover:bg-surface focus-visible:bg-surface";
 
 export function PlaceFinder(props: { here: Where; onHere: (w: Where) => void; onPick: (p: Picked) => void; onEdit: (d: Draft) => void }) {
   const [q, setQ] = createSignal(""), [found, setFound] = createSignal<Found | null>(null), [locErr, setLocErr] = createSignal("");
@@ -61,7 +61,7 @@ export function PlaceFinder(props: { here: Where; onHere: (w: Where) => void; on
     <li class="flex items-center gap-1">
       <button type="button" class={row} disabled={busy() === (p.c.ref ?? p.c.name)} onClick={() => use(p.c)}>
         <span class="min-w-0 flex-1"><span class="block truncate font-medium">{p.c.name}</span>
-          <span class="block truncate text-xs text-muted-foreground">{[p.c.category, p.c.address, p.c.city, p.c.km != null ? `${p.c.km} km` : null].filter(Boolean).join(" · ")}</span></span>
+          <span class="block truncate text-xs text-muted">{[p.c.category, p.c.address, p.c.city, p.c.km != null ? `${p.c.km} km` : null].filter(Boolean).join(" · ")}</span></span>
       </button>
       <Show when={p.c.source !== "reference"}>
         <Button type="button" size="icon" variant="ghost" aria-label={`Edit ${p.c.name} first`} onClick={() => props.onEdit(draftFrom(p.c, props.here))}><Pencil class="h-3.5 w-3.5" /></Button></Show>
@@ -77,23 +77,23 @@ export function PlaceFinder(props: { here: Where; onHere: (w: Where) => void; on
             autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck={false} enterkeyhint="search" />
         </search>
       </div>
-      <Show when={locErr()}><p role="alert" class="text-xs text-bad">{locErr()}</p></Show>
+      <Show when={locErr()}><p role="alert" class="text-xs text-danger">{locErr()}</p></Show>
       <p role="status" class="sr-only">{status()}</p>
 
       <Show when={found()}>{(f) => <>
         <Show when={f().yours.length}>
-          <section aria-labelledby="pf-yours"><h3 id="pf-yours" class="mb-1 px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Your places</h3>
+          <section aria-labelledby="pf-yours"><h3 id="pf-yours" class="mb-1 px-1 text-xs font-semibold text-muted">Your places</h3>
             <ul><For each={f().yours}>{(v) => <li><button type="button" class={row} onClick={() => props.onPick({ venue_id: v.id, name: v.name, sub: v.city ?? undefined })}>
               <span class="min-w-0 flex-1"><span class="block truncate font-medium">{v.name}</span>
-                <span class="block truncate text-xs text-muted-foreground">{[v.category, v.city, v.km != null ? `${v.km} km` : null, v.visits ? `${v.visits} visit${v.visits === 1 ? "" : "s"}` : null].filter(Boolean).join(" · ")}</span></span>
+                <span class="block truncate text-xs text-muted">{[v.category, v.city, v.km != null ? `${v.km} km` : null, v.visits ? `${v.visits} visit${v.visits === 1 ? "" : "s"}` : null].filter(Boolean).join(" · ")}</span></span>
             </button></li>}</For></ul></section>
         </Show>
         <Show when={f().open.length}>
-          <section aria-labelledby="pf-open"><h3 id="pf-open" class="mb-1 px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Around you · Foursquare open places</h3>
+          <section aria-labelledby="pf-open"><h3 id="pf-open" class="mb-1 px-1 text-xs font-semibold text-muted">Around you · Foursquare open places</h3>
             <ul><For each={f().open}>{(c) => <Result c={c} />}</For></ul></section>
         </Show>
         <Show when={f().reference.length}>
-          <section aria-labelledby="pf-ref"><h3 id="pf-ref" class="mb-1 px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Notable places</h3>
+          <section aria-labelledby="pf-ref"><h3 id="pf-ref" class="mb-1 px-1 text-xs font-semibold text-muted">Notable places</h3>
             <ul><For each={f().reference}>{(c) => <Result c={c} />}</For></ul></section>
         </Show>
       </>}</Show>
@@ -106,10 +106,10 @@ export function PlaceFinder(props: { here: Where; onHere: (w: Where) => void; on
               <Button type="button" size="sm" variant="outline" disabled={busy() === p} onClick={() => searchFurther(p)}>{LABEL[p]}</Button>}</For>
           </div>
           <Show when={further()}>{(r) => <div class="mt-2">
-            <Show when={r().blocked}><p class="text-xs text-muted-foreground">{LABEL[r().provider]} isn't available: {r().blocked}.</p></Show>
-            <Show when={!r().blocked && !r().places.length}><p class="text-xs text-muted-foreground">{LABEL[r().provider]} found nothing.</p></Show>
+            <Show when={r().blocked}><p class="text-xs text-muted">{LABEL[r().provider]} isn't available: {r().blocked}.</p></Show>
+            <Show when={!r().blocked && !r().places.length}><p class="text-xs text-muted">{LABEL[r().provider]} found nothing.</p></Show>
             <ul><For each={r().places}>{(c) => <Result c={c} />}</For></ul>
-            <Show when={r().credit}><p class="mt-1 text-[11px] text-muted-foreground">{r().credit}</p></Show>
+            <Show when={r().credit}><p class="mt-1 text-[11px] text-muted">{r().credit}</p></Show>
           </div>}</Show>
         </section>
       </Show>

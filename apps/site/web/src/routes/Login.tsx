@@ -35,8 +35,8 @@ async function post(path: string, body: unknown) {
   return j;
 }
 
-const field = "mt-1 block w-full rounded-xl border bg-background px-3.5 py-2.5 text-sm outline-none transition focus:border-primary focus:ring-4 focus:ring-ring";
-const primary = "inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-60";
+const field = "mt-1 block w-full rounded-xl border bg-paper px-3.5 py-2.5 text-sm outline-none transition focus:border-action focus:ring-4 focus:ring-focus/25";
+const primary = "inline-flex w-full items-center justify-center gap-2 rounded-xl bg-action px-4 py-2.5 text-sm font-semibold text-on-action transition hover:opacity-90 disabled:opacity-60";
 
 export default function Login(props: { mode?: Mode }) {
   const search = useSearch({ strict: false }) as () => Record<string, string>;
@@ -101,20 +101,20 @@ export default function Login(props: { mode?: Mode }) {
   const title = () => ({ signin: "Welcome back", signup: "Create your free account", link: "Sign in with an email link", forgot: "Reset your password", reset: "Choose a new password", "two-step": "One more step" })[mode()];
   return (
     <div class="mx-auto mt-8 max-w-md" data-testid="auth">
-      <div class="rounded-3xl border bg-card p-7 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_12px_32px_-18px_rgb(15_23_42/0.25)]">
+      <div class="rounded-3xl border bg-paper p-7">
         <Logo class="h-10 w-10" />
         <h1 class="mt-4 text-2xl font-semibold tracking-tight">{title()}</h1>
         <Show when={ses.data?.user} fallback={<>
-          <p class="mt-1 text-sm text-muted-foreground">
+          <p class="mt-1 text-sm text-muted">
             <Switch>
               <Match when={mode() === "signup"}>Bring your history from anywhere, see it as one map, and join the community when you choose. Free.</Match>
               <Match when={mode() === "signin"}>Sign in to your atlas.</Match>
               <Match when={mode() === "two-step"}>{useBackup() ? "Enter one of your backup codes. Each one works once." : "Enter the 6-digit code from your authenticator app."}</Match>
               <Match when={true}>We'll email you a link.</Match>
             </Switch></p>
-          <Show when={linkError()}><p role="alert" class="mt-4 rounded-xl bg-bad/10 px-3 py-2 text-sm text-bad">{linkError()}</p></Show>
-          <Show when={done()}><p role="status" class="mt-4 rounded-xl bg-ok-soft px-3 py-2 text-sm text-ok-fg">{done()}</p></Show>
-          <Show when={err()}><p role="alert" class="mt-4 rounded-xl bg-bad/10 px-3 py-2 text-sm text-bad">{err()}</p></Show>
+          <Show when={linkError()}><p role="alert" class="mt-4 rounded-xl bg-danger/10 px-3 py-2 text-sm text-danger">{linkError()}</p></Show>
+          <Show when={done()}><p role="status" class="mt-4 rounded-xl bg-sea-soft px-3 py-2 text-sm text-sea-ink">{done()}</p></Show>
+          <Show when={err()}><p role="alert" class="mt-4 rounded-xl bg-danger/10 px-3 py-2 text-sm text-danger">{err()}</p></Show>
           <Switch>
             <Match when={mode() === "two-step"}>
               <form onSubmit={secondStep} class="mt-5 space-y-3" data-testid="two-step">
@@ -125,41 +125,41 @@ export default function Login(props: { mode?: Mode }) {
                 <button type="submit" disabled={busy() || (useBackup() ? code().trim().length < 6 : code().length !== 6)} class={primary}>{busy() ? "Checking…" : "Sign in"}</button>
               </form>
               <div class="mt-4 flex flex-wrap justify-between gap-2 text-sm">
-                <button type="button" class="text-primary hover:underline" onClick={() => { setUseBackup(!useBackup()); setCode(""); }}>{useBackup() ? "Use my authenticator app" : "Use a backup code"}</button>
-                <button type="button" class="text-primary hover:underline" onClick={() => go("signin")}>Start over</button>
+                <button type="button" class="text-sky-ink hover:underline" onClick={() => { setUseBackup(!useBackup()); setCode(""); }}>{useBackup() ? "Use my authenticator app" : "Use a backup code"}</button>
+                <button type="button" class="text-sky-ink hover:underline" onClick={() => go("signin")}>Start over</button>
               </div>
             </Match>
             <Match when={mode() === "signin"}>
               <button type="button" disabled={busy()} onClick={withPasskey} class={`${primary} mt-5`}><KeyRound class="h-4 w-4" />Sign in with a passkey</button>
-              <p class="mt-4 text-center text-xs text-muted-foreground">or with your email and password</p>
+              <p class="mt-4 text-center text-xs text-muted">or with your email and password</p>
               <form onSubmit={signIn} class="mt-3 space-y-3">
                 <label class="block text-sm font-medium">Email<input type="email" required autocomplete="email webauthn" value={email()} onInput={(e) => setEmail(e.currentTarget.value)} class={field} /></label>
                 <label class="block text-sm font-medium">Password<input type="password" required autocomplete="current-password" value={password()} onInput={(e) => setPassword(e.currentTarget.value)} class={field} /></label>
                 <button type="submit" disabled={busy()} class={primary}>{busy() ? "Signing in…" : "Sign in"}</button>
               </form>
               <div class="mt-4 flex flex-wrap justify-between gap-2 text-sm">
-                <button type="button" class="text-primary hover:underline" onClick={() => go("forgot")}>Forgot password?</button>
-                <button type="button" class="inline-flex items-center gap-1 text-primary hover:underline" onClick={() => go("link")}><Mail class="h-3.5 w-3.5" />Email me a link</button>
+                <button type="button" class="text-sky-ink hover:underline" onClick={() => go("forgot")}>Forgot password?</button>
+                <button type="button" class="inline-flex items-center gap-1 text-sky-ink hover:underline" onClick={() => go("link")}><Mail class="h-3.5 w-3.5" />Email me a link</button>
               </div>
-              <p class="mt-6 border-t pt-4 text-sm text-muted-foreground">New here? <button type="button" class="font-semibold text-primary hover:underline" onClick={() => go("signup")}>Create a free account</button></p>
+              <p class="mt-6 border-t pt-4 text-sm text-muted">New here? <button type="button" class="font-semibold text-sky-ink hover:underline" onClick={() => go("signup")}>Create a free account</button></p>
             </Match>
             <Match when={mode() === "signup"}>
               <form onSubmit={signUp} class="mt-5 space-y-3">
                 <label class="block text-sm font-medium">Your name<input required autocomplete="name" maxlength={60} value={name()} onInput={(e) => setName(e.currentTarget.value)} class={field} /></label>
                 <label class="block text-sm font-medium">Email<input type="email" required autocomplete="email" value={email()} onInput={(e) => setEmail(e.currentTarget.value)} class={field} /></label>
                 <label class="block text-sm font-medium">Password<input type="password" required minlength={10} autocomplete="new-password" value={password()} onInput={(e) => setPassword(e.currentTarget.value)} class={field} />
-                  <span class="mt-1 block text-xs font-normal text-muted-foreground">At least 10 characters.</span></label>
+                  <span class="mt-1 block text-xs font-normal text-muted">At least 10 characters.</span></label>
                 <button type="submit" disabled={busy()} class={primary}>{busy() ? "Creating…" : "Create account"}</button>
               </form>
-              <p class="mt-4 text-xs text-muted-foreground">You start private. Import your history from any app or file once you're in; nothing is public until you choose.</p>
-              <p class="mt-6 border-t pt-4 text-sm text-muted-foreground">Already have an account? <button type="button" class="font-semibold text-primary hover:underline" onClick={() => go("signin")}>Sign in</button></p>
+              <p class="mt-4 text-xs text-muted">You start private. Import your history from any app or file once you're in; nothing is public until you choose.</p>
+              <p class="mt-6 border-t pt-4 text-sm text-muted">Already have an account? <button type="button" class="font-semibold text-sky-ink hover:underline" onClick={() => go("signin")}>Sign in</button></p>
             </Match>
             <Match when={mode() === "link" || mode() === "forgot"}>
               <form onSubmit={mode() === "link" ? magic : forgot} class="mt-5 space-y-3" data-testid={mode() === "link" ? "email-signin" : "forgot"}>
                 <label class="block text-sm font-medium">Email<input type="email" required autocomplete="email" aria-label="Email address" value={email()} onInput={(e) => setEmail(e.currentTarget.value)} class={field} /></label>
                 <button type="submit" disabled={busy()} class={primary}>{busy() ? "Sending…" : mode() === "link" ? "Email me a link" : "Send a reset link"}</button>
               </form>
-              <p class="mt-6 border-t pt-4 text-sm"><button type="button" class="text-primary hover:underline" onClick={() => go("signin")}>Back to sign in</button></p>
+              <p class="mt-6 border-t pt-4 text-sm"><button type="button" class="text-sky-ink hover:underline" onClick={() => go("signin")}>Back to sign in</button></p>
             </Match>
             <Match when={mode() === "reset"}>
               <form onSubmit={reset} class="mt-5 space-y-3">
@@ -169,12 +169,12 @@ export default function Login(props: { mode?: Mode }) {
             </Match>
           </Switch>
         </>}>
-          <p class="mt-2 text-sm text-muted-foreground">You're signed in as <b>{ses.data!.user.name}</b>.</p>
+          <p class="mt-2 text-sm text-muted">You're signed in as <b>{ses.data!.user.name}</b>.</p>
           <Link to="/" class={`${primary} mt-5`}>Go to your atlas</Link>
         </Show>
       </div>
-      <p class="mt-4 flex items-center justify-center gap-1.5 text-xs text-muted-foreground"><ShieldCheck class="h-3.5 w-3.5" />
-        By continuing you agree to the <Link to="/terms-of-use" class="text-primary hover:underline">Terms</Link> and <Link to="/privacy-policy" class="text-primary hover:underline">Privacy Policy</Link>.</p>
+      <p class="mt-4 flex items-center justify-center gap-1.5 text-xs text-muted"><ShieldCheck class="h-3.5 w-3.5" />
+        By continuing you agree to the <Link to="/terms-of-use" class="text-sky-ink hover:underline">Terms</Link> and <Link to="/privacy-policy" class="text-sky-ink hover:underline">Privacy Policy</Link>.</p>
     </div>
   );
 }

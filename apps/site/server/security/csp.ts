@@ -18,7 +18,13 @@
  *                report what it would block to /api/v1/security/csp, so it can be enforced once the reports are clean
  * The API's own responses get a deny-all policy: JSON never needs to load anything.
  */
+import { createHash } from "node:crypto";
 import { key } from "../env.js";
+
+/** The one inline script: it applies a pinned theme (Daylight or Night watch) before first paint, so a page never flashes
+ * the wrong one. web/index.html carries it byte for byte (a test checks); its hash is the only inline script allowed. */
+export const THEME_SCRIPT = 'try{var t=localStorage.getItem("ia-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}';
+const THEME_HASH = `'sha256-${createHash("sha256").update(THEME_SCRIPT).digest("base64")}'`;
 
 export type CspEnv = Record<string, string | undefined>;
 type Directives = Record<string, string[]>;
@@ -39,7 +45,7 @@ function directives(e: CspEnv, strict: boolean): Directives {
   const GSI = "https://accounts.google.com/gsi/";
   const d: Directives = {
     "default-src": [SELF],
-    "script-src": [SELF, ...(s.google ? [`${GSI}client`] : [])],
+    "script-src": [SELF, THEME_HASH, ...(s.google ? [`${GSI}client`] : [])],
     // inline styles: MapLibre and Solid set element styles at run time
     "style-src": [SELF, "'unsafe-inline'", ...(s.google ? [`${GSI}style`] : [])],
     "img-src": strict

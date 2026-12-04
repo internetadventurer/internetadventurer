@@ -35,33 +35,33 @@ export default function Leaderboard() {
   const where = () => search().province || search().state || search().macro || (search().cc && d()?.facets.country.find((c: any) => c[0] === search().cc)?.[1]) || search().region || "the world";
 
   const cols: Col[] = [
-    { accessorKey: "Rank", header: "#", cell: (c) => <span class={cn("grid h-7 w-7 place-items-center rounded-lg text-xs font-bold tabular-nums", c.getValue() <= 3 ? "vibrant text-primary-foreground" : c.getValue() <= 10 ? "bg-navy text-white dark:bg-primary/70" : "bg-muted text-muted-foreground")}>{c.getValue()}</span> },
+    { accessorKey: "Rank", header: "#", cell: (c) => <span class={cn("grid h-7 w-7 place-items-center rounded-lg text-xs font-bold tabular-nums", c.getValue() <= 3 ? "bg-action text-on-action" : c.getValue() <= 10 ? "bg-navy text-white dark:bg-action/70" : "bg-surface text-muted")}>{c.getValue()}</span> },
     { accessorKey: "Name", header: "Place", cell: placeNameCell },
-    { accessorKey: "City", header: "Where", cell: (c) => <div>{c.getValue() || "—"}<div class="text-xs text-muted-foreground">{[c.row.original.Province, c.row.original.State, c.row.original.Country].filter(Boolean).join(" · ")}</div></div> },
-    { accessorKey: "Rating", header: "Rating", cell: (c) => <span class="inline-flex items-center gap-1 font-semibold tabular-nums"><Star class="h-3.5 w-3.5 fill-primary text-primary" />{c.getValue()}</span> },
+    { accessorKey: "City", header: "Where", cell: (c) => <div>{c.getValue() || "—"}<div class="text-xs text-muted">{[c.row.original.Province, c.row.original.State, c.row.original.Country].filter(Boolean).join(" · ")}</div></div> },
+    { accessorKey: "Rating", header: "Rating", cell: (c) => <span class="inline-flex items-center gap-1 font-semibold tabular-nums"><Star class="h-3.5 w-3.5 fill-action text-sky-ink" />{c.getValue()}</span> },
     { accessorKey: "Ratings", header: "Ratings", cell: (c) => compact(c.getValue()), meta: { class: "text-right tabular-nums" } },
     { accessorKey: "Score", header: "Score", cell: (c) => c.getValue()?.toFixed(2), meta: { class: "text-right tabular-nums" } },
     { accessorKey: "Status", header: "Status", cell: (c) => c.getValue() === "Visited" ? <Badge variant="ok">been</Badge> : <Badge variant="blue">to go</Badge> },
-    { accessorKey: "World rank", header: "World #", cell: (c) => <span class="text-xs text-muted-foreground tabular-nums">{c.getValue() ?? "—"}</span>, meta: { class: "text-right" } },
+    { accessorKey: "World rank", header: "World #", cell: (c) => <span class="text-xs text-muted tabular-nums">{c.getValue() ?? "—"}</span>, meta: { class: "text-right" } },
   ];
   const opts = (xs: any[]) => (xs ?? []).map((x: any) => ({ value: x[0], label: `${x[0]} (${x[1]})` }));
 
   return (
     <Show when={d()} fallback={<Skeleton class="h-96" />}>
-      <PageHeader title={<>Top places in <span class="vibrant-text">{where()}</span></>}
+      <PageHeader title={<>Top places in <span class="text-beacon-ink">{where()}</span></>}
         subtitle={<>{scope() === "saved" ? "Your saved & liked top places, ranked by favorites score" : "Every best place, ranked by favorites score (rating when known)"}</>}
         crumbs={<BestTabs view="leaderboard" />}
         actions={<ExportLinks href={exportHref} view={viewOf((d()?.rows ?? []).map((r: any) => ({ lat: r.Latitude, lng: r.Longitude })))} />} />
 
       <div class="mb-4 flex flex-wrap items-center gap-2">
-        <div class="inline-flex rounded-full bg-muted p-1 text-xs">
+        <div class="inline-flex rounded-full bg-surface p-1 text-xs">
           <For each={[["world", "Best of the World"], ["saved", "Best of my saved"]] as const}>{([k, l]) =>
-            <button class={cn("rounded-full px-3.5 py-1.5", scope() === k ? "bg-card font-semibold shadow-sm" : "text-muted-foreground")} onClick={() => set({ scope: k })}>{l}</button>}</For>
+            <button class={cn("rounded-full px-3.5 py-1.5", scope() === k ? "bg-paper font-semibold " : "text-muted")} onClick={() => set({ scope: k })}>{l}</button>}</For>
         </div>
-        <button class={cn("rounded-full px-3.5 py-1.5 text-xs font-medium transition", search().unvisited ? "vibrant text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground")}
+        <button class={cn("rounded-full px-3.5 py-1.5 text-xs font-medium transition", search().unvisited ? "bg-action text-on-action" : "bg-surface text-muted hover:text-ink")}
           onClick={() => set({ unvisited: search().unvisited ? "" : "1" })}>Unvisited only</button>
         <Show when={search().cc || search().region || search().group}>
-          <button class="text-xs text-muted-foreground hover:text-primary" onClick={() => navigate({ to: "/best", search: { view: "leaderboard", scope: scope(), unvisited: search().unvisited } as any })}>Clear filters</button>
+          <button class="text-xs text-muted hover:text-sky-ink" onClick={() => navigate({ to: "/best", search: { view: "leaderboard", scope: scope(), unvisited: search().unvisited } as any })}>Clear filters</button>
         </Show>
       </div>
 

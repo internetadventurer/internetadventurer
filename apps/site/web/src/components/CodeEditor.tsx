@@ -14,12 +14,12 @@ import { json } from "@codemirror/lang-json";
 const md = markdownLanguage;
 
 const theme = EditorView.theme({
-  "&": { fontSize: "13px", backgroundColor: "var(--card)", color: "var(--foreground)", borderRadius: "1rem", border: "1px solid var(--border)" },
-  "&.cm-focused": { outline: "2px solid color-mix(in oklab, var(--primary) 45%, transparent)" },
+  "&": { fontSize: "13px", backgroundColor: "var(--paper)", color: "var(--ink)", borderRadius: "1rem", border: "1px solid var(--line)" },
+  "&.cm-focused": { outline: "2px solid color-mix(in oklab, var(--action) 45%, transparent)" },
   ".cm-scroller": { fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", lineHeight: "1.55", maxHeight: "32rem", minHeight: "16rem" },
-  ".cm-gutters": { backgroundColor: "transparent", color: "var(--muted-foreground)", border: "none" },
-  ".cm-activeLine": { backgroundColor: "color-mix(in oklab, var(--muted) 70%, transparent)" },
-  ".cm-content": { caretColor: "var(--foreground)" },
+  ".cm-gutters": { backgroundColor: "transparent", color: "var(--muted)", border: "none" },
+  ".cm-activeLine": { backgroundColor: "color-mix(in oklab, var(--surface) 70%, transparent)" },
+  ".cm-content": { caretColor: "var(--ink)" },
 });
 
 export function CodeEditor(props: { value: string; lang: "json" | "markdown" | "text"; label: string; onChange: (v: string) => void; testid?: string }) {

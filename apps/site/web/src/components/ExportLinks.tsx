@@ -46,13 +46,13 @@ function Menu(props: { icon: any; label: string; children: any; testid?: string 
   return (
     <span class="relative">
       <button ref={btn} type="button" onClick={toggle} aria-expanded={open() ? "true" : "false"} aria-label={props.label} title={props.label}
-        class="inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-sm ring-1 ring-border hover:bg-muted"><props.icon class="h-4 w-4" />
+        class="inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-sm ring-1 ring-line hover:bg-surface"><props.icon class="h-4 w-4" />
         <span class="hidden sm:inline">{props.label.replace(/^Google /, "")}</span><ChevronDown class="h-3 w-3 opacity-60" /></button>
       <Show when={open()}>
         {/* in a portal: page headers clip their overflow */}
         <Portal>
           <div ref={panel} style={{ position: "fixed", top: `${pos().top}px`, right: `${pos().right}px` }}
-            class="z-50 w-72 rounded-3xl border bg-card p-1.5 text-left text-sm text-foreground shadow-xl" data-testid={props.testid}
+            class="z-50 w-72 rounded-3xl border bg-paper p-1.5 text-left text-sm text-ink shadow-(--shadow-lift)" data-testid={props.testid}
             onClick={() => setOpen(false)}>{props.children}</div>
         </Portal>
       </Show>
@@ -61,9 +61,9 @@ function Menu(props: { icon: any; label: string; children: any; testid?: string 
 }
 const Item = (p: { icon: any; title: string; sub?: string; href?: string; onClick?: () => void; download?: boolean }) => (
   <a href={p.href ?? "#"} target={p.href && !p.download ? "_blank" : undefined} rel="noopener" download={p.download ? "" : undefined}
-    onClick={(e) => { if (p.onClick) { e.preventDefault(); p.onClick(); } }} class="flex items-start gap-2 rounded-xl p-2 hover:bg-muted">
-    <p.icon class="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span><span class="font-medium">{p.title}</span>
-      <Show when={p.sub}><span class="block text-xs text-muted-foreground">{p.sub}</span></Show></span></a>
+    onClick={(e) => { if (p.onClick) { e.preventDefault(); p.onClick(); } }} class="flex items-start gap-2 rounded-xl p-2 hover:bg-surface">
+    <p.icon class="mt-0.5 h-4 w-4 shrink-0 text-sky-ink" /><span><span class="font-medium">{p.title}</span>
+      <Show when={p.sub}><span class="block text-xs text-muted">{p.sub}</span></Show></span></a>
 );
 
 export function ExportLinks(props: { href: (fmt: string) => string; formats?: readonly string[]; name?: string; view?: View }) {
@@ -99,7 +99,7 @@ export function ExportLinks(props: { href: (fmt: string) => string; formats?: re
           <Item icon={Layers} title="Add as a My Maps layer" sub="Downloads a KML and opens My Maps to import it" onClick={toMyMaps} />
         </Menu>
         <button type="button" onClick={toDrive} disabled={busy()} title="Save to Google Drive (then open in Google Earth)" aria-label="Save to Google Drive"
-          class="grid h-8 w-8 place-items-center rounded-full ring-1 ring-border hover:bg-muted disabled:opacity-50"><HardDriveUpload class="h-4 w-4" /></button>
+          class="grid h-8 w-8 place-items-center rounded-full ring-1 ring-line hover:bg-surface disabled:opacity-50"><HardDriveUpload class="h-4 w-4" /></button>
         <For each={formats()}>{(f) => (
           <ButtonLink variant="outline" size="sm" href={props.href(f)}><Download class="h-3.5 w-3.5" />{LABEL[f] ?? f.toUpperCase()}</ButtonLink>)}</For>
       </div>
@@ -116,6 +116,6 @@ export function OpenAreaInMaps(props: { view?: View; fallback?: View; class?: st
   return (
     <Show when={v()}>{(x) => (
       <a href={mapsArea(x())} target="_blank" rel="noopener" data-testid="open-area-maps"
-        class={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium ring-1 ring-border transition hover:bg-muted ${props.class ?? ""}`}>
+        class={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium ring-1 ring-line transition hover:bg-surface ${props.class ?? ""}`}>
         <MapIcon class="h-3.5 w-3.5" />Open this area in Google Maps</a>)}</Show>);
 }

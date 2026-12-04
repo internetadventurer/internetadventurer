@@ -18,8 +18,8 @@ export function CopyButton(props: { text: string; label?: string; class?: string
   };
   return (
     <button type="button" onClick={copy} data-testid={props.testid}
-      class={cn("inline-flex items-center gap-1.5 rounded-full border border-muted-foreground/40 bg-card px-3 py-1 text-xs font-semibold hover:bg-muted", props.class)}>
-      <Show when={done() === "ok"} fallback={<Copy class="h-3.5 w-3.5" aria-hidden="true" />}><Check class="h-3.5 w-3.5 text-ok" aria-hidden="true" /></Show>
+      class={cn("inline-flex items-center gap-1.5 rounded-full border border-muted/40 bg-paper px-3 py-1 text-xs font-semibold hover:bg-surface", props.class)}>
+      <Show when={done() === "ok"} fallback={<Copy class="h-3.5 w-3.5" aria-hidden="true" />}><Check class="h-3.5 w-3.5 text-sea-ink" aria-hidden="true" /></Show>
       {done() === "ok" ? "Copied" : done() === "no" ? "Select and copy" : (props.label ?? "Copy")}
       <span class="sr-only" role="status">{done() === "ok" ? "Copied to the clipboard" : ""}</span>
     </button>
@@ -35,8 +35,8 @@ export function Code(props: { code: string; lang: Lang; title?: string; class?: 
   });
   const html = () => { const o = out(); return o && o.code === props.code && o.lang === props.lang ? o.html : null; };
   return (
-    <div class={cn("code-block group relative overflow-hidden rounded-xl border", props.tone === "dark" ? "code-dark border-white/10 bg-night text-white" : "bg-muted/60", props.class)} data-testid="code">
-      <div class={cn("flex items-center gap-2 border-b px-3 py-1.5 text-[11px] font-medium", props.tone === "dark" ? "border-white/10 text-white/70" : "text-muted-foreground")}>
+    <div class={cn("code-block group relative overflow-hidden rounded-xl border", props.tone === "dark" ? "code-dark border-white/10 bg-navy text-white" : "bg-surface/60", props.class)} data-testid="code">
+      <div class={cn("flex items-center gap-2 border-b px-3 py-1.5 text-[11px] font-medium", props.tone === "dark" ? "border-white/10 text-white/70" : "text-muted")}>
         <span class="font-mono">{props.title ?? props.lang}</span>
         <CopyButton text={props.code} class="ml-auto border-transparent bg-transparent px-2" />
       </div>
@@ -52,13 +52,13 @@ const [pref, setPref] = createSignal<string>("curl");
 export function CodeTabs(props: { tabs: { id: string; label: string; lang: Lang; code: string }[]; title?: string; tone?: "dark" }) {
   const cur = () => props.tabs.find((t) => t.id === pref()) ?? props.tabs[0];
   return (
-    <div class={props.tone === "dark" ? "space-y-2 rounded-xl bg-night p-2" : "space-y-2"}>
+    <div class={props.tone === "dark" ? "space-y-2 rounded-xl bg-navy p-2" : "space-y-2"}>
       <div class="flex flex-wrap gap-1" role="tablist" aria-label={props.title ?? "Language"}>
         <For each={props.tabs}>{(t) => (
           <button type="button" role="tab" aria-selected={cur().id === t.id ? "true" : "false"} onClick={() => setPref(t.id)}
             class={cn("rounded-full px-3 py-1 text-xs ring-1", props.tone === "dark"
-              ? (cur().id === t.id ? "bg-white font-semibold text-night ring-white" : "text-white/80 ring-white/20 hover:bg-white/10")
-              : (cur().id === t.id ? "bg-ice font-semibold text-primary ring-primary/40" : "ring-border hover:bg-muted"))}>{t.label}</button>)}</For>
+              ? (cur().id === t.id ? "bg-white font-semibold text-navy ring-white" : "text-white/80 ring-white/20 hover:bg-white/10")
+              : (cur().id === t.id ? "bg-sky-soft font-semibold text-sky-ink ring-action/40" : "ring-line hover:bg-surface"))}>{t.label}</button>)}</For>
       </div>
       <Code code={cur().code} lang={cur().lang} title={props.title} tone={props.tone} />
     </div>

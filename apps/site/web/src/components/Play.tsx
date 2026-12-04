@@ -39,31 +39,31 @@ export function SpinTheGlobe(props: { compact?: boolean }) {
   };
   return (
     <Card class="overflow-hidden" data-testid="spin">
-      <CardHeader title={<span class="flex items-center gap-2"><Dices class="h-4 w-4 text-primary" />Spin the globe</span>}
+      <CardHeader title={<span class="flex items-center gap-2"><Dices class="h-4 w-4 text-sky-ink" />Spin the globe</span>}
         subtitle="Can't decide where next? Let the planet choose." />
       <CardContent class="space-y-3">
         <div class="flex flex-wrap gap-1.5" role="radiogroup" aria-label="What to spin for">
           <For each={pools()}>{([k, l]) => (
             <button role="radio" aria-checked={pool() === k ? "true" : "false"} onClick={() => setPool(k)}
-              class={`rounded-full px-3 py-1.5 text-xs font-medium ${pool() === k ? "aurora" : "ring-1 ring-border text-muted-foreground hover:bg-muted"}`}>{l}</button>)}</For>
+              class={`rounded-full px-3 py-1.5 text-xs font-medium ${pool() === k ? "bg-action text-on-action shadow-lift-hover" : "ring-1 ring-line text-muted hover:bg-surface"}`}>{l}</button>)}</For>
         </div>
         <div class="relative">
           <GameGlobe height={props.compact ? 260 : 360} answer={res()?.place ?? null} onApi={(a) => (api = a)} testid="spin-globe" />
-          <button onClick={spin} disabled={busy()} class="vibrant absolute bottom-4 left-1/2 -translate-x-1/2 inline-flex items-center gap-2 rounded-full px-6 py-3 text-base font-bold text-primary-foreground shadow-xl disabled:opacity-60">
+          <button onClick={spin} disabled={busy()} class="bg-action text-on-action absolute bottom-4 left-1/2 -translate-x-1/2 inline-flex items-center gap-2 rounded-full px-6 py-3 text-base font-bold text-on-action shadow-(--shadow-lift) disabled:opacity-60">
             <Globe2 class={`h-5 w-5 ${busy() ? "animate-spin" : ""}`} />{busy() ? "Spinning…" : res() ? "Spin again" : "Spin!"}</button>
         </div>
-        <Show when={err()}><p role="status" class="text-sm text-muted-foreground">{err()}</p></Show>
+        <Show when={err()}><p role="status" class="text-sm text-muted">{err()}</p></Show>
         <Show when={res()?.place}>{(p) => (
           <div class="flex gap-3 rounded-2xl border p-3" data-testid="spin-result" role="status">
             <Show when={p().image}><img src={p().image} alt="" loading="lazy" class="h-20 w-28 shrink-0 rounded-xl object-cover" onError={(e) => (e.currentTarget.style.display = "none")} /></Show>
             <div class="min-w-0 flex-1">
-              <div class="text-[11px] uppercase tracking-wide text-muted-foreground">{res()!.why}</div>
+              <div class="text-[11px] text-muted">{res()!.why}</div>
               <div class="font-display text-xl font-semibold leading-tight">{p().name}</div>
-              <div class="text-xs text-muted-foreground"><Flag country={p().cc} class="mr-1" />{[p().city, p().country].filter(Boolean).join(", ")}{p().title ? ` · ${p().title}` : ""}</div>
+              <div class="text-xs text-muted"><Flag country={p().cc} class="mr-1" />{[p().city, p().country].filter(Boolean).join(", ")}{p().title ? ` · ${p().title}` : ""}</div>
               <div class="mt-2 flex flex-wrap gap-1.5 text-xs">
-                <a href={earth(p())} target="_blank" rel="noopener" class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 ring-1 ring-border hover:bg-muted"><Earth class="h-3.5 w-3.5" />Fly there</a>
-                <a href={maps(p())} target="_blank" rel="noopener" class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 ring-1 ring-border hover:bg-muted"><MapPin class="h-3.5 w-3.5" />Google Maps</a>
-                <Show when={approved(s.data)}><Link to="/journeys" class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 ring-1 ring-border hover:bg-muted">Plan a trip</Link></Show>
+                <a href={earth(p())} target="_blank" rel="noopener" class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 ring-1 ring-line hover:bg-surface"><Earth class="h-3.5 w-3.5" />Fly there</a>
+                <a href={maps(p())} target="_blank" rel="noopener" class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 ring-1 ring-line hover:bg-surface"><MapPin class="h-3.5 w-3.5" />Google Maps</a>
+                <Show when={approved(s.data)}><Link to="/journeys" class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 ring-1 ring-line hover:bg-surface">Plan a trip</Link></Show>
               </div>
             </div>
           </div>)}</Show>
@@ -80,20 +80,20 @@ export function PlaceOfTheDay() {
   const result = () => t.data?.potd.guesses[0] ?? store.get(`ia-potd-${t.data?.day}`);
   return (
     <Card data-testid="potd">
-      <CardHeader title={<span class="flex items-center gap-2"><MapPin class="h-4 w-4 text-primary" />Place of the day</span>}
+      <CardHeader title={<span class="flex items-center gap-2"><MapPin class="h-4 w-4 text-sky-ink" />Place of the day</span>}
         subtitle="One mystery place a day. Where in the world is it?"
-        action={<Show when={t.data?.streak}><span class="inline-flex items-center gap-1 rounded-full bg-ok-soft px-2.5 py-1 text-xs font-semibold text-ok-fg"><Flame class="h-3.5 w-3.5" />{t.data!.streak}-day streak</span></Show>} />
+        action={<Show when={t.data?.streak}><span class="inline-flex items-center gap-1 rounded-full bg-sea-soft px-2.5 py-1 text-xs font-semibold text-sea-ink"><Flame class="h-3.5 w-3.5" />{t.data!.streak}-day streak</span></Show>} />
       <CardContent>
-        <Show when={t.data?.potd.rounds[0]} fallback={<p class="text-sm text-muted-foreground">Today's place is on its way.</p>}>{(r) => (
+        <Show when={t.data?.potd.rounds[0]} fallback={<p class="text-sm text-muted">Today's place is on its way.</p>}>{(r) => (
           <div class="flex gap-3">
-            <Show when={r().image} fallback={<div class="grid h-24 w-32 shrink-0 place-items-center rounded-xl bg-muted text-center text-xs font-semibold">{r().name}</div>}>
+            <Show when={r().image} fallback={<div class="grid h-24 w-32 shrink-0 place-items-center rounded-xl bg-surface text-center text-xs font-semibold">{r().name}</div>}>
               <img src={r().image} alt="Today's mystery place" class="h-24 w-32 shrink-0 rounded-xl object-cover" onError={(e) => (e.currentTarget.style.display = "none")} /></Show>
             <div class="min-w-0 flex-1">
-              <div class="text-xs text-muted-foreground">{r().title}{r().continent ? ` · somewhere in ${r().continent}` : ""}</div>
-              <Show when={done()} fallback={<Link to="/games/guess" search={{ ctx: "potd" }} class="vibrant mt-2 inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold text-primary-foreground"><Play class="h-4 w-4" />Pin it</Link>}>
+              <div class="text-xs text-muted">{r().title}{r().continent ? ` · somewhere in ${r().continent}` : ""}</div>
+              <Show when={done()} fallback={<Link to="/games/guess" search={{ ctx: "potd" }} class="mt-2 inline-flex border border-field-border hover:bg-surface items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold text-on-action"><Play class="h-4 w-4" />Pin it</Link>}>
                 <div class="mt-1 font-semibold">{result()?.answer?.name}</div>
                 <div class="text-sm">{n(result()?.score)} points · {n(result()?.km)} km off</div>
-                <Link to="/games/guess" search={{ ctx: "potd" }} class="text-xs text-primary underline">See it again</Link>
+                <Link to="/games/guess" search={{ ctx: "potd" }} class="text-xs text-sky-ink underline">See it again</Link>
               </Show>
             </div>
           </div>)}</Show>

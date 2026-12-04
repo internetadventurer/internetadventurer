@@ -9,10 +9,10 @@ const PAGES = ["/", "/community", "/privacy-policy", "/terms-of-use", "/built-wi
 for (const dark of [false, true]) for (const path of PAGES) {
   test(`${path} meets WCAG 2.2 AA${dark ? " (dark)" : ""} @smoke`, async ({ page }) => {
     // judge the settled page: with reduced motion, nothing is caught halfway through fading in as it scrolls into view
-    await page.emulateMedia({ reducedMotion: "reduce" });
+    // and the theme comes from the device, as it does for a visitor who hasn't pinned one
+    await page.emulateMedia({ reducedMotion: "reduce", colorScheme: dark ? "dark" : "light" });
     await page.goto(path);
     await page.getByRole("main").first().waitFor();
-    if (dark) await page.evaluate(() => document.documentElement.classList.add("dark"));
     await page.waitForLoadState("networkidle");
     const { violations } = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])

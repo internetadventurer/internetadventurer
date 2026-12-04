@@ -567,7 +567,7 @@ test("games: a visitor spins and plays today's Guess where; explorers race live"
 test("passport, year in review, time machine, bingo, labs and your travel personality", async ({ page }) => {
   await signIn(page, "owner");
   await page.goto("/passport");
-  await expect(page.getByTestId("passport-cover")).toContainText("PASSPORT");
+  await expect(page.getByTestId("passport-cover")).toContainText("Passport");
   await expect(page.getByTestId("stamps").locator("> div").first()).toBeVisible();
   await page.goto("/year");
   await expect(page.getByTestId("wrapped")).toContainText("checkins on");
@@ -1352,7 +1352,9 @@ test("photo libraries: link Immich with a key, sync, see today's photo on the ti
   await expect(page.getByTestId("timeline-photos").getByRole("link")).toHaveCount(1);
   // a Google Photos Takeout sidecar: read on the device, a year ago today, with its place
   await page.goto("/account");
-  const yearAgo = Math.floor(Date.now() / 1000) - 365 * 86400 + 3600;
+  // noon on this date a year ago: "now minus a year plus an hour" crossed into tomorrow late in the evening (UTC)
+  const ago = new Date(); ago.setUTCFullYear(ago.getUTCFullYear() - 1); ago.setUTCHours(12, 0, 0, 0);
+  const yearAgo = Math.floor(ago.getTime() / 1000);
   const sidecar = JSON.stringify({ title: "IMG_0001.jpg", photoTakenTime: { timestamp: String(yearAgo) }, geoData: { latitude: 41.4036, longitude: 2.1744 } });
   await card.getByLabel("Photos to upload").setInputFiles({ name: "IMG_0001.jpg.json", mimeType: "application/json", buffer: Buffer.from(sidecar) });
   await expect(card.getByRole("status")).toContainText("Added 1 photos (1 with a place)");

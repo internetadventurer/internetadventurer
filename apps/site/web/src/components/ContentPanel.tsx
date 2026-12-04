@@ -56,21 +56,21 @@ export default function ContentPanel() {
   return (
     <div class="space-y-6" data-testid="admin-content">
       <Show when={q.data}>{(d) => (<>
-        <Show when={!d().storage}><p class="rounded-xl bg-warn/10 px-3 py-2 text-sm text-warn">Object storage isn't set up, so images can't be replaced yet (they're kept in the primary bucket). Text can be edited as usual. Set it up in Admin › Backups › Storage.</p></Show>
+        <Show when={!d().storage}><p class="rounded-xl bg-warning/10 px-3 py-2 text-sm text-warning">Object storage isn't set up, so images can't be replaced yet (they're kept in the primary bucket). Text can be edited as usual. Set it up in Admin › Backups › Storage.</p></Show>
         <div class="grid gap-4 xl:grid-cols-2">
           <For each={d().groups}>{(g: any) => (
             <Card data-testid={`content-group-${g.id}`}><CardHeader title={g.label} subtitle={g.help} />
               <CardContent><div class="divide-y rounded-2xl border text-sm">
                 <For each={d().items.filter((i: any) => i.group === g.id)}>{(i: any) => (
-                  <div class={`flex flex-wrap items-center gap-2 px-3 py-2 ${sel() === i.key ? "bg-muted/60" : ""}`} data-testid={`content-${i.key}`}>
+                  <div class={`flex flex-wrap items-center gap-2 px-3 py-2 ${sel() === i.key ? "bg-surface/60" : ""}`} data-testid={`content-${i.key}`}>
                     <div class="min-w-0 flex-1">
                       <div class="flex flex-wrap items-center gap-2"><span class="font-medium">{i.label}</span>
                         <Badge variant={i.overridden ? "blue" : "outline"}>{i.overridden ? `overridden · v${i.version}` : "default"}</Badge>
-                        <span class="text-[11px] text-muted-foreground">{KIND[i.kind]}</span></div>
-                      <div class="truncate text-xs text-muted-foreground">
-                        {i.url ? <><a href={i.url} target="_blank" rel="noopener" class="text-primary hover:underline">{i.url}</a> · </> : null}
+                        <span class="text-[11px] text-muted">{KIND[i.kind]}</span></div>
+                      <div class="truncate text-xs text-muted">
+                        {i.url ? <><a href={i.url} target="_blank" rel="noopener" class="text-sky-ink hover:underline">{i.url}</a> · </> : null}
                         default: <code>{i.file ?? (i.builtin ? `built in (${i.builtin.split("/").pop()})` : "none")}</code></div>
-                      <Show when={i.last}>{(l) => <div class="truncate text-xs text-muted-foreground">Last {ACTION[l().action] ?? l().action} by {l().author ?? "an administrator"}, {when(l().at)}: {l().reason}</div>}</Show>
+                      <Show when={i.last}>{(l) => <div class="truncate text-xs text-muted">Last {ACTION[l().action] ?? l().action} by {l().author ?? "an administrator"}, {when(l().at)}: {l().reason}</div>}</Show>
                     </div>
                     <Button size="sm" variant={sel() === i.key ? "default" : "outline"} onClick={() => open(i.key)} aria-label={`Edit ${i.label}`}>
                       {i.kind === "image" ? <ImageIcon class="h-4 w-4" /> : <FileText class="h-4 w-4" />}{i.kind === "image" ? "Replace" : "Edit"}</Button>
@@ -89,12 +89,12 @@ function Editor(props: { itemKey: string; onClose: () => void }) {
   const changed = (d: any) => { qc.setQueryData(["admin-content", props.itemKey], d); void qc.invalidateQueries({ queryKey: ["admin-content"], exact: true }); };
   return (
     <Card id="content-editor" class="scroll-mt-4" data-testid="content-editor">
-      <Show when={q.data} fallback={<CardContent class="p-6 text-sm text-muted-foreground">Loading…</CardContent>}>{(d) => (<>
+      <Show when={q.data} fallback={<CardContent class="p-6 text-sm text-muted">Loading…</CardContent>}>{(d) => (<>
         <CardHeader title={<>{d().item.label} <Badge variant={d().overridden ? "blue" : "outline"}>{d().overridden ? `overridden · v${d().version}` : "default"}</Badge></>}
           subtitle={d().item.help} action={<Button size="sm" variant="ghost" onClick={() => props.onClose()}>Close</Button>} />
         <CardContent class="space-y-4 text-sm">
-          <p class="text-xs text-muted-foreground">
-            <Show when={d().item.url}>Public at <a href={d().item.url} target="_blank" rel="noopener" class="text-primary hover:underline">{d().item.url}</a> · </Show>
+          <p class="text-xs text-muted">
+            <Show when={d().item.url}>Public at <a href={d().item.url} target="_blank" rel="noopener" class="text-sky-ink hover:underline">{d().item.url}</a> · </Show>
             Default: <code>{d().item.file ?? d().item.builtin ?? "none"}</code> (stays in the repository; Reset to default goes back to it).</p>
           <Show when={d().item.kind === "image"} fallback={<TextEditor d={d()} changed={changed} />}><ImageEditor d={d()} changed={changed} /></Show>
           <Versions d={d()} changed={changed} />
@@ -169,27 +169,27 @@ function TextEditor(props: { d: any; changed: (d: any) => void }) {
   return (
     <div class="space-y-3">
       <Show when={it().kind === "email"}>
-        <p class="text-xs text-muted-foreground">Placeholders: <For each={Object.entries(it().vars ?? {})}>{([k, v]: [string, any], i) => <>{i() ? " · " : ""}<code>{`{{${k}}}`}</code>{it().required?.includes(k) ? <b> (required)</b> : null}: {v}</>}</For></p>
+        <p class="text-xs text-muted">Placeholders: <For each={Object.entries(it().vars ?? {})}>{([k, v]: [string, any], i) => <>{i() ? " · " : ""}<code>{`{{${k}}}`}</code>{it().required?.includes(k) ? <b> (required)</b> : null}: {v}</>}</For></p>
       </Show>
       <Show when={it().kind === "markdown" && !props.d.overridden}>
-        <div class="flex flex-wrap items-center gap-2 rounded-xl bg-muted px-3 py-2 text-xs">This page uses its built-in text.
+        <div class="flex flex-wrap items-center gap-2 rounded-xl bg-surface px-3 py-2 text-xs">This page uses its built-in text.
           <Button size="sm" variant="outline" onClick={startFromBuiltin} disabled={Boolean(extract())}>{extract() ? "Reading the page…" : "Start from the built-in page"}</Button></div>
       </Show>
       <div class={it().kind === "markdown" || it().kind === "email" ? "grid gap-4 lg:grid-cols-2" : ""}>
         <CodeEditor value={draft()} lang={it().kind === "json" ? "json" : it().kind === "text" ? "text" : "markdown"} label={`${it().label} text`} onChange={setDraft} testid="content-code" />
         <Show when={it().kind === "markdown"}>
-          <div class="max-h-[34rem] overflow-auto rounded-2xl border bg-background p-4"><div class="mb-2 text-xs font-medium text-muted-foreground">Preview</div>
+          <div class="max-h-[34rem] overflow-auto rounded-2xl border bg-paper p-4"><div class="mb-2 text-xs font-medium text-muted">Preview</div>
             <div class="md-content" data-testid="content-preview" innerHTML={preview()} /></div>
         </Show>
         <Show when={it().kind === "email"}>
-          <div class="max-h-[34rem] overflow-auto rounded-2xl border bg-background p-4" data-testid="email-preview"><div class="mb-2 text-xs font-medium text-muted-foreground">Preview with sample values</div>
-            <Show when={check()?.preview} fallback={<p class="text-xs text-muted-foreground">{check() && !check()!.ok ? "Fix the problem below to see the preview." : "…"}</p>}>{(p) => (<>
-              <div class="mb-3 text-sm"><span class="text-muted-foreground">Subject:</span> <b data-testid="email-preview-subject">{p().subject}</b></div>
+          <div class="max-h-[34rem] overflow-auto rounded-2xl border bg-paper p-4" data-testid="email-preview"><div class="mb-2 text-xs font-medium text-muted">Preview with sample values</div>
+            <Show when={check()?.preview} fallback={<p class="text-xs text-muted">{check() && !check()!.ok ? "Fix the problem below to see the preview." : "…"}</p>}>{(p) => (<>
+              <div class="mb-3 text-sm"><span class="text-muted">Subject:</span> <b data-testid="email-preview-subject">{p().subject}</b></div>
               <div innerHTML={p().html} />
             </>)}</Show></div>
         </Show>
       </div>
-      <Show when={check()}>{(c) => <p role="status" data-testid="content-check" class={`text-xs ${c().ok ? "text-ok" : "text-bad"}`}>{c().text}</p>}</Show>
+      <Show when={check()}>{(c) => <p role="status" data-testid="content-check" class={`text-xs ${c().ok ? "text-sea-ink" : "text-danger"}`}>{c().text}</p>}</Show>
       <div class="flex flex-wrap items-end gap-2">
         <Reason value={reason()} onInput={setReason} />
         <Button size="sm" disabled={!dirty() || reason().trim().length < 3 || check()?.ok === false} onClick={save}>Save as a new version</Button>
@@ -200,7 +200,7 @@ function TextEditor(props: { d: any; changed: (d: any) => void }) {
             <Button size="sm" variant="ghost" onClick={() => setArmed(false)}>Keep it</Button></Show>
         </Show>
       </div>
-      <Show when={note()}>{(n) => <p role="status" data-testid="content-note" class={`text-xs ${n().ok ? "text-ok" : "text-bad"}`}>{n().text}</p>}</Show>
+      <Show when={note()}>{(n) => <p role="status" data-testid="content-note" class={`text-xs ${n().ok ? "text-sea-ink" : "text-danger"}`}>{n().text}</p>}</Show>
       <Show when={extract()}>{(C) => <div ref={hidden} class="hidden"><BuiltinOnly value={true}><Dynamic component={C()} /></BuiltinOnly></div>}</Show>
     </div>
   );
@@ -245,17 +245,17 @@ function ImageEditor(props: { d: any; changed: (d: any) => void }) {
   return (
     <div class="space-y-3">
       <div class="grid gap-3 sm:grid-cols-3">
-        <figure class="rounded-2xl border p-3"><figcaption class="mb-2 text-xs text-muted-foreground">Now ({props.d.overridden ? `v${props.d.version}` : "default"})</figcaption>
-          <Show when={props.d.overridden || it().file} fallback={<p class="text-xs text-muted-foreground">The built-in mark (part of the app).</p>}>
-            <img src={src(props.d.overridden ? props.d.version : "default")} alt={`${it().label} now`} class="max-h-40 rounded-lg bg-muted object-contain" data-testid="image-now" /></Show></figure>
-        <figure class="rounded-2xl border p-3"><figcaption class="mb-2 text-xs text-muted-foreground">Default</figcaption>
-          <Show when={it().file} fallback={<p class="text-xs text-muted-foreground">The built-in mark (part of the app).</p>}>
-            <img src={src("default")} alt={`${it().label} default`} class="max-h-40 rounded-lg bg-muted object-contain" /></Show></figure>
-        <figure class="rounded-2xl border p-3"><figcaption class="mb-2 text-xs text-muted-foreground">New</figcaption>
-          <Show when={local()} fallback={<p class="text-xs text-muted-foreground">Choose a file to see it here before uploading.</p>}>
-            <img src={local()!} alt="The chosen file" class="max-h-40 rounded-lg bg-muted object-contain" /></Show></figure>
+        <figure class="rounded-2xl border p-3"><figcaption class="mb-2 text-xs text-muted">Now ({props.d.overridden ? `v${props.d.version}` : "default"})</figcaption>
+          <Show when={props.d.overridden || it().file} fallback={<p class="text-xs text-muted">The built-in mark (part of the app).</p>}>
+            <img src={src(props.d.overridden ? props.d.version : "default")} alt={`${it().label} now`} class="max-h-40 rounded-lg bg-surface object-contain" data-testid="image-now" /></Show></figure>
+        <figure class="rounded-2xl border p-3"><figcaption class="mb-2 text-xs text-muted">Default</figcaption>
+          <Show when={it().file} fallback={<p class="text-xs text-muted">The built-in mark (part of the app).</p>}>
+            <img src={src("default")} alt={`${it().label} default`} class="max-h-40 rounded-lg bg-surface object-contain" /></Show></figure>
+        <figure class="rounded-2xl border p-3"><figcaption class="mb-2 text-xs text-muted">New</figcaption>
+          <Show when={local()} fallback={<p class="text-xs text-muted">Choose a file to see it here before uploading.</p>}>
+            <img src={local()!} alt="The chosen file" class="max-h-40 rounded-lg bg-surface object-contain" /></Show></figure>
       </div>
-      <p class="text-xs text-muted-foreground">Needs: {rules()}. Checked again on upload.</p>
+      <p class="text-xs text-muted">Needs: {rules()}. Checked again on upload.</p>
       <div class="flex flex-wrap items-end gap-2">
         <label class="flex flex-col gap-1 text-xs"><span class="font-medium">Image file</span>
           <input type="file" aria-label="Image file" accept={(rule().formats ?? []).map((f: string) => (f === "svg" ? "image/svg+xml" : `image/${f}`)).join(",")}
@@ -268,7 +268,7 @@ function ImageEditor(props: { d: any; changed: (d: any) => void }) {
             <Button size="sm" variant="ghost" onClick={() => setArmed(false)}>Keep it</Button></Show>
         </Show>
       </div>
-      <Show when={note()}>{(n) => <p role="status" data-testid="content-note" class={`text-xs ${n().ok ? "text-ok" : "text-bad"}`}>{n().text}</p>}</Show>
+      <Show when={note()}>{(n) => <p role="status" data-testid="content-note" class={`text-xs ${n().ok ? "text-sea-ink" : "text-danger"}`}>{n().text}</p>}</Show>
     </div>
   );
 }
@@ -296,14 +296,14 @@ function Versions(props: { d: any; changed: (d: any) => void }) {
   return (
     <section class="space-y-2 border-t pt-4" data-testid="content-history">
       <div class="flex items-center gap-2 font-semibold"><History class="h-4 w-4" />History</div>
-      <Show when={props.d.history.length} fallback={<p class="text-xs text-muted-foreground">No changes yet: the site uses the default.</p>}>
+      <Show when={props.d.history.length} fallback={<p class="text-xs text-muted">No changes yet: the site uses the default.</p>}>
         <div class="divide-y rounded-2xl border text-xs">
           <For each={props.d.history}>{(v: any) => (
             <div class="flex flex-wrap items-center gap-2 px-3 py-2" data-testid={`content-version-${v.version}`}>
               <b class="tabular-nums">v{v.version}</b>
               <span class="min-w-0 flex-1">{ACTION[v.action] ?? v.action}{v.revert_of ? ` (v${v.revert_of})` : ""} by {v.author ?? "an administrator"}, {when(v.at)}: <i>{v.reason}</i>
-                <span class="text-muted-foreground">{v.bytes ? ` · ${kb(v.bytes)}` : ""}{v.width ? ` · ${v.width} × ${v.height}` : ""}</span></span>
-              <Show when={it().kind === "image" && v.action !== "reset"}><img src={`/api/v1/admin/content/${it().key}/file?v=${v.version}`} alt={`Version ${v.version}`} class="h-8 w-8 rounded bg-muted object-contain" /></Show>
+                <span class="text-muted">{v.bytes ? ` · ${kb(v.bytes)}` : ""}{v.width ? ` · ${v.width} × ${v.height}` : ""}</span></span>
+              <Show when={it().kind === "image" && v.action !== "reset"}><img src={`/api/v1/admin/content/${it().key}/file?v=${v.version}`} alt={`Version ${v.version}`} class="h-8 w-8 rounded bg-surface object-contain" /></Show>
               <Show when={it().kind !== "image" && v.action !== "reset"}><Button size="sm" variant="ghost" onClick={() => compare(String(v.version), "current")}>Compare with now</Button></Show>
               <Show when={v.action !== "reset" && !(props.d.overridden && props.d.history[0].sha256 === v.sha256)}>
                 <Show when={restoring() === v.version} fallback={<Button size="sm" variant="outline" onClick={() => { setRestoring(v.version); setErr(""); }}>Restore</Button>}>
@@ -325,16 +325,16 @@ function Versions(props: { d: any; changed: (d: any) => void }) {
           <Button size="sm" variant="outline" onClick={() => compare()}>Show changes</Button>
         </div>
       </Show>
-      <Show when={err()}><p role="alert" class="text-xs text-bad">{err()}</p></Show>
+      <Show when={err()}><p role="alert" class="text-xs text-danger">{err()}</p></Show>
       <Show when={cmp()}>{(c) => (
         <div class="rounded-2xl border" data-testid="content-diff">
-          <div class="border-b px-3 py-1.5 text-xs text-muted-foreground"><span class="text-ok">+{c().added}</span> <span class="text-bad">−{c().removed}</span> lines</div>
-          <Show when={c().hunks.length} fallback={<p class="px-3 py-2 text-xs text-muted-foreground">No differences.</p>}>
+          <div class="border-b px-3 py-1.5 text-xs text-muted"><span class="text-sea-ink">+{c().added}</span> <span class="text-danger">−{c().removed}</span> lines</div>
+          <Show when={c().hunks.length} fallback={<p class="px-3 py-2 text-xs text-muted">No differences.</p>}>
             <div class="max-h-96 overflow-auto font-mono text-[12px] leading-snug">
               <For each={c().hunks}>{(h: any) => (<>
-                <div class="bg-muted px-3 py-0.5 text-muted-foreground">@@ line {h.a_start} → {h.b_start}</div>
+                <div class="bg-surface px-3 py-0.5 text-muted">@@ line {h.a_start} → {h.b_start}</div>
                 <For each={h.lines}>{(l: any) => (
-                  <div class={`whitespace-pre-wrap break-all px-3 ${l.op === "+" ? "bg-ok/10 text-ok" : l.op === "-" ? "bg-bad/10 text-bad" : ""}`}>{l.op} {l.text}</div>)}</For>
+                  <div class={`whitespace-pre-wrap break-all px-3 ${l.op === "+" ? "bg-sea-ink/10 text-sea-ink" : l.op === "-" ? "bg-danger/10 text-danger" : ""}`}>{l.op} {l.text}</div>)}</For>
               </>)}</For>
             </div>
           </Show>

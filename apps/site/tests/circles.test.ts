@@ -146,6 +146,11 @@ describe("circles", () => {
     const feed = await max.json("/api/v1/circles/feed");
     expect(feed.checkins.map((c: any) => [c.id, c.note, c.by.id])).toEqual([[shared.id, "Back again", ids.owner]]);
     expect((await eve.json("/api/v1/circles/feed")).checkins).toEqual([]);
+    // a public check-in that isn't shared with Max's circle reaches him at city level: no place, no coordinates
+    const pub = await h.client.json("/api/v1/checkin", { method: "POST", json: { name: "Retiro", lat: 40.4153, lng: -3.6845, circles: [], public: true } });
+    const seen = (await max.json("/api/v1/circles/feed")).checkins.find((c: any) => c.id === pub.id);
+    expect(seen).toMatchObject({ name: null, lat: null, lng: null, with: [] });
+    await h.client.req(`/api/v1/checkin/${pub.id}`, { method: "DELETE" });
     expect((await h.client.json("/api/v1/checkin/mine")).checkins[0]).toMatchObject({ id: shared.id, circles: ["Family"] });
     // only your own circles, only your own places, and removing takes it back
     const eveCircle = (await eve.json("/api/v1/circles")).circles[0].id;

@@ -64,40 +64,40 @@ export default function DayPage() {
 
   return (
     <>
-      <PageHeader title={<>On this <span class="vibrant-text">day</span></>}
+      <PageHeader title={<>On this <span class="text-beacon-ink">day</span></>}
         subtitle="Any day of your life, replayed: the cities, every place you went, in that day's local time. Press play to walk it." />
       <div class="mb-4 flex flex-wrap items-center gap-2">
         <Button variant="outline" size="sm" disabled={!d()?.prev} onClick={() => go(d()?.prev)} aria-label="Previous day with checkins"><ChevronLeft class="h-4 w-4" />Previous</Button>
         <input type="date" aria-label="Day" data-testid="day-date" value={d()?.date ?? ""} onChange={(e) => go(e.currentTarget.value)}
-          class="rounded-full border bg-card px-3 py-1.5 text-sm" />
+          class="rounded-full border bg-paper px-3 py-1.5 text-sm" />
         <Button variant="outline" size="sm" disabled={!d()?.next} onClick={() => go(d()?.next)} aria-label="Next day with checkins">Next<ChevronRight class="h-4 w-4" /></Button>
         <Button variant="outline" size="sm" data-testid="day-random" onClick={async () => { const r = await get<{ date: string | null }>("/api/v1/day/random"); if (r.date) go(r.date); }}>
           <Shuffle class="h-4 w-4" />Surprise me</Button>
         <Show when={(years.data?.years.length ?? 0) > 1}>
-          <span class="ml-2 text-xs text-muted-foreground">On this day:</span>
+          <span class="ml-2 text-xs text-muted">On this day:</span>
           <For each={years.data!.years}>{(y) => (
             <button type="button" onClick={() => go(y.date)} title={`${y.checkins} checkins${y.city ? ` · ${y.city}` : ""}`}
-              class={`rounded-full px-2.5 py-1 text-xs ring-1 ring-border tabular-nums ${y.date === d()?.date ? "bg-primary text-primary-foreground ring-primary" : "hover:bg-muted"}`}>{y.date.slice(0, 4)}</button>)}</For>
+              class={`rounded-full px-2.5 py-1 text-xs ring-1 ring-line tabular-nums ${y.date === d()?.date ? "bg-action text-on-action ring-action" : "hover:bg-surface"}`}>{y.date.slice(0, 4)}</button>)}</For>
         </Show>
       </div>
 
-      <Show when={d()} fallback={<Card class="p-6 text-sm text-muted-foreground">Loading…</Card>}>
+      <Show when={d()} fallback={<Card class="p-6 text-sm text-muted">Loading…</Card>}>
         <Show when={entries().length} fallback={
           <Card class="p-6 text-sm" data-testid="day-empty"><p>{d()!.date ? <>No day started on <b>{long(d()!.date!)}</b>: no checkins, or they belong to the night before.</> : "No checkins yet."}</p>
-            <p class="mt-1 text-muted-foreground">Try the previous or next day with checkins.</p></Card>}>
+            <p class="mt-1 text-muted">Try the previous or next day with checkins.</p></Card>}>
           <Card class="mb-4" data-testid="day-summary"><CardContent class="flex flex-wrap items-end justify-between gap-4 pt-5">
-            <div><div class="text-xs uppercase tracking-wide text-muted-foreground">{d()!.weekday}</div>
+            <div><div class="text-xs text-muted">{d()!.weekday}</div>
               <div class="font-display text-2xl font-semibold">{long(d()!.date!)}</div>
               <div class="mt-1 flex flex-wrap items-center gap-1 text-sm">
-                <For each={d()!.cities}>{(c, i) => <>{i() ? <span class="text-muted-foreground">→</span> : null}<span class="inline-flex items-center gap-1"><Flag cc={c.cc} />{c.city ?? "On the road"}</span></>}</For></div></div>
+                <For each={d()!.cities}>{(c, i) => <>{i() ? <span class="text-muted">→</span> : null}<span class="inline-flex items-center gap-1"><Flag cc={c.cc} />{c.city ?? "On the road"}</span></>}</For></div></div>
             <div class="grid grid-cols-2 gap-x-6 gap-y-1 text-sm tabular-nums sm:grid-cols-4">
-              <div><div class="text-xs text-muted-foreground">Awake</div>{d()!.start} – {d()!.end}</div>
-              <div><div class="text-xs text-muted-foreground">Day length</div>{dur(d()!.minutes ?? 0)}</div>
-              <div><div class="text-xs text-muted-foreground">Places</div>{entries().length}</div>
-              <div><div class="text-xs text-muted-foreground">Travelled</div>{d()!.km} km</div>
+              <div><div class="text-xs text-muted">Awake</div>{d()!.start} – {d()!.end}</div>
+              <div><div class="text-xs text-muted">Day length</div>{dur(d()!.minutes ?? 0)}</div>
+              <div><div class="text-xs text-muted">Places</div>{entries().length}</div>
+              <div><div class="text-xs text-muted">Travelled</div>{d()!.km} km</div>
             </div>
           </CardContent>
-            <p class="px-6 pb-4 text-xs text-muted-foreground">Times are local ({d()!.utc}). A day runs from your first checkin after a sleep to your last before the next, so late nights stay with the evening they began (a sleep is {d()!.gap_hours} hours without a checkin).</p>
+            <p class="px-6 pb-4 text-xs text-muted">Times are local ({d()!.utc}). A day runs from your first checkin after a sleep to your last before the next, so late nights stay with the evening they began (a sleep is {d()!.gap_hours} hours without a checkin).</p>
           </Card>
 
           <div class="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
@@ -108,9 +108,9 @@ export default function DayPage() {
                 <div class="flex flex-wrap items-center gap-3">
                   <Button onClick={toggle} data-testid="day-play">{playing() ? <><Pause class="h-4 w-4" />Pause</> : <><Play class="h-4 w-4" />Replay the day</>}</Button>
                   <div class="font-display text-2xl font-semibold tabular-nums" data-testid="day-clock">{clock(first(), d()!.start!, t())}</div>
-                  <div class="min-w-0 truncate text-sm text-muted-foreground">{active() >= 0 ? entries()[active()].venue : ""}</div>
+                  <div class="min-w-0 truncate text-sm text-muted">{active() >= 0 ? entries()[active()].venue : ""}</div>
                   <label class="ml-auto flex items-center gap-2 text-xs">Speed
-                    <select aria-label="Replay speed" class="rounded-full border bg-card px-2 py-1" value={speed()} onChange={(e) => setSpeed(Number(e.currentTarget.value))}>
+                    <select aria-label="Replay speed" class="rounded-full border bg-paper px-2 py-1" value={speed()} onChange={(e) => setSpeed(Number(e.currentTarget.value))}>
                       <For each={SPEEDS}>{([v, l]) => <option value={v}>{l}</option>}</For></select></label>
                 </div>
                 <input type="range" aria-label="Time of day" class="w-full" min={first()} max={last()} step={60} value={t()}
@@ -118,24 +118,24 @@ export default function DayPage() {
               </CardContent>
             </Card>
 
-            <Card><CardHeader title={<span class="flex items-center gap-2"><CalendarClock class="h-4 w-4 text-primary" />The day, place by place</span>} />
+            <Card><CardHeader title={<span class="flex items-center gap-2"><CalendarClock class="h-4 w-4 text-sky-ink" />The day, place by place</span>} />
               <CardContent class="max-h-[600px] overflow-y-auto" data-testid="day-agenda">
                 <For each={d()!.cities}>{(c) => (
                   <section class="mb-4">
-                    <h3 class="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground"><Flag cc={c.cc} />{c.city ?? "On the road"}
+                    <h3 class="mb-2 flex items-center gap-1.5 text-xs font-semibold text-muted"><Flag cc={c.cc} />{c.city ?? "On the road"}
                       <span class="font-normal normal-case tabular-nums">· {c.from}{c.to !== c.from ? `–${c.to}` : ""}</span></h3>
                     <ol class="space-y-1.5">
                       <For each={c.stops}>{(n) => { const e = () => entries()[n - 1]; const on = () => active() === n - 1;
                         return (
                           <li id={`stop-${n}`}>
                             <button type="button" onClick={() => { setPlaying(false); setT(e().ts); }}
-                              class={`flex w-full gap-3 rounded-xl px-2 py-1.5 text-left text-sm transition ${on() ? "bg-primary/10 ring-1 ring-primary/40" : "hover:bg-muted"}`}>
-                              <span class="w-12 shrink-0 tabular-nums text-muted-foreground">{e().time}</span>
+                              class={`flex w-full gap-3 rounded-xl px-2 py-1.5 text-left text-sm transition ${on() ? "bg-action/10 ring-1 ring-action/40" : "hover:bg-surface"}`}>
+                              <span class="w-12 shrink-0 tabular-nums text-muted">{e().time}</span>
                               <span class="min-w-0"><span class="font-medium">{e().venue ?? "Unknown place"}</span>
-                                <span class="block text-xs text-muted-foreground">{[e().category, e().after_min && n > 1 ? `${dur(e().after_min)} later` : null, e().km_from_prev >= 1 ? `${e().km_from_prev} km on` : null, e().photos ? `${e().photos} photo${e().photos > 1 ? "s" : ""}` : null].filter(Boolean).join(" · ")}</span>
+                                <span class="block text-xs text-muted">{[e().category, e().after_min && n > 1 ? `${dur(e().after_min)} later` : null, e().km_from_prev >= 1 ? `${e().km_from_prev} km on` : null, e().photos ? `${e().photos} photo${e().photos > 1 ? "s" : ""}` : null].filter(Boolean).join(" · ")}</span>
                                 <Show when={e().shout}><span class="mt-0.5 block text-xs italic">“{e().shout}”</span></Show>
-                                <Show when={e().with.length}><span class="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground"><Users class="h-3 w-3" />with {e().with.join(", ")}</span></Show>
-                                <Show when={e().venue_id}><a href={venueUrl(e().venue_id!)} target="_blank" rel="noopener" onClick={(ev) => ev.stopPropagation()} class="text-xs text-primary hover:underline">On Foursquare</a></Show>
+                                <Show when={e().with.length}><span class="mt-0.5 flex items-center gap-1 text-xs text-muted"><Users class="h-3 w-3" />with {e().with.join(", ")}</span></Show>
+                                <Show when={e().venue_id}><a href={venueUrl(e().venue_id!)} target="_blank" rel="noopener" onClick={(ev) => ev.stopPropagation()} class="text-xs text-sky-ink hover:underline">On Foursquare</a></Show>
                               </span>
                             </button>
                           </li>); }}</For>

@@ -46,7 +46,7 @@ export default function PlatformGuidelines() {
       subtitle={<>What every app on Internet Adventurer agrees to before it can reach other members or the gallery. Version {GUIDELINES_VERSION}.</>}>
       <nav aria-label="On this page" class="mb-8 flex flex-wrap gap-2 text-sm">
         <For each={[...RULES.map((r) => [r.id, r.title] as const), ["terms", "Developer terms"] as const, ["review", "How review works"] as const]}>
-          {([h, l]) => <a href={`#${h}`} class="rounded-full px-3 py-1 ring-1 ring-border hover:bg-muted">{l}</a>}</For>
+          {([h, l]) => <a href={`#${h}`} class="rounded-full px-3 py-1 ring-1 ring-line hover:bg-surface">{l}</a>}</For>
       </nav>
       <div class="space-y-8 text-[15px] leading-relaxed">
         <For each={RULES}>{(r) => (
@@ -55,7 +55,7 @@ export default function PlatformGuidelines() {
           </DocSection>)}</For>
         <DocSection id="terms" title="Developer terms">
           <dl class="grid gap-4 md:grid-cols-2">
-            <For each={TERMS}>{([t, d]) => <Card class="p-5"><dt class="font-semibold">{t}</dt><dd class="mt-1 text-sm text-muted-foreground">{d}</dd></Card>}</For>
+            <For each={TERMS}>{([t, d]) => <Card class="p-5"><dt class="font-semibold">{t}</dt><dd class="mt-1 text-sm text-muted">{d}</dd></Card>}</For>
           </dl>
         </DocSection>
         <DocSection id="review" title="How review works" lead="Review is how an app goes from you alone to every member, and into the gallery if you want.">
@@ -65,7 +65,7 @@ export default function PlatformGuidelines() {
             <li>We check the listing and both documents, usually within a few days, and approve it or tell you what to change.</li>
             <li>Approved apps work for every member, and can turn on their gallery listing.</li>
           </ol>
-          <p>Questions? <Link to="/contact" class="text-primary hover:underline">Write to us</Link>.</p>
+          <p>Questions? <Link to="/contact" class="text-sky-ink hover:underline">Write to us</Link>.</p>
         </DocSection>
       </div>
     </PlatformPage>

@@ -80,6 +80,19 @@ describe("profiles", () => {
     expect((await h.client.req("/api/v1/profile", { method: "PUT", json: { blocks: { bio: { audience: "everyone" } } } })).status).toBe(400);
   });
 
+  it("shows the public and all members cities and up, never a place", async () => {
+    // places can't be given to everyone: the settings offer circles and "only you", and saving public is refused
+    const mine = await h.client.json("/api/v1/profile");
+    expect(mine.blocks.find((b: any) => b.key === "places").audiences).toEqual(["circles", "me"]);
+    expect((await h.client.req("/api/v1/profile", { method: "PUT", json: { blocks: { places: { audience: "public" } } } })).status).toBe(400);
+    // a public latest location is a city; public cities still show
+    await h.client.req("/api/v1/profile", { method: "PUT", json: { blocks: { location: { audience: "public" }, cities: { audience: "public" } } } });
+    const v = await (await page(anon, "ana-maps")).json();
+    expect(v.blocks.places).toBeUndefined();
+    expect(v.blocks.cities.length).toBeGreaterThan(0);
+    if (v.blocks.location) expect(Object.keys(v.blocks.location).sort()).toEqual(["at", "cc", "city"]);
+  });
+
   it("keeps an old username working after a change, and won't hand it to someone else", async () => {
     // once a day: move the change time back for the test
     const { db } = await import("../server/db/client.js");

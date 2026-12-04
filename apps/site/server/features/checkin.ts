@@ -129,12 +129,16 @@ export async function remove(uid: string, id: string) {
   return { ok: true };
 }
 
-/** Check-ins from your connections, shared with a circle of theirs that you're in, newest first. */
+/** Check-ins from your connections, shared with a circle of theirs that you're in, newest first. A public check-in from
+ * someone whose circles you're not in shows its city, not the place (public views are cities and up). */
 export async function feed(viewer: string, days = 60) {
-  const rows = await queryRows(db(), sql`select s.id, s.t, s.tz, s.name, s.city, s.cc, s.lat, s.lng, s.note, s.with_names, u.id uid, u.handle, u.name who, u.image
-    from shared_checkins s join "user" u on u.id = s.owner_id
-    where s.t > ${now() - days * 86400} and s.owner_id <> ${viewer}
-      and (s.public or exists (select 1 from circle_members m where m.owner_id = s.owner_id and m.member_id = ${viewer} and m.circle_id = any(s.circle_ids)))
+  const rows = await queryRows(db(), sql`with s as (select s.*, exists (select 1 from circle_members m where m.owner_id = s.owner_id
+        and m.member_id = ${viewer} and m.circle_id = any(s.circle_ids)) in_circle from shared_checkins s)
+    select s.id, s.t, s.tz, s.city, s.cc, s.note, s.in_circle,
+      case when s.in_circle then s.name end name, case when s.in_circle then s.lat end lat, case when s.in_circle then s.lng end lng,
+      case when s.in_circle then s.with_names end with_names, u.id uid, u.handle, u.name who, u.image
+    from s join "user" u on u.id = s.owner_id
+    where s.t > ${now() - days * 86400} and s.owner_id <> ${viewer} and (s.public or s.in_circle)
       and exists (select 1 from connections c where c.state = 'accepted'
         and ((c.from_id = s.owner_id and c.to_id = ${viewer}) or (c.from_id = ${viewer} and c.to_id = s.owner_id)))
     order by s.t desc limit 100`);

@@ -31,18 +31,18 @@ export default function Lists() {
     onSettled: () => qc.invalidateQueries({ queryKey: ["lists"] }) }));
   const followed = () => (d()?.lists ?? []).filter((l: any) => l.kind === "followed");
   const cols: Col[] = [
-    { accessorKey: "name", header: "List", cell: (c) => <div><Link to="/lists/$listId" params={{ listId: c.row.original.id }} class="font-medium hover:text-primary">{c.getValue()}</Link>
-      <Show when={c.row.original.owner}><div class="text-xs text-muted-foreground">by {c.row.original.owner}</div></Show></div> },
+    { accessorKey: "name", header: "List", cell: (c) => <div><Link to="/lists/$listId" params={{ listId: c.row.original.id }} class="font-medium hover:text-sky-ink">{c.getValue()}</Link>
+      <Show when={c.row.original.owner}><div class="text-xs text-muted">by {c.row.original.owner}</div></Show></div> },
     { accessorKey: "kind", header: "Kind", cell: (c) => <Badge variant={KIND_VARIANT[c.getValue()] ?? "outline"}>{c.getValue()}</Badge> },
     { accessorKey: "item_count", header: "Items", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
     { accessorKey: "visited", header: "Visited", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
-    { id: "done", header: "Done", accessorFn: (r) => pct(r.visited, r.local_items), cell: (c) => <div class="flex items-center gap-2"><Progress value={c.getValue()} tone="ok" class="w-20" /><span class="text-xs text-muted-foreground">{c.getValue()}%</span></div> },
+    { id: "done", header: "Done", accessorFn: (r) => pct(r.visited, r.local_items), cell: (c) => <div class="flex items-center gap-2"><Progress value={c.getValue()} tone="ok" class="w-20" /><span class="text-xs text-muted">{c.getValue()}%</span></div> },
     { accessorKey: "saved", header: "In my saves", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
-    { accessorKey: "synced_at", header: "Synced", cell: (c) => <span class="text-xs text-muted-foreground">{date(c.getValue(), 16)}</span> },
+    { accessorKey: "synced_at", header: "Synced", cell: (c) => <span class="text-xs text-muted">{date(c.getValue(), 16)}</span> },
     { accessorKey: "sync_status", header: "Sync", cell: (c) => <SyncBadge row={c.row.original} /> },
   ];
   const bestCols: Col[] = [
-    { accessorKey: "country", header: "Country", cell: (c) => <Link to="/checkins" search={{ cc: c.row.original.cc }} class="inline-flex items-center gap-2 font-medium hover:text-primary"><Flag cc={c.row.original.cc} />{c.getValue()}</Link> },
+    { accessorKey: "country", header: "Country", cell: (c) => <Link to="/checkins" search={{ cc: c.row.original.cc }} class="inline-flex items-center gap-2 font-medium hover:text-sky-ink"><Flag cc={c.row.original.cc} />{c.getValue()}</Link> },
     { accessorKey: "qualifying", header: "Qualifying", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
     { accessorKey: "added", header: "Added", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
     { id: "p", header: "Progress", accessorFn: (r) => pct(r.added, r.qualifying), cell: (c) => <Progress value={c.getValue()} class="w-28" /> },
@@ -51,10 +51,10 @@ export default function Lists() {
   ];
   return (
     <Show when={d()} fallback={<Skeleton class="h-96" />}>
-      <PageHeader title={<>Your <span class="vibrant-text">lists</span></>} subtitle="Saves, likes, the lists you follow and the ones you made, plus best-of lists we build and keep up to date on Foursquare for you" />
+      <PageHeader title={<>Your <span class="text-beacon-ink">lists</span></>} subtitle="Saves, likes, the lists you follow and the ones you made, plus best-of lists we build and keep up to date on Foursquare for you" />
       <div class="mb-4 flex flex-wrap gap-2">
-        <button class={`rounded-full px-3 py-1.5 text-xs ${!search().kind ? "vibrant text-primary-foreground" : "bg-muted"}`} onClick={() => navigate({ to: "/lists", search: {} as any })}>All</button>
-        <For each={d().kinds}>{(k: any) => <button class={`rounded-full px-3 py-1.5 text-xs ${search().kind === k.kind ? "vibrant text-primary-foreground" : "bg-muted"}`}
+        <button class={`rounded-full px-3 py-1.5 text-xs ${!search().kind ? "bg-action text-on-action" : "bg-surface"}`} onClick={() => navigate({ to: "/lists", search: {} as any })}>All</button>
+        <For each={d().kinds}>{(k: any) => <button class={`rounded-full px-3 py-1.5 text-xs ${search().kind === k.kind ? "bg-action text-on-action" : "bg-surface"}`}
           onClick={() => navigate({ to: "/lists", search: { kind: k.kind } as any })}>{k.kind} · {k.n} · {n(k.items ?? 0)}</button>}</For>
       </div>
       <SyncCard sync={d().sync} rate={d().rate} onReindex={() => reindex.mutate()} busy={reindex.isPending} />
@@ -70,7 +70,7 @@ export default function Lists() {
 
 function SyncBadge(props: { row: any }) {
   const st = () => props.row.sync_status;
-  return <Show when={st()} fallback={<span class="text-xs text-muted-foreground">—</span>}>
+  return <Show when={st()} fallback={<span class="text-xs text-muted">—</span>}>
     <span title={props.row.sync_error ?? ""}><Badge variant={st() === "done" ? "ok" : st() === "failed" || st() === "skipped" ? "bad" : "outline"}>
       {st() === "pending" && props.row.sync_next_at > Date.now() / 1000 ? "waiting" : st()}</Badge></span></Show>;
 }
@@ -91,12 +91,12 @@ function SyncCard(props: { sync: any; rate: any[]; onReindex: () => void; busy: 
           <Stat label="Pages done" value={n(s().done)} /><Stat label="Queued" value={n(Number(s().pending) + Number(s().running))} />
           <Stat label="Failed" value={n(s().failed)} /><Stat label="Skipped" value={n(s().skipped)} />
           <For each={props.rate}>{(g: any) => <div>
-            <div class="text-xs text-muted-foreground">API · {g.group}</div>
+            <div class="text-xs text-muted">API · {g.group}</div>
             <Progress value={pct(g.used, g.budget)} class="my-1" />
             <div class="text-xs tabular-nums">{n(g.used)} / {n(g.budget)} this hour{g.wait > 0 ? ` · waits ${Math.ceil(g.wait / 60)}m` : ""}</div></div>}</For>
         </div>
-        <Show when={s().last_error}><p class="mt-3 rounded-lg bg-muted p-2 text-xs text-muted-foreground">Last issue: {s().last_error}</p></Show>
-        <p class="mt-3 text-xs text-muted-foreground">Re-index re-reads every list you follow, created, saved or liked, then recomputes favorites so Best and Explore reflect what curators changed.</p>
+        <Show when={s().last_error}><p class="mt-3 rounded-lg bg-surface p-2 text-xs text-muted">Last issue: {s().last_error}</p></Show>
+        <p class="mt-3 text-xs text-muted">Re-index re-reads every list you follow, created, saved or liked, then recomputes favorites so Best and Explore reflect what curators changed.</p>
       </CardContent></Card>
   );
 }
@@ -110,7 +110,7 @@ export function ListDetail() {
     type: "Feature", geometry: { type: "Point", coordinates: [r.lng, r.lat] },
     properties: { id: r.id, name: r.name, rating: r.rating ?? "", ratings: r.rating_signals ?? 0, category: r.category ?? "", city: r.city ?? "", visited: r.visited } })) });
   const cols: Col[] = [
-    { accessorKey: "name", header: "Place", cell: (c) => <div><GmapsLink id={c.row.original.id} name={c.row.original.name} lat={c.row.original.lat} lng={c.row.original.lng} class="mr-1 align-[-2px]" /><a href={String(c.row.original.id).startsWith("g:") ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.row.original.name)}${c.row.original.lat != null ? `%20${c.row.original.lat},${c.row.original.lng}` : ""}` : venueUrl(c.row.original.id)} target="_blank" rel="noopener" class="font-medium hover:text-primary">{c.getValue()}</a><div class="text-xs text-muted-foreground">{c.row.original.category}</div></div> },
+    { accessorKey: "name", header: "Place", cell: (c) => <div><GmapsLink id={c.row.original.id} name={c.row.original.name} lat={c.row.original.lat} lng={c.row.original.lng} class="mr-1 align-[-2px]" /><a href={String(c.row.original.id).startsWith("g:") ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.row.original.name)}${c.row.original.lat != null ? `%20${c.row.original.lat},${c.row.original.lng}` : ""}` : venueUrl(c.row.original.id)} target="_blank" rel="noopener" class="font-medium hover:text-sky-ink">{c.getValue()}</a><div class="text-xs text-muted">{c.row.original.category}</div></div> },
     { accessorKey: "city", header: "City" }, { accessorKey: "country", header: "Country" },
     { accessorKey: "rating", header: "★", meta: { class: "text-right tabular-nums" } },
     { accessorKey: "rating_signals", header: "Ratings", cell: (c) => n(c.getValue()), meta: { class: "text-right tabular-nums" } },
@@ -118,7 +118,7 @@ export function ListDetail() {
   ];
   return (
     <Show when={d()} fallback={<Skeleton class="h-96" />}>
-      <PageHeader crumbs={<Link to="/lists" class="mb-2 block text-sm text-muted-foreground hover:text-primary">← Lists</Link>}
+      <PageHeader crumbs={<Link to="/lists" class="mb-2 block text-sm text-muted hover:text-sky-ink">← Lists</Link>}
         title={d().list.name} subtitle={d().list.description} actions={<><Badge variant={KIND_VARIANT[d().list.kind] ?? "outline"}>{d().list.kind}</Badge>
           <ExportLinks href={(f) => `/lists/export.${f}?id=${encodeURIComponent(d().list.id)}`} name={d().list.name} view={viewOf(d().items)} /></>} />
       <div class="mb-6 grid grid-cols-3 gap-4">

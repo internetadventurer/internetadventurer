@@ -80,25 +80,25 @@ const when = (s: number) => new Date(s * 1000).toLocaleDateString(undefined, { y
 function FactRow(p: { prop: string; f: Fact; wide?: boolean }) {
   const top = () => p.f.claims[0];
   return (
-    <div class={`rounded-3xl border bg-card p-4 ${p.wide ? "sm:col-span-2" : ""}`} data-testid={`fact-${p.prop}`}>
-      <div class="text-xs font-medium text-muted-foreground">{LABELS[p.prop] ?? p.prop.replace(/_/g, " ")}</div>
+    <div class={`rounded-3xl border bg-paper p-4 ${p.wide ? "sm:col-span-2" : ""}`} data-testid={`fact-${p.prop}`}>
+      <div class="text-xs font-medium text-muted">{LABELS[p.prop] ?? p.prop.replace(/_/g, " ")}</div>
       <div class={`mt-1 ${typeof p.f.value === "string" && p.f.value.length > 40 ? "text-sm leading-relaxed" : "text-xl font-semibold tracking-tight"}`}>
         <Show when={p.prop === "website" && typeof p.f.value === "string"} fallback={show(p.prop, p.f.value, p.f.unit)}>
-          <a href={p.f.value} target="_blank" rel="noopener" class="text-base text-primary hover:underline">{String(p.f.value).replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")} ↗</a></Show></div>
+          <a href={p.f.value} target="_blank" rel="noopener" class="text-base text-sky-ink hover:underline">{String(p.f.value).replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")} ↗</a></Show></div>
       <details class="group mt-2 text-xs">
-        <summary class="inline-flex cursor-pointer list-none items-center gap-1 text-muted-foreground hover:text-primary">
-          <BadgeCheck class="h-3.5 w-3.5 text-provenance" /><span class="font-medium text-provenance">{top().source_name}</span>{top().as_of ? ` · ${top().as_of}` : ""}<span class="text-primary group-open:hidden">· How we know</span></summary>
+        <summary class="inline-flex cursor-pointer list-none items-center gap-1 text-muted hover:text-sky-ink">
+          <BadgeCheck class="h-3.5 w-3.5 text-navy-ink" /><span class="font-medium text-navy-ink">{top().source_name}</span>{top().as_of ? ` · ${top().as_of}` : ""}<span class="text-sky-ink group-open:hidden">· How we know</span></summary>
         <ul class="mt-2 space-y-2 border-t pt-2">
           <For each={p.f.claims}>{(c, i) => (
             <li class="space-y-0.5">
-              <div class="font-medium text-foreground">{i() === 0 ? "Shown: " : "Also stated: "}{show(p.prop, c.value, c.unit)} <span class="font-normal text-muted-foreground">by {c.source_name}</span></div>
-              <div class="text-muted-foreground">{c.as_of ? `Describes ${c.as_of}. ` : ""}Retrieved {when(c.retrieved_at)}{c.revision ? `, revision ${c.revision}` : ""}. Licence: {c.license ?? "see source"}.</div>
-              <Show when={c.qualifiers?.method}><div class="text-muted-foreground">Method: {c.qualifiers.method}</div></Show>
-              <Show when={c.qualifiers?.reference_url}><a href={c.qualifiers.reference_url} target="_blank" rel="noopener" class="text-primary hover:underline">Reference ↗</a> </Show>
-              <Show when={c.url}><a href={c.url!} target="_blank" rel="noopener" class="text-primary hover:underline">See the record ↗</a></Show>
+              <div class="font-medium text-ink">{i() === 0 ? "Shown: " : "Also stated: "}{show(p.prop, c.value, c.unit)} <span class="font-normal text-muted">by {c.source_name}</span></div>
+              <div class="text-muted">{c.as_of ? `Describes ${c.as_of}. ` : ""}Retrieved {when(c.retrieved_at)}{c.revision ? `, revision ${c.revision}` : ""}. Licence: {c.license ?? "see source"}.</div>
+              <Show when={c.qualifiers?.method}><div class="text-muted">Method: {c.qualifiers.method}</div></Show>
+              <Show when={c.qualifiers?.reference_url}><a href={c.qualifiers.reference_url} target="_blank" rel="noopener" class="text-sky-ink hover:underline">Reference ↗</a> </Show>
+              <Show when={c.url}><a href={c.url!} target="_blank" rel="noopener" class="text-sky-ink hover:underline">See the record ↗</a></Show>
             </li>)}</For>
           <Show when={p.f.history.length}>
-            <li class="text-muted-foreground">Earlier values: <For each={p.f.history}>{(h, i) => <>{i() ? "; " : ""}{show(p.prop, h.value, h.unit)} ({h.source_name}, until {when(h.superseded_at!)})</>}</For></li></Show>
+            <li class="text-muted">Earlier values: <For each={p.f.history}>{(h, i) => <>{i() ? "; " : ""}{show(p.prop, h.value, h.unit)} ({h.source_name}, until {when(h.superseded_at!)})</>}</For></li></Show>
         </ul>
       </details>
     </div>
@@ -107,7 +107,7 @@ function FactRow(p: { prop: string; f: Fact; wide?: boolean }) {
 
 const Section = (p: { title: string; icon?: any; children: any; id?: string; note?: string }) => (
   <section id={p.id} class="space-y-3">
-    <div class="flex items-baseline gap-2"><h2 class="text-lg font-semibold tracking-tight">{p.title}</h2><Show when={p.note}><span class="text-xs text-muted-foreground">{p.note}</span></Show></div>
+    <div class="flex items-baseline gap-2"><h2 class="text-lg font-semibold tracking-tight">{p.title}</h2><Show when={p.note}><span class="text-xs text-muted">{p.note}</span></Show></div>
     {p.children}
   </section>
 );
@@ -125,25 +125,25 @@ export default function PlacePage() {
     place: ["type", "inception", "website"] } as Record<string, string[]>)[q.data?.place.kind ?? "place"]?.filter((k) => !facts()[k]) ?? [];
   const img = () => typeof facts().image?.value === "string" ? facts().image.value : null;
   return (
-    <Show when={q.data} fallback={<div class="py-16 text-center text-muted-foreground">{q.isError ? "We don't have a page for that place yet." : "Loading…"}</div>}>
+    <Show when={q.data} fallback={<div class="py-16 text-center text-muted">{q.isError ? "We don't have a page for that place yet." : "Loading…"}</div>}>
       {(d) => (
         <article class="space-y-8" data-testid="place-page">
           <header class="space-y-4">
-            <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
-              <Link to="/places/world" class="hover:text-primary">World</Link>
+            <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-1 text-sm text-muted">
+              <Link to="/places/world" class="hover:text-sky-ink">World</Link>
               <Show when={d().place.kind === "country" && Array.isArray(facts().continent?.value) && facts().continent.value[0]}>
-                <ChevronRight class="h-3.5 w-3.5" /><Link to="/places/world/$continent" params={{ continent: CONTINENT_SLUG(facts().continent.value[0]) }} class="hover:text-primary">{facts().continent.value[0]}</Link></Show>
-              <For each={d().chain}>{(c: any) => <><ChevronRight class="h-3.5 w-3.5" /><Link to="/place/$slug" params={{ slug: c.slug }} class="hover:text-primary">{c.name}</Link></>}</For>
+                <ChevronRight class="h-3.5 w-3.5" /><Link to="/places/world/$continent" params={{ continent: CONTINENT_SLUG(facts().continent.value[0]) }} class="hover:text-sky-ink">{facts().continent.value[0]}</Link></Show>
+              <For each={d().chain}>{(c: any) => <><ChevronRight class="h-3.5 w-3.5" /><Link to="/place/$slug" params={{ slug: c.slug }} class="hover:text-sky-ink">{c.name}</Link></>}</For>
             </nav>
             <div class="flex flex-wrap items-end gap-4">
               <Show when={d().place.kind === "country" && d().place.cc}><span class="text-5xl leading-none"><Flag cc={d().place.cc} /></span></Show>
               <div>
-                <div class="text-xs font-semibold uppercase tracking-wider text-primary">{facts().type?.value ?? d().place.kind}{d().place.code ? ` · ${d().place.code}` : ""}</div>
+                <div class="text-xs font-semibold text-sky-ink">{facts().type?.value ?? d().place.kind}{d().place.code ? ` · ${d().place.code}` : ""}</div>
                 <h1 class="text-4xl font-semibold tracking-tight md:text-5xl">{d().place.name}</h1>
               </div>
             </div>
-            <Show when={facts().background}><p class="w-full text-base leading-relaxed text-muted-foreground">{String(facts().background.value).slice(0, 600)}{String(facts().background.value).length > 600 ? "…" : ""}
-              <span class="ml-1.5 inline-flex h-5 items-center rounded-full bg-provenance-soft px-2 align-[2px] text-[11px] font-semibold text-provenance">{facts().background.claims[0].source_name}</span></p></Show>
+            <Show when={facts().background}><p class="w-full text-base leading-relaxed text-muted">{String(facts().background.value).slice(0, 600)}{String(facts().background.value).length > 600 ? "…" : ""}
+              <span class="ml-1.5 inline-flex h-5 items-center rounded-full bg-navy-soft px-2 align-[2px] text-[11px] font-semibold text-navy-ink">{facts().background.claims[0].source_name}</span></p></Show>
             <Show when={img()}><img src={img()!} alt="" class="max-h-80 w-full rounded-2xl border object-cover" loading="lazy" referrerpolicy="no-referrer" /></Show>
           </header>
 
@@ -151,10 +151,10 @@ export default function PlacePage() {
             <Section title="Fun facts" note="Computed from the facts below, compared with every peer we have data for">
               <ul class="grid gap-2 sm:grid-cols-2" data-testid="superlatives">
                 <For each={d().superlatives}>{(s: any) => (
-                  <li class="flex gap-3 rounded-3xl border bg-card p-4"><Sparkles class="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                  <li class="flex gap-3 rounded-3xl border bg-paper p-4"><Sparkles class="mt-0.5 h-4 w-4 shrink-0 text-sky-ink" />
                     <div><div class="font-medium">{s.text}</div>
-                      <div class="mt-0.5 text-xs text-muted-foreground">#{s.rank} of {s.of} {s.scope}{s.as_of ? ` · data for ${s.as_of}` : ""}{s.runner_up ? ` · next: ` : ""}
-                        <Show when={s.runner_up}><Link to="/place/$slug" params={{ slug: s.runner_up.slug }} class="text-primary hover:underline">{s.runner_up.name}</Link></Show></div></div>
+                      <div class="mt-0.5 text-xs text-muted">#{s.rank} of {s.of} {s.scope}{s.as_of ? ` · data for ${s.as_of}` : ""}{s.runner_up ? ` · next: ` : ""}
+                        <Show when={s.runner_up}><Link to="/place/$slug" params={{ slug: s.runner_up.slug }} class="text-sky-ink hover:underline">{s.runner_up.name}</Link></Show></div></div>
                   </li>)}</For>
               </ul>
             </Section>
@@ -178,9 +178,9 @@ export default function PlacePage() {
             <Section title="Rankings" note="Rank and year as published; the full list is on each publisher's site">
               <ul class="grid gap-2 sm:grid-cols-2">
                 <For each={ranks()}>{(k) => { const f = facts()[k], c = f.claims[0]; return (
-                  <li class="flex items-start gap-3 rounded-3xl border bg-card p-4"><Trophy class="mt-0.5 h-4 w-4 shrink-0 text-warn" />
+                  <li class="flex items-start gap-3 rounded-3xl border bg-paper p-4"><Trophy class="mt-0.5 h-4 w-4 shrink-0 text-warning" />
                     <div><div class="font-medium">#{f.value.rank} in the {RANKS[k] ?? k.slice(5)} {f.as_of}</div>
-                      <div class="mt-0.5 text-xs text-muted-foreground">{f.value.score != null ? `Score ${f.value.score}. ` : ""}Among {f.value.of}. <a href={c.url ?? "#"} target="_blank" rel="noopener" class="text-primary hover:underline">Source ↗</a></div></div>
+                      <div class="mt-0.5 text-xs text-muted">{f.value.score != null ? `Score ${f.value.score}. ` : ""}Among {f.value.of}. <a href={c.url ?? "#"} target="_blank" rel="noopener" class="text-sky-ink hover:underline">Source ↗</a></div></div>
                   </li>); }}</For>
               </ul>
             </Section>
@@ -192,7 +192,7 @@ export default function PlacePage() {
             <Section title={`Life in ${d().place.name}`} note="World Bank indicators and the final World Factbook edition, each with its year and source" id="life">
               <div class="space-y-4" data-testid="life">
                 <For each={LIFE.filter(([, ks]) => have(ks).length)}>{([title, ks]) => (
-                  <div class="space-y-2"><h3 class="text-sm font-semibold text-muted-foreground">{title}</h3>
+                  <div class="space-y-2"><h3 class="text-sm font-semibold text-muted">{title}</h3>
                     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"><For each={have(ks)}>{(k) => <FactRow prop={k} f={facts()[k]} wide={String(facts()[k].value).length > 80} />}</For></div></div>)}</For>
               </div>
             </Section>
@@ -205,8 +205,8 @@ export default function PlacePage() {
 
           <Show when={d().community}>
             <Section title="Explorers who've been">
-              <div class="flex items-center gap-3 rounded-3xl border bg-card p-4"><Users class="h-5 w-5 text-primary" />
-                <div><b>{n(d().community.explorers)}</b> {d().community.explorers === 1 ? "explorer" : "explorers"} with a public profile, <b>{compact(d().community.checkins)}</b> checkins. <Link to="/community" class="text-primary hover:underline">Community →</Link></div></div>
+              <div class="flex items-center gap-3 rounded-3xl border bg-paper p-4"><Users class="h-5 w-5 text-sky-ink" />
+                <div><b>{n(d().community.explorers)}</b> {d().community.explorers === 1 ? "explorer" : "explorers"} with a public profile, <b>{compact(d().community.checkins)}</b> checkins. <Link to="/community" class="text-sky-ink hover:underline">Community →</Link></div></div>
             </Section>
           </Show>
 
@@ -216,9 +216,9 @@ export default function PlacePage() {
                 <Section title={title}>
                   <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" data-testid={`children-${kind}`}>
                     <For each={d().children.filter((c: any) => c.kind === kind)}>{(c: any) => (
-                      <li><Link to="/place/$slug" params={{ slug: c.slug }} class="flex items-center justify-between gap-2 rounded-xl border bg-card px-3.5 py-2.5 text-sm hover:border-primary/40">
-                        <span class="min-w-0"><span class="font-medium">{c.name}</span> <span class="text-xs text-muted-foreground">{c.type ?? ""}</span></span>
-                        <span class="shrink-0 text-xs tabular-nums text-muted-foreground">{c.population ? compact(c.population) : ""}</span></Link></li>)}</For>
+                      <li><Link to="/place/$slug" params={{ slug: c.slug }} class="flex items-center justify-between gap-2 rounded-xl border bg-paper px-3.5 py-2.5 text-sm hover:border-action/40">
+                        <span class="min-w-0"><span class="font-medium">{c.name}</span> <span class="text-xs text-muted">{c.type ?? ""}</span></span>
+                        <span class="shrink-0 text-xs tabular-nums text-muted">{c.population ? compact(c.population) : ""}</span></Link></li>)}</For>
                   </ul>
                 </Section>
               </Show>)}</For>
@@ -227,34 +227,34 @@ export default function PlacePage() {
           <Section title="Explore further" note="Where to find more about this place">
             <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" data-testid="reference-cards">
               <For each={d().links}>{(l: any) => (
-                <li><a href={l.url} target="_blank" rel="noopener" class="flex h-full flex-col rounded-3xl border bg-card p-4 transition hover:border-primary/40">
-                  <span class="flex items-center justify-between font-medium">{l.name}<ArrowUpRight class="h-4 w-4 text-muted-foreground" /></span>
-                  <span class="mt-1 text-xs text-muted-foreground">{l.what}</span>
-                  <span class="mt-auto pt-2 text-[11px] text-muted-foreground">{l.checked_at ? (l.status && l.status < 400 ? `Link checked ${when(l.checked_at)}` : l.status === null ? "Link not probed (sign-in site)" : `Link may be broken (checked ${when(l.checked_at)})`) : l.verified ? "Link built from its identifier" : "Search link"}</span>
+                <li><a href={l.url} target="_blank" rel="noopener" class="flex h-full flex-col rounded-3xl border bg-paper p-4 transition hover:border-action/40">
+                  <span class="flex items-center justify-between font-medium">{l.name}<ArrowUpRight class="h-4 w-4 text-muted" /></span>
+                  <span class="mt-1 text-xs text-muted">{l.what}</span>
+                  <span class="mt-auto pt-2 text-[11px] text-muted">{l.checked_at ? (l.status && l.status < 400 ? `Link checked ${when(l.checked_at)}` : l.status === null ? "Link not probed (sign-in site)" : `Link may be broken (checked ${when(l.checked_at)})`) : l.verified ? "Link built from its identifier" : "Search link"}</span>
                 </a></li>)}</For>
             </ul>
           </Section>
 
           <Section title="Help improve this page" id="data-health">
-            <div class="space-y-3 rounded-3xl border bg-card p-4 text-sm">
-              <Show when={missing().length} fallback={<p class="text-muted-foreground">Every core fact has a source.</p>}>
-                <p><Info class="mr-1 inline h-4 w-4 text-warn" />Missing: {missing().map((k) => LABELS[k] ?? k).join(", ")}. Most facts come from Wikidata: add a sourced statement there and it appears here at the next refresh.
-                  <Show when={d().ids.wikidata ?? d().place.id}><a href={`https://www.wikidata.org/wiki/${d().ids.wikidata ?? d().place.id}`} target="_blank" rel="noopener" class="ml-1 text-primary hover:underline">Edit on Wikidata ↗</a></Show>
-                  <Show when={d().ids.osm_relation}><a href={`https://www.openstreetmap.org/relation/${d().ids.osm_relation}`} target="_blank" rel="noopener" class="ml-2 text-primary hover:underline">See on OpenStreetMap ↗</a></Show></p>
+            <div class="space-y-3 rounded-3xl border bg-paper p-4 text-sm">
+              <Show when={missing().length} fallback={<p class="text-muted">Every core fact has a source.</p>}>
+                <p><Info class="mr-1 inline h-4 w-4 text-warning" />Missing: {missing().map((k) => LABELS[k] ?? k).join(", ")}. Most facts come from Wikidata: add a sourced statement there and it appears here at the next refresh.
+                  <Show when={d().ids.wikidata ?? d().place.id}><a href={`https://www.wikidata.org/wiki/${d().ids.wikidata ?? d().place.id}`} target="_blank" rel="noopener" class="ml-1 text-sky-ink hover:underline">Edit on Wikidata ↗</a></Show>
+                  <Show when={d().ids.osm_relation}><a href={`https://www.openstreetmap.org/relation/${d().ids.osm_relation}`} target="_blank" rel="noopener" class="ml-2 text-sky-ink hover:underline">See on OpenStreetMap ↗</a></Show></p>
               </Show>
-              <Show when={ses.data?.user} fallback={<p class="text-muted-foreground"><Link to="/authentication/signup" class="text-primary hover:underline">Create a free account</Link> to add what you know: a local tip, the best time to visit, what it's known for.</p>}>
+              <Show when={ses.data?.user} fallback={<p class="text-muted"><Link to="/authentication/signup" class="text-sky-ink hover:underline">Create a free account</Link> to add what you know: a local tip, the best time to visit, what it's known for.</p>}>
                 <Suggest placeId={d().place.id} pending={d().pending} criteria={(d().research?.groups ?? []).flatMap((g: any) => g.items.filter((i: any) => i.value == null || i.status === "found" || i.overdue))} />
               </Show>
               <Show when={ses.data?.user?.is_owner}><DeepDiscover placeId={d().place.id} /></Show>
-              <p class="text-xs text-muted-foreground">Link your OpenStreetMap or Wikidata account from your Account page to become a Contributor. <Link to="/open/impact" class="text-primary hover:underline">See our impact →</Link></p>
+              <p class="text-xs text-muted">Link your OpenStreetMap or Wikidata account from your Account page to become a Contributor. <Link to="/open/impact" class="text-sky-ink hover:underline">See our impact →</Link></p>
             </div>
           </Section>
 
-          <footer class="border-t pt-4 text-xs text-muted-foreground" data-testid="place-sources">
-            <div class="flex items-center gap-1 font-medium text-foreground"><BookOpen class="h-3.5 w-3.5" />Sources</div>
-            <ul class="mt-1 space-y-0.5"><For each={d().sources}>{(s: any) => <li><a href={s.url} target="_blank" rel="noopener" class="hover:text-primary">{s.attribution}</a></li>}</For>
-              <Show when={d().local?.shape}><li><a href={d().local.shape.licence_url ?? "#"} target="_blank" rel="noopener" class="hover:text-primary">{d().local.shape.attribution} (the outline)</a></li></Show></ul>
-            <p class="mt-2">Each fact shows its own source, date and licence. <Link to="/legal" class="text-primary hover:underline">How we source data</Link>.</p>
+          <footer class="border-t pt-4 text-xs text-muted" data-testid="place-sources">
+            <div class="flex items-center gap-1 font-medium text-ink"><BookOpen class="h-3.5 w-3.5" />Sources</div>
+            <ul class="mt-1 space-y-0.5"><For each={d().sources}>{(s: any) => <li><a href={s.url} target="_blank" rel="noopener" class="hover:text-sky-ink">{s.attribution}</a></li>}</For>
+              <Show when={d().local?.shape}><li><a href={d().local.shape.licence_url ?? "#"} target="_blank" rel="noopener" class="hover:text-sky-ink">{d().local.shape.attribution} (the outline)</a></li></Show></ul>
+            <p class="mt-2">Each fact shows its own source, date and licence. <Link to="/legal" class="text-sky-ink hover:underline">How we source data</Link>.</p>
           </footer>
         </article>
       )}
@@ -277,16 +277,16 @@ function Suggest(p: { placeId: string; pending: number; criteria: { id: string; 
     <form onSubmit={send} class="space-y-2" data-testid="suggest">
       <div class="font-medium">Add what you know</div>
       <div class="flex flex-wrap gap-2">
-        <select aria-label="What kind of fact" class="rounded-xl border bg-background px-3 py-2" value={property()} onChange={(e) => setProperty(e.currentTarget.value)}>
+        <select aria-label="What kind of fact" class="rounded-xl border bg-paper px-3 py-2" value={property()} onChange={(e) => setProperty(e.currentTarget.value)}>
           <optgroup label="What visitors should know"><For each={COMMUNITY}>{(k) => <option value={k}>{LABELS[k]}</option>}</For></optgroup>
           <Show when={p.criteria.length}><optgroup label="A researched fact (needs its source)"><For each={p.criteria}>{(c) => <option value={c.id}>{c.label}</option>}</For></optgroup></Show></select>
-        <input aria-label="Your fact" required minlength={1} maxlength={500} placeholder={researched() ? `The value, in ${researched()!.unit}` : "What should visitors know?"} class="min-w-60 flex-1 rounded-xl border bg-background px-3 py-2" value={value()} onInput={(e) => setValue(e.currentTarget.value)} />
-        <input aria-label={researched() ? "Source link" : "Source link (optional)"} type="url" required={Boolean(researched())} placeholder={researched() ? "https:// the page that shows it" : "https:// source (optional)"} class="min-w-48 rounded-xl border bg-background px-3 py-2" value={url()} onInput={(e) => setUrl(e.currentTarget.value)} />
-        <button type="submit" class="rounded-xl bg-primary px-4 py-2 font-semibold text-primary-foreground">Suggest</button>
+        <input aria-label="Your fact" required minlength={1} maxlength={500} placeholder={researched() ? `The value, in ${researched()!.unit}` : "What should visitors know?"} class="min-w-60 flex-1 rounded-xl border bg-paper px-3 py-2" value={value()} onInput={(e) => setValue(e.currentTarget.value)} />
+        <input aria-label={researched() ? "Source link" : "Source link (optional)"} type="url" required={Boolean(researched())} placeholder={researched() ? "https:// the page that shows it" : "https:// source (optional)"} class="min-w-48 rounded-xl border bg-paper px-3 py-2" value={url()} onInput={(e) => setUrl(e.currentTarget.value)} />
+        <button type="submit" class="rounded-xl bg-action px-4 py-2 font-semibold text-on-action">Suggest</button>
       </div>
-      <Show when={msg()}><p role="status" class="text-ok-fg">{msg()}</p></Show>
-      <Show when={err()}><p role="alert" class="text-bad">{err()}</p></Show>
-      <Show when={p.pending}><p class="text-xs text-muted-foreground">{p.pending} suggestion{p.pending === 1 ? "" : "s"} waiting for review.</p></Show>
+      <Show when={msg()}><p role="status" class="text-sea-ink">{msg()}</p></Show>
+      <Show when={err()}><p role="alert" class="text-danger">{err()}</p></Show>
+      <Show when={p.pending}><p class="text-xs text-muted">{p.pending} suggestion{p.pending === 1 ? "" : "s"} waiting for review.</p></Show>
     </form>
   );
 }
@@ -304,52 +304,52 @@ export function WorldIndex() {
   return (
     <div class="space-y-8" data-testid="world-index">
       <header class="space-y-3">
-        <div class="text-xs font-semibold uppercase tracking-wider text-primary"><Globe2 class="mr-1 inline h-3.5 w-3.5" />The place reference</div>
+        <div class="text-xs font-semibold text-sky-ink"><Globe2 class="mr-1 inline h-3.5 w-3.5" />The place reference</div>
         <h1 class="text-4xl font-semibold tracking-tight md:text-5xl">Every country, region and city</h1>
-        <p class=" text-muted-foreground">Facts from open data, each with its source, date and licence, plus where to find more, and what our community knows.</p>
-        <Show when={q.data?.counts}>{(c) => <p class="text-sm text-muted-foreground">{n(c().countries)} countries · {n(c().regions)} regions · {n(c().cities)} cities · {compact(c().claims)} sourced facts</p>}</Show>
+        <p class="text-muted">Facts from open data, each with its source, date and licence, plus where to find more, and what our community knows.</p>
+        <Show when={q.data?.counts}>{(c) => <p class="text-sm text-muted">{n(c().countries)} countries · {n(c().regions)} regions · {n(c().cities)} cities · {compact(c().claims)} sourced facts</p>}</Show>
         <div class="flex flex-wrap gap-2 text-sm">
-          <Link to="/places/lists" class="rounded-full border px-3 py-1.5 hover:border-primary/40"><Trophy class="mr-1 inline h-3.5 w-3.5 text-warn" />Best-of lists</Link>
-          <Link to="/places/streets" class="rounded-full border px-3 py-1.5 hover:border-primary/40"><Sparkles class="mr-1 inline h-3.5 w-3.5 text-primary" />Famous streets</Link>
-          <Link to="/weekend" class="rounded-full border px-3 py-1.5 hover:border-primary/40"><Users class="mr-1 inline h-3.5 w-3.5 text-primary" />This weekend, for you</Link>
+          <Link to="/places/lists" class="rounded-full border px-3 py-1.5 hover:border-action/40"><Trophy class="mr-1 inline h-3.5 w-3.5 text-warning" />Best-of lists</Link>
+          <Link to="/places/streets" class="rounded-full border px-3 py-1.5 hover:border-action/40"><Sparkles class="mr-1 inline h-3.5 w-3.5 text-sky-ink" />Famous streets</Link>
+          <Link to="/weekend" class="rounded-full border px-3 py-1.5 hover:border-action/40"><Users class="mr-1 inline h-3.5 w-3.5 text-sky-ink" />This weekend, for you</Link>
         </div>
       </header>
       <Show when={g.data}>{(w) => (
         <section class="space-y-6" data-testid="global-view">
-          <Show when={w().counts}><p class="text-sm text-muted-foreground">{n(w().counts.neighbourhoods)} neighbourhoods · {n(w().counts.streets)} famous streets and squares · {n(w().counts.places)} places worth knowing</p></Show>
+          <Show when={w().counts}><p class="text-sm text-muted">{n(w().counts.neighbourhoods)} neighbourhoods · {n(w().counts.streets)} famous streets and squares · {n(w().counts.places)} places worth knowing</p></Show>
           <div class="space-y-2"><h2 class="text-lg font-semibold">Continents</h2>
             <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
               <For each={w().continents.filter((c: any) => c.countries)}>{(c: any) => (
-                <li><Link to="/places/world/$continent" params={{ continent: c.slug }} class="block rounded-3xl border bg-card p-4 hover:border-primary/40">
+                <li><Link to="/places/world/$continent" params={{ continent: c.slug }} class="block rounded-3xl border bg-paper p-4 hover:border-action/40">
                   <div class="font-semibold">{c.name}</div>
-                  <div class="mt-1 text-xs text-muted-foreground">{n(c.countries)} countries{c.population ? ` · ${compact(c.population)} people` : ""}{c.explorers ? ` · ${n(c.explorers)} explorers` : ""}</div>
+                  <div class="mt-1 text-xs text-muted">{n(c.countries)} countries{c.population ? ` · ${compact(c.population)} people` : ""}{c.explorers ? ` · ${n(c.explorers)} explorers` : ""}</div>
                 </Link></li>)}</For>
             </ul></div>
           <Show when={w().leaders.length}>
-            <div class="space-y-2"><h2 class="text-lg font-semibold">Leaders</h2><p class="text-xs text-muted-foreground">Compared only where at least five countries have data, from the facts on each page</p>
+            <div class="space-y-2"><h2 class="text-lg font-semibold">Leaders</h2><p class="text-xs text-muted">Compared only where at least five countries have data, from the facts on each page</p>
               <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" data-testid="world-leaders">
                 <For each={w().leaders}>{(l: any) => (
-                  <li class="rounded-3xl border bg-card p-4"><div class="text-xs font-medium capitalize text-muted-foreground">The {l.what}</div>
-                    <ol class="mt-1 space-y-0.5 text-sm"><For each={l.top}>{(t: any) => <li><span class="mr-1 tabular-nums text-muted-foreground">{t.rank}.</span><Link to="/place/$slug" params={{ slug: t.slug }} class="hover:text-primary">{t.name}</Link></li>}</For></ol></li>)}</For>
+                  <li class="rounded-3xl border bg-paper p-4"><div class="text-xs font-medium capitalize text-muted">The {l.what}</div>
+                    <ol class="mt-1 space-y-0.5 text-sm"><For each={l.top}>{(t: any) => <li><span class="mr-1 tabular-nums text-muted">{t.rank}.</span><Link to="/place/$slug" params={{ slug: t.slug }} class="hover:text-sky-ink">{t.name}</Link></li>}</For></ol></li>)}</For>
               </ul></div>
           </Show>
         </section>)}
       </Show>
-      <input aria-label="Find a country" placeholder="Find a country" class="w-full max-w-sm rounded-xl border bg-background px-3.5 py-2.5 text-sm" value={filter()} onInput={(e) => setFilter(e.currentTarget.value)} />
-      <Show when={q.data} fallback={<p class="text-muted-foreground">Loading…</p>}>
-        <Show when={q.data.countries.length} fallback={<p class="text-muted-foreground">The reference is being built from open data. Check back shortly.</p>}>
+      <input aria-label="Find a country" placeholder="Find a country" class="w-full max-w-sm rounded-xl border bg-paper px-3.5 py-2.5 text-sm" value={filter()} onInput={(e) => setFilter(e.currentTarget.value)} />
+      <Show when={q.data} fallback={<p class="text-muted">Loading…</p>}>
+        <Show when={q.data.countries.length} fallback={<p class="text-muted">The reference is being built from open data. Check back shortly.</p>}>
           <div class="space-y-8" data-testid="world-countries"><For each={groups()}>{([cont, cs]) => (
             <section class="space-y-2"><h2 class="text-lg font-semibold">{cont}</h2>
               <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 <For each={cs}>{(c: any) => (
-                  <li><Link to="/place/$slug" params={{ slug: c.slug }} class="flex items-center gap-3 rounded-xl border bg-card px-3.5 py-2.5 text-sm hover:border-primary/40">
+                  <li><Link to="/place/$slug" params={{ slug: c.slug }} class="flex items-center gap-3 rounded-xl border bg-paper px-3.5 py-2.5 text-sm hover:border-action/40">
                     <Flag cc={c.cc} /><span class="flex-1 font-medium">{c.name}</span>
-                    <span class="text-xs tabular-nums text-muted-foreground">{c.population ? compact(c.population) : ""}</span></Link></li>)}</For>
+                    <span class="text-xs tabular-nums text-muted">{c.population ? compact(c.population) : ""}</span></Link></li>)}</For>
               </ul>
             </section>)}</For></div>
         </Show>
       </Show>
-      <p class="text-xs text-muted-foreground"><Link2 class="mr-1 inline h-3 w-3" />Built from Wikidata, the World Bank and the CIA World Factbook (final edition). <Link to="/legal" class="text-primary hover:underline">Sources and licences</Link>.</p>
+      <p class="text-xs text-muted"><Link2 class="mr-1 inline h-3 w-3" />Built from Wikidata, the World Bank and the CIA World Factbook (final edition). <Link to="/legal" class="text-sky-ink hover:underline">Sources and licences</Link>.</p>
     </div>
   );
 }
@@ -364,9 +364,9 @@ function YourPhotos(p: { lat: number; lng: number; radius: number }) {
     <Show when={pics().length}>
       <Section title="Your photos here" note="Only you see these" id="your-photos">
         <div class="grid grid-cols-4 gap-1 md:grid-cols-8" data-testid="your-photos"><For each={pics()}>{(x: any) =>
-          <a href={x.open_url ?? undefined} target="_blank" rel="noopener" class="block aspect-square overflow-hidden rounded-lg bg-muted">
+          <a href={x.open_url ?? undefined} target="_blank" rel="noopener" class="block aspect-square overflow-hidden rounded-lg bg-surface">
             {x.thumb ? <img src={x.thumb} alt="Your photo" loading="lazy" class="h-full w-full object-cover" />
-              : <span class="flex h-full items-center justify-center text-[10px] text-muted-foreground">{new Date(x.taken_at * 1000).toISOString().slice(0, 10)}</span>}</a>}</For></div>
+              : <span class="flex h-full items-center justify-center text-[10px] text-muted">{new Date(x.taken_at * 1000).toISOString().slice(0, 10)}</span>}</a>}</For></div>
       </Section>
     </Show>
   );

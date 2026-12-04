@@ -36,9 +36,21 @@ Contrast computed, not eyeballed; the axe browser check passes in both themes; t
 each finding.
 
 ## In Internet Adventurer
-Tokens in `apps/site/web/src/index.css` (`--control-edge`, `--warn`, the series palette in `web/src/lib/utils.ts`);
-rules in `docs/design-system.md`; components in `web/src/components/ui/`; public copy rules in `AGENTS.md`.
+The shared brand, tokens version 1: values in `apps/site/web/src/tokens.json` (`shared` is the family's, `local` is
+ours), CSS variables in `web/src/index.css` (three blocks: Daylight, pinned Night watch, device dark), proved equal and
+AA by `tests/brand-tokens.test.ts`. Canvas and map colours come from `brand()`, `night()`, `series()`, `ramp()` and
+`mapColors()` in `web/src/lib/utils.ts`. Rules in `docs/design-system.md`; the reference screen is
+`components/YourAtlas.tsx`; components in `web/src/components/ui/`. A change to a shared token is told to the
+dustinwhittle.com project.
 
 ## Learnings
+- 2026-12-04: aliasing old variable names got the brand on every page in one change, but the clean result came from
+  renaming the classes (a scripted rename) and deleting the old look; scope a rename to class strings, or it rewrites
+  types and ternaries too.
+- 2026-12-04: a brand's dark fills can be too pale to tell apart as chart series; derive chart steps from the same hues
+  at a chart's lightness and validate them in both themes (the dataviz validator), on paper and on surface.
+- 2026-12-04: a pink fill under 3:1 on white can't stand alone as a map mark: give pins and route lines the ink edge.
+- 2026-12-04: check copy promises against the code before shipping them ("public views show cities and up" was false
+  until profile.ts and federation.ts enforced it).
 - 2026-12-04: field edges at 40% of the muted colour were 1.9:1; a dedicated `--control-edge` token fixed every field.
 - 2026-12-04: the old chart palette cycled ten hues, several under 2:1; five validated hues then grey replaced it.

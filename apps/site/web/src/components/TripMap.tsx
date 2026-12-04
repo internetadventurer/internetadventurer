@@ -2,6 +2,7 @@ import { createEffect, onCleanup, onSettled } from "solid-js";
 import type * as maplibregl from "maplibre-gl";
 import { whenNearView } from "~/lib/dom";
 import { basemapFallback, basemapStyle } from "~/lib/basemap";
+import { mapColors } from "~/lib/utils";
 import { loadMapLibre, type MapLibre } from "~/lib/maplibre";
 
 type Pt = { id: string; lat: number; lng: number; venue?: string; at?: string; city?: string };
@@ -52,19 +53,20 @@ export function TripMap(props: { checkins: Pt[]; height?: number; active?: numbe
     basemapFallback(map);
     map.addControl(new ml!.NavigationControl({ showCompass: false }), "top-right");
     map.on("load", () => {
+      const mc = mapColors();
       map!.addSource("route", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       map!.addLayer({ id: "route", type: "line", source: "route", layout: { "line-join": "round", "line-cap": "round" },
-        paint: { "line-color": "#0A5CFF", "line-width": 3, "line-opacity": 0.75, "line-dasharray": [2, 1.4] } });
+        paint: { "line-color": mc.route, "line-width": 3, "line-opacity": 0.75, "line-dasharray": [2, 1.4] } });
       map!.addSource("walked", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       map!.addLayer({ id: "walked", type: "line", source: "walked", layout: { "line-join": "round", "line-cap": "round" },
-        paint: { "line-color": "#0A5CFF", "line-width": 4 } });
+        paint: { "line-color": mc.route, "line-width": 4 } });
       map!.addSource("stops", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       map!.addLayer({ id: "stops", type: "circle", source: "stops",
-        paint: { "circle-color": ["match", ["get", "edge"], 1, "#12B76A", 2, "#0B1F4D", "#0A5CFF"],
-          "circle-radius": ["match", ["get", "edge"], 0, 5, 8], "circle-stroke-width": 2, "circle-stroke-color": "#fff" } });
+        paint: { "circle-color": ["match", ["get", "edge"], 2, mc.navy, mc.been],   // stops are waypoints; the last one is navy
+          "circle-radius": ["match", ["get", "edge"], 0, 5, 8], "circle-stroke-width": 2, "circle-stroke-color": mc.beenEdge } });
       map!.addSource("now", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       map!.addLayer({ id: "now", type: "circle", source: "now",
-        paint: { "circle-color": "#FFD36E", "circle-radius": 11, "circle-opacity": 0.9, "circle-stroke-width": 3, "circle-stroke-color": "#0B1F4D" } });
+        paint: { "circle-color": mc.todo, "circle-radius": 11, "circle-opacity": 0.9, "circle-stroke-width": 3, "circle-stroke-color": mc.halo } });
       map!.on("click", "stops", (e: any) => {
         const p = e.features[0].properties;
         new ml!.Popup({ closeButton: false, offset: 10 }).setLngLat(e.features[0].geometry.coordinates)

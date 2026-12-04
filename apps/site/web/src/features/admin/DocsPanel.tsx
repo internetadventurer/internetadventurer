@@ -20,7 +20,7 @@ export function GuideLink(props: { section: string }) {
   return (
     <Show when={props.section !== "docs" && g()}>
       <Link to="/administration/$tab" params={{ tab: "docs" }} search={{ doc: g()!.doc, at: g()!.anchor } as any} data-testid="admin-guide"
-        class="inline-flex items-center gap-1 text-xs text-primary hover:underline"><BookOpen class="h-3.5 w-3.5" />Guide: {g()!.label}</Link>
+        class="inline-flex items-center gap-1 text-xs text-sky-ink hover:underline"><BookOpen class="h-3.5 w-3.5" />Guide: {g()!.label}</Link>
     </Show>
   );
 }
@@ -62,15 +62,15 @@ export function DocsPanel() {
         <Show when={term().trim().length >= 2} fallback={
           <For each={q.data?.groups ?? []}>{(g) => (
             <Show when={q.data!.docs.some((d) => d.group === g)}>
-              <div><div class="mb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{g}</div>
+              <div><div class="mb-1 text-[11px] font-semibold text-muted">{g}</div>
                 <ul><For each={q.data!.docs.filter((d) => d.group === g)}>{(d) => (
                   <li><button type="button" aria-current={current() === d.path ? "page" : undefined} onClick={() => open(d.path)}
-                    class={`w-full rounded-lg px-2 py-1 text-left hover:bg-muted ${current() === d.path ? "bg-muted font-medium" : ""}`}>{d.title}</button></li>)}</For></ul></div>
+                    class={`w-full rounded-lg px-2 py-1 text-left hover:bg-surface ${current() === d.path ? "bg-surface font-medium" : ""}`}>{d.title}</button></li>)}</For></ul></div>
             </Show>)}</For>}>
-          <div role="status" class="text-xs text-muted-foreground">{hits.data ? `${hits.data.hits.length} line${hits.data.hits.length === 1 ? "" : "s"} found` : "Searching…"}</div>
+          <div role="status" class="text-xs text-muted">{hits.data ? `${hits.data.hits.length} line${hits.data.hits.length === 1 ? "" : "s"} found` : "Searching…"}</div>
           <ul class="space-y-2" data-testid="docs-hits"><For each={hits.data?.hits ?? []}>{(h) => (
-            <li><button type="button" class="w-full rounded-lg px-2 py-1 text-left hover:bg-muted" onClick={() => { open(h.path); setTerm(""); }}>
-              <span class="block text-xs font-medium">{h.title} › {h.heading}</span><span class="block text-xs text-muted-foreground">{h.line}</span></button></li>)}</For></ul>
+            <li><button type="button" class="w-full rounded-lg px-2 py-1 text-left hover:bg-surface" onClick={() => { open(h.path); setTerm(""); }}>
+              <span class="block text-xs font-medium">{h.title} › {h.heading}</span><span class="block text-xs text-muted">{h.line}</span></button></li>)}</For></ul>
         </Show>
       </nav>
       <Card class="min-w-0"><CardContent class="pt-5">
