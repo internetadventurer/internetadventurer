@@ -12,14 +12,14 @@ Sections from: [utilities.md](utilities.md), [connectivity.md](connectivity.md),
 | Part | Where | What it does |
 | --- | --- | --- |
 | Feature | `apps/site/server/features/street.ts` | `geocode()` with the Census Geocoder (`services.census_geocoder`): match, point, state, county, place (incorporated or CDP), county subdivision, tract, congressional, state upper and lower, and school districts. `ourPlaces()` matches our state and city pages by name. `askAll()` asks every entry of `PROVIDERS` about the point in parallel, 6 s each; a failure becomes `status: "error"` with a note. The guide's `home` and `safety` sections for the nearest place we have come along. Links: FCC map for the point, Census Reporter for the tract. |
-| Providers | `PROVIDERS` in `street.ts` | One so far: FEMA flood zone through `arcgisAt()` on the NFHL (`services.fema_nfhl`), with plain words per zone (`FLOOD`). |
+| Providers | `PROVIDERS` in `street.ts` | FEMA flood zone through `arcgisAt()` on the NFHL (`services.fema_nfhl`), with plain words per zone (`FLOOD`); `electricity`, `gas` and `water` (built 4 Dec 2026, see [utilities.md](utilities.md)); `police` with `DATA_GOV_API_KEY`. Each answer is `ok`, `none` or `error`. A provider's `note` explains a found or empty answer and how old its map is (`NOTES`: `note` in English for API clients, `noteKey` for the site's dictionaries); an error's `note` says which service didn't answer. |
 | Route | `POST /api/v1/public/street` in `apps/site/server/routes/reference.ts` | `{address}` in the body only, 5–200 characters, `Cache-Control: no-store`. |
 | Page | `/places/street`, `apps/site/web/src/routes/StreetLookup.tsx` | the box and the answer. |
-| Tests | `apps/site/tests/street.test.ts` | answer and links, never cached; unmatched address; a provider that fails while the rest answer (stand-ins in `tests/fake-foursquare.ts`). |
+| Tests | `apps/site/tests/street.test.ts` | answer and links, never cached; unmatched address; a provider that fails while the rest answer; overlapping electric territories; a utility listed twice; the private-well message; EPA-estimated and unrecorded water boundaries; every note in the site's English dictionary (stand-ins in `tests/fake-foursquare.ts`, three points: Vero Beach, rural Fellsmere, "Estimated Way"). |
 
-**In progress at the time of writing (uncommitted in the working tree):** providers `electricity`, `gas`, `water` and
-`police`, with settings `services.hifld_electric`, `services.hifld_gas`, `services.epa_water`, `services.fbi_cde` and the
-key `DATA_GOV_API_KEY`. They match phase 2 and 3 rows below; when they land, mark those rows built.
+**Built since:** the providers `electricity`, `gas` and `water` (phase 2 rows below, marked built) and `police`
+(phase 3), with settings `services.hifld_electric`, `services.hifld_gas`, `services.epa_water`, `services.fbi_cde` and
+the key `DATA_GOV_API_KEY`.
 
 The phases below add the rest of what the founder asked for at street level: trash, power, gas, water, internet,
 cable and mobile, safety, flood and hazards, schools and representatives, all sourced, with nothing kept.
@@ -106,9 +106,9 @@ type Provider = { id; label; group: "Home" | "Internet" | "Hazards" | "Safety" |
 | Phase | Provider id | Source | How it's asked | PRD |
 | --- | --- | --- | --- | --- |
 | 1 | `flood` | FEMA NFHL layer 28 | live ArcGIS point query | built |
-| 2 | `electricity` | Electric Retail Service Territories, frozen HIFLD copy on NASA NCCS (layer 26) | live `arcgisAt()`, labelled "2025 snapshot"; checked against stored EIA-861 county list | [utilities.md](utilities.md) |
-| 2 | `gas` | Natural gas LDC territories, NCCS layer 29 | live `arcgisAt()`, "2025 snapshot" | [utilities.md](utilities.md) |
-| 2 | `water` | EPA Water System Service Area Boundaries v3.0 | live `arcgisAt()`; says when the boundary is modelled | [utilities.md](utilities.md) |
+| 2 (built) | `electricity` | Electric Retail Service Territories, frozen HIFLD copy on NASA NCCS (layer 26) | live `arcgisAt()`, labelled "2025 snapshot"; checked against stored EIA-861 county list | [utilities.md](utilities.md) |
+| 2 (built) | `gas` | Natural gas LDC territories, NCCS layer 29 | live `arcgisAt()`, "2025 snapshot" | [utilities.md](utilities.md) |
+| 2 (built) | `water` | EPA Water System Service Area Boundaries v3.0 | live `arcgisAt()`; says when the boundary is modelled | [utilities.md](utilities.md) |
 | 2 | `schools` | NCES EDGE `School_Districts_Current` and public school locations | live point and envelope queries | [schools.md](schools.md) |
 | 2 | `fixed_internet`, `mobile` | FCC BDC bulk, aggregated by us | stored aggregate read by block or tract GEOID (no FCC call per lookup) | [connectivity.md](connectivity.md) |
 | 3 | `risk` | FEMA National Risk Index | stored, by tract GEOID | [hazards.md](hazards.md) |

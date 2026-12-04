@@ -64,8 +64,9 @@ function Answer(p: { r: any }) {
         <ul class="grid gap-3 sm:grid-cols-2"><For each={r().answers}>{(a: any) => (
           <li class="rounded-3xl border bg-card p-4" data-testid={`street-${a.id}`}>
             <div class="text-xs text-muted-foreground">{a.group}</div><div class="font-semibold">{a.label}</div>
-            <Show when={a.status === "ok"}><ul class="mt-1 text-sm"><For each={a.items}>{(i: any) => <li><span class="font-medium">{i.name}</span>{i.detail ? <span class="text-muted-foreground"> · {i.detail}</span> : null}</li>}</For></ul></Show>
-            <Show when={a.status === "none"}><p class="mt-1 text-sm text-muted-foreground">{t("street.nothing")}</p></Show>
+            <Show when={a.status === "ok"}><ul class="mt-1 text-sm"><For each={a.items}>{(i: any) => <li><span class="font-medium">{i.name}</span>{i.detail ? <span class="text-muted-foreground"> · {i.detail}</span> : null}{i.basis ? <span class="text-muted-foreground"> · {t(`street.basis.${i.basis}` as any)}</span> : null}</li>}</For></ul></Show>
+            <Show when={a.status === "ok" && a.noteKey}><p class="mt-1 text-xs text-muted-foreground" data-testid={`street-note-${a.id}`}>{t(`street.note.${a.noteKey}` as any)}</p></Show>
+            <Show when={a.status === "none"}><p class="mt-1 text-sm text-muted-foreground" data-testid={`street-note-${a.id}`}>{a.noteKey ? t(`street.note.${a.noteKey}` as any) : t("street.nothing")}</p></Show>
             <Show when={a.status === "error"}><p class="mt-1 text-sm text-muted-foreground">{a.note}</p></Show>
             <a href={a.source.url} target="_blank" rel="noopener" class="mt-2 inline-block text-[11px] text-primary hover:underline">{a.source.name}</a>
           </li>)}</For></ul>
