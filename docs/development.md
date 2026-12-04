@@ -252,6 +252,26 @@ ia deploy        # ia check (the same, without the ops checks), then push main (
 GitHub Actions is paused (billing): the workflows in `.github/workflows/` stay but don't run, so nothing checks a push
 for you. Run `mise run check` before every push to `main`, which deploys production.
 
+`mise run check` records the exact tree it passed on (`.claude/hooks/checked-tree.mjs`). When Claude Code works in this
+repository, a hook refuses a push to `main` whose commit doesn't match that tree.
+
+### Working with Claude Code
+
+`CLAUDE.md` loads `AGENTS.md`, the rules for every agent and person. `.claude/` adds what Claude Code needs on top:
+
+| Part | What it does |
+|---|---|
+| `hooks/guard.mjs` | Refuses a push to `main` that hasn't passed `mise run check`, an edit to an applied migration, and a secret written into a file |
+| `settings.json` | Allows the everyday commands; asks before a push or a deploy; never reads `.env` files or edits the generated client libraries |
+| `agents/Explore.md` | Read-only search on Haiku, the cheapest model, so wide searches stay out of the main conversation |
+| `agents/checker.md` | Runs the checks on Sonnet and reports only what failed |
+| `agents/reviewer.md` | Reviews a change against its PRD on Opus, in a fresh context, and can't edit |
+| `skills/prd-slice` | Builds the next backlog slice: success criteria first, tests alongside, review, the PRD status updated |
+| `skills/ship` | Check, push, then confirm the deploy and runtime errors |
+
+Personal settings go in `.claude/settings.local.json`, which git ignores. Keep `AGENTS.md` short: only what the code can't
+tell an agent. A rule that must always hold belongs in a test or a hook, not more prose.
+
 Commit messages say what changed and why. A change in behaviour updates its doc in the same commit. Releasing the
 client libraries and the phone app are separate, in the operations how-tos:
 [the libraries](../ops/docs/release-sdks.md) ·

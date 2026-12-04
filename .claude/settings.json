@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(mise run *)", "Bash(mise tasks*)", "Bash(pnpm turbo run *)", "Bash(pnpm install*)", "Bash(pnpm exec *)",
+      "Bash(pnpm --filter *)", "Bash(uv run *)", "Bash(git status*)", "Bash(git diff*)", "Bash(git log*)", "Bash(git show*)",
+      "Bash(node .claude/hooks/*)"
+    ],
+    "ask": ["Bash(git push*)", "Bash(vercel *)", "Bash(tofu apply*)", "Bash(gh repo edit*)"],
+    "deny": [
+      "Read(./**/.env)", "Read(./**/.env.*)", "Read(~/.ssh/**)",
+      "Edit(./sdks/**)", "Edit(./apps/site/web/public/sdk/**)",
+      "Edit(./apps/site/docs/**)",
+      "Bash(git push --force*)", "Bash(git push -f*)", "Bash(gh repo edit * --visibility*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      { "matcher": "Bash|Write|Edit|MultiEdit", "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard.mjs", "timeout": 30 }] }
+    ]
+  }
+}

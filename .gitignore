@@ -8,3 +8,6 @@ node_modules/
 # Python caches
 __pycache__/
 *.pyc
+
+# Claude Code: personal settings stay local
+.claude/settings.local.json

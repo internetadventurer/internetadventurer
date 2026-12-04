@@ -51,7 +51,7 @@ run = "pnpm turbo run e2e"
 
 [tasks.check]
 description = "Every check that gates a deploy: types, unused code, docs, builds, server and browser tests, then the ops checks"
-run = ["pnpm turbo run typecheck unused build", "pnpm --filter @internetadventurer/site exec tsx scripts/docs.ts --check", "pnpm turbo run test e2e", "mise run ops:check"]
+run = ["pnpm turbo run typecheck unused build", "pnpm --filter @internetadventurer/site exec tsx scripts/docs.ts --check", "pnpm turbo run test e2e", "mise run ops:check", "node .claude/hooks/checked-tree.mjs write"]
 
 # ---- database
 [tasks."db:migrate"]
