@@ -1,0 +1,10 @@
+{
+  "name": "ia",
+  "displayName": "Internet Adventurer",
+  "description": "The project's shared engineering and stewardship knowledge: ten domain skills (web, mobile, ops-iac, security, design, ai-engineering, finance, legal, content, business), skill upkeep, and five subagents that preload them (code-reviewer, security-auditor, researcher, test-writer, business-reviewer).",
+  "author": { "name": "Dustin Whittle and contributors", "url": "https://internetadventurer.com" },
+  "homepage": "https://github.com/internetadventurer/internetadventurer/tree/main/plugins/ia",
+  "repository": "https://github.com/internetadventurer/internetadventurer",
+  "license": "AGPL-3.0-only",
+  "keywords": ["skills", "subagents", "web", "security", "design", "ai", "open-source"]
+}

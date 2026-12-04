@@ -8,7 +8,7 @@ disable-model-invocation: true
 Pushing `main` deploys production; the push hook refuses a commit that hasn't passed `mise run check`.
 
 1. `git status` and `git diff --stat`: only the intended files. Docs changed with the behaviour (same commit).
-2. Run `mise run check` through the `checker` subagent (it reports only failures). Fix the code, not the test. It
+2. Run `mise run check` through the `ia:test-writer` subagent (it reports only failures). Fix the code, not the test. It
    records the checked tree when it passes.
 3. Commit: the first line says what changed, the body says why, plain words. Then `git push origin main`
    (`git push origin monorepo:main` from the `monorepo` branch).

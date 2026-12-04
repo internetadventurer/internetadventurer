@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "internetadventurer",
+  "owner": { "name": "Dustin Whittle", "url": "https://internetadventurer.com" },
+  "description": "Claude Code plugins for working on Internet Adventurer's repositories.",
+  "plugins": [
+    { "name": "ia", "source": "./plugins/ia", "category": "development",
+      "description": "Domain skills and shared subagents for Internet Adventurer's code, operations and stewardship." }
+  ]
+}

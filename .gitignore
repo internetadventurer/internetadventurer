@@ -13,3 +13,6 @@ __pycache__/
 .claude/settings.local.json
 CLAUDE.local.md
 .claude/worktrees/
+
+# The ia plugin: zips built for claude.ai
+plugins/ia/dist/

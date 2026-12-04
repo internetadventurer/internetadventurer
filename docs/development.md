@@ -263,9 +263,7 @@ repository, a hook refuses a push to `main` whose commit doesn't match that tree
 |---|---|
 | `hooks/guard.mjs` | Refuses a push to `main` that hasn't passed `mise run check`, an edit to an applied migration, and a secret written into a file |
 | `settings.json` | Allows the everyday commands; asks before a push or a deploy; never reads `.env` files or edits the generated client libraries |
-| `agents/Explore.md` | Read-only search on Haiku, the cheapest model, so wide searches stay out of the main conversation |
-| `agents/checker.md` | Runs the checks on Sonnet and reports only what failed |
-| `agents/reviewer.md` | Reviews a change against its PRD on Opus, in a fresh context, and can't edit |
+| `../plugins/ia/` | The shared skills (web, mobile, ops-iac, security, design, ai-engineering, finance, legal, content, business) and subagents (code-reviewer, security-auditor, test-writer, researcher, business-reviewer); see [How we build](engineering.md#skills-and-subagents) |
 | `skills/prd-slice` | Builds the next backlog slice: success criteria first, tests alongside, review, the PRD status updated |
 | `skills/ship` | Check, push, then confirm the deploy and runtime errors |
 

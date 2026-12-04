@@ -24,6 +24,7 @@ in [vision.md](vision.md); each feature's requirements are in [prd/](prd/README.
 | Data | Fill the state rules left empty (domicile filing, trust law) and metro statistics from Census tables | `ia-data report` shows them read, each with its source |
 | Stewardship | This plan, [governance](governance.md) and the terms say the same thing: a personal project, no guarantees, a foundation as the long-term vision | Published |
 | Platform | **Engineering standards** (done, [how we build](engineering.md)): the pre-push gate, engineering workers, a security policy, MCP scopes and 401/403, outbound-address checks, AI limits and evals, accessibility and a first-load budget | Every push passes them |
+| Stewardship | **A lawyer's review of the privacy page and terms** ([legal skill](../plugins/ia/skills/legal/SKILL.md)): lawful bases, transfer mechanisms and the complaint right; consent for the browser-stored last-visit date; the liability cap, indemnity and acceptance clauses for EU and UK consumers; which imported place data can be CC0 (Who's On First, Overture); the Anthropic data processing addendum | The privacy page and terms are updated on a lawyer's advice |
 | Operations | A **sync-lag figure** and an external uptime probe, so both [service objectives](../ops/docs/incidents.md#service-objectives) are measured; the first restore drills recorded | Both objectives have a number each month |
 
 ## Next (first half of 2027)

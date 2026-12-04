@@ -30,51 +30,47 @@ repository.
 
 GitHub Actions is paused, so these run on the maintainer's machine. The pre-push hook is the line that holds.
 
-## The workers
+## Skills and subagents
 
-Claude Code subagents in `.claude/agents/`. Each has one job, the fewest tools that do it, a model that fits, and a turn
-limit. The main session orchestrates; workers never call workers.
+Knowledge lives in **skills**, once; a few **subagents** do work that benefits from a fresh, isolated context, and load
+the skills they need. Both ship as one Claude Code plugin, `ia`, in [`plugins/ia/`](../plugins/ia/README.md), which this
+repository and the data repository install (declared in `.claude/settings.json`; Claude Code offers it on trust).
 
-| Worker | Model | Does | Can change files |
-|---|---|---|---|
-| `Explore` | Haiku | finds files, callers, routes and settings | no |
-| `web-mobile` | Sonnet | builds one web or phone slice with its tests, in its own worktree | the files its brief names |
-| `design` | Sonnet | reviews UI and copy against the design system and WCAG 2.2 AA; writes handoff specs | no |
-| `ai-engineering` | Sonnet | AI features, evals, the MCP server and this harness | the files its brief names |
-| `ops-security` | Opus | security and operations review: auth, OAuth, MCP, SSRF, secrets, supply chain, deploy path | no |
-| `checker` | Sonnet | runs checks and reports only failures | no |
-| `reviewer` | Opus | fresh-context review of a change against its PRD | no |
+| Skill | For |
+|---|---|
+| `ia:web` · `ia:mobile` | the web app and the phone app: accessibility, performance, states, testing, store rules |
+| `ia:ops-iac` · `ia:security` | infrastructure as code, deploys, incidents, costs in production · threats, auth, SSRF, secrets, supply chain |
+| `ia:design` · `ia:content` | tokens, contrast, states, charts · plain language, docs, release notes, search, translation |
+| `ia:ai-engineering` | model calls, evals, MCP, and the Claude Code harness itself |
+| `ia:finance` · `ia:legal` · `ia:business` | costs and caps, donations, runway · privacy law, terms, licences · funding, governance, risks |
+| `ia:skill-upkeep` | how agents improve the skills as they learn |
 
-The order for a feature: the maintainer lands the seam (an API contract, a token, a migration) → `design` writes the
-handoff → `web-mobile` builds → `design`, `ops-security` or `ai-engineering` review, read-only → `checker` → `ship`.
-At most three workers run at once, on separate files. The limit is how much can be reviewed, not how much can be written.
+| Subagent | Model | Preloads | Does | Changes files |
+|---|---|---|---|---|
+| `ia:code-reviewer` | Opus | security (+ the skills the diff touches) | fresh-context review of a diff against its spec | no |
+| `ia:security-auditor` | Opus | security, ops-iac | security and privacy audit, ranked by severity | no |
+| `ia:test-writer` | Sonnet | loads the area's skill | tests that prove a behaviour; runs checks, reports failures | tests only |
+| `ia:researcher` | Sonnet | loads the domain's skill | sourced findings, and what the skill should change | no |
+| `ia:business-reviewer` | Sonnet | finance, legal, content, business | cost, legal, copy and sustainability review | no |
+
+The order for a feature: the maintainer lands the seam (an API contract, a token, a migration) → build, loading the
+area's skill → `ia:test-writer` → `ia:code-reviewer` (plus `ia:security-auditor` or `ia:business-reviewer` when the
+change touches their ground) → `ship`. Workers never call workers, and at most three run at once. The limit is how much
+can be reviewed, not how much can be written.
+
+**The skills improve as we work.** When a task shows a skill was missing something or wrong, the agent fixes the skill
+in the same commit (`ia:skill-upkeep`): a dated learning first, promoted to a rule when it applies generally, pruned
+when a check enforces it. `mise run skills:check` keeps every edit within the authoring rules, and each quarter the
+skills are re-read against what happened. Each skill also uploads to claude.ai (`mise run skills:package`).
 
 ## Standards by layer
 
-**Web.** WCAG 2.2 AA: every control named, focus visible and never hidden, 24px targets, errors tied to their fields, a
-skip link, text alternatives for charts and maps, motion off under `prefers-reduced-motion`; axe runs in the browser
-tests. Core Web Vitals at the 75th percentile: LCP 2.5s, INP 200ms, CLS 0.1. Heavy libraries (maps, charts, editors,
-diagrams) load on demand. Loading, empty and error states on every page; errors in plain words, never raw server text.
-
-**Phone app.** Foreground location only, tokens in SecureStore, OAuth with PKCE, works on large screens in both
-orientations, and the same API contract as the web.
-
-**API.** Every query on member data runs as that member, under row-level security. Problem Details errors, ETags, rate
-limits and idempotency keys. Any URL a member or app supplies is https only and can't reach private or internal
-addresses.
-
-**Operations and security.** Secrets only in the environment; member credentials sealed at rest. Dependencies locked,
-install scripts allowed only where listed, releases aged before use. Workflow actions pinned by digest. Incidents follow
-[the incident guide](../ops/docs/incidents.md); restores are drilled and recorded. Vulnerabilities are reported privately
-([SECURITY.md](../SECURITY.md)).
-
-**Design.** Colours, type and spacing come from tokens; nothing reads below 12px; text 4.5:1 and controls 3:1 in both
-themes; charts never rely on colour alone. Copy is plain words and short sentences. The rules:
-[design system](design-system.md).
-
-**AI.** Model output is a draft, a pending claim or a proposal; a person applies it. Member and web text go to the model as
-data. Every prompt has evals graded by code, run before the model changes. A global monthly cap and a per-member daily
-limit; the minimum data per call; nothing logged but metadata.
+Each layer's standards live in its skill, with sources: [web](../plugins/ia/skills/web/SKILL.md),
+[mobile](../plugins/ia/skills/mobile/SKILL.md), [ops and IaC](../plugins/ia/skills/ops-iac/SKILL.md),
+[security](../plugins/ia/skills/security/SKILL.md), [design](../plugins/ia/skills/design/SKILL.md),
+[content](../plugins/ia/skills/content/SKILL.md), [AI engineering](../plugins/ia/skills/ai-engineering/SKILL.md),
+[finance](../plugins/ia/skills/finance/SKILL.md), [legal](../plugins/ia/skills/legal/SKILL.md) and
+[business](../plugins/ia/skills/business/SKILL.md). Repository-wide rules are in [AGENTS.md](../AGENTS.md).
 
 ## Working with agents
 
