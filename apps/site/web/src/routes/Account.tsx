@@ -3,6 +3,7 @@ import { PhotoLibrariesCard } from "~/components/PhotoLibraries";
 import { SavedListsCard } from "~/components/SavedLists";
 import { StravaCard } from "~/components/Strava";
 import { HeldOutCard } from "~/components/HeldOut";
+import { OwnBackupCard } from "~/components/OwnBackup";
 import { errText } from "../lib/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/solid-query";
 import { historyUrl, userUrl } from "~/lib/fsq";
@@ -124,6 +125,8 @@ export default function Account() {
               <Show when={exp.isError}><span class="text-bad">Backup failed: {errText(exp.error)}</span></Show>
             </div>
           </CardContent></Card>
+
+        <OwnBackupCard />
 
         <Show when={u().status === "approved"}><OfflineSave /></Show>
 

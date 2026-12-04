@@ -1281,7 +1281,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"points\": [\n    {\n      \"t\": 1794900042,\n      \"lat\": 27.6386,\n      \"lng\": -80.3973,\n      \"acc\": 8,\n      \"alt\": 3,\n      \"speed\": 0,\n      \"source\": \"app:dustinwhittle.com\"\n    }\n  ],\n  \"next_from\": null\n}"
+              "body": "{\n  \"points\": [\n    {\n      \"t\": 1794900042,\n      \"lat\": 27.6386,\n      \"lng\": -80.3973,\n      \"acc\": 8,\n      \"alt\": 3,\n      \"speed\": 0,\n      \"source\": \"app:my-travel-journal\"\n    }\n  ],\n  \"next_from\": null\n}"
             }
           ]
         },

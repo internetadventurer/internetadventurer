@@ -10,7 +10,7 @@ terraform {
   }
 }
 
-# VERCEL_API_TOKEN comes from the environment (`use vault`), scoped to the one team.
+# VERCEL_API_TOKEN comes from the environment (`ia_vault` in `.envrc`), scoped to the one team.
 provider "vercel" {
   team = var.team_id
 }

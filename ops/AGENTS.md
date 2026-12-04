@@ -9,6 +9,6 @@ Infrastructure as code (`infra/`, OpenTofu and dnscontrol), the scheduled data j
   `push`. Never change production by hand in a dashboard when a stack owns it.
 - **Secrets are never managed here** (they would land in state): they come from the vault through `.envrc`, in memory
   only, and are set in Vercel and GitHub by hand.
-- **Generic machine setup** (hardening, packages, dotfiles, the bootstrap) belongs to the operations core
-  ([dustinwhittle/operations](https://github.com/dustinwhittle/operations)), not here; send generic improvements there.
+- **Everything to run Internet Adventurer lives in this repository.** No dependency on another project's repository;
+  a laptop is set up by hand ([laptop from zero](docs/laptop-from-zero.md)) and then `mise run setup`.
 - **Checks:** `mise run ops:check` from the repository root.

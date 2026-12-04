@@ -16,7 +16,7 @@ keys off it.
 | What | Who grants it | Why |
 |---|---|---|
 | GitHub: `internetadventurer/internetadventurer` (write) and `internetadventurer/data` (write) | an admin adds you; you turn on two-factor with a passkey | the code and these how-tos |
-| The vault (Vaultwarden) | an admin invites you to the developer collection | dev keys, loaded in memory by `direnv` (`use vault`), never written to disk |
+| The vault (Vaultwarden) | an admin invites you to the developer collection | dev keys: each custom field of the item is one variable, loaded in memory by `direnv` (`.envrc`), never written to disk |
 | Vercel, Neon, Cloudflare | only for operations work, read-only first | production; most changes never need them |
 | An account on internetadventurer.com | you sign up; an admin approves it in Admin › Members | to see the real site |
 

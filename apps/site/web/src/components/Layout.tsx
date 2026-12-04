@@ -14,7 +14,7 @@ import { setLogo } from "~/lib/branding";
 import { SearchButton, SearchOverlay } from "./SearchOverlay";
 import { HUBS, hubOf, pagesOf } from "~/lib/hubs";
 import { useConfig } from "~/lib/config";
-import { AUTHOR, Logo, OPERATOR, Wordmark } from "~/components/Logo";
+import { AUTHOR, Logo, Wordmark } from "~/components/Logo";
 import { LOCALES, locale, setLocale, t, type Locale } from "~/lib/i18n";
 import { cn } from "~/lib/utils";
 import { activePause, resumes } from "~/lib/sync-pause";
@@ -320,8 +320,8 @@ export function Layout() {
         <footer class="mx-auto mt-auto mb-16 md:mb-0 flex w-full max-w-[1600px] flex-wrap items-center gap-x-4 gap-y-1 border-t px-6 py-6 md:px-10 text-xs text-muted-foreground md:px-8">
           <Logo class="h-5 w-5 rounded-md" /><span class="font-display font-semibold text-foreground">Internet Adventurer</span>
           <span class="inline-flex items-center gap-1.5">
-            <span data-testid="footer-operator">© {new Date().getFullYear()} {OPERATOR}</span>
-            <span>· Made by <a href="https://dustinwhittle.com" target="_blank" rel="noopener" class="font-medium text-foreground hover:text-primary">{AUTHOR}</a></span>
+            <span data-testid="footer-operator">© {new Date().getFullYear()} <a href="https://dustinwhittle.com" target="_blank" rel="noopener" class="font-medium text-foreground hover:text-primary">{AUTHOR}</a></span>
+            <span>· a personal project, with no guarantees</span>
           </span>
           <Link to="/privacy-policy" class="hover:text-foreground">Privacy Policy</Link>
           <Link to="/terms-of-use" class="hover:text-foreground">Terms of Use</Link>

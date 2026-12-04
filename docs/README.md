@@ -18,7 +18,8 @@ site and the API live; `ops/`, `sdks/`, `apps/mobile/` and `docs/` are at the re
 | [Getting started](getting-started.md) | signing in, the first sync, the five hubs, place guides and the street lookup, exports |
 | [Accounts & privacy](account-guide.md) | your account, what's public, exports and deletion, in plain words |
 | [Contributing](contributing.md) | add who handles what in a place, as an expert or a local, with its source |
-| [Governance](governance.md) | who owns and runs the project today, and the plan for an open places foundation |
+| [Governance](governance.md) | a personal project with no guarantees today; the long-term vision of an independent foundation |
+| [Plan and roadmap](roadmap.md) | what happens next, in order, for members, places, data, the platform and stewardship |
 | [Troubleshooting](troubleshooting.md) | what you see, why, and what to do |
 
 ## Building it
@@ -96,8 +97,8 @@ and every operational how-to (above). Engineering docs (how a thing is built and
 for running, releasing and recovering it live in `ops/docs/`, next to the infrastructure. Each links to the other where
 they meet. The open place research is its own repository, [internetadventurer/data](https://github.com/internetadventurer/data):
 check it out beside this one and bring its release in with `mise run opendata:pull`. GitHub Actions is paused for now,
-so the checks run locally (`mise run check`) and the monthly data jobs run by hand. Machine setup comes from the shared
-operations core, not from here.
+so the checks run locally (`mise run check`) and the monthly data jobs run by hand. Everything needed to run the project
+lives in these two repositories.
 
 ## How these docs are written
 

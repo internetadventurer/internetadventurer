@@ -3,7 +3,7 @@ import { Link } from "@tanstack/solid-router";
 import { For } from "solid-js";
 import { Overridable } from "./Overridable";
 
-const LEGAL_UPDATED = "November 17, 2026";
+const LEGAL_UPDATED = "December 4, 2026";
 export const CONTACT = "privacy@internetadventurer.com";
 
 /** Shared shell for /privacy-policy and /terms-of-use: readable measure, table of contents, plain language. Admin › Content

@@ -275,7 +275,7 @@ export default function BuiltWith() {
       <section class="rounded-[24px] border bg-card p-5 md:p-6">
         <div class="eyebrow text-glow"><Bot class="mr-1 inline h-3.5 w-3.5" />How it was built</div>
         <div class="mt-3 space-y-3 text-sm leading-relaxed text-muted-foreground">
-          <p>Internet Adventurer is run by Whittle Labs, LLC. Dustin Whittle designed it, and wrote it together with <a class="text-primary"
+          <p>Internet Adventurer is a personal project of Dustin Whittle. He designed it, and wrote it together with <a class="text-primary"
             href="https://claude.ai" target="_blank" rel="noopener">Claude</a>, Anthropic's AI model. Dustin set the direction and made the
             calls. Claude wrote most of the code, the tests and the data pipelines, and researched the open data sources.</p>
           <p>Every change goes through the same loop: server tests against a fake Foursquare, browser tests with Playwright, an unused-code

@@ -53,6 +53,8 @@ export function systemRoutes() {
     await import("../features/fed/kv.js").then((m) => m.sweepKv()).catch(() => {});
     // backups on schedule, the daily master copy and media archive, and the Foursquare health probe
     const a = left(25_000) > 5_000 ? await archive.tick(left(25_000)).catch((e) => ({ error: String(e?.message ?? e).slice(0, 200) })) : skipped;
+    // members' backups to their own buckets that are due, a slice each
+    const mine = left(12_000) > 5_000 ? await import("../features/own-backup.js").then((m) => m.tick(left(12_000))).catch((e) => ({ error: String(e?.message ?? e).slice(0, 200) })) : skipped;
     // the place reference: countries, regions and cities from open data, a slice a tick
     const refx = left(20_000) > 6_000 ? await import("../features/reference.js").then((m) => m.tick(left(20_000))).catch((e) => ({ error: String(e?.message ?? e).slice(0, 200) })) : skipped;
     // the developer platform: webhook retries that are due, and old request logs, codes and tokens
@@ -69,7 +71,7 @@ export function systemRoutes() {
     const ops = left(15_000) > 5_000 ? await import("../cleanup/index.js").then((x) => x.tick(left(15_000))).then((x) => x && { id: x.id, finished: x.finished })
       .catch((e) => ({ error: String(e?.message ?? e).slice(0, 200) })) : skipped;
     const m = await costs.mode().catch(() => null);
-    return c.json({ ...woke, research: r, archive: a, reference: refx, safety: safe, mode: m, cleanup: clean, ops_cleanup: ops, storage: moved, webhooks: hooks });
+    return c.json({ ...woke, research: r, archive: a, own_backups: mine, reference: refx, safety: safe, mode: m, cleanup: clean, ops_cleanup: ops, storage: moved, webhooks: hooks });
   });
 
   /** The shared trip behind a token, read as its owner (row-level security). */

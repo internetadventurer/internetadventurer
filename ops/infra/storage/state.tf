@@ -1,6 +1,6 @@
 # @purpose Where this stack's state lives (an R2 bucket of its own) and how it is encrypted (OpenTofu client-side AES-GCM, enforced).
 # @why  State holds every managed attribute, so it never sits on a laptop or in git: it lives in the internetadventurer-tofu-state bucket with a lock file, and is
-#       encrypted before it leaves the machine with a passphrase from the vault (TF_VAR_state_passphrase via `use vault`). OpenTofu evaluates these variables early.
+#       encrypted before it leaves the machine with a passphrase from the vault (TF_VAR_state_passphrase via `ia_vault` in `.envrc`). OpenTofu evaluates these variables early.
 variable "state_passphrase" {
   description = "Passphrase for state and plan encryption (vault item \"internetadventurer infra\")."
   type        = string

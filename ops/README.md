@@ -6,7 +6,7 @@ how-to. The app it runs is beside it in [`apps/site`](../apps/site); the product
 ```text
 ops/
   README.md                      this page
-  mise.toml  .envrc              tool versions (OpenTofu, dnscontrol, uv…); credentials from the vault, in memory only (`use vault`)
+  mise.toml  .envrc              tool versions (OpenTofu, dnscontrol, uv…); credentials from the vault, in memory only (`ia_vault` in `.envrc`)
   infra/                         infrastructure as code (OpenTofu; state encrypted in R2)
     storage/                     Cloudflare R2: internetadventurer (everything the site uses) and internetadventurer-backup (long-term backups)
     vercel/                      design A, the primary: the Vercel project, region, Node, Git deploys, domains, non-secret settings
@@ -18,8 +18,6 @@ ops/
     places/enrich.py             open places enrichment (monthly)
     places/fsq_os_to_r2.py       Foursquare Open Source Places, the whole world, into the bucket (monthly)
     protomaps-to-r2.sh           map tiles refresh (monthly)
-  org/local.yml                  who we are to the operations core (names, internal domain, resolver, log collector), kept for
-                                 when the organisation's own services exist; nothing reads it today
   docs/                          every operational how-to (index: docs/README.md)
     laptop-from-zero.md          a new laptop, locked down and ready to build
     developer-from-zero.md       a new developer: access, accounts, the repository, a first change
@@ -40,7 +38,7 @@ ops/
 
 | Part | Where | Owns |
 |---|---|---|
-| Machines | the operations core, [dustinwhittle/operations](https://github.com/dustinwhittle/operations) (generic, not in this repository) | hardening, packages, stacks, dotfiles, the bootstrap |
+| Machines | [laptop from zero](docs/laptop-from-zero.md), then `mise run setup` (here) | a locked-down laptop, the toolchain, the repository |
 | Production | `ops/` (here) | infrastructure, scheduled data jobs, runbooks |
 | Product | `apps/site` (here) | the app and its runtime operations: Admin, the `ia` CLI, cost guard, offline mode, backups, storage layout |
 

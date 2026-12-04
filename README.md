@@ -29,9 +29,10 @@ any US address and keeps nothing you type. Experts and locals contribute, an edi
 speaks English, Spanish, Catalan, French and German.
 
 Members create an account with their email; the first account becomes the
-administrator and approves everyone else (the site is in beta). It is a free, strictly non-commercial
-project run and sponsored by Whittle Labs, LLC, founded by Dustin Whittle. See [governance](docs/governance.md) for who
-owns what, and the plan to hand the code and data to an open places foundation.
+administrator and approves everyone else (the site is in beta). It is a free, strictly non-commercial personal project
+of Dustin Whittle, provided as is with no guarantees. It runs for as long as he wants to manage and pay for it, or until
+donations make it self-funded; the long-term vision is an independent foundation that owns it. See
+[governance](docs/governance.md) and the [roadmap](docs/roadmap.md).
 
 Where it's going: every import in one timeline, place pages from the globe to the street, circles for friends and family,
 our own check-ins over ActivityPub, open data given back as an API, and iOS, Android, watch and Mac ops apps. See
@@ -279,6 +280,6 @@ environment.
 
 ## License
 
-Copyright © 2026 Whittle Labs, LLC. Internet Adventurer is open source under the [GNU Affero General Public License v3.0](LICENSE):
+Copyright © 2026 Dustin Whittle and contributors. Internet Adventurer is open source under the [GNU Affero General Public License v3.0](LICENSE):
 use it, change it and run your own copy, and if you run a modified copy for others, share your changes with them. Data sources keep their own
 licenses, credited on the site's Built with page.

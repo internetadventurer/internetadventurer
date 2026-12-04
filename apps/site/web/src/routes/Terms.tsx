@@ -7,19 +7,27 @@ export default function Terms() {
       page="terms"
       title="Terms of Use"
       intro={<>
-        <b>The short version:</b> Internet Adventurer is a free, <b>strictly non-commercial</b> project run by Whittle Labs, LLC, founded by Dustin Whittle.
+        <b>The short version:</b> Internet Adventurer is a free, <b>strictly non-commercial</b> personal project of Dustin Whittle. No company is behind it.
         It keeps <b>your</b> location history, from the apps you import, as a private archive and personal travel insights.
         Data from those apps stays <b>owned by them</b>; we only show it back to you. It also publishes <b>open data about places</b>
-        from our own research. It comes with <b>no warranties</b> and may change or <b>shut down at any time</b>. By using it you
-        agree to these terms.
+        from our own research. It comes with <b>no guarantees and no warranties</b>, its operator accepts <b>no liability</b>, and it
+        may change or <b>shut down at any time</b>. Keep your own export or backup. By using it you agree to these terms.
       </>}
       sections={[
         { id: "acceptance", h: "Agreement & eligibility", body: <>
           <p>These Terms of Use ("Terms") govern your use of internetadventurer.com and its related features (the "Service"), operated
-            by Whittle Labs, LLC ("we", "us"). By using the Service, creating an account or connecting an import source, you agree to these Terms
+            by Dustin Whittle as a personal project ("we", "us"). By using the Service, creating an account or connecting an import source, you agree to these Terms
             and to our <Link to="/privacy-policy" class="text-primary">Privacy Policy</Link>. If you do not agree, do not use the Service.</p>
           <p>You must be at least 18 years old and able to form a binding agreement. The Service is in beta: accounts are approved
             individually and we may decline or revoke access at our discretion.</p>
+        </> },
+        { id: "personal", h: "A personal project, with no guarantees", body: <>
+          <p>The Service is run by one person in his own time and at his own cost. It is not a company, a product or a business, and
+            nothing here is a promise. It exists for as long as its operator wants to manage and pay for it, or until donations make it
+            self-funded and it moves to an independent non-profit foundation, which is the long-term plan (see
+            <a class="text-primary" href="https://github.com/internetadventurer/internetadventurer/blob/main/docs/governance.md" target="_blank" rel="noopener"> governance</a>).</p>
+          <p>We may transfer the Service, these Terms and the data needed to run it to such a non-profit successor. If that happens,
+            we will tell you first, and you can export, back up or delete your data before it moves.</p>
         </> },
         { id: "non-commercial", h: "Strictly non-commercial", body: <>
           <p>The Service is a personal, non-commercial project. It is free, carries no advertising, sells nothing, has no paid tiers,
@@ -65,6 +73,11 @@ export default function Terms() {
         { id: "exports", h: "Exports", body: <>
           <p>Exports contain your own data, for your personal archival use only. They do not
             grant any rights in Foursquare's data, and you must keep using them in line with these Terms and Foursquare's terms.</p>
+          <p><b>Backups to your own storage.</b> You can give the Service an S3-compatible bucket and access keys so it writes your
+            export there, now or on a schedule. The bucket, its keys, its costs and its security are yours: use keys that can only write
+            to that bucket, and revoke them whenever you like. We store the keys encrypted and use them only to write your backups. We
+            are not responsible for the storage provider, for what happens to the data once it is in your bucket, or for a backup that
+            fails or is incomplete; check your backups.</p>
         </> },
         { id: "availability", h: "Changes, suspension & shutdown", body: <>
           <p>The Service is an experimental hobby project. We may change, limit, suspend or <b>permanently discontinue</b> any part of it,
@@ -83,8 +96,9 @@ export default function Terms() {
             insight only. Do not rely on them for travel, safety, legal, financial or any other decisions.</p>
         </> },
         { id: "liability", h: "Limitation of liability", body: <>
-          <p class="uppercase">To the fullest extent permitted by law, we will not be liable for any indirect, incidental, special,
-            consequential or punitive damages, or any loss of data, profits or goodwill, arising from or related to the Service. Our total
+          <p class="uppercase">To the fullest extent permitted by law, we accept no liability for the Service and will not be liable for
+            any direct, indirect, incidental, special, consequential or punitive damages, or any loss of data, profits or goodwill, arising
+            from or related to the Service, including its shutdown, downtime, errors, or the loss of anything stored in it. Our total
             liability for any claim is limited to zero dollars (US $0), as the Service is provided free of charge.</p>
           <p>Some jurisdictions do not allow certain limitations, so some of these may not apply to you. You agree to indemnify us against
             claims arising from your misuse of the Service or breach of these Terms.</p>

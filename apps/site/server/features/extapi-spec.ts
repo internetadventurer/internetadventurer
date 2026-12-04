@@ -113,7 +113,7 @@ export const OPS: Op[] = [
     description: "Recent points between from and to (Unix times, up to 31 days apart), outside your privacy zones; exact precision only. Follow next_from for more.",
     params: [{ name: "from", in: "query", type: "integer", description: "Start (Unix time; default a day ago).", example: 1794900000 },
       { name: "to", in: "query", type: "integer", description: "End (Unix time; default now)." }, { name: "limit", in: "query", type: "integer", description: "Up to 5,000 (default 1,000).", example: 1000 }],
-    example: { points: [{ t: 1794900042, lat: 27.6386, lng: -80.3973, acc: 8, alt: 3, speed: 0, source: "app:dustinwhittle.com" }], next_from: null },
+    example: { points: [{ t: 1794900042, lat: 27.6386, lng: -80.3973, acc: 8, alt: 3, speed: 0, source: "app:my-travel-journal" }], next_from: null },
     run: (c, a) => ext.trail(c!, a) },
   { id: "addTrail", method: "POST", path: "/location/points", tag: "Location", scope: "location.write", summary: "Add points to your trail", status: 201,
     description: "Up to 5,000 points a request, from a phone, a satellite messenger or any tracker. Points with the same time are ignored, so retries are safe.",

@@ -84,6 +84,7 @@ unless the line says so.
 | `VERCEL_GIT_REPO_SLUG` | Vercel | system variable Vercel sets on every deployment |
 | `VERCEL_PROJECT_ID` | Vercel | system variable Vercel sets on every deployment |
 | `VERCEL_TEAM_ID` | Vercel | system variable Vercel sets on every deployment |
+| `NODE_ENV` | Vercel | production on every deployment and in the container; turns on the strict checks for members' own storage addresses |
 | `KUBERNETES_SERVICE_HOST` | Kubernetes | tells the self-hosted container it runs in a cluster |
 | `KUBERNETES_SERVICE_PORT` | Kubernetes | the same |
 | `PORT` | local development | the port server/node.ts listens on (default 3000; the container sets it) |

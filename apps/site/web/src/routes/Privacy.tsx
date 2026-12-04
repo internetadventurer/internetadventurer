@@ -15,7 +15,7 @@ export default function Privacy() {
       </>}
       sections={[
         { id: "who", h: "Who we are", body: <>
-          <p>Internet Adventurer (internetadventurer.com) is a free, strictly non-commercial project run by Whittle Labs, LLC, founded by Dustin Whittle. Whittle Labs is the data controller. It is
+          <p>Internet Adventurer (internetadventurer.com) is a free, strictly non-commercial personal project of Dustin Whittle, who runs it and is the data controller. No company is behind it. It is
             independent of and not affiliated with Foursquare Labs, Inc. Contact: <a class="text-primary" href={`mailto:${CONTACT}`}>{CONTACT}</a>.</p>
         </> },
         { id: "collect", h: "What we collect", body: <>
@@ -166,6 +166,10 @@ export default function Privacy() {
             derived statistics within 30 days. Backups may hold a deleted account for at most 30 days; after that it is removed from every
             backup, along with any archived photos, and a deleted account is never restored from a backup. Inactive accounts may be deleted after 12 months.
             Data you exported is under your control.</p>
+          <p><b>Backups to your own storage.</b> If you add an S3-compatible bucket, we store its address and your access keys
+            encrypted, use them only to write your backups there, and delete them as soon as you remove the bucket or your account.
+            What we write to your bucket is under your control and your storage provider's terms; deleting your account here does not
+            delete it there.</p>
         </> },
         { id: "rights", h: "Your choices & rights", body: <>
           <ul class="list-disc space-y-1 pl-5">

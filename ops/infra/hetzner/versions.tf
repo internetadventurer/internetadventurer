@@ -10,6 +10,6 @@ terraform {
   }
 }
 
-# HCLOUD_TOKEN comes from the environment (`use vault "internetadventurer infra"` in ops/.envrc), never from a file. A project token with
+# HCLOUD_TOKEN comes from the environment (`ia_vault "internetadventurer infra"` in ops/.envrc), never from a file. A project token with
 # read and write on the "internetadventurer" Hetzner Cloud project only.
 provider "hcloud" {}

@@ -5,7 +5,7 @@
  * Like judging a decathlon, each criterion is scored on its own scale first: across the places compared, the best value
  * gets 1 and the worst 0 (flipped where lower is better). A group's weight is shared among its criteria, so a group with
  * many criteria doesn't count for more. A missing value is skipped, never counted as good or bad, and a place with less
- * than half the weight covered is listed apart rather than ranked. Ported from Alyrova's places scoring.
+ * than half the weight covered is listed apart rather than ranked.
  */
 import { sql } from "drizzle-orm";
 import { db, queryRows } from "../db/client.js";

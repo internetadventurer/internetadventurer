@@ -154,6 +154,7 @@ export const ENVIRONMENT: EnvVar[] = [
 export const RUNTIME_ENV: { name: string; set_by: "Vercel" | "Kubernetes" | "an integration" | "local development" | "the tests" | "the ia CLI"; why: string }[] = [
   ...["VERCEL", "VERCEL_ENV", "VERCEL_URL", "VERCEL_DEPLOYMENT_ID", "VERCEL_GIT_COMMIT_SHA", "VERCEL_GIT_REPO_OWNER", "VERCEL_GIT_REPO_SLUG", "VERCEL_PROJECT_ID", "VERCEL_TEAM_ID"]
     .map((name) => ({ name, set_by: "Vercel" as const, why: "system variable Vercel sets on every deployment" })),
+  { name: "NODE_ENV", set_by: "Vercel", why: "production on every deployment and in the container; turns on the strict checks for members' own storage addresses" },
   { name: "KUBERNETES_SERVICE_HOST", set_by: "Kubernetes", why: "tells the self-hosted container it runs in a cluster" },
   { name: "KUBERNETES_SERVICE_PORT", set_by: "Kubernetes", why: "the same" },
   { name: "PORT", set_by: "local development", why: "the port server/node.ts listens on (default 3000; the container sets it)" },

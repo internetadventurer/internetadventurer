@@ -42,8 +42,7 @@ Criteria that `inherit` let a city use its country's value, marked as the countr
 normalised from 0 (worst of those shown) to 1 (best), and flipped where lower is better. A group's weight is shared among
 its criteria. A missing value is skipped, and a place with less than half the weight covered is listed apart. A value
 every place inherits from the same parent is dropped, because it tells them apart in nothing. Results are cached for 10
-minutes per profile, level and weights. The pure `score()` is shared with the tests. It is a port of Alyrova's places
-scoring.
+minutes per profile, level and weights. The pure `score()` is shared with the tests.
 
 ## Moving
 

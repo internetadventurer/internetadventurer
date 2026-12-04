@@ -5,7 +5,7 @@
 # Copy the newest Protomaps daily planet build (~120 GB) into R2 as tiles/planet.pmtiles, streaming (no local disk needed).
 # Needs: aws CLI, R2_ACCOUNT_ID (or S3_ENDPOINT for any other S3 store), the primary bucket's S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY,
 # and TILES_BUCKET.
-# By hand:  TILES_BUCKET=internetadventurer bash ops/jobs/protomaps-to-r2.sh   (R2 keys from `use vault`)
+# By hand:  TILES_BUCKET=internetadventurer bash ops/jobs/protomaps-to-r2.sh   (R2 keys from the vault (`ia_vault` in `ops/.envrc`))
 set -euo pipefail
 S3_ENDPOINT="${S3_ENDPOINT:-https://${R2_ACCOUNT_ID:?set R2_ACCOUNT_ID or S3_ENDPOINT}.r2.cloudflarestorage.com}"
 export AWS_ACCESS_KEY_ID="${S3_ACCESS_KEY_ID:?set S3_ACCESS_KEY_ID}" AWS_SECRET_ACCESS_KEY="${S3_SECRET_ACCESS_KEY:?set S3_SECRET_ACCESS_KEY}" AWS_DEFAULT_REGION="${AWS_DEFAULT_REGION:-auto}"

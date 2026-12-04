@@ -28,11 +28,11 @@ how that knowledge becomes open data. The site has the same guide in five langua
 - Advice. We record who does what and where it says so.
 - Copied text, paid data, or a source whose terms forbid reuse.
 
-## Research from other projects
+## Research runs
 
-Our own research runs and Alyrova's research contribute the same way: values read on an official page, each with its
-source, added to `internetadventurer/data` as a run. Nothing about a customer, family, advisor or member ever leaves
-those projects. See [giving back](giving-back.md).
+Research from any project, ours included, contributes the same way: public values read on an official page, each with
+its source, added to `internetadventurer/data` as a run through a pull request. Nothing about a member or any other
+person ever goes in. See [giving back](giving-back.md).
 
 ## Endpoints
 

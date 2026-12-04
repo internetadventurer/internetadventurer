@@ -17,7 +17,7 @@ product plan is in the [giving-back PRD](prd/giving-back.md); this page covers t
 - **Credit everything,** on the page where the fact appears and on Built with.
 - **Members edit, we don't.** Edits to OSM or Wikidata are made by members, from their own accounts, after they
   review them. We link and prefill; we never write on their behalf.
-- **Only sourced facts go back.** Our research, Alyrova's public research and community contributions go back only as
+- **Only sourced facts go back.** Our research and community contributions go back only as
   values read on an official page, each with its source. Nothing about a member, customer or any other person.
 - **Aggregates have a floor.** Counts drawn from members (for example "last seen open") are shared only at 5 or more,
   shown as "fewer than 5" below that.
@@ -26,7 +26,5 @@ product plan is in the [giving-back PRD](prd/giving-back.md); this page covers t
 ## Where research comes from
 
 1. Our own research runs (`internetadventurer/data`, `research/PROMPT.md`).
-2. Alyrova: public facts its research reads on official pages (authorities, rates, deadlines), contributed to the data
-   repository with their sources. Never customer, family or advisor data.
-3. The community: corrections and expert contributions through the site ([contributing](contributing.md)), reviewed
+2. The community: corrections and expert contributions through the site ([contributing](contributing.md)), reviewed
    before they reach a release.

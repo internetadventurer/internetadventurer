@@ -99,8 +99,9 @@ export default function OpenIndex() {
       <section class="rounded-[24px] border bg-card p-5 md:p-7" aria-labelledby="credits" data-testid="about-credits">
         <h2 id="credits" class="font-display text-2xl font-semibold">Credits</h2>
         <div class="mt-3 space-y-3 text-sm leading-relaxed text-muted-foreground">
-          <p data-testid="about-operator">Run and sponsored by Whittle Labs, LLC, Dustin Whittle's company. The plan is to hand the open
-            code and open data to an independent, non-profit open places foundation, so they outlast any one company.</p>
+          <p data-testid="about-operator">A personal project of Dustin Whittle, run and paid for by him, with no company behind it and no
+            guarantees. The long-term plan is for donations to make it self-funded and for an independent non-profit foundation to own it,
+            so it outlasts any one person. <Link to="/open/governance" class="text-primary hover:underline">How that would work</Link>.</p>
           <p>Made by <a href="https://dustinwhittle.com" target="_blank" rel="noopener" class="text-primary hover:underline">Dustin Whittle</a>, built
             together with Claude. Place knowledge comes from open data, every source credited on <Link to="/built-with" class="text-primary hover:underline">Built with</Link> and
             in <Link to="/legal" class="text-primary hover:underline">Legal &amp; data flows</Link>.</p>
@@ -457,20 +458,30 @@ export function Research() {
 /** @public loaded by name from the router: who owns and runs the project today, and where it's going. */
 export function Governance() {
   return (
-    <Shell page="open-governance" eyebrow="Open · Governance" title="Built to outlast any one company" lead="Who owns Internet Adventurer today, who runs it, and the plan to hand the open parts to an independent foundation.">
+    <Shell page="open-governance" eyebrow="Open · Governance" title="Built to outlast its founder" lead="Who runs Internet Adventurer today, what it promises (nothing), and the long-term plan: self-funded by donations, owned by an independent foundation.">
       <Card title="Today">
         <List items={[
-          ["Run and sponsored by Whittle Labs, LLC", "Dustin Whittle's company runs the site, pays for it and holds the copyright in the code."],
+          ["A personal project", "Dustin Whittle runs it and pays for it, in his own time. No company is behind it."],
+          ["No guarantees", "It runs as long as he wants to manage and pay for it, or until donations make it self-funded. It can change or stop, so every member can export everything, or back it up to their own storage on a schedule."],
           ["The open data belongs to everyone", "Our place research is CC0: no rights reserved, every value with its source. Facts from others keep their licences."],
           ["Your history is yours", "We hold it for you. Export all of it or delete it at any time."],
         ]} />
       </Card>
-      <Card title="The plan: an open places foundation" id="foundation">
-        <p>The plan is to move the code, the open data, the name and the GitHub organization into an independent non-profit
-          foundation, with Whittle Labs staying on as a corporate sponsor that runs the hosted site. Nothing moves until a
-          lawyer has reviewed it, and members' private data never moves without notice.</p>
+      <Card title="The long-term vision: an independent foundation" id="foundation">
+        <List items={[
+          ["1. Personal project", "Today. Everything is public: the code, the data, the costs and this plan."],
+          ["2. Donations through a non-profit fiscal host", "When costs justify it: money held and spent in the open, never by one person, with costs and donations published every month."],
+          ["3. Self-funded", "When donations cover running costs for a year, with at least a year of costs kept in reserve."],
+          ["4. An independent foundation", "A non-profit owns the name, the domains, the code and the data tooling. A small elected board, volunteer working groups for data, operations, engineering and community, open books, and no company or person with more than one seat."],
+          ["5. An endowment", "A permanent fund whose earnings pay the running costs, so the project never depends on one campaign."],
+        ]} />
+        <p>Whatever the stage: free, no ads, nothing sold; the code stays AGPL-3.0 and the data CC0; and you can take all of your
+          history with you at any time. Members' private data never moves to a successor without notice.</p>
         <p>We build on, and give back to, the open map communities: Overture Maps Foundation, the OpenStreetMap Foundation,
           Wikidata and OpenTopography.</p>
+      </Card>
+      <Card title="Plan and roadmap">
+        <p>The dated plan for the product, the world's places, the data and this stewardship is <a class="text-primary hover:underline" href="https://github.com/internetadventurer/internetadventurer/blob/main/docs/roadmap.md" target="_blank" rel="noopener">in the repository</a>.</p>
       </Card>
       <Card title="Taking part">
         <p>Anyone can contribute: code under the project's licence, and facts to the open data with their source. <Link to="/open/contribute" class="text-primary hover:underline">Start here</Link>.</p>

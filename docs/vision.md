@@ -92,6 +92,8 @@ The open seam is the MCP server: the archive is the system of record, any model 
 
 ## Roadmap
 
+The dated plan across every track, stewardship included, is in [roadmap.md](roadmap.md); this table is the product view.
+
 | | Now | Next | Later |
 | --- | --- | --- | --- |
 | **Product** | rescue-grade check-in import; Google Timeline import; days per country; published export; developer portal and first apps | per-circle delay; cited answers over your archive; quiet digest; trips as projects with tasks and goals; recommendations from your circles | assistant in chat channels; rules with optional AI steps; shared-trip assistant bounded by who asked; portable legacy hand-over; a developer directory and community showcase |

@@ -10,7 +10,7 @@ terraform {
   }
 }
 
-# GITHUB_TOKEN comes from the environment (`use vault`): a fine-grained token with Administration and Secrets on the two repositories.
+# GITHUB_TOKEN comes from the environment (`ia_vault` in `.envrc`): a fine-grained token with Administration and Secrets on the two repositories.
 provider "github" {
   owner = var.owner
 }
