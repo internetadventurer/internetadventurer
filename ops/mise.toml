@@ -2,7 +2,7 @@
 # @why  Everyone (and CI, through mise-action) runs the same versions; bump deliberately in a pull request, then `mise lock`.
 [tools]
 opentofu = "1.13"
-dnscontrol = "5.9"
+"github:StackExchange/dnscontrol" = "5.9"   # mise 2026.12 dropped the short name from its registry
 uv = "latest"
 python = "3.15"
 shellcheck = "latest"

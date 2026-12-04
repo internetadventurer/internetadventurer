@@ -3,9 +3,14 @@
 #       which CI downloads; nothing here touches a real account (no backend, no credentials).
 name: ops-ci
 on:
-  push: { paths: ["ops/**", ".github/workflows/ops-*.yml"] }
+  push: { branches: [main], paths: ["ops/**", ".github/workflows/ops-*.yml"] }   # a pull request runs once, through pull_request
   pull_request: { paths: ["ops/**", ".github/workflows/ops-*.yml"] }
 permissions: { contents: read }
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # A newer push to a pull request replaces its older run; runs on main and tags always finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   infra:
     runs-on: ${{ fromJSON(vars.CI_LINUX_RUNNER || '"ubuntu-26.04"') }}
