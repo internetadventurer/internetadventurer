@@ -16,11 +16,39 @@ import { key } from "../env.js";
 import { fetchJson } from "./reference.js";
 
 type Point = { lat: number; lng: number };
-type Answer = { id: string; label: string; group: string; status: "ok" | "none" | "error"; items: { name: string; detail?: string | null; url?: string | null }[];
-  note?: string | null; source: { name: string; url: string } };
+type Item = { name: string; detail?: string | null; url?: string | null;
+  /** water only: how the service area was drawn (by the system or its state, or estimated by EPA) */
+  basis?: "system" | "epa" | "unknown" };
+/** `note` is English for API clients; `noteKey` names the same text in the site's dictionaries (`street.note.<key>`). */
+type Answer = { id: string; label: string; group: string; status: "ok" | "none" | "error"; items: Item[];
+  note?: string | null; noteKey?: string | null; source: { name: string; url: string } };
 type Where = NonNullable<Awaited<ReturnType<typeof geocode>>>;
 type Provider = { id: string; label: string; group: string; source: { name: string; url: string }; ready?: () => boolean;
-  ask: (p: Point, g: Where) => Promise<Answer["items"] | null> };
+  ask: (p: Point, g: Where) => Promise<Answer["items"] | null>;
+  /** which note explains the answer and how we know it (a key of NOTES); never guesses past the map */
+  note?: (items: Item[]) => keyof typeof NOTES | null };
+
+/**
+ * What each answer means and how old its map is (U11). HIFLD's territory maps are a frozen 2025 copy (HIFLD Open closed
+ * in August 2025); EPA's water boundaries are v3.0 of March 2026. The site shows the same notes from its dictionaries.
+ */
+export const NOTES = {
+  electricOne: "Inside the mapped electric territory (2025 snapshot of the federal map).",
+  electricOverlap: "These electric territories overlap here (2025 snapshot of the federal map): check with each of them.",
+  electricNone: "No electric utility found here (2025 snapshot of the federal map). The city or county can say who serves this address.",
+  gasOne: "Inside the mapped gas territory (2025 snapshot of the federal map).",
+  gasOverlap: "These gas territories overlap here (2025 snapshot of the federal map): check with each of them.",
+  // "no gas utility found", never "no gas": the map can miss a small system. The layer covers every state.
+  gasNone: "No gas utility found here (2025 snapshot of the federal map). Homes without piped gas often use propane or electricity.",
+  waterOne: "Service areas from EPA's March 2026 map of community water systems.",
+  waterNone: "No community water system is on EPA's March 2026 map here, so the home likely has a private well. The county health department can confirm.",
+} as const;
+const territory = (one: keyof typeof NOTES, overlap: keyof typeof NOTES, none: keyof typeof NOTES) => (items: Item[]) =>
+  items.length > 1 ? overlap : items.length ? one : none;
+/** EPA's `Symbology_Field`: the boundary came from the system or its state, or EPA estimated it (read live 4 Dec 2026). */
+const BOUNDARY: Record<string, "system" | "epa"> = { "System Sourced": "system", Modeled: "epa" };
+/** A layer can list the same utility twice (split polygons); that's one utility, not an overlap. */
+const once = (items: Item[]) => items.filter((x, i) => items.findIndex((y) => y.name === x.name) === i);
 
 const TIMEOUT = 6_000;
 
@@ -46,17 +74,22 @@ const PROVIDERS: Provider[] = [
       .map((a: any) => ({ name: `Zone ${a.fld_zone}`, detail: FLOOD[a.fld_zone] ?? a.zone_subty ?? null })) },
   // HIFLD's electric and gas service territories (public domain): HIFLD Open closed in August 2025; NASA keeps a copy
   { id: "electricity", label: "Electricity", group: "Utilities", source: { name: "Electric retail service territories (HIFLD, EIA-861)", url: "https://www.eia.gov/electricity/data/eia861/" },
-    ask: async (p) => (await arcgisAt(setting("services.hifld_electric"), p, "id,name,type,website,telephone")).map((a: any) => utility(a)) },
+    ask: async (p) => once((await arcgisAt(setting("services.hifld_electric"), p, "id,name,type,website,telephone")).map((a: any) => utility(a))),
+    note: territory("electricOne", "electricOverlap", "electricNone") },
   { id: "gas", label: "Natural gas", group: "Utilities", source: { name: "Natural gas service territories (HIFLD)", url: "https://www.datarescueproject.org/hifld-data-saved/" },
-    ask: async (p) => (await arcgisAt(setting("services.hifld_gas"), p, "name,type,website,telephone")).map((a: any) => utility(a)) },
+    ask: async (p) => once((await arcgisAt(setting("services.hifld_gas"), p, "name,type,website,telephone")).map((a: any) => utility(a))),
+    note: territory("gasOne", "gasOverlap", "gasNone") },
   // EPA's community water system boundaries (public domain); about 40% are modelled by EPA rather than drawn by the system
   { id: "water", label: "Drinking water", group: "Utilities", source: { name: "EPA community water system service areas", url: "https://www.epa.gov/ground-water-and-drinking-water/community-water-system-service-area-boundaries" },
     ask: async (p) => (await arcgisAt(setting("services.epa_water"), p, "*")).map((a: any) => {
       const pick = (re: RegExp) => { const k = Object.keys(a).find((x) => re.test(x)); return k ? a[k] : null; };
       const id = pick(/^pws_?id$/), served = pick(/population_?served/);
-      return { name: String(pick(/^pws_?name$/) ?? id ?? "Water system"), detail: [id ? `System ${id}` : null, served ? `serves about ${Number(served).toLocaleString()} people` : null].filter(Boolean).join(" · ") || null,
-        url: https(pick(/^detailed_facility_report$/)) };   // EPA's own facility report for the system
-    }) },
+      return { name: String(pick(/^pws_?name$/) ?? id ?? "Water system"),
+        detail: [id ? `System ${id}` : null, served ? `serves about ${Number(served).toLocaleString("en-US")} people` : null].filter(Boolean).join(" · ") || null,
+        url: https(pick(/^detailed_facility_report$/)),   // EPA's own facility report for the system
+        basis: BOUNDARY[String(pick(/^symbology_field$/) ?? "")] ?? "unknown" } as Item;
+    }),
+    note: (items) => items.length ? "waterOne" : "waterNone" },
   // the police agency that reports crime here (FBI Crime Data Explorer; crime is counted per agency, never per street)
   { id: "police", label: "Police agency", group: "Safety", source: { name: "FBI Crime Data Explorer", url: "https://cde.ucr.cjis.gov/" },
     ready: () => !!key("DATA_GOV_API_KEY"), ask: async (_p, g) => policeFor(g) },
@@ -127,7 +160,8 @@ async function askAll(p: Point, g: Where): Promise<Answer[]> {
     const base = { id: v.id, label: v.label, group: v.group, source: v.source };
     try {
       const items = await Promise.race([v.ask(p, g), new Promise<never>((_, no) => setTimeout(() => no(new Error("no answer in time")), TIMEOUT))]);
-      return { ...base, status: items?.length ? "ok" : "none", items: items ?? [] } as Answer;
+      const key = v.note?.(items ?? []) ?? null;
+      return { ...base, status: items?.length ? "ok" : "none", items: items ?? [], note: key ? NOTES[key] : null, noteKey: key } as Answer;
     } catch (e) {
       return { ...base, status: "error", items: [], note: `${v.source.name} didn't answer (${(e as Error).message}). Try again shortly.` } as Answer;
     }

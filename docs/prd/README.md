@@ -56,7 +56,7 @@ Partial = some of it exists · Backlog = not started.
 
 | PRD | Topic | Status |
 | --- | --- | --- |
-| [utilities.md](utilities.md) | Power, gas, water, sewer, trash | Backlog (live providers in progress) |
+| [utilities.md](utilities.md) | Power, gas, water, sewer, trash | Phase 1 built (live electric, gas and water answers); prices, trash, sewer backlog |
 | [connectivity.md](connectivity.md) | Internet, cable, mobile | Backlog (FCC link only) |
 | [hazards.md](hazards.md) | Flood, hurricane, wildfire, earthquake, air | Partial (flood at a point; NRI for states) |
 | [safety.md](safety.md) | Crime and public safety | Partial (country homicide, state rates) |

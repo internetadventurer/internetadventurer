@@ -147,21 +147,45 @@ export class FakeFoursquare {
     // US Census Geocoder: one known address in Vero Beach, Florida; anything else has no match
     app.get("/census/geocoder", (c) => {
       const a = (c.req.query("address") ?? "").toLowerCase();
+      // a third point, 27.80 N: two EPA-estimated water systems and no electric utility (made up for the test)
+      if (a.includes("estimated")) {
+        const b = structuredClone(CENSUS_VERO.body);
+        Object.assign(b.result.addressMatches[0], { matchedAddress: "1 ESTIMATED WAY, FELLSMERE, FL, 32948", coordinates: { x: -80.6, y: 27.8 } });
+        return c.json(b);
+      }
+      // a rural point west of Fellsmere: the same answer moved to 27.70 N, 80.75 W (outside every water system)
+      if (a.includes("fellsmere")) {
+        const b = structuredClone(CENSUS_VERO.body);
+        const m = b.result.addressMatches[0];
+        m.matchedAddress = "9000 RURAL RD, FELLSMERE, FL, 32948";
+        m.coordinates = { x: -80.75, y: 27.7 };
+        return c.json(b);
+      }
       if (!a.includes("vero beach")) return c.json({ result: { input: {}, addressMatches: [] } });
       // a real answer, recorded 2026-12-03 and trimmed to the fields we read (tests/fixtures/live/census-geocoder.json)
       return c.json(CENSUS_VERO.body);
     });
     // utilities at the Vero Beach point (HIFLD electric and gas, EPA water); nothing elsewhere
     const vero = (c: any) => Math.abs(Number((c.req.query("geometry") ?? "0,0").split(",")[1]) - 27.6386) < 0.01;
-    app.get("/hifld/electric/query", (c) => c.json({ features: vero(c) ? [{ attributes: { ID: "6452", NAME: "FLORIDA POWER & LIGHT CO", TYPE: "INVESTOR OWNED", WEBSITE: "www.fpl.com", TELEPHONE: "800-226-3545" } }] : [] }));
+    const rural = (c: any) => Math.abs(Number((c.req.query("geometry") ?? "0,0").split(",")[1]) - 27.7) < 0.01;
+    const fpl = { ID: "6452", NAME: "FLORIDA POWER & LIGHT CO", TYPE: "INVESTOR OWNED", WEBSITE: "www.fpl.com", TELEPHONE: "800-226-3545" };
+    // the rural point sits where two territories overlap (made up for the test: a co-op beside FPL)
+    // at Vero Beach the layer lists FPL twice, as split polygons do: that's one utility, not an overlap
+    app.get("/hifld/electric/query", (c) => c.json({ features: vero(c) ? [{ attributes: fpl }, { attributes: fpl }]
+      : rural(c) ? [{ attributes: fpl }, { attributes: { ID: "14610", NAME: "EXAMPLE RURAL ELECTRIC COOP", TYPE: "COOPERATIVE", WEBSITE: "NOT AVAILABLE", TELEPHONE: "NOT AVAILABLE" } }] : [] }));
     app.get("/hifld/gas/query", (c) => c.json({ features: [] }));
     app.get("/fbi/agency/byStateAbbr/:st", (c) => c.json(c.req.param("st") !== "FL" || !c.req.query("API_KEY") ? [] : [
       { ori: "FL0310100", agency_name: "Vero Beach Police Department", agency_type_name: "City", county_name: "INDIAN RIVER" },
       { ori: "FL0310000", agency_name: "Indian River County Sheriff's Office", agency_type_name: "County", county_name: "INDIAN RIVER" },
       { ori: "FL0130600", agency_name: "Miami Police Department", agency_type_name: "City", county_name: "MIAMI-DADE" }]));
-    // EPA's real answer at the Vero Beach point, recorded 2026-12-03 (trimmed)
-    app.get("/epa/water/query", (c) => c.json({ features: vero(c) ? [{ attributes: { PWSID: "FL3310206", PWS_Name: "VERO BEACH, CITY OF", Population_Served_Count: 37308,
-      Service_Area_Type: "Municipality", Detailed_Facility_Report: "https://echo.epa.gov/detailed-facility-report?fid=FL3310206&sys=SDWIS" } }] : [] }));
+    // EPA's real answer at the Vero Beach point, recorded 2026-12-03 (trimmed); Symbology_Field read live for FL3310206 on 2026-12-04.
+    // At 27.80 N, two made-up systems: one EPA estimated, one with a value we don't know.
+    const estimated = (c: any) => Math.abs(Number((c.req.query("geometry") ?? "0,0").split(",")[1]) - 27.8) < 0.01;
+    app.get("/epa/water/query", (c) => c.json({ features: estimated(c) ? [
+      { attributes: { PWSID: "FL0000001", PWS_Name: "EXAMPLE ESTATES WATER", Population_Served_Count: 250, Symbology_Field: "Modeled" } },
+      { attributes: { PWSID: "FL0000002", PWS_Name: "EXAMPLE PARK UTILITY", Symbology_Field: "Something new" } }]
+      : vero(c) ? [{ attributes: { PWSID: "FL3310206", PWS_Name: "VERO BEACH, CITY OF", Population_Served_Count: 37308,
+      Service_Area_Type: "Municipality", Symbology_Field: "System Sourced", Detailed_Facility_Report: "https://echo.epa.gov/detailed-facility-report?fid=FL3310206&sys=SDWIS" } }] : [] }));
     // FEMA's real answer at the Vero Beach point, recorded 2026-12-03: zone X; nothing elsewhere
     app.get("/fema/nfhl/query", (c) => c.json({ features: vero(c)
       ? [{ attributes: { FLD_ZONE: "X", ZONE_SUBTY: "AREA OF MINIMAL FLOOD HAZARD", SFHA_TF: "F" } }] : [] }));

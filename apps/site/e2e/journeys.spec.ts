@@ -1033,6 +1033,10 @@ test("street lookup: a US address to who serves it, its flood zone and districts
   await expect(page.getByTestId("street-flood")).toContainText("Zone X");
   await expect(page.getByTestId("street-districts")).toContainText("Congressional District 9");
   await expect(page.getByTestId("street-services")).toContainText("FCC National Broadband Map");
+  // each utility says how we know, and an empty answer explains itself: "no gas utility found", never "no gas"
+  await expect(page.getByTestId("street-note-electricity")).toHaveText("Inside the mapped electric territory (2025 snapshot of the federal map).");
+  await expect(page.getByTestId("street-note-gas")).toContainText("No gas utility found here");
+  await expect(page.getByTestId("street-water")).toContainText("area drawn by the system or its state");
   expect(page.url()).not.toContain("Vero");   // the address never goes in a URL
   await page.getByTestId("street-address").fill("1 Nowhere Lane, Atlantis");
   await page.getByRole("button", { name: "Look up" }).click();

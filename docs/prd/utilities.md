@@ -2,8 +2,7 @@
 
 # PRD: Utilities (power, gas, water, sewer and trash)
 
-3 Dec 2026 · Status: **Backlog, starting** (live `electricity`, `gas` and `water` providers are being added to `street.ts` as this is written; the archive has the topics `electricity`, `gas`, `water`, `sewer`, `trash`; no
-entries and no layers) · Depends on: [claims-and-sources.md](claims-and-sources.md) · Feeds:
+4 Dec 2026 · Status: **Phase 1 built: live answers** (the street lookup asks the `electricity`, `gas` and `water` providers in `street.ts` for every US point, and each answer says how we know it: U1 overlaps, U4, U5, U11; EIA-861 prices, trash and sewer, CCAs and area shares are next) · Depends on: [claims-and-sources.md](claims-and-sources.md) · Feeds:
 [street-lookup.md](street-lookup.md), [place-guide.md](place-guide.md), [place-pages.md](place-pages.md)
 
 ## Problem
@@ -89,7 +88,7 @@ replace the frozen mirror.
 
 | Change | File |
 | --- | --- |
-| Providers | `server/features/utilities.ts` (new) exports `electricity` (NCCS layer 26), `gas` (layer 29), `water` (EPA `Water_System_Boundaries/0`); `street.ts` adds them to `PROVIDERS`; endpoints are settings `services.hifld_electric`, `services.hifld_gas`, `services.epa_water` in `server/config.ts` (then `mise run docs`) |
+| Providers | Built in `server/features/street.ts` (`PROVIDERS`, with a `note` per provider); was planned as `server/features/utilities.ts` (new), exporting `electricity` (NCCS layer 26), `gas` (layer 29), `water` (EPA `Water_System_Boundaries/0`); `street.ts` adds them to `PROVIDERS`; endpoints are settings `services.hifld_electric`, `services.hifld_gas`, `services.epa_water` in `server/config.ts` (then `mise run docs`) |
 | Per-place facts | `ops/jobs/us/eia861.py` (new) writes a run for the data repository; `utilities.ts` `forPlace(placeId)` reads the resulting claims |
 | Bulk layers for shares | `ops/jobs/us/territories_to_r2.py` (later, phase 3) |
 | Archive join | `server/features/authorities.ts`: `byTopic` for `trash`, `sewer` with district layers |
@@ -118,6 +117,15 @@ or the ops runner.
 ## Plan
 
 1. Live `electricity`, `gas` and `water` providers nationwide (they are point queries); EIA-861 per county for Florida and California (U1, U3–U5, U11).
+   **Built 4 Dec 2026:** the live providers and how each answer reads. A found territory says "Inside the mapped electric
+   territory (2025 snapshot of the federal map)"; two territories at one point say "check with each of them"; no gas match
+   says "No gas utility found here…", never "no gas"; each water system says whether its boundary came from the system or
+   its state or was estimated by EPA (EPA's `Symbology_Field`: `System Sourced` or `Modeled`, read live 4 Dec 2026); no
+   water system says the home likely has a private well and the county health department can confirm. Each note names its
+   map's age (U11) and is translated on the site (`noteKey`). The gas layer is national, so the propane line shows in
+   every state (U4). Not yet: EIA-861 prices (U3); a link from the well message to the county's authority card (U5);
+   a per-state coverage flag for that message (EPA's v3.0 covers every state, but how complete each is varies);
+   violation counts (the EPA report link is there).
 2. Trash and sewer for the seed cities from researched archive entries (U6, U7); city summaries from per-place facts.
 3. CCAs (U2); area shares from bulk layers (U8).
 4. Trash grows city by city, starting where members have the most places (the research's advice).
