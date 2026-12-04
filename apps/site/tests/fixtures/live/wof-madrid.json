@@ -1,0 +1,147 @@
+{
+ "recorded": "2026-12-04",
+ "from": "https://data.whosonfirst.org (trimmed to the properties the place paths read). Spain's own record (85633129) is not here: country files carry their full outline (tens of MB) and didn't load in 40 s. Wikidata's P6766 for Q29 is 85633129.",
+ "records": {
+  "85682783": {
+   "name:cat_x_preferred": [
+    "Madrid"
+   ],
+   "name:cat_x_variant": [
+    "Província de Madrid",
+    "Comunitat de Madrid"
+   ],
+   "name:deu_x_preferred": [
+    "Provinz Madrid"
+   ],
+   "name:deu_x_variant": [
+    "Autonome Gemeinschaft Madrid"
+   ],
+   "name:eng_x_preferred": [
+    "Madrid"
+   ],
+   "name:eng_x_variant": [
+    "Province of Madrid",
+    "Community of Madrid"
+   ],
+   "name:fra_x_preferred": [
+    "Province de Madrid"
+   ],
+   "name:fra_x_variant": [
+    "communauté de Madrid"
+   ],
+   "name:spa_x_preferred": [
+    "Madrid"
+   ],
+   "name:spa_x_variant": [
+    "Comunidad de Madrid",
+    "Provincia de Madrid"
+   ],
+   "src:geom": "esp-cnig",
+   "wof:hierarchy": [
+    {
+     "continent_id": 102191581,
+     "country_id": 85633129,
+     "macroregion_id": 404227387,
+     "region_id": 85682783
+    }
+   ],
+   "wof:id": 85682783,
+   "wof:name": "Madrid",
+   "wof:parent_id": 404227387,
+   "wof:placetype": "region",
+   "wof:population": 6769373,
+   "wof:concordances": {
+    "wd:id": "Q5756"
+   }
+  },
+  "101748283": {
+   "name:cat_x_preferred": [
+    "Madrid"
+   ],
+   "name:deu_x_preferred": [
+    "Madrid"
+   ],
+   "name:eng_x_preferred": [
+    "Madrid"
+   ],
+   "name:eng_x_variant": [
+    "MAD"
+   ],
+   "name:fra_x_preferred": [
+    "Madrid"
+   ],
+   "name:spa_x_colloquial": [
+    "Los Madriles"
+   ],
+   "name:spa_x_preferred": [
+    "Madrid"
+   ],
+   "name:spa_x_variant": [
+    "Sanchinarro",
+    "Los Madriles",
+    "La Villa y Corte de Madrid"
+   ],
+   "src:geom": "esp-cnig",
+   "wof:hierarchy": [
+    {
+     "continent_id": 102191581,
+     "country_id": 85633129,
+     "locality_id": 101748283,
+     "macroregion_id": 404227387,
+     "region_id": 85682783
+    }
+   ],
+   "wof:id": 101748283,
+   "wof:name": "Madrid",
+   "wof:parent_id": 85682783,
+   "wof:placetype": "locality",
+   "wof:population": 3255944,
+   "wof:concordances": {
+    "wd:id": "Q2807"
+   }
+  },
+  "404227387": {
+   "name:cat_x_preferred": [
+    "Comunitat de Madrid"
+   ],
+   "name:deu_x_preferred": [
+    "Autonome Gemeinschaft Madrid"
+   ],
+   "name:eng_x_preferred": [
+    "Madrid Community"
+   ],
+   "name:eng_x_variant": [
+    "Madrid"
+   ],
+   "name:fra_x_preferred": [
+    "Communauté de Madrid"
+   ],
+   "name:fra_x_variant": [
+    "communauté de Madrid"
+   ],
+   "name:spa_x_preferred": [
+    "Madrid"
+   ],
+   "name:spa_x_variant": [
+    "Comunidad De Madrid",
+    "Comunidad de Madrid"
+   ],
+   "src:geom": "esp-cnig",
+   "wof:hierarchy": [
+    {
+     "continent_id": 102191581,
+     "country_id": 85633129,
+     "macroregion_id": 404227387
+    }
+   ],
+   "wof:id": 404227387,
+   "wof:name": "Community of Madrid",
+   "wof:parent_id": 85633129,
+   "wof:placetype": "macroregion",
+   "wof:population": 6769373,
+   "wof:concordances": {
+    "wd:id": "Q5756"
+   }
+  }
+ }
+}
