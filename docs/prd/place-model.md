@@ -51,6 +51,23 @@ ids; Overture is used to match and cross-reference only (its divisions are ODbL,
 3. **Neighbourhoods everywhere** (W3), and the US profile below (M1–M10).
 4. **World depth** section by section (W4, W5).
 
+### What the live data showed (4 Dec 2026)
+
+- WOF's English names aren't always the ones we want in a path: the US is "United States" (the founder's path says
+  `united-states-of-america`) and the Community of Madrid's preferred English name is "Madrid Community". Names for a
+  path come from an Admin mapping first (`place_path_name`, preset for the US), then WOF's preferred name per language.
+- The same name repeats down a chain: San Francisco is a county and a city; Madrid is a macroregion (in Spanish), a
+  province (`region` in WOF) and a city. Level words (P4) come from an Admin mapping by country and placetype (Spain:
+  `macroregion` → "community"/"comunidad", `region` → "province"/"provincia"; US: `county` → "county"/"condado").
+  French and German names often carry the level already ("Province de Madrid", "Provinz Madrid") and need none.
+- Wikidata's WOF links (P6766) can point at the wrong level: Q5756 (Community of Madrid) links to the province record
+  85682783, and both WOF records cite Q5756. Matching goes by WOF id first; a shared Wikidata id never merges two levels.
+- Country and large region records carry their full outline (tens of MB; Spain's didn't load in 40 s). Ancestors are
+  fetched once, with a long timeout, by a scheduled job, and their names, placetype, hierarchy and Wikidata id cached
+  in a small table; pages never fetch WOF.
+- Some neighbourhoods have no WOF id on Wikidata (Malasaña, Q2521757): their path uses the Wikidata P131 chain (P1).
+- Colloquial names become redirecting aliases: SoMa's preferred name is "South of Market"; "SOMA" answers 301 to it.
+
 ### Data model (paths)
 
 - `places.kind` gains the WOF placetypes above (`county`, `localadmin`, `borough`, `macrohood`, `microhood` …).
