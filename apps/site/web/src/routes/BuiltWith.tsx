@@ -196,7 +196,7 @@ export default function BuiltWith() {
         <h1 class="font-display mt-2 text-4xl font-semibold md:text-5xl">How Internet Adventurer is made</h1>
         <p class="mt-3 text-white/75">Your life in places, and the open guide to every place: one archive of check-ins, visits, trails, photos and trips that
           outlives any app, beside open research on who runs what in every place. It says where every fact came from, is shared at the precision each member chooses, and opens to any tool they authorize.
-          Built on open data, free and non-commercial, open source with its first public release, and built together with Claude.</p>
+          Built on open data, free and non-commercial, open source, and built together with Claude.</p>
         <Show when={nums.data}>{(d) => (
           <div class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6" data-testid="numbers">
             <For each={[[d().explorers, "public explorers"], [d().checkins, "checkins"], [d().places, "places"], [d().countries, "countries"],
@@ -281,7 +281,7 @@ export default function BuiltWith() {
           <p>Every change goes through the same loop: server tests against a fake Foursquare, browser tests with Playwright, an unused-code
             check, then a deploy to Vercel. Your data stays yours. Each member's rows are isolated in Postgres, and your history is private
             unless you share it: a public page with totals, a journal link, or a journey an editor approves.</p>
-          <p class="flex items-center gap-1.5"><Globe2 class="h-4 w-4 text-primary" />Free, with no ads, and nothing sold; open source with the first public release.</p>
+          <p class="flex items-center gap-1.5"><Globe2 class="h-4 w-4 text-primary" />Free, with no ads, and nothing sold; open source under the AGPL.</p>
         </div>
       </section>
     </div>

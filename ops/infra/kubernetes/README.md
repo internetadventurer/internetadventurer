@@ -9,7 +9,7 @@ reasons and the failover steps are in [`ops/docs/hosting.md`](../../docs/hosting
 | Piece | Hetzner | Google |
 |---|---|---|
 | Cluster | Talos Linux on Hetzner Cloud (`hetzner-talos/`) | GKE Standard (`gke/`) |
-| Delivery | Flux: this repository (private, read-only deploy key), limited to the Helm chart in `apps/site/deploy/helm/` (`flux/`) | same |
+| Delivery | Flux: this repository (public, read over https), limited to the Helm chart in `apps/site/deploy/helm/` (`flux/`) | same |
 | Database | CloudNativePG in the cluster, three instances, restored from the app's latest backup; continuous WAL backup to the backup bucket while it runs (`cnpg/`) | same |
 | Object storage | the same R2 buckets as Vercel (`internetadventurer`, `internetadventurer-backup`): no data moves on failover, no egress fees | same |
 | Secrets | SOPS-encrypted files in this repository, decrypted by Flux with an age key (`secrets/`) | same |

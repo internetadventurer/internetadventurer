@@ -30,7 +30,7 @@ Partial = some of it exists · Backlog = not started.
 | PRD | What | Status |
 | --- | --- | --- |
 | [claims-and-sources.md](claims-and-sources.md) | One provenance shape on every value; layers in R2; live and link modes; stale reports | Partial |
-| [place-model.md](place-model.md) | US counties and every town, TIGER boundaries, stable ids, Spain levels | Backlog |
+| [place-model.md](place-model.md) | Every place in the world at every level, canonical paths per language, US counties and towns, boundaries | Backlog, phase 1 next |
 | [place-pages.md](place-pages.md) | Section order per level, lazy sections, completeness meter | Partial |
 | [authorities.md](authorities.md) | Who does what: coverage targets, research queue, authority pages | Partial (format and loader built; data thin) |
 

@@ -81,7 +81,7 @@ const List = (p: { items: [string, string, boolean?][] }) => (
 
 export default function OpenIndex() {
   return (
-    <Shell page="open" eyebrow="About" title="Your life in places, and the open guide to every place" lead="Internet Adventurer keeps one archive of everywhere you've been, from every app and device you've used, that outlives any of them, says where every fact came from, and is shared only at the precision you choose. Alongside it is an open guide to every place: who runs what in every US state, city and street, from official sources. It's built in the open: open data in and out, an open API and federation, and open source from the first public release.">
+    <Shell page="open" eyebrow="About" title="Your life in places, and the open guide to every place" lead="Internet Adventurer keeps one archive of everywhere you've been, from every app and device you've used, that outlives any of them, says where every fact came from, and is shared only at the precision you choose. Alongside it is an open guide to every place: who runs what in every US state, city and street, from official sources. It's built in the open: open data in and out, an open API and federation, and open source.">
       <section class="grid gap-3 md:grid-cols-3" data-testid="about">
         <For each={ABOUT}>{([t, d]) => (
           <div class="rounded-3xl border bg-card p-5"><div class="font-semibold">{t}</div><p class="mt-1 text-sm text-muted-foreground">{d}</p></div>)}</For>
@@ -256,8 +256,8 @@ export function Source() {
             <li class="rounded-2xl border p-4"><div class="font-semibold text-foreground"><Code2 class="mr-1 inline h-4 w-4 text-primary" />{r.name}</div>
               <p class="mt-1">{r.what}</p><p class="mt-1 text-xs">Start with {r.start} · {r.licence}</p></li>)}</For>
         </ul>
-        <p>The repositories are private while we prepare the first public release; they open with their full history. Until then you can
-          help through the site, as below. The code is licensed under the <a class="text-primary underline" href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">GNU AGPL v3.0</a>,
+        <p>The repositories are public on GitHub, with their full history: <a class="text-primary underline" href="https://github.com/internetadventurer/internetadventurer" target="_blank" rel="noopener">the code</a> and <a class="text-primary underline" href="https://github.com/internetadventurer/data" target="_blank" rel="noopener">the research data</a>.
+          Open an issue or a pull request, or help through the site, as below. The code is licensed under the <a class="text-primary underline" href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">GNU AGPL v3.0</a>,
           so anyone can run, study and improve it, and every hosted copy stays as open as this one; the research data is CC0.</p>
       </Card>
       <Card title="Ways to contribute">

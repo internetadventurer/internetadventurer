@@ -232,7 +232,7 @@ export function AppGallery() {
             <CardContent class="flex gap-3 text-sm"><Link to={P.guidelines as any} class="text-primary hover:underline">Guidelines</Link><Link to={P.dashboard as any} class="text-primary hover:underline">Dashboard</Link></CardContent></Card>
           <Card><CardHeader title="Share what you learn" subtitle="Questions, recipes and show-and-tell: write to us and we'll feature it." />
             <CardContent class="flex gap-3 text-sm"><Link to="/community" class="text-primary hover:underline">Community</Link><Link to="/contact" class="text-primary hover:underline">Contact</Link></CardContent></Card>
-          <Card><CardHeader title="Contribute" subtitle="The OpenAPI document, SDKs and MCP server are open now; the code follows with the first public release." />
+          <Card><CardHeader title="Contribute" subtitle="The OpenAPI document, the SDKs, the MCP server and all of the code are open source." />
             <CardContent class="flex gap-3 text-sm"><a href="/api/external/v1/openapi.json" class="text-primary hover:underline">OpenAPI</a><Link to={P.docs as any} hash="sdks" class="text-primary hover:underline">SDKs</Link></CardContent></Card>
         </section>
       </div>

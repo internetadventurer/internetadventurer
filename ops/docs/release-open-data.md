@@ -8,7 +8,7 @@ relation, the authorities archive) reaches the site. How it's built and where ea
 
 | What | Who | Set up |
 |---|---|---|
-| The repository | you | create `internetadventurer/data` on GitHub (private until the first public release) and push the local repository's `main` |
+| The repository | you | `internetadventurer/data` on GitHub (public, CC0); push the local repository's `main` |
 | The tools | anyone | `mise install && uv sync` in the data repository; `uv run ia-data check` should show 0 errors |
 | A checkout beside this repository | anyone | `gh repo clone internetadventurer/data` next to `internetadventurer`, so `mise run opendata:pull` finds `../data` (`../internetadventurer-data` works too) |
 

@@ -5,7 +5,7 @@ image:
   repository: ghcr.io/internetadventurer/internetadventurer
   tag: main
   pullPolicy: IfNotPresent
-imagePullSecrets: [{ name: ghcr }]          # the image is private, like the repository
+imagePullSecrets: [{ name: ghcr }]          # GHCR packages start private; drop this once the package is made public
 
 replicas: 2
 siteUrl: https://internetadventurer.com      # BETTER_AUTH_URL: the site's own address

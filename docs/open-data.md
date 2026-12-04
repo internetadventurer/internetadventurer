@@ -1,8 +1,8 @@
 <img src="assets/banner-open-data.svg" alt="Open place research: Criteria, sourced values, rankings, moving, authorities and the atlas, from our own open data repository." width="100%" />
 
 Our own place research lives in a separate repository,
-[internetadventurer/data](https://github.com/internetadventurer/data) (private until the first public
-release). Its built release is bundled with each deploy and powers the parts of the site below. This page covers how the
+[internetadventurer/data](https://github.com/internetadventurer/data) (public, CC0). Its built
+release is bundled with each deploy and powers the parts of the site below. This page covers how the
 release gets in, what each part does and where its code lives.
 
 ## What it feeds

@@ -11,7 +11,7 @@ const SIGNUP = "/authentication/signup";
 const Free = () => (
   <div class="night topo mt-8 rounded-[28px] p-8 text-center text-white ring-1 ring-white/10" data-testid="free-cta">
     <div class="font-display text-3xl font-semibold">Free and open data, all of it.</div>
-    <p class="mx-auto mt-2 text-sm text-white/75">No subscription, no ads, nothing sold, and the code goes open source with our first public release. Create your account, connect your history, and your map fills in on its own.</p>
+    <p class="mx-auto mt-2 text-sm text-white/75">No subscription, no ads, nothing sold, and the code is open source. Create your account, connect your history, and your map fills in on its own.</p>
     <a href={SIGNUP} class="aurora mt-5 inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold">Create your free account <ArrowRight class="h-4 w-4" /></a>
   </div>
 );
@@ -66,7 +66,7 @@ export function UseCases() {
   return (
     <div data-testid="use-cases">
       <Hero eyebrow="Use cases" title="What a record of your places is for."
-        text="Internet Adventurer is your life in places, and the open guide to every place: one archive from every app and device you've used, shared only as precisely as you choose, beside an open guide to who runs what in every place, every fact with its source. Free, on open data, and open source from its first public release." />
+        text="Internet Adventurer is your life in places, and the open guide to every place: one archive from every app and device you've used, shared only as precisely as you choose, beside an open guide to who runs what in every place, every fact with its source. Free, on open data, and open source." />
       <div class="grid gap-4 md:grid-cols-2">
         <For each={CASES}>{(c, i) => (
           <section class="rounded-[24px] border bg-card p-6" id={`case-${i() + 1}`}>
@@ -100,7 +100,7 @@ const PLATFORM = [
   { icon: Download, title: "Every export", text: "CSV, JSON, KML for maps, a ZIP of photos, a full archive and a PDF of your life on the map." },
   { icon: WifiOff, title: "Works offline, stays up", text: "Save a copy on your device and browse with no connection. If the database or a source has a bad day, the site keeps showing your travels from a saved copy and says plainly what's wrong." },
   { icon: Shield, title: "Yours, and locked down", text: "Row-level security keeps your data yours. You start private; if you make your page public, only your totals show." },
-  { icon: Heart, title: "Free, and going open source", text: "No paid tiers, no paywall, no ads. Open map and places data keeps it that way, and the code opens up with our first public release." },
+  { icon: Heart, title: "Free and open source", text: "No paid tiers, no paywall, no ads. Open map and places data keeps it that way, and the code is open source under the AGPL." },
 ];
 
 export function Features() {

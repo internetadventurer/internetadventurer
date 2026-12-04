@@ -31,7 +31,8 @@ starts them first (`dev:services` in `turbo.json`). The SDKs are generated (`mis
 - **Fix the code, not the test,** unless the test checks something that changed on purpose.
 - **Secrets live only in the environment** (Vercel, GitHub secrets, the vault). Never in a file, a commit, a log or a
   message. Everything that isn't a key is a setting in Admin.
-- **Private until the public release** (AGPL-3.0 then). Don't make any repository public.
+- **Public repositories.** The code is AGPL-3.0, the data repository CC0. Everything committed is public for good, history
+  included: no secret, no member or customer data, no private notes, ever.
 - **A package imports only what it declares** (pnpm is strict). A fix to a dependency is a patch in `patches/`,
   listed in `pnpm-workspace.yaml`.
 - **Public copy** is about location history in general (Foursquare is one import source). It never mentions feature

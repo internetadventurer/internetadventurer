@@ -146,8 +146,7 @@ function Welcome() {
         <div class="rounded-3xl border bg-card p-6">
           <h2 class="text-2xl font-semibold tracking-tight">Open by design</h2>
           <p class="mt-2 text-sm text-muted-foreground">Like a library, not a bookshop: free, kept for the long term, and better the more people care
-            for it. Built on open data with every source credited, private until you opt in, federated over ActivityPub, and open source from our
-            first public release.</p>
+            for it. Built on open data with every source credited, private until you opt in, federated over ActivityPub, and open source.</p>
           <div class="mt-4 flex flex-wrap gap-2 text-sm">
             <For each={[["/open", "About"], ["/open/vision", "The vision"], ["/open/data", "Open data"], ["/open/contribute", "Contribute"], ["/open/governance", "Governance"], ["/platform", "Build on it"], ["/legal", "Data flows and terms"]] as const}>{([to, l]) => (
               <Link to={to} class="rounded-full border px-3 py-1.5 hover:bg-muted">{l} →</Link>)}</For>

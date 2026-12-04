@@ -12,7 +12,8 @@
 </p>
 
 Internet Adventurer is your life in places, and the open guide to every place: a free, open-data home for your location
-history, beside open research on who runs what in every place. It goes open source with its first public release.
+history, beside open research on who runs what in every place. It is open source: the code under the AGPL-3.0, the
+research data ([internetadventurer/data](https://github.com/internetadventurer/data)) under CC0.
 
 **Your places.** It turns years of
 check-ins, visits, GPS trails and photos, imported from the apps and devices you've used, into a world atlas, trips
@@ -72,7 +73,7 @@ Playwright, writes a `.env` and migrates the database. Then `mise run demo` or `
 
 ### Your own machine
 
-One line, from nothing to a running site (the repository is private, so the GitHub CLI signs you in):
+One line, from nothing to a running site:
 
 ```sh
 gh repo clone internetadventurer/internetadventurer && cd internetadventurer && mise run setup
@@ -278,6 +279,6 @@ environment.
 
 ## License
 
-Copyright © 2026 Whittle Labs, LLC. Internet Adventurer will be open source under the [GNU Affero General Public License v3.0](LICENSE) from its first public
-release: use it, change it and run your own copy, and if you run a modified copy for others, share your changes with them. Data sources keep their own
+Copyright © 2026 Whittle Labs, LLC. Internet Adventurer is open source under the [GNU Affero General Public License v3.0](LICENSE):
+use it, change it and run your own copy, and if you run a modified copy for others, share your changes with them. Data sources keep their own
 licenses, credited on the site's Built with page.

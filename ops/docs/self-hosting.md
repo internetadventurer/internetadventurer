@@ -3,7 +3,7 @@
 The same site on your own Kubernetes cluster, Vercel optional.
 
 Internet Adventurer runs on **Vercel** (the primary): push to `main`, Vercel builds and deploys, Vercel Cron runs the
-scheduler and Vercel Queues run the sync. This page is the other path: the same app from a private repository on a
+scheduler and Vercel Queues run the sync. This page is the other path: the same app from this repository on a
 Kubernetes cluster. **Hetzner Cloud with Talos is the secondary site, kept cold**: `ops/` has it as code
 (`ops/infra/hetzner`, `active = false`), nothing runs, and a failover builds it in about an hour from the latest backup. GKE is
 a worked third option. The comparison and the failover steps are in `ops/docs/hosting.md`.

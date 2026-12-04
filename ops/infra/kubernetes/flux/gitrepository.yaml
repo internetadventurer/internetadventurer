@@ -1,13 +1,12 @@
-# @purpose Flux source: the private app repository, read with a read-only deploy key, limited to its Helm chart.
+# @purpose Flux source: the public monorepo, read over https, limited to its Helm chart.
 # @why  GitOps: the cluster pulls what is merged and nothing pushes into it; fetching only apps/site/deploy/helm/ keeps the source small.
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: GitRepository
 metadata: { name: internetadventurer, namespace: flux-system }
 spec:
   interval: 5m
-  url: ssh://git@github.com/internetadventurer/internetadventurer   # the monorepo; private until the public release
+  url: https://github.com/internetadventurer/internetadventurer   # the monorepo, public: no deploy key needed
   ref: { branch: main }
-  secretRef: { name: internetadventurer-deploy-key }      # flux create secret git … --url=… (a read-only deploy key)
   ignore: |
     /*
     !/apps/site/deploy/helm/

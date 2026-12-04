@@ -22,7 +22,7 @@ export default function OpenPlacesData() {
   return (
     <div class="space-y-8" data-testid="open-places-data">
       <PageHeader eyebrow="Open data" title="Our place research"
-        subtitle="The facts behind the place pages, the rankings and who does what: each value with its source, read on the page or found elsewhere, and when it's next checked. CC0, kept in an open data repository that opens with the first public release."
+        subtitle="The facts behind the place pages, the rankings and who does what: each value with its source, read on the page or found elsewhere, and when it's next checked. CC0, in an open data repository anyone can read and improve."
         actions={<a href="/api/v1/public/opendata/download" class="rounded-full bg-white/15 px-4 py-2 text-sm font-semibold text-white hover:bg-white/25"><Download class="mr-1 inline h-4 w-4" />Download the release</a>} />
       <Show when={q.data} fallback={<Skeleton class="h-96" />}>
         <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-5" data-testid="opendata-totals">
@@ -66,7 +66,7 @@ export default function OpenPlacesData() {
             <li><b>Research a batch</b>: take a list of gaps, follow the research prompt (<code>research/PROMPT.md</code>) by hand or with an agent, and open a pull request.</li>
             <li><b>Add a criterion, a place or an authority</b>: the contributing guide (<code>CONTRIBUTING.md</code>) walks through each, and <code>uv run ia-data check</code> tells you what to fix.</li>
           </ul>
-          <p class="mt-3 text-xs text-muted-foreground">The repository is private until the first public release; until then, suggest facts on place pages. <Link to="/open/source" class="text-primary hover:underline">How to contribute</Link>.</p>
+          <p class="mt-3 text-xs text-muted-foreground">The repository is public: open a pull request with a research run, or suggest facts on place pages. <Link to="/open/source" class="text-primary hover:underline">How to contribute</Link>.</p>
           <p class="mt-1 text-xs text-muted-foreground">See it at work: <Link to="/places/best" class="text-primary hover:underline">best places to start fresh</Link> · <Link to="/places/move" class="text-primary hover:underline">where to move from here</Link> · <Link to="/places/licences" class="text-primary hover:underline">licences and who issues them</Link>.</p>
         </section>
       </Show>

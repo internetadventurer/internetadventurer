@@ -1,8 +1,61 @@
 <img src="../assets/banner-prd.svg" alt="Product requirements: what we're building next, and how." width="100%" />
 
-# PRD: Places at every level (the model, US counties and every town, boundaries)
+# PRD: Places at every level, worldwide (the model, canonical paths, every admin level, boundaries)
 
-3 Dec 2026 · Status: **Backlog** · Depends on: [claims-and-sources.md](claims-and-sources.md) · Feeds: every level PRD
+4 Dec 2026 · Status: **Backlog, phase 1 next** (decided 4 Dec 2026: the world at the US's depth, a canonical path per language through every admin level) · Depends on: [claims-and-sources.md](claims-and-sources.md) · Feeds: every level PRD
+
+## The world model (decided 4 Dec 2026)
+
+The site is not about the US. Every named place in the world, down to its neighbourhoods, gets one canonical page with
+a clean path that walks its hierarchy, and the same depth the US has today. The US requirements below (M1–M10) become
+the first country profile of this model, not its edge.
+
+**Decisions (the founder, 4 Dec 2026):** the path holds **every admin level** the place sits in; each UI language
+gets **its own path**, in that language's names; the hierarchy and names come from **Who's On First**, with Wikidata
+ids; Overture is used to match and cross-reference only (its divisions are ODbL, so we don't store them, as before).
+
+### Paths
+
+```
+/places/detail/united-states-of-america/california/san-francisco-county/san-francisco/south-of-market   English
+/es/places/detail/estados-unidos/california/condado-de-san-francisco/san-francisco/south-of-market       Spanish
+/places/detail/spain/catalonia/barcelona-province/barcelonès/barcelona/el-raval                          English
+```
+
+| ID | Requirement | Acceptance |
+| --- | --- | --- |
+| P1 | The path is the hierarchy | Segments are the place's Who's On First ancestors in order, from country down (country, dependency, region, macrocounty, county, localadmin, locality, borough, macrohood, neighbourhood, microhood), skipping levels the place doesn't have. A place with no WOF record uses its Wikidata P131 chain. |
+| P2 | One path per language | English is unprefixed; every other UI language is prefixed with its code (`/es`, `/ca`, `/fr`, `/de`). Each segment is the place's name in that language (WOF `name:<lang>_x_preferred`, else Wikidata label, else the English name). The path sets the page's language. |
+| P3 | Slugs | Lower case, spaces and punctuation to `-`; Latin letters keep accents (`barcelonès`), other scripts are kept as letters (UTF-8 in the URL). |
+| P4 | Clashes | A child whose slug equals its parent's (San Francisco county and city) gives the parent its level word (`san-francisco-county`, in each language). Two siblings with one slug both get the next distinguishing ancestor, else the WOF id (`springfield-85940195`). |
+| P5 | Stable forever | Every path a place ever had stays in `place_paths` and answers 301 to the current one. `/place/<slug>` (today's pages) answers 301 to the English path. |
+| P6 | Search engines | Each page names its canonical path and `hreflang` alternates for every language; the sitemap lists every language's path. |
+| P7 | Every level is a page | Each segment of the path is itself a page, with its children listed (the breadcrumb is the path). |
+
+### World depth
+
+| ID | Requirement | Acceptance |
+| --- | --- | --- |
+| W1 | Every admin level | Countries, regions and counties (and each country's equivalents) for the whole world from WOF, with Wikidata ids and population where WOF or Wikidata has it. |
+| W2 | Every town | Every WOF locality with a Wikidata item or population, worldwide, in phases by population. |
+| W3 | Neighbourhoods | Every WOF neighbourhood, macrohood and microhood, worldwide. |
+| W4 | Same sections everywhere | A place page shows the same sections in every country; a section with no source for that country says so and links what exists, never hides that the US has more. Global sources first (World Bank, Wikidata, OSM-derived counts by link, Copernicus, WHO, UNESCO), then each country's statistics office through the data repository. |
+| W5 | Street lookup outside the US | The lookup takes any address; global providers (geocoder, flood and hazard maps, transit) answer everywhere, country providers where they exist. |
+
+### Phases
+
+1. **Paths for what we have:** `place_paths` for every current place (countries, regions, cities, neighbourhoods), built
+   from WOF hierarchies with missing ancestors (counties and the like) created as pages; routes; 301 from `/place/<slug>`;
+   hreflang and sitemap (P1–P7).
+2. **Every admin level and town:** W1, then W2 by population (100,000+, 10,000+, then all).
+3. **Neighbourhoods everywhere** (W3), and the US profile below (M1–M10).
+4. **World depth** section by section (W4, W5).
+
+### Data model (paths)
+
+- `places.kind` gains the WOF placetypes above (`county`, `localadmin`, `borough`, `macrohood`, `microhood` …).
+- `place_paths` (new, shared): `place_id`, `lang`, `path` (unique), `current` (bool), `since`. Primary key `(lang, path)`.
+- `place_ids` scheme `wof` holds each place's WOF id (already used for outlines).
 
 ## Problem
 
