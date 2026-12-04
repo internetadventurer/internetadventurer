@@ -187,7 +187,7 @@ ${js ? "" : "  private token?: string; private baseUrl: string; private maxRetri
 
 // ------------------------------------------------------------------------------------------------------------ Python
 function python(ops: Operation[]): string {
-  const L: string[] = [`"""Internet Adventurer API client (Python 3.10+, needs httpx). Generated from the OpenAPI document by scripts/sdks.ts.
+  const L: string[] = [`"""Internet Adventurer API client (Python 3.11+, needs httpx). Generated from the OpenAPI document by scripts/sdks.ts.
 
     from internetadventurer import Client
     with Client(os.environ["IA_TOKEN"]) as ia:
@@ -852,7 +852,7 @@ version = "${VERSION}"
 description = "The Internet Adventurer API client for Python"
 readme = "README.md"
 license = "MIT"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = ["httpx>=0.27"]
 keywords = ["internetadventurer", "travel", "check-ins", "api", "sdk"]
 classifiers = ["Programming Language :: Python :: 3", "Typing :: Typed"]
@@ -868,7 +868,7 @@ pythonpath = ["src"]
 `,
     "sdks/python/tests/test_client.py": PY_TEST,
     "sdks/python/README.md": README("Python", "```sh\npip install internetadventurer   # or: uv add internetadventurer\n```",
-      "```python\nimport os\nfrom internetadventurer import ApiError, Client\n\nwith Client(os.environ[\"IA_TOKEN\"]) as ia:\n    for k in ia.list_checkins_all(q=\"coffee\", from_=\"2026-01-01\"):\n        print(k[\"at_iso\"], k[\"place\"][\"name\"])\n    try:\n        ia.propose_place_change(place_id, changes={\"name\": \"Café Central\"}, note=\"Renamed in May.\")\n    except ApiError as e:\n        print(e.status, e.detail, e.request_id)\n```\n\nPython 3.10+, on httpx. Parameters that are Python keywords take a trailing underscore (\`from_\`, \`with_\`).",
+      "```python\nimport os\nfrom internetadventurer import ApiError, Client\n\nwith Client(os.environ[\"IA_TOKEN\"]) as ia:\n    for k in ia.list_checkins_all(q=\"coffee\", from_=\"2026-01-01\"):\n        print(k[\"at_iso\"], k[\"place\"][\"name\"])\n    try:\n        ia.propose_place_change(place_id, changes={\"name\": \"Café Central\"}, note=\"Renamed in May.\")\n    except ApiError as e:\n        print(e.status, e.detail, e.request_id)\n```\n\nPython 3.11+, on httpx. Parameters that are Python keywords take a trailing underscore (\`from_\`, \`with_\`).",
       "```sh\nuv run --with httpx --with pytest pytest   # or: pip install -e . pytest && pytest\n```"),
     "sdks/python/LICENSE": MIT,
 

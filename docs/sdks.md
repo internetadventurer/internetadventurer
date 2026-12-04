@@ -10,7 +10,7 @@ Releasing them to the registries is an operational how-to:
 | Library | Package | Where | Needs | Tests |
 |---|---|---|---|---|
 | TypeScript and Node.js | `@internetadventurer/sdk` (npm) | [`sdks/typescript`](../sdks/typescript/README.md) | Node 20+, Deno, Bun or a browser | `node --test` against a stand-in `fetch` |
-| Python | `internetadventurer` (PyPI) | [`sdks/python`](../sdks/python/README.md) | Python 3.10+, httpx | pytest with `httpx.MockTransport` |
+| Python | `internetadventurer` (PyPI) | [`sdks/python`](../sdks/python/README.md) | Python 3.11+, httpx | pytest with `httpx.MockTransport` |
 | PHP | `internetadventurer/sdk` (Packagist) | [`sdks/php`](../sdks/php/README.md) | PHP 8.1+, curl, json | against PHP's built-in server |
 | Go | `github.com/internetadventurer/internetadventurer/sdks/go/v2` | [`sdks/go`](../sdks/go/README.md) | Go 1.22+ | `go test` with `httptest` |
 | Ruby | `internetadventurer` (RubyGems) | [`sdks/ruby`](../sdks/ruby/README.md) | Ruby 3.1+ | minitest against a local server |

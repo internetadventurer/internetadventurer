@@ -10,7 +10,7 @@ export const SDK_LANGS: { id: string; label: string; lang: Lang; file: string; i
   { id: "curl", label: "curl", lang: "bash", file: "curl.sh", install: "Every operation as a curl command." },
   { id: "node", label: "Node.js", lang: "javascript", file: "internetadventurer.mjs", install: "Node 20+, no dependencies." },
   { id: "typescript", label: "TypeScript", lang: "typescript", file: "internetadventurer.ts", install: "Typed; Node 20+, Deno, Bun or the browser." },
-  { id: "python", label: "Python", lang: "python", file: "internetadventurer.py", install: "Python 3.10+, pip install httpx." },
+  { id: "python", label: "Python", lang: "python", file: "internetadventurer.py", install: "Python 3.11+, pip install httpx." },
   { id: "php", label: "PHP", lang: "php", file: "InternetAdventurer.php", install: "PHP 8.1+ with curl." },
   { id: "go", label: "Go", lang: "go", file: "internetadventurer.go", install: "Go 1.22+, standard library only." },
   { id: "ruby", label: "Ruby", lang: "ruby", file: "internetadventurer.rb", install: "Ruby 3.1+, standard library only." },

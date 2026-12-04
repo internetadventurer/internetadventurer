@@ -85,7 +85,7 @@ gh repo clone internetadventurer/internetadventurer && cd internetadventurer && 
 | Step | What happens |
 |---|---|
 | System | git, gh and a container runtime (OrbStack on macOS, Docker Engine on Ubuntu), then [mise](https://mise.jdx.dev) |
-| Toolchain | exactly what [`mise.toml`](mise.toml) pins: Node 26, pnpm 12, Python 3.14, uv, the Vercel and GitHub CLIs |
+| Toolchain | exactly what [`mise.toml`](mise.toml) pins: Node 26, pnpm 12, Python 3.15, uv, the Vercel and GitHub CLIs |
 | Packages | every package in the pnpm workspace (one lockfile), and Playwright's Chromium for the browser tests |
 | Services | in containers ([`compose.yaml`](apps/site/compose.yaml)): Postgres 18, and MinIO as the S3 store with both buckets |
 | Settings | `apps/site/.env` with fresh local secrets (kept if one exists), then the database migrations |

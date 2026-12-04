@@ -1,4 +1,4 @@
-"""Internet Adventurer API client (Python 3.10+, needs httpx). Generated from the OpenAPI document by scripts/sdks.ts.
+"""Internet Adventurer API client (Python 3.11+, needs httpx). Generated from the OpenAPI document by scripts/sdks.ts.
 
     from internetadventurer import Client
     with Client(os.environ["IA_TOKEN"]) as ia:

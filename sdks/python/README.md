@@ -26,7 +26,7 @@ with Client(os.environ["IA_TOKEN"]) as ia:
         print(e.status, e.detail, e.request_id)
 ```
 
-Python 3.10+, on httpx. Parameters that are Python keywords take a trailing underscore (`from_`, `with_`).
+Python 3.11+, on httpx. Parameters that are Python keywords take a trailing underscore (`from_`, `with_`).
 
 Get a key at https://internetadventurer.com/platform/dashboard (your own data), or connect other members with OAuth 2.1
 (https://internetadventurer.com/platform/documentation#oauth). Every operation and its parameters: https://internetadventurer.com/platform/documentation/reference.

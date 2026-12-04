@@ -2,7 +2,7 @@
 # @why  The heavy lifting (DuckDB over public Parquet, a five-hour Nominatim crawl at one request a second) belongs in a scheduled job, not in the app's 60-second
 #       functions. It talks to the app only through two cron-secret endpoints: the venue list out, the facts back in. Run by .github/workflows/ops-places.yml.
 # /// script
-# requires-python = ">=3.13"
+# requires-python = ">=3.15"
 # dependencies = ["duckdb>=2.0", "httpx>=0.28.1"]
 # ///
 """

@@ -5,7 +5,7 @@
 # What it does (each step is skipped when already done, so it is safe to run again):
 #   1. system tools: Homebrew (macOS) or apt (Ubuntu) for git, gh, curl and a container runtime (OrbStack on macOS,
 #      Docker Engine on Ubuntu), then mise
-#   2. the toolchain pinned in mise.toml: Node 26, Python 3.14, uv, the Vercel and GitHub CLIs
+#   2. the toolchain pinned in mise.toml: Node 26, Python 3.15, uv, the Vercel and GitHub CLIs
 #   3. the workspace packages (pnpm, from the repository root) and Playwright's Chromium for the browser tests
 #   4. local services in containers (compose.yaml): Postgres 18 and an S3 store with both buckets
 #   5. .env with fresh local secrets (kept if it exists), then the database migrations
@@ -51,7 +51,7 @@ if [ "$SYSTEM" = 1 ]; then
 fi
 
 # -------------------------------------------------------------------------------------------- 2. toolchain ---
-bold "Toolchain (mise.toml: Node 26, Python 3.14, uv, Vercel CLI, gh)"
+bold "Toolchain (mise.toml: Node 26, Python 3.15, uv, Vercel CLI, gh)"
 if have mise; then
   run mise trust --quiet
   run mise install

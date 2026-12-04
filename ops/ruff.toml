@@ -3,7 +3,7 @@
 #       pyflakes (unused names), bugbear (blind excepts, unused loop variables), comprehension and performance hints, pyupgrade, and one-statement-per-line.
 #       Run: `mise run ops:check` from the repository root.
 line-length = 200
-target-version = "py313"
+target-version = "py315"
 [lint]
 select = ["E", "F", "W", "B", "UP", "C4", "SIM", "PERF"]
 ignore = ["E501"]

@@ -4,7 +4,7 @@
 opentofu = "1.13"
 dnscontrol = "5.9"
 uv = "latest"
-python = "3.14"
+python = "3.15"
 shellcheck = "latest"
 ruff = "latest"
 awscli = "latest"     # the Protomaps job streams into R2 with it
