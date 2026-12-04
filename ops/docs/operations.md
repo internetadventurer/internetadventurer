@@ -375,11 +375,15 @@ free) in `ops/jobs/places/enrich.py`, which would remove the site searches entir
 
 ## Keeping the stack current
 
-Like servicing a car on a schedule rather than when it breaks: Dependabot (`.github/dependabot.yml`) opens grouped
-weekly pull requests for the pnpm workspace (one lockfile for every package) and GitHub Actions. CI (types, knip, unit
+Like servicing a car on a schedule rather than when it breaks: Renovate (`.github/renovate.json5`) opens grouped weekly
+pull requests on Monday mornings: minor and patch updates of the pnpm workspace (one lockfile for every package) and the Python
+packages, the toolchain in `mise.toml` (Node, pnpm and Python together), GitHub Actions and the container images, plus a monthly
+lockfile refresh. It waits three days after a release, holds `@vercel/queue` at 0.11.0, and lists everything on its
+Dependency Dashboard issue. It runs on Mend's side, so it keeps working while GitHub Actions is paused. It needs the free
+[Renovate GitHub App](https://github.com/apps/renovate) installed on the `internetadventurer` organization. CI (types, knip, unit
 and e2e tests) gates each one once GitHub Actions is back; while it's paused, check out the branch and run
 `mise run check` before merging. The Node version lives in one place, `.node-version` (read by `setup-node`, mise and fnm), and
-must match `engines.node` in `package.json` (Vercel reads that). Type-checking uses TypeScript 7 (the native compiler)
+must match `engines.node` in `package.json` (Vercel reads that). Type-checking uses TypeScript 7.1 (the native compiler, on the 7.1 beta)
 with `erasableSyntaxOnly`, so the source also runs under Node's built-in type stripping: no enums, namespaces or
 constructor parameter properties. The open-places script (`ops/jobs/places/enrich.py`) pins its own Python deps in its
-inline script header; bump those by hand, then run the job once.
+inline script header; Renovate proposes updates to those too, and after one merges, run the job once.

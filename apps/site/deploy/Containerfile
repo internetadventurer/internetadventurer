@@ -1,9 +1,9 @@
-# syntax=docker/dockerfile:1.12
 # Internet Adventurer as one container (server/node.ts): the API, the built site and Vercel's routing and headers.
-#   docker build -f apps/site/deploy/Containerfile -t ghcr.io/internetadventurer/internetadventurer:$(git rev-parse --short HEAD) .
+#   podman build --format docker -f apps/site/deploy/Containerfile -t ghcr.io/internetadventurer/internetadventurer:$(git rev-parse --short HEAD) .
+# (--format docker keeps HEALTHCHECK, which the OCI image format has no field for; buildah build takes the same flags.)
 # Built from the repository root (the pnpm workspace). Runs as a non-root user on a read-only root filesystem; secrets
 # arrive as environment variables (a Kubernetes Secret).
-FROM node:26-slim AS build
+FROM docker.io/library/node:26-slim AS build
 WORKDIR /app
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
@@ -15,7 +15,7 @@ COPY apps/site apps/site
 RUN pnpm --filter @internetadventurer/web build && pnpm --filter @internetadventurer/site build \
  && pnpm install --frozen-lockfile --prod --filter @internetadventurer/site
 
-FROM node:26-slim
+FROM docker.io/library/node:26-slim
 ENV NODE_ENV=production PORT=3000 QUEUE_MODE=local
 WORKDIR /app/apps/site
 COPY --from=build --chown=node:node /app/node_modules /app/node_modules

@@ -1,0 +1,37 @@
+// @purpose Renovate: keeps every stack current with weekly grouped pull requests (pnpm, mise, Python, GitHub Actions,
+//          the container and compose images).
+// @why     Replaces Dependabot. Renovate also reads mise.toml, so Node, pnpm and Python move together (the repository's rule),
+//          and it runs on Mend's side, not in GitHub Actions, so it keeps working while Actions is paused. Nothing merges
+//          on its own: run `mise run check` on the branch before merging.
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: ["config:recommended", ":dependencyDashboard", ":semanticCommitsDisabled"],
+  schedule: ["before 6am on monday"],
+  prConcurrentLimit: 5,
+  // let a release settle before proposing it (a yanked or compromised version rarely survives three days)
+  minimumReleaseAge: "3 days",
+  lockFileMaintenance: { enabled: true, schedule: ["before 6am on the first day of the month"] },
+  packageRules: [
+    {
+      description: "Minor and patch updates of packages: one pull request",
+      matchManagers: ["npm", "pep621", "pep723"],
+      matchUpdateTypes: ["minor", "patch"],
+      groupName: "minor and patch",
+    },
+    {
+      description: "The toolchain moves together: mise.toml, .node-version and package.json engines and packageManager",
+      matchDepNames: ["node", "pnpm", "python"],
+      groupName: "toolchain",
+    },
+    {
+      description: "GitHub Actions: one pull request",
+      matchManagers: ["github-actions"],
+      groupName: "GitHub Actions",
+    },
+    {
+      description: "Held at 0.11.0: 0.11.1 broke the 'delete all best-of lists and recreate' journey. Lift once a newer version passes e2e.",
+      matchPackageNames: ["@vercel/queue"],
+      enabled: false,
+    },
+  ],
+}

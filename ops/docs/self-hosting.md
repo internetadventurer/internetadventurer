@@ -34,8 +34,9 @@ DATABASE_URL=… BETTER_AUTH_URL=https://your.site BETTER_AUTH_SECRET=… pnpm r
 DATABASE_URL=… BETTER_AUTH_URL=https://your.site BETTER_AUTH_SECRET=… pnpm start      # :3000
 ```
 
-Container, from the repository root: `docker build -f apps/site/deploy/Containerfile -t ghcr.io/<owner>/internetadventurer:<sha> .` (or run the
-**Container image** workflow by hand once GitHub Actions is back: it builds and pushes to GHCR; it never runs on its own). Kubernetes: the chart in
+Container, from the repository root: `podman build --format docker -f apps/site/deploy/Containerfile -t ghcr.io/<owner>/internetadventurer:<sha> .`
+(`--format docker` keeps the health check; `buildah build` and `docker build` take the same file). Or run the **Container image**
+workflow by hand once GitHub Actions is back: it builds with Buildah, pushes to GHCR with build provenance, and never runs on its own. Kubernetes: the chart in
 `apps/site/deploy/helm/internetadventurer` (values: image, `siteUrl`, `ownerEmail`, `existingSecret`); the cluster, database,
 storage and secrets for Hetzner and Google are in `ops/infra/kubernetes/`.
 

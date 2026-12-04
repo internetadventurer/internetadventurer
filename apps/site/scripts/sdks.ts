@@ -829,7 +829,7 @@ export function files(): Record<string, string> {
       exports: { ".": { types: "./dist/index.d.ts", import: "./dist/index.js" } }, files: ["dist", "README.md"], sideEffects: false,
       engines: { node: ">=20" }, homepage: `${ORIGIN}/platform/documentation`, keywords: ["internetadventurer", "travel", "check-ins", "api", "sdk"],
       scripts: { build: "tsc -p tsconfig.json", test: "npm run build && node --test test/*.test.mjs", prepublishOnly: "npm test" },
-      devDependencies: { typescript: "^7.0.0" },
+      devDependencies: { typescript: "7.1.0-beta" },
     }),
     "sdks/typescript/tsconfig.json": json({ compilerOptions: { target: "es2022", module: "es2022", moduleResolution: "bundler", lib: ["es2022", "dom", "dom.iterable", "dom.asynciterable"],
       strict: true, declaration: true, outDir: "dist", rootDir: "src", skipLibCheck: true }, include: ["src"] }),
