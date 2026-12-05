@@ -4,7 +4,7 @@
  */
 export type Party = { name: string; site: string; console?: string; keys?: string; billing?: string };
 export const PARTIES: Record<string, Party> = {
-  vercel: { name: "Vercel", site: "https://vercel.com", console: "https://vercel.com/dustin-whittle/internetadventurer-com", keys: "https://vercel.com/account/settings/tokens", billing: "https://vercel.com/dustin-whittle/~/usage" },
+  vercel: { name: "Vercel", site: "https://vercel.com", console: "https://vercel.com/dustin-whittle/internetadventurer", keys: "https://vercel.com/account/settings/tokens", billing: "https://vercel.com/dustin-whittle/~/usage" },
   neon: { name: "Neon", site: "https://neon.tech", console: "https://console.neon.tech", billing: "https://console.neon.tech/app/billing" },
   cloudflare: { name: "Cloudflare R2", site: "https://developers.cloudflare.com/r2/", console: "https://dash.cloudflare.com/?to=/:account/r2/overview", keys: "https://dash.cloudflare.com/?to=/:account/r2/api-tokens", billing: "https://dash.cloudflare.com/?to=/:account/billing" },
   resend: { name: "Resend", site: "https://resend.com", console: "https://resend.com/emails", keys: "https://resend.com/api-keys", billing: "https://resend.com/settings/billing" },

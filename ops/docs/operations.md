@@ -300,7 +300,7 @@ and `ia offline` show how much is saved. What it can't cover: Vercel itself or R
 `backup`, `storage`, `cleanup`, `tokens`, `content`, `api` for anything else under `/api/v1/admin/`, plus `check` (the
 checks that gate a deploy, without the ops checks) and `deploy` (check, then push `main`). It authenticates with a personal ops token (Admin › Operations › Ops tokens;
 shown once, stored as a SHA-256 hash; works on the admin API only; `ia login` keeps it in the macOS keychain).
-`--url https://internetadventurer-com.vercel.app` targets the Vercel host; `--direct` runs the same routes in-process
+`--url https://internetadventurer.vercel.app` targets the Vercel host; `--direct` runs the same routes in-process
 against `DATABASE_URL` for when the app itself is down.
 
 ## 10. Runbook

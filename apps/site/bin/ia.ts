@@ -30,7 +30,7 @@
  *   ia check                         every check (types, unused code, build, unit and end-to-end tests)
  *   ia deploy                        `ia check`, then push main (Vercel deploys it); nothing ships unless all pass
  *
- * Options: --url (default $IA_URL or https://internetadventurer.com; dev: https://internetadventurer-com.vercel.app),
+ * Options: --url (default $IA_URL or https://internetadventurer.com; dev: https://internetadventurer.vercel.app),
  * --json (raw output), --direct. The token comes from $IA_TOKEN, the keychain, or ~/.config/internetadventurer/ia.json.
  */
 import { execFileSync, spawnSync } from "node:child_process";
@@ -39,7 +39,7 @@ import { homedir, platform } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
 
-const PROD = "https://internetadventurer.com", DEV = "https://internetadventurer-com.vercel.app";
+const PROD = "https://internetadventurer.com", DEV = "https://internetadventurer.vercel.app";
 const SERVICE = "internetadventurer", ACCOUNT = "ia-ops-token";
 const CONFIG = join(homedir(), ".config", "internetadventurer", "ia.json");
 

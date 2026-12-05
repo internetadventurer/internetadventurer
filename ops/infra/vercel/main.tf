@@ -1,7 +1,7 @@
 # @purpose The Vercel project for internetadventurer.com: region, Node, Git deploys, domains, and the non-secret settings.
 # @why  These were set by hand in the dashboard; declaring them makes a change a reviewed diff and a lost project rebuildable. Secrets stay out (see variables.tf).
 resource "vercel_project" "app" {
-  name                       = "internetadventurer-com"
+  name                       = "internetadventurer"
   framework                  = null # the app's own build (vercel.json), not a framework preset
   node_version               = "26.x"
   serverless_function_region = "iad1"

@@ -222,7 +222,7 @@ Nothing ships unless all of these pass. GitHub Actions is paused (billing), so t
 ## Deploying
 
 **Vercel is the primary.** It builds from Root Directory `apps/site`, with files outside it included. Pushing to `main` deploys to production at
-[internetadventurer.com](https://internetadventurer.com) (the Vercel host is internetadventurer-com.vercel.app); the
+[internetadventurer.com](https://internetadventurer.com) (the Vercel host is internetadventurer.vercel.app); the
 build runs migrations, builds the app and writes deploy-time snapshots and prerendered pages. Branches get previews.
 Nothing checks a push for you, so run `mise run check` first; `ia deploy` runs `ia check`, then pushes.
 

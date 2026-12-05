@@ -7,7 +7,7 @@ variable "team_id" {
 }
 
 variable "project_id" {
-  description = "Id of the existing internetadventurer-com project, adopted by imports.tf."
+  description = "Id of the existing internetadventurer project, adopted by imports.tf."
   type        = string
 }
 
