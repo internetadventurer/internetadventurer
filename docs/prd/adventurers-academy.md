@@ -33,6 +33,7 @@ A public section of short, sourced guides, each linked to the tool that does the
 | On the road | Staying safe; local laws and customs; getting around; sharing your location with your circle |
 | When things go wrong | Lost or stolen passport; lost phone or wallet; missed or cancelled flight; medical emergency; arrest or legal trouble; natural disaster or unrest; a travel companion goes missing; each with who to call, what to expect, and the steps |
 | Kinds of travellers | First trip abroad; solo; families with children; older travellers; travellers with disabilities; LGBTQ+ travellers; women travelling alone; students; business travellers; digital nomads; people moving abroad; road trippers; backpackers |
+| Extreme and outdoor sports | Training and certification, gear, weather, insurance that covers the sport, local rules, rescue ([sports-explore.md](sports-explore.md) SX8) |
 | Become an expert | Packing light; loyalty and points basics (no affiliate links); travel hacking you can do for free; keeping a travel record; giving back (adding places and fixes to open data) |
 
 Each guide: plain words, short steps, sources linked and dated, "what Internet Adventurer does for you" at the end
