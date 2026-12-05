@@ -1,4 +1,5 @@
 import { ImportsCard } from "~/components/Imports";
+import { FoursquareExportCard } from "~/components/FoursquareExport";
 import { PhotoLibrariesCard } from "~/components/PhotoLibraries";
 import { SavedListsCard } from "~/components/SavedLists";
 import { StravaCard } from "~/components/Strava";
@@ -72,6 +73,7 @@ export default function Account() {
         <DevicesCard />
         {/* members only (the API answers pending accounts 403); anyone can still subscribe on the newsletter page */}
         <Show when={u().status === "approved"}><NewsletterCard /></Show>
+        <FoursquareExportCard />
         <ImportsCard />
         <PhotoLibrariesCard />
         <LiveUpdatesCard />

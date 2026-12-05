@@ -3,6 +3,7 @@
  * then sends points in numbered batches; a batch already received is skipped, so an interrupted import resumes where it
  * stopped. Points are stored with src "import:<id>", so one import can be removed without touching anything else:
  * deleting hides them at once, and the nightly compaction rewrites the months they were in (points-history.ts).
+ * A Foursquare export (kind foursquare_export) sends check-ins and liked places instead (foursquare-export.ts).
  */
 import { randomBytes } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
@@ -10,9 +11,10 @@ import { HTTPException } from "hono/http-exception";
 import { queryRows, withMember } from "../db/client.js";
 import { imports } from "../db/schema.js";
 import { ingest, type Point } from "./points.js";
+import { removeExport, storeExport } from "./foursquare-export.js";
 
-export const IMPORT_KINDS = ["google_records", "google_timeline", "google_ios", "google_edits", "google_semantic", "gpx", "kml", "geojson", "csv", "arc"] as const;
-const MAX_BATCH = 5000;
+export const IMPORT_KINDS = ["google_records", "google_timeline", "google_ios", "google_edits", "google_semantic", "gpx", "kml", "geojson", "csv", "arc", "foursquare_export"] as const;
+const MAX_BATCH = 5000, EXPORT_BATCH = 1000;
 const now = () => Math.floor(Date.now() / 1000);
 const bad = (m: string, s: 400 | 404 | 409 = 400) => new HTTPException(s, { message: m });
 export const srcOf = (id: string) => `import:${id}`;
@@ -32,13 +34,22 @@ export async function start(uid: string, b: { kind?: string; name?: string; byte
 
 /** One batch: [t, lat, lng, acc?, alt?, speed?] rows. */
 export async function batch(uid: string, id: string, seq: number, rows: unknown) {
-  const [imp] = await withMember(uid, (tx) => queryRows(tx, sql`select state, cursor from imports where user_id = ${uid} and id = ${id}`));
+  const [imp] = await withMember(uid, (tx) => queryRows(tx, sql`select kind, state, cursor from imports where user_id = ${uid} and id = ${id}`));
   if (!imp) throw bad("No such import.", 404);
   if (imp.state !== "running") throw bad("This import is finished.", 409);
   if (!Number.isInteger(seq) || seq < 0) throw bad("Send seq, the batch number from 0.");
   if (seq <= imp.cursor) return { skipped: true, cursor: imp.cursor };
   if (seq !== imp.cursor + 1) throw bad(`Send batch ${imp.cursor + 1} next.`, 409);
   if (!Array.isArray(rows) || rows.length > MAX_BATCH) throw bad(`Send up to ${MAX_BATCH} points a batch.`);
+  if (imp.kind === "foursquare_export") {
+    if (rows.length > EXPORT_BATCH) throw bad(`Send up to ${EXPORT_BATCH} check-ins a batch.`);
+    return withMember(uid, async (tx) => {
+      const r = await storeExport(tx, id, rows);
+      await tx.execute(sql`update imports set cursor = ${seq}, received = received + ${rows.length}, added = added + ${r.added},
+        first_t = least(first_t, ${r.first}), last_t = greatest(last_t, ${r.last}) where user_id = ${uid} and id = ${id}`);
+      return { cursor: seq, added: r.added, likes: r.likes };
+    });
+  }
   const ps: Point[] = [];
   for (const r of rows as any[]) {
     if (!Array.isArray(r)) continue;
@@ -72,6 +83,8 @@ export const list = (uid: string) => withMember(uid, (tx) => queryRows(tx, sql`s
 export async function remove(uid: string, id: string) {
   const r = await withMember(uid, async (tx) => {
     const u = await tx.update(imports).set({ state: "deleting" }).where(and(eq(imports.userId, uid), eq(imports.id, id))).returning({ id: imports.id });
+    if (u.length) await removeExport(tx, id);
+    if (u.length) await tx.execute(sql`insert into kv(k, v) values ('data_version', '1') on conflict (user_id, k) do update set v = (coalesce(nullif(kv.v, ''), '0')::numeric + 1)::text`);
     if (u.length) await tx.execute(sql`delete from points where user_id = ${uid} and src = ${srcOf(id)}`);
     if (u.length) await tx.execute(sql`delete from held_out where kind = 'point' and ref like ${`${srcOf(id)}@%`}`);
     return u.length;

@@ -70,12 +70,12 @@ export function ImportsCard() {
         <Show when={msg()}><p role="status" class="rounded-xl bg-surface px-3 py-2">{msg()}</p></Show>
         <Show when={list.data?.imports?.length}>
           <ul class="divide-y text-xs"><For each={list.data.imports.filter((i: any) => i.kind !== "strava")}>{(i: any) => <li class="flex flex-wrap items-center gap-2 py-1.5">
-            <span class="font-medium">{i.name}</span><span class="text-muted">{KIND_LABEL[i.kind as Kind] ?? i.kind} · {n(i.added)} points
+            <span class="font-medium">{i.name}</span><span class="text-muted">{i.kind === "foursquare_export" ? "Foursquare export" : KIND_LABEL[i.kind as Kind] ?? i.kind} · {n(i.added)} {i.kind === "foursquare_export" ? "check-ins" : "points"}
               {i.first_t ? ` · ${date(i.first_t)} to ${date(i.last_t)}` : ""} · {i.state === "running" ? "unfinished: choose the file again to resume" : i.state === "deleting" ? "removing…" : `imported ${date(i.finished_at)}`}</span>
             <Show when={i.state !== "deleting"}>{(() => { const [sure, setSure] = createSignal(false);
               return <button type="button" class={`ml-auto hover:underline ${sure() ? "font-semibold text-danger" : "text-muted"}`} onBlur={() => setSure(false)}
                 onClick={async () => { if (!sure()) return setSure(true); await del(`/api/v1/imports/${i.id}`); qc.invalidateQueries({ queryKey: ["imports"] }); }}>
-                {sure() ? `Remove its ${n(i.added)} points?` : "Remove"}</button>; })()}</Show></li>}</For></ul>
+                {sure() ? `Remove its ${n(i.added)} ${i.kind === "foursquare_export" ? "check-ins" : "points"}?` : "Remove"}</button>; })()}</Show></li>}</For></ul>
         </Show>
       </CardContent></Card>
   );

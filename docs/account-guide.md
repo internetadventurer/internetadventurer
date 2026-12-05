@@ -6,6 +6,9 @@ is the formal version; if the two ever disagree, the policy wins.
 ## What we keep, and where it comes from
 - **From Foursquare, with your permission:** your checkins, lists, saved places, tips and photo references. Foursquare owns
   this data; we keep a working copy so the site can show it to you, and refresh it from Foursquare.
+- **From your Foursquare export:** Account › Import your Foursquare export takes the zip Foursquare sends when you ask
+  for your data. It's read in your browser; only your check-ins and liked places are sent, never photos or contact
+  details. Check-ins you already have aren't doubled, and you can remove the import later.
 - **What we work out:** countries, cities, trips, homes, scores and stats. Trips and homes are only ever shown to you.
 - **Open place facts:** neighborhoods and landmarks for the *places* you've been, from OpenStreetMap, Overture Maps and
   Foursquare Open Source Places. We look them up by the place's coordinates, never by who visited.
