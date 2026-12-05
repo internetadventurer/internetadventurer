@@ -15,6 +15,7 @@ import { stateGet, stateSet } from "./settings.js";
 import * as storage from "./storage.js";
 
 const API = "https://api.vercel.com";
+// A sandbox command runs at most 5 h (the API's limit), so no job's hours may pass 5.
 // Pro rates in iad1 (vercel.com/docs/sandbox/pricing, Sep 2026): $0.128 per active vCPU-hour, $0.0212 per GB-hour of
 // memory (2 GB per vCPU, billed for the whole run). The worst case counts the CPU as busy the whole time.
 const CPU_HOUR = 0.128, GB_HOUR = 0.0212;
@@ -31,8 +32,9 @@ async function bucket() {
 const noKeys = () => (storage.hasKeys("primary") ? null : "the primary bucket's keys (S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY) are not set");
 export const JOBS: Record<string, Job> = {
   places: {
-    title: "Open places enrichment (Foursquare OS Places, Overture, Nominatim)", vcpus: 2, hours: 5.25,
-    command: (o) => ["uv", "run", "ops/jobs/places/enrich.py", "--minutes", "300", ...(o.only ? ["--only", o.only] : [])],
+    // a sandbox command is capped at 5 h, so the job, its Nominatim budget and the wrapper's own limit all sit under it
+    title: "Open places enrichment (Foursquare OS Places, Overture, Nominatim)", vcpus: 2, hours: 4.75,
+    command: (o) => ["uv", "run", "ops/jobs/places/enrich.py", "--minutes", "255", ...(o.only ? ["--only", o.only] : [])],
     // Mapbox is paid: its key goes in only when that source is asked for by name
     env: async (o) => ({ HF_TOKEN: env("HF_TOKEN"), NOMINATIM_EMAIL: env("NOMINATIM_EMAIL"), ...(o.only === "mapbox" ? { MAPBOX_SECRET_TOKEN: env("MAPBOX_SECRET_TOKEN") } : {}) }),
   },
@@ -51,7 +53,7 @@ export const JOBS: Record<string, Job> = {
   },
 };
 
-type Run = { job: string; session: string | null; started: number; finished?: number; code?: number; tail?: string; reserved: number; cost?: number; error?: string };
+type Run = { job: string; session: string | null; started: number; finished?: number; code?: number; tail?: string; progress_at?: number; reserved: number; cost?: number; error?: string };
 type State = { month: string; spent: number; runs: Record<string, Run> };
 const month = () => new Date().toISOString().slice(0, 7);
 async function state(): Promise<State> {
@@ -82,14 +84,14 @@ export async function start(job: string, opts: Opts = {}, oidc?: string | null):
   if (!d) return { ok: false, message: `No job called ${job}.` };
   if (!setting<boolean>("jobs.sandbox")) return { ok: false, message: "Data jobs are off. Turn on “Run data jobs in Vercel Sandbox” in Admin › Settings (paid compute, capped monthly)." };
   const why = d.skip?.(); if (why) return { ok: false, message: `Skipped ${d.title}: ${why}.` };
-  const s = await state(), now = Date.now();
+  const s = await settleStale(await state()), now = Date.now();
   const running = s.runs[job];
   if (running && !running.finished && now - running.started < d.hours * 3600_000) return { ok: false, message: `${d.title} is already running (started ${new Date(running.started).toISOString()}).` };
   const reserve = costOf(d.vcpus, d.hours), cap = (setting<number>("jobs.monthly_usd") || 0);
   if (s.spent + reserve > cap) return { ok: false, message: `This month's data jobs have reserved $${s.spent.toFixed(2)} of $${cap}; ${d.title} could cost up to $${reserve}. Raise the cap or wait for next month.` };
   const a = auth(oidc);
   if (!a?.team || !a.project) return { ok: false, message: "No Vercel credentials for Sandbox: the function's OIDC token, or VERCEL_TOKEN with VERCEL_TEAM_ID and VERCEL_PROJECT_ID." };
-  const jobEnv = Object.fromEntries(Object.entries({ ...(await d.env(opts)), SITE_URL: siteUrl(), CRON_SECRET: env("CRON_SECRET"), JOB: job })
+  const jobEnv = Object.fromEntries(Object.entries({ ...(await d.env(opts)), SITE_URL: siteUrl(), CRON_SECRET: env("CRON_SECRET"), JOB: job, JOB_SECONDS: String(Math.round(d.hours * 3600)) })
     .filter((e): e is [string, string] => typeof e[1] === "string" && e[1] !== ""));
   // reserve first, so two starts at once can't both fit under the cap
   s.spent = Math.round((s.spent + reserve) * 100) / 100;
@@ -116,10 +118,12 @@ export async function start(job: string, opts: Opts = {}, oidc?: string | null):
   }
 }
 
-/** The script's report (cron secret): settle the run's cost to its real length, keep the log's tail, stop the sandbox. */
-export async function done(job: string, code: number, tail: string, oidc?: string | null) {
+/** The script's report (cron secret). A progress update (final false) keeps the log's latest tail; the final one settles
+ * the run's cost to its real length, keeps the tail and stops the sandbox. */
+export async function done(job: string, code: number, tail: string, oidc?: string | null, final = true) {
   const d = JOBS[job], s = await state(), run = s.runs[job];
   if (!d || !run || run.finished) return { ok: false };
+  if (!final) { s.runs[job] = { ...run, tail: tail.slice(-2000), progress_at: Date.now() }; await stateSet("sandbox_jobs", s); return { ok: true }; }
   const hours = Math.min(d.hours, (Date.now() - run.started) / 3600_000), cost = costOf(d.vcpus, Math.max(1 / 60, hours));
   s.spent = Math.max(0, Math.round((s.spent - run.reserved + cost) * 100) / 100);
   s.runs[job] = { ...run, finished: Date.now(), code, tail: tail.slice(-2000), cost };
@@ -129,9 +133,26 @@ export async function done(job: string, code: number, tail: string, oidc?: strin
   return { ok: true, cost };
 }
 
+/** A run past its sandbox's limit that never reported back (the report failed, or the sandbox was stopped) is settled
+ * at its full limit, the most it could have cost, and says so. */
+async function settleStale(s: State) {
+  let changed = false;
+  for (const [job, run] of Object.entries(s.runs)) {
+    const d = JOBS[job];
+    if (!d || run.finished || Date.now() - run.started < (d.hours + 0.5) * 3600_000) continue;
+    const cost = costOf(d.vcpus, d.hours + 0.25);
+    s.spent = Math.max(0, Math.round((s.spent - run.reserved + cost) * 100) / 100);
+    s.runs[job] = { ...run, finished: run.started + Math.round((d.hours + 0.25) * 3600_000), cost,
+      error: "stopped at its time limit without reporting back; charged at its limit" };
+    changed = true;
+  }
+  if (changed) await stateSet("sandbox_jobs", s);
+  return s;
+}
+
 /** For Admin › Data: the switch, the cap, this month's spend and each job's last run. */
 export async function status() {
-  const s = await state();
+  const s = await settleStale(await state());
   return { on: Boolean(setting<boolean>("jobs.sandbox")), cap: (setting<number>("jobs.monthly_usd") || 0), month: s.month, spent: s.spent,
     jobs: Object.entries(JOBS).map(([id, d]) => ({ id, title: d.title, max_usd: costOf(d.vcpus, d.hours), skip: d.skip?.() ?? null, last: s.runs[id] ?? null })) };
 }

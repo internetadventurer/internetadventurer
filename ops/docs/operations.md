@@ -262,7 +262,7 @@ and Data freshness has Import now.
 |---|---|---|
 | Sync steps, research, backups, master roll-up, media archive, cost meter, weekly clean-up, deleted-account scrub | Vercel Cron → `/api/v1/vercel/cron/schedule` | every 30 minutes |
 | The world's places (UNESCO in full, park systems, trails, Park Service details), then a slice of the reference | Vercel Cron → `/api/v1/vercel/reference` (its own function, up to 300 s) | hourly, at :41 |
-| Open places enrichment (2 vCPU, up to 5¼ h, at most $1.79) | Vercel Cron → `/api/v1/vercel/jobs/places` → Vercel Sandbox (or `uv run ops/jobs/places/enrich.py` on a Mac) | monthly, 7th |
+| Open places enrichment (2 vCPU, up to 4¾ h, at most $1.62) | Vercel Cron → `/api/v1/vercel/jobs/places` → Vercel Sandbox (or `uv run ops/jobs/places/enrich.py` on a Mac) | monthly, 7th |
 | Protomaps planet to R2 (2 vCPU, up to 4 h, at most $1.36; only when Admin › Settings › Map › Protomaps tiles is set) | Vercel Cron → `/api/v1/vercel/jobs/tiles` → Vercel Sandbox | monthly, 3rd |
 | Foursquare Open Source Places (the whole world) to R2 (8 vCPU, up to 5 h, at most $6.82) | Vercel Cron → `/api/v1/vercel/jobs/fsq_os` → Vercel Sandbox (or `uv run ops/jobs/places/fsq_os_to_r2.py`) | monthly, 12th |
 | External link audit | `mise run links` | before a release, by hand |
@@ -270,7 +270,9 @@ and Data freshness has Import now.
 
 The data jobs need Admin › Settings › Operations › Run data jobs in Vercel Sandbox on (paid compute, off by default). A job
 starts only if its most it could cost fits under the monthly cap (default $10); when it ends, `ops/jobs/sandbox-run.sh` reports back,
-the run is charged for its real length (most are far below the most), and the sandbox stops. Admin › Data shows each
+the run is charged for its real length (most are far below the most), and the sandbox stops. A sandbox command runs at most 5 hours, so each job's limit sits under that; the job gets
+five minutes less, so the wrapper always reports. While a job runs it sends the end of its log every 10 minutes (the
+sandbox's own log is gone once it stops), and a run that never reports is settled at its limit and flagged. Admin › Data shows each
 job's last run, its exit code and the end of its log. GitHub Actions stays paused (billing): CI runs locally with `mise run check`.
 
 ## 9. The admin dashboard

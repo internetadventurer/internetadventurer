@@ -44,7 +44,7 @@ export function systemRoutes() {
     cronOnly(c);
     const b = await c.req.json().catch(() => ({}));
     if (typeof b.job !== "string" || !Number.isInteger(b.code)) return c.json({ detail: "Send {job, code, tail}." }, 400);
-    return c.json(await (await import("../features/jobs.js")).done(b.job, b.code, String(b.tail ?? ""), c.req.header("x-vercel-oidc-token")));
+    return c.json(await (await import("../features/jobs.js")).done(b.job, b.code, String(b.tail ?? ""), c.req.header("x-vercel-oidc-token"), b.final !== false));
   });
   // the long reference refresh (api/v1/vercel/reference.ts, up to 300 s, hourly): the world's designated places, then the rest
   app.get("/api/v1/vercel/reference", async (c) => {

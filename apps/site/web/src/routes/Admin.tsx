@@ -799,8 +799,8 @@ function OpenDataPanel() {
                 <li><span class="font-medium">{x.title}</span> · at most ${x.max_usd}
                   {x.skip ? ` · skipped: ${x.skip}` : ""}
                   {x.last ? (x.last.finished
-                    ? ` · last run ${ago(Math.floor(x.last.finished / 1000))}: ${x.last.error ? `didn't start (${x.last.error})` : `exit ${x.last.code}, $${x.last.cost}`}`
-                    : ` · running since ${ago(Math.floor(x.last.started / 1000))}`) : " · never run"}
+                    ? ` · last run ${ago(Math.floor(x.last.finished / 1000))}: ${x.last.error ? (x.last.cost ? `${x.last.error} ($${x.last.cost})` : `didn't start (${x.last.error})`) : `exit ${x.last.code}, $${x.last.cost}`}`
+                    : ` · running since ${ago(Math.floor(x.last.started / 1000))}${x.last.progress_at ? `, last heard from ${ago(Math.floor(x.last.progress_at / 1000))}` : ""}`) : " · never run"}
                   <Show when={x.last?.tail}><pre class="mt-1 max-h-24 overflow-auto rounded-lg bg-surface p-2 text-[11px]">{x.last.tail}</pre></Show>
                 </li>)}</For>
             </ul>
