@@ -589,6 +589,8 @@ test("passport, year in review, time machine, bingo, labs and your travel person
   await page.goto("/story");
   await expect(page.getByTestId("personality")).toContainText("The ");
   await page.goto("/");
+  // the play strip renders when it comes near the screen
+  await page.getByTestId("play-strip-slot").scrollIntoViewIfNeeded();
   await expect(page.getByTestId("play-strip")).toBeVisible();
 });
 
@@ -1755,6 +1757,7 @@ test("publishing: a trip becomes a journey, an editor asks for changes then appr
   await expect(reader.getByTestId("journey-view")).toContainText("We walked the ridge at dawn.");
   // it's on the homepage too, with a random day from it
   await reader.goto("/");
+  await reader.getByTestId("latest-journeys-slot").scrollIntoViewIfNeeded();
   await expect(reader.getByTestId("latest-journeys")).toContainText("Hills in spring");
   await expect(reader.getByTestId("random-day")).toContainText("From “Hills in spring”");
   await reader.goto(url);

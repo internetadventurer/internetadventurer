@@ -39,7 +39,7 @@ function PublicHome() {
         </div>
       </Show>
       <Welcome />
-      <NearView minHeight={320} margin="150px 0px"><LatestJourneys /></NearView>
+      <NearView minHeight={320} margin="150px 0px" testid="latest-journeys-slot"><LatestJourneys /></NearView>
       <NearView minHeight={420} margin="150px 0px"><PlayStrip /></NearView>
     </>
   );

@@ -133,7 +133,7 @@ export default function Dashboard() {
       <Show when={t().checkins} fallback={<Card class="p-10 text-center"><p class="text-lg font-semibold">No checkins yet</p><p class="text-muted">Your first sync is running; follow it on your <Link to="/account" class="text-sky-ink">Account</Link> page.</p></Card>}>
         <Show when={q.data?.headline?.reach}><Headline h={q.data.headline} name={ses.data?.user?.name} hero={false} /></Show>
         <MyHomes class="mt-6" />
-        <NearView minHeight={420}><PlayStrip /></NearView>
+        <NearView minHeight={420} testid="play-strip-slot"><PlayStrip /></NearView>
 
         <Card><CardHeader title="Every day, every year" subtitle="Daily checkins (local time). Pick a year; click a day to explore that year." />
           <CardContent><CalendarHeatmap data={g().calendar} onDay={(d) => go({ year: d.slice(0, 4) })} /></CardContent></Card>
