@@ -42,40 +42,33 @@ export default function Dashboard() {
   const t = () => s()?.totals ?? {};
   const go = (search: Record<string, string>) => navigate({ to: "/checkins", search });
 
+  // one axis per chart: two measures of different scale are two charts on a shared x, never a second y-axis
+  const years = () => s().years.map((r: any) => r.y);
+  const pickYear = (_: any, els: any[]) => els.length && go({ year: s().years[els[0].index].y });
   const yearsCfg = () => ({
     type: "bar" as const,
-    data: {
-      labels: s().years.map((r: any) => r.y),
-      datasets: [
-        { type: "bar" as const, label: "Checkins", data: s().years.map((r: any) => r.n), yAxisID: "y", borderRadius: 6,
-          backgroundColor: brand("chart-1") },
-        { type: "line" as const, label: "Countries visited", data: s().years.map((r: any) => r.countries), yAxisID: "y1",
-          borderColor: brand("chart-3"), backgroundColor: brand("chart-3"), tension: 0.35, pointRadius: 3 },
-        { type: "line" as const, label: "New countries", data: s().years.map((r: any) => r.new_countries), yAxisID: "y1",
-          borderColor: brand("chart-2"), backgroundColor: brand("chart-2"), tension: 0.35, pointRadius: 3, borderDash: [4, 4] },
-      ],
-    },
-    options: {
-      interaction: { mode: "index" as const, intersect: false },
-      scales: { y: { grid: { display: false } }, y1: { position: "right" as const, grid: { display: false } }, x: { grid: { display: false } } },
-      onClick: (_: any, els: any[]) => els.length && go({ year: s().years[els[0].index].y }),
-    },
+    data: { labels: years(), datasets: [{ label: "Checkins", data: s().years.map((r: any) => r.n), borderRadius: 4, backgroundColor: brand("chart-1") }] },
+    options: { plugins: { legend: { display: false } }, scales: { y: { grid: { display: false }, beginAtZero: true }, x: { grid: { display: false } } }, onClick: pickYear },
   });
-  const cumCfg = () => {
+  const countriesCfg = () => ({
+    type: "line" as const,
+    data: { labels: years(), datasets: [
+      { label: "Countries visited", data: s().years.map((r: any) => r.countries), borderColor: brand("chart-3"), backgroundColor: brand("chart-3"), tension: 0.35, pointRadius: 3, borderWidth: 2 },
+      { label: "New countries", data: s().years.map((r: any) => r.new_countries), borderColor: brand("chart-2"), backgroundColor: brand("chart-2"), tension: 0.35, pointRadius: 3, borderWidth: 2, borderDash: [4, 4] },
+    ] },
+    options: { interaction: { mode: "index" as const, intersect: false }, scales: { y: { grid: { display: false }, beginAtZero: true }, x: { grid: { display: false } } }, onClick: pickYear },
+  });
+  const cumCfg = (label: string, key: string, step: Parameters<typeof brand>[0]) => () => {
     const c = g().cumulative;
     const every = Math.max(1, Math.floor(c.months.length / 400));
     const idx = c.months.map((_: string, i: number) => i).filter((i: number) => i % every === 0 || i === c.months.length - 1);
-    const mk = (label: string, key: string, color: string, axis: string) => ({
-      label, data: idx.map((i: number) => c[key][i]), borderColor: color, backgroundColor: color + "22", fill: axis === "y",
-      tension: 0.3, pointRadius: 0, borderWidth: 2.5, yAxisID: axis,
-    });
+    const color = brand(step);
     return {
       type: "line" as const,
       data: { labels: idx.map((i: number) => c.months[i]),
-        datasets: [mk("Unique places", "places", brand("chart-1"), "y"), mk("Cities", "cities", brand("chart-2"), "y1"), mk("Countries", "countries", brand("chart-3"), "y1")] },
-      options: { interaction: { mode: "index" as const, intersect: false },
-        scales: { x: { ticks: { maxTicksLimit: 10 }, grid: { display: false } }, y: { grid: { display: false } },
-          y1: { position: "right" as const, grid: { display: false } } } },
+        datasets: [{ label, data: idx.map((i: number) => c[key][i]), borderColor: color, backgroundColor: color + "22", fill: true, tension: 0.3, pointRadius: 0, borderWidth: 2 }] },
+      options: { interaction: { mode: "index" as const, intersect: false }, plugins: { legend: { display: false } },
+        scales: { x: { ticks: { maxTicksLimit: 6 }, grid: { display: false } }, y: { grid: { display: false }, beginAtZero: true, ticks: { maxTicksLimit: 3 } } } },
     };
   };
   const distCfg = () => ({
@@ -151,10 +144,22 @@ export default function Dashboard() {
         </div>
 
         <div class="mt-6 grid gap-4 lg:grid-cols-3">
-          <Card class="lg:col-span-2"><CardHeader title="Year by year" subtitle="Checkins (bars), countries visited and newly discovered (lines). Click a year to drill in." />
-            <CardContent><ChartJS config={yearsCfg} height={300} /></CardContent></Card>
-          <Card><CardHeader title="Always discovering" subtitle="Cumulative unique places, cities and countries" />
-            <CardContent><ChartJS config={cumCfg} height={300} /></CardContent></Card>
+          <Card class="lg:col-span-2"><CardHeader title="Year by year" subtitle="Click a year to drill in." />
+            <CardContent>
+              <p class="text-sm font-medium">Checkins</p>
+              <ChartJS config={yearsCfg} height={160} />
+              <p class="mt-4 text-sm font-medium">Countries visited, and new ones</p>
+              <ChartJS config={countriesCfg} height={150} />
+            </CardContent></Card>
+          <Card><CardHeader title="Always discovering" subtitle="Running totals, month by month" />
+            <CardContent>
+              <p class="text-sm font-medium">Unique places</p>
+              <ChartJS config={cumCfg("Unique places", "places", "chart-1")} height={90} />
+              <p class="mt-3 text-sm font-medium">Cities</p>
+              <ChartJS config={cumCfg("Cities", "cities", "chart-2")} height={90} />
+              <p class="mt-3 text-sm font-medium">Countries</p>
+              <ChartJS config={cumCfg("Countries", "countries", "chart-3")} height={90} />
+            </CardContent></Card>
         </div>
 
         <NearView minHeight={520}><LeftToSee /></NearView>

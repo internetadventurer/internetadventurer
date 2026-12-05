@@ -34,6 +34,9 @@ const adminFor = (path: string) => ADMIN_FOR.find(([re]) => re.test(path))?.[1] 
 
 /** Member navigation, grouped: your story, places to go, and your data. Section is the label shown above a group. */
 const ACCOUNT = { to: "/account", label: "Account", icon: Settings };
+/** The brand header's quick links: a member's own atlas, trips and lists; a visitor's public lists. Sources last, always. */
+const MEMBER_LINKS = [{ to: "/atlas", label: "Atlas" }, { to: "/trips", label: "Trips" }, { to: "/lists", label: "Lists" }, { to: "/open/data", label: "Sources" }];
+const VISITOR_LINKS = [{ to: "/worlds-best", label: "The world's best" }, { to: "/places/lists", label: "Best-of lists" }, { to: "/open/data", label: "Sources" }];
 const ADMIN = { to: "/administration", label: "Admin", icon: ShieldCheck };
 const EDITORIAL = { to: "/editorial", label: "Editorial", icon: BookOpen };
 
@@ -290,6 +293,15 @@ export function Layout() {
             <Show when={ses.data?.user}><Link to="/account" aria-label="Account" class="grid h-10 w-10 place-items-center rounded-full text-muted hover:bg-surface"><Settings class="h-[18px] w-[18px]" /></Link></Show>}>
             <a href={LOGIN} class="whitespace-nowrap rounded-full border border-field-border px-3.5 py-2 text-sm font-bold hover:bg-surface">Sign in</a></Show>
         </div>
+        {/* the brand header (wider screens): the four places a member reaches for most, and where the data comes from */}
+        <header class="sticky top-0 z-20 hidden items-center gap-1 border-b bg-paper/85 px-6 py-2 shadow-[var(--shadow-hairline)] backdrop-blur md:flex md:px-10" data-testid="brand-header">
+          <nav aria-label="Quick links" class="flex items-center gap-1 text-sm">
+            <For each={approved(ses.data) ? MEMBER_LINKS : VISITOR_LINKS}>{(l) => (
+              <Link to={l.to as any} class={cn("rounded-full px-3 py-1.5 font-medium hover:bg-surface", active(l.to) ? "bg-surface text-ink" : "text-muted")}
+                aria-current={active(l.to) ? "page" : undefined}>{l.label}</Link>)}</For>
+          </nav>
+          <div class="ml-auto"><SearchButton class="h-9 w-9" /></div>
+        </header>
         <Show when={hub().pages.length > 1}>
           <div class="sticky top-[57px] z-10 flex gap-1.5 overflow-x-auto border-b bg-paper/85 px-3 py-2 backdrop-blur md:hidden" aria-label={`${hub().label} pages`}>
             <For each={hub().pages}>{(p) => <Link to={p.to as any} class={cn("whitespace-nowrap rounded-full px-3.5 py-2 text-xs", active(p.to) ? "bg-action text-on-action" : "bg-surface text-muted")}>{p.label}</Link>}</For>
