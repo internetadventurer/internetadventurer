@@ -529,6 +529,10 @@ async function runTick(end: number) {
     catch (e: any) { failed[k] = nowS(); ran.push(`${k}: error after ${Math.round((Date.now() - t) / 1000)} s: ${String(e?.message ?? e).slice(0, 120)}`); }
     st.failed = failed; await stateSet("reference_progress", st);
   };
+  // the world's designations go first one tick in three: behind the regions and cities backlog they could wait for weeks
+  const worldFirst = Math.floor(Date.now() / 60_000) % 3 === 0;
+  const world = async () => { if (Date.now() < end - 8_000) ran.push(...(await (await import("./world.js")).tick(end - 5_000).catch((e) => ({ ran: [`error: ${String(e?.message ?? e).slice(0, 120)}`] }))).ran.map((l) => `world ${l}`)); };
+  if (worldFirst) await world();
   if (due("countries", 7)) await step("countries", loadCountries);
   for (const k of Object.keys(COUNTS) as (keyof typeof COUNTS)[]) if (due(`count_${k}`, 30)) await step(`count_${k}`, () => loadCount(k));
   for (const [code, prop, unit] of WB) if (due(`wb_${code}`, 30)) await step(`wb_${code}`, () => loadWorldBank(code, prop, unit));
@@ -584,7 +588,7 @@ async function runTick(end: number) {
     ran.push(`local ${id}: ${r === null ? "cut off by the deadline" : JSON.stringify(r)}`);
   }
   // the world's designated places: UNESCO in full, park systems, trails and scenic routes (world.ts), each step on its own
-  if (Date.now() < end - 8_000) ran.push(...(await (await import("./world.js")).tick(end - 5_000).catch((e) => ({ ran: [`error: ${String(e?.message ?? e).slice(0, 120)}`] }))).ran.map((l) => `world ${l}`));
+  if (!worldFirst) await world();
   // boundaries: a dozen a tick, while there's time
   if (Date.now() < end - 8_000) await step("shapes", () => loadShapes(12));
   if (Date.now() < end - 6_000) ran.push(`links: ${JSON.stringify(await checkLinks(end - 3_000))}`);
