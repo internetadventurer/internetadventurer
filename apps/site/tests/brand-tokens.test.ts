@@ -83,4 +83,10 @@ describe("brand tokens", () => {
   it("the chart steps pass the same rules as every other token, and there are five", () => {
     expect(Object.keys(tokens.local).filter((k) => k.startsWith("chart-"))).toHaveLength(5);
   });
+
+  it("the phone app's palette is a faithful copy: same version, same values in both themes", () => {
+    const app = JSON.parse(readFileSync("../mobile/src/lib/palette.json", "utf8"));
+    expect(app.version).toBe(tokens.version);
+    for (const [k, v] of Object.entries(app)) if (!k.startsWith("@") && k !== "version") expect([k, v]).toEqual([k, all[k]]);
+  });
 });

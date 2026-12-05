@@ -17,7 +17,7 @@
     "android": {
       "package": "com.internetadventurer.app",
       "adaptiveIcon": {
-        "backgroundColor": "#5B4BFF",
+        "backgroundColor": "#14344f",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -51,7 +51,7 @@
       "image": "./assets/splash-icon.png",
       "imageWidth": 160,
       "resizeMode": "contain",
-      "backgroundColor": "#0E0B24"
+      "backgroundColor": "#14344f"
     }
   }
 }

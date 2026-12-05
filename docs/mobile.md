@@ -13,10 +13,11 @@ can do. It's a public client: OAuth 2.1 with PKCE in the system browser, no clie
 | Screen | File | API |
 |---|---|---|
 | Sign in | `src/app/sign-in.tsx` | `/oauth/authorize`, `/api/oauth/token`, `/api/oauth/revoke` |
-| Check-ins: search, Made here / Foursquare / this year, pull to refresh, more as you scroll | `src/app/(tabs)/index.tsx` | `GET /checkins?q=&source=&from=&before=` |
+| Atlas (home): your totals, top 10 countries by days, latest trips and check-ins, kept current; full lists link to the web | `src/app/(tabs)/index.tsx` | `GET /stats`, `GET /stats/countries`, `GET /trips`, `GET /checkins?limit=5` |
+| Check-ins: search, Made here / Foursquare / this year, pull to refresh, more as you scroll, new ones appear while open | `src/app/(tabs)/checkins.tsx` | `GET /checkins?q=&source=&from=&before=` |
 | Check in: your position, places near it, a note, or a new place | `src/app/(tabs)/check-in.tsx` | `GET /checkins/places`, `POST /checkins` |
 | A check-in: edit the note or remove one made here | `src/app/checkin/[id].tsx` | `GET`, `PATCH`, `DELETE /checkins/{id}` |
-| Account: who you are, what the app may do, sign out | `src/app/(tabs)/account.tsx` | `GET /me` |
+| Account: who you are, what the app may do, appearance (follow the device, Daylight, Night watch), sign out | `src/app/(tabs)/account.tsx` | `GET /me` |
 
 ## How it's put together
 
@@ -28,8 +29,14 @@ can do. It's a public client: OAuth 2.1 with PKCE in the system browser, no clie
 - **The API** (`src/lib/api.ts`): the bearer token, an `Idempotency-Key` on POST, retries for 429 and 5xx (not PATCH),
   problem details as errors; a 401 signs out. It follows the same rules as the [client libraries](sdks.md).
 - **Config** (`src/lib/config.ts`): the site's address and the client id come from the environment
-  (`EXPO_PUBLIC_IA_ORIGIN`, `EXPO_PUBLIC_IA_CLIENT_ID` in `apps/mobile/.env`), never the code. The brand colours mirror
-  the [design system](design-system.md).
+  (`EXPO_PUBLIC_IA_ORIGIN`, `EXPO_PUBLIC_IA_CLIENT_ID` in `apps/mobile/.env`), never the code. The app asks for `checkins`, `checkin`, `places`, `stats` and `trips`; a member can untick
+  any, and the atlas says what's missing.
+- **Theme** (`src/lib/theme.tsx`): the brand's Daylight and Night watch, from `src/lib/palette.json`, a copy of the
+  site's tokens that a site test (`brand-tokens`) keeps identical. The member follows the device or pins one; the
+  choice stays on the phone. Colours always come from the theme, never a hex in a screen.
+- **Live updates** (`src/lib/live.ts`): a screen reloads when it comes into view, when the app returns to the
+  foreground, and once a minute while open. Nothing runs in the background.
+- **Icons and splash** are drawn from the brand mark (`apps/site/web/public/favicon.svg`) on navy.
 - **Location** is asked for only while the app is open (`expo-location`, when-in-use); nothing runs in the background.
 - **Foursquare's credit** sits on the screens that show its place data, as its terms require.
 - **The redirect URI** is `com.internetadventurer.app:/oauth` (RFC 8252's reverse-domain form); the server also accepts

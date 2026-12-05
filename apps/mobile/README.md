@@ -6,10 +6,11 @@ your check-ins. It is an ordinary API client, so everything it does is open to a
 | Screen | What it does | API |
 | --- | --- | --- |
 | Sign in | OAuth 2.1 with PKCE in the system browser; tokens in the keychain/keystore, refreshed before they expire, revoked on sign-out | `/oauth/authorize`, `/api/oauth/token`, `/api/oauth/revoke` |
+| Atlas | Your totals, top 10 countries by days, latest trips and check-ins; kept current while open; the full lists open on the web | `GET /stats`, `GET /stats/countries`, `GET /trips`, `GET /checkins?limit=5` |
 | Check-ins | Newest first; search notes and place names; Made here / Foursquare / this year; pull to refresh; older pages as you scroll | `GET /checkins?q=&source=&from=&before=` |
 | Check in | Your position (only while the app is open), your places nearby then the open reference, a note; or name a new place | `GET /checkins/places`, `POST /checkins` |
 | A check-in | Where and when (in its own local time), with whom; edit the note or remove one made here | `GET`, `PATCH`, `DELETE /checkins/{id}` |
-| Account | Who you are and what the app may do; sign out | `GET /me` |
+| Account | Who you are and what the app may do; appearance (follow the device, Daylight, Night watch); sign out | `GET /me` |
 
 Screens that show place data from Foursquare (the check-ins list, the check-in picker, a Foursquare check-in) carry
 the "Powered by Foursquare" credit its terms require.

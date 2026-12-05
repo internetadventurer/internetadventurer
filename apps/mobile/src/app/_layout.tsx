@@ -1,29 +1,33 @@
 /**
- * The root: sign-in state for every screen, and the stack. Signed out, only the sign-in screen is reachable; signed
- * in, the tabs (check-ins, check in, account) and a check-in's own screen.
+ * The root: the theme and sign-in state for every screen, and the stack. Signed out, only the sign-in screen is
+ * reachable; signed in, the tabs (atlas, check-ins, check in, account) and a check-in's own screen.
  */
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { ActivityIndicator, View } from "react-native";
 import { AuthProvider, useAuth } from "@/lib/auth";
-import { C } from "@/lib/config";
+import { ThemeProvider, useTheme } from "@/lib/theme";
 
 function Root() {
   const { ready, signedIn } = useAuth();
-  if (!ready) return <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: C.night }}><ActivityIndicator color="#fff" /></View>;
+  const { c, dark } = useTheme();
+  if (!ready) return <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: c.navy }}><ActivityIndicator color={c.onNavy} /></View>;
   return (
-    <Stack screenOptions={{ headerTintColor: C.primary, headerTitleStyle: { fontWeight: "700" } }}>
-      <Stack.Protected guard={!signedIn} redirectTo="/">
-        <Stack.Screen name="sign-in" options={{ headerShown: false }} />
-      </Stack.Protected>
-      <Stack.Protected guard={signedIn} redirectTo="/sign-in">
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="checkin/[id]" options={{ title: "Check-in" }} />
-      </Stack.Protected>
-    </Stack>
+    <>
+      <StatusBar style={dark ? "light" : "dark"} />
+      <Stack screenOptions={{ headerTintColor: c.ink, headerStyle: { backgroundColor: c.paper }, headerTitleStyle: { fontWeight: "700", color: c.ink }, contentStyle: { backgroundColor: c.surface } }}>
+        <Stack.Protected guard={!signedIn} redirectTo="/">
+          <Stack.Screen name="sign-in" options={{ headerShown: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={signedIn} redirectTo="/sign-in">
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="checkin/[id]" options={{ title: "Check-in" }} />
+        </Stack.Protected>
+      </Stack>
+    </>
   );
 }
 
 export default function Layout() {
-  return <AuthProvider><StatusBar style="auto" /><Root /></AuthProvider>;
+  return <ThemeProvider><AuthProvider><Root /></AuthProvider></ThemeProvider>;
 }

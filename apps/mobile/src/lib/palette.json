@@ -1,0 +1,97 @@
+{
+ "@purpose": "The brand colours the phone app uses, light and dark: a copy of the site's web/src/tokens.json.",
+ "@why": "The app can't import the site's files. A site test (brand-tokens) checks every value here still matches tokens.json.",
+ "version": 1,
+ "paper": [
+  "#ffffff",
+  "#0b1622"
+ ],
+ "surface": [
+  "#f6f8fb",
+  "#111f2e"
+ ],
+ "line": [
+  "#e3e6ec",
+  "#24364a"
+ ],
+ "ink": [
+  "#0d1321",
+  "#eef3f8"
+ ],
+ "muted": [
+  "#4a5262",
+  "#a9b6c6"
+ ],
+ "action": [
+  "#14344f",
+  "#a9c4dc"
+ ],
+ "on-action": [
+  "#ffffff",
+  "#0b1622"
+ ],
+ "sky": [
+  "#3ba3e5",
+  "#5bb6ef"
+ ],
+ "sky-ink": [
+  "#155e95",
+  "#8fcbf5"
+ ],
+ "sky-soft": [
+  "#e6f3fc",
+  "#12304a"
+ ],
+ "sea-ink": [
+  "#2f7550",
+  "#9fd8b0"
+ ],
+ "sea-soft": [
+  "#e9f6ee",
+  "#133325"
+ ],
+ "beacon": [
+  "#f27ea9",
+  "#f592b8"
+ ],
+ "beacon-ink": [
+  "#a3285a",
+  "#f5a3c3"
+ ],
+ "beacon-soft": [
+  "#fde8f0",
+  "#3d1a2a"
+ ],
+ "navy": [
+  "#14344f",
+  "#1d4a6e"
+ ],
+ "on-navy": [
+  "#ffffff",
+  "#ffffff"
+ ],
+ "danger": [
+  "#b3261e",
+  "#ff8a80"
+ ],
+ "focus": [
+  "#155e95",
+  "#8fcbf5"
+ ],
+ "field-border": [
+  "#7d8697",
+  "#5b6f86"
+ ],
+ "chart-1": [
+  "#005b9e",
+  "#0071ab"
+ ],
+ "chart-2": [
+  "#961a55",
+  "#ae4974"
+ ],
+ "chart-3": [
+  "#587600",
+  "#708e00"
+ ]
+}
