@@ -18,6 +18,10 @@ in [vision.md](vision.md); each feature's requirements are in [prd/](prd/README.
 
 | Track | Work | Done when |
 |---|---|---|
+| Members | **A fast record at 100,000+ check-ins** (phase 1 done, [archive performance](prd/archive-performance.md)): the heavy home from 6.5 MB of data to 67 KB, a lighter public home, every list to the top 10, 100 and 2,000 | The budgets run in the gate |
+| Members | **Foursquare rescue import** ([history imports](prd/history-imports.md) H3): Swarm changed owners in September 2026; the export file with a venue snapshot per check-in | A 250,000-check-in file imports without duplicates against the sync |
+| Members | **Completeness and streaks** ([completeness-streaks](prd/completeness-streaks.md)) | The calendar, gap proposals and the current streak on Home |
+| Places | **The world's best** (done, `/worlds-best`) and **living here** ([living-here](prd/living-here.md), [parks](prd/parks.md), [events](prd/events.md)): canonical pages that drill down, the best of each place, how to live well there, who to call | The US seeds complete, every value sourced ([research methods](research-methods.md)) |
 | Members | **Your own backups** (done): export everything to your own S3-compatible bucket, now or daily or weekly | A member adds a bucket, sees a test write pass and a backup arrive |
 | Places | **Canonical paths, phase 1** ([place model](prd/place-model.md)): `/places/detail/<every admin level>/…` for every place we hold, a path per language, redirects from `/place/<slug>` | Every place page answers at its path, in five languages, with `hreflang` |
 | Places | **Schools** ([schools](prd/schools.md)): the district and the nearest public schools by level, live from NCES | The street lookup names them, with their grades |

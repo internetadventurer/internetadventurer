@@ -12,7 +12,9 @@ sourced; every state and city gets a "Working with this place" guide; a US stree
 Spain, Catalonia and Barcelona next; free data only; private first.
 
 Research behind them: [free US data by address](../research/us-address-data.md) ·
-[competitors and completeness](../research/competitors.md). Code paths are inside `apps/site/` unless they start with
+[competitors and completeness](../research/competitors.md) · [two journeys, one record](../research/journeys.md) (5 Dec:
+the tracker and the explorer, rivals, the reimagined navigation and the top 5 gaps). How place data is researched and
+checked: [research methods](../research-methods.md). Code paths are inside `apps/site/` unless they start with
 `apps/`, `ops/`, `sdks/` or `docs/`.
 
 **Status:** Built = live or ready to ship · Phase 1 built = the first slice exists, the PRD covers the next phases ·
@@ -33,6 +35,11 @@ Partial = some of it exists · Backlog = not started.
 | [place-model.md](place-model.md) | Every place in the world at every level, canonical paths per language, US counties and towns, boundaries | Backlog, phase 1 next |
 | [place-pages.md](place-pages.md) | Section order per level, lazy sections, completeness meter | Partial |
 | [authorities.md](authorities.md) | Who does what: coverage targets, research queue, authority pages | Partial (format and loader built; data thin) |
+| [living-here.md](living-here.md) | Canonical pages from country to neighbourhood: the best of a place, how to live well there, who to call | Backlog |
+| [parks.md](parks.md) | Every park in the world; US national, state and local parks in depth | Partial |
+| [events.md](events.md) | Public holidays and official, long-standing annual events (no commercial listings) | Backlog |
+| [archive-performance.md](archive-performance.md) | Fast at 100,000+ check-ins: budgets, paged lists, rollups | Phase 1 built |
+| [completeness-streaks.md](completeness-streaks.md) | Completeness calendar, gap proposals, current streak, opt-in goals | Backlog |
 
 ## Guides and lookup
 

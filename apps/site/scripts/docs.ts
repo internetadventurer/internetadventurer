@@ -26,6 +26,7 @@ export const PAGES: { file: string; slug: string; title: string; line: string; e
   { file: "docs/architecture.md", slug: "architecture", eyebrow: "Developers", title: "Architecture", line: "How it's built and why, from the browser down to the bucket." },
   { file: "docs/how-it-works.md", slug: "how-it-works", eyebrow: "Developers", title: "How it works", line: "Sync, trips, scores, regions and the API, in detail." },
   { file: "docs/sdks.md", slug: "sdks", eyebrow: "Developers", title: "Client libraries", line: "Seven languages from one OpenAPI document, tested in each, released together." },
+  { file: "docs/research-methods.md", slug: "research-methods", eyebrow: "Data", title: "Research methods", line: "How we find, check and source every value, and where AI helps." },
   { file: "docs/open-data.md", slug: "open-data", eyebrow: "Data", title: "Open place research", line: "Criteria, sourced values, rankings, moving, authorities and the atlas, from our own open data repository." },
   { file: "docs/mobile.md", slug: "mobile", eyebrow: "Developers", title: "The phone app", line: "Sign in, check in and look back, on iPhone and Android, through the public API." },
   { file: "docs/environment.md", slug: "environment", eyebrow: "Operators", title: "Environment", line: "Keys in the environment, everything else in the admin." },
