@@ -76,6 +76,7 @@ Partial = some of it exists · Backlog = not started.
 | [transit.md](transit.md) | Transit, walkability, airports | Backlog |
 | [rankings.md](rankings.md) | Rankings | Built (countries, states, metros, cities); counties and towns backlog |
 | [moving.md](moving.md) | Moving | Partial (countries) |
+| [neighbourhood-life.md](neighbourhood-life.md) | US neighbourhoods in depth: districts and schools, libraries, people, money, work, companies | Backlog |
 | [spain-catalonia.md](spain-catalonia.md) | Spain, Catalonia, Barcelona in depth | Backlog |
 
 ## Members, sharing and platform
