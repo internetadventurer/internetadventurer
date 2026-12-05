@@ -43,7 +43,8 @@ await runMigrations(dbUrl);
 
 PEOPLE.eve = { id: "2", firstName: "Eve", lastName: "Explorer", homeCity: "Lisbon", contact: { email: "eve@example.com" } };
 PEOPLE.max = { id: "3", firstName: "Max", lastName: "Mapper", homeCity: "Oslo", contact: { email: "max@example.com" } };
-const fake = new FakeFoursquare();
+// DEMO_CHECKINS makes a heavier owner (the default is 600), to measure the site the way a decades-long member uses it
+const fake = new FakeFoursquare(Number(process.env.DEMO_CHECKINS ?? 600));
 fake.url = `${base}/_fake`;
 fake.owner = { id: "1", firstName: "Dana", lastName: "Owner", homeCity: "Madrid", contact: { email: "dana@example.com" } };
 const fakeApp = fake.app();

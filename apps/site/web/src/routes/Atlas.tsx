@@ -66,7 +66,7 @@ export default function Atlas() {
   const worldTop = createMemo(() => (worldBest.data?.rows ?? []).map((r: any, i: number) => ({ ...r, Rank: i + 1 })));
   const d = () => country.data;
   // countries you've lived in (from the trip detector's homes): badged in the tables and on the country page
-  const trips = useQuery(() => ({ queryKey: ["trips"], queryFn: () => get("/api/v1/trips"), staleTime: 300_000 }));
+  const trips = useQuery(() => ({ queryKey: ["trips", "summary"], queryFn: () => get("/api/v1/trips", { view: "summary" }), staleTime: 300_000 }));
   const livedIn = createMemo(() => { const m = new Map<string, string[]>();
     for (const h of homesOf(trips.data?.homes ?? [])) if (h.cc) m.set(h.cc, [...new Set([...(m.get(h.cc) ?? []), h.name])]);
     return m; });

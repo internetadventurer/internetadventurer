@@ -24,7 +24,7 @@ export function homesOf(raw: any[]) {
 
 /** The member's homes, fetched (for pages that don't already have the trips data). */
 export function MyHomes(props: { class?: string }) {
-  const q = useQuery(() => ({ queryKey: ["trips"], queryFn: () => get("/api/v1/trips"), staleTime: 300_000 }));
+  const q = useQuery(() => ({ queryKey: ["trips", "summary"], queryFn: () => get("/api/v1/trips", { view: "summary" }), staleTime: 300_000 }));
   return <Show when={q.data}>{(d) => <HomesTimeline homes={d().homes} class={props.class} />}</Show>;
 }
 

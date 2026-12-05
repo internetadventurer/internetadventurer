@@ -225,7 +225,7 @@ export async function localView(p: PagePlace, chain: { id: string; kind: string 
       from places p where p.parent_id = ${p.parent_id} and p.id <> ${p.id} and p.lat is not null and p.kind in ('place', 'street', 'neighbourhood')`);
     const inside = around.filter((x) => (x.kind !== "neighbourhood" || p.kind === "street") && inPlace(p, shape?.geometry, x.lat, x.lng));
     out.inside = { how: shape ? "outline" : `within ${Math.round((RADIUS[p.kind] ?? 0.2) * 1000)} m`, places: inside.map((x) => ({ id: x.id, name: x.name, slug: x.slug, kind: x.kind, type: x.type, group: groupOf(x.type), lat: x.lat, lng: x.lng })) };
-    out.compare = (await localsOf(p.parent_id, [p.kind])).filter((x) => x.id !== p.id).sort((a, b) => (b.notability ?? 0) - (a.notability ?? 0)).slice(0, 8).map((x) => ({ name: x.name, slug: x.slug }));
+    out.compare = (await localsOf(p.parent_id, [p.kind])).filter((x) => x.id !== p.id).sort((a, b) => (b.notability ?? 0) - (a.notability ?? 0)).slice(0, 10).map((x) => ({ name: x.name, slug: x.slug }));
   }
   // the community's favourites here
   const r = p.kind === "country" ? null : RADIUS[p.kind] ?? null;
@@ -260,7 +260,7 @@ export async function compare(a: string, b: string) {
     const parent = p.parent_id ? await queryOne<any>(db(), sql`select name, slug from places where id = ${p.parent_id}`) : null;
     const ranks = (await ranksOf([p.id])).get(p.id) ?? [];
     return { place: { id: p.id, name: p.name, slug: p.slug, kind: p.kind, lat: p.lat, lng: p.lng, cc: p.cc }, parent, facts, counts, outline: Boolean(local.shape),
-      inside_how: local.inside?.how ?? null, highlights: inside.slice(0, 8).map((x: any) => ({ name: x.name, slug: x.slug, group: x.group })),
+      inside_how: local.inside?.how ?? null, highlights: inside.slice(0, 10).map((x: any) => ({ name: x.name, slug: x.slug, group: x.group })),
       community: local.community ? { explorers: local.community.explorers, places: local.community.places.length } : null,
       lists: (local.lists as any[]).map((l) => ({ title: l.title, url: l.url, scope: l.scope })), ranks };
   };

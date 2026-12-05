@@ -27,7 +27,6 @@
         "@fontsource-variable/atkinson-hyperlegible-next",
         "@fontsource-variable/bricolage-grotesque",
         
-        "@fontsource-variable/jetbrains-mono",
         "tailwindcss",
         "flag-icons",
         "world-atlas"

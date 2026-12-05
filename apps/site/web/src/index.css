@@ -2,7 +2,6 @@
 @import "@fontsource-variable/bricolage-grotesque";
 @import "@fontsource-variable/atkinson-hyperlegible-next";
 @import "@fontsource-variable/atkinson-hyperlegible-next/wght-italic.css";
-@import "@fontsource-variable/jetbrains-mono";
 
 /* Night watch applies when pinned (data-theme="dark" on <html>, set before first paint by the hashed script in index.html)
    or when the device asks for dark and Daylight isn't pinned. */
@@ -192,7 +191,7 @@
   --font-display: var(--font-display-stack);
   --font-sans: var(--font-body-stack);
   --font-serif: var(--font-body-stack);
-  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;   /* the system's own: no download */
 }
 
 @layer base {

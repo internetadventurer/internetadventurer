@@ -49,11 +49,11 @@ export async function wrapped(tx: Tx, year?: number) {
   const [newPlaces] = await rows(tx, `select count(*)::int n from (select k.venue_id from checkins k group by k.venue_id
     having min(extract(year from ${LOCAL})) = ${y}) x`);
   const topCities = await rows(tx, `select v.city, v.cc, count(*)::int n from checkins k join venues v on v.id = k.venue_id
-    where ${inYear} and v.city is not null group by v.city, v.cc order by n desc limit 5`);
+    where ${inYear} and v.city is not null group by v.city, v.cc order by n desc limit 10`);
   const topPlaces = await rows(tx, `select v.id, v.name, v.city, v.cc, v.category, count(*)::int n from checkins k join venues v on v.id = k.venue_id
-    where ${inYear} and v.is_private = 0 group by v.id, v.name, v.city, v.cc, v.category order by n desc limit 5`);
+    where ${inYear} and v.is_private = 0 group by v.id, v.name, v.city, v.cc, v.category order by n desc limit 10`);
   const topCats = await rows(tx, `select v.category, count(*)::int n from checkins k join venues v on v.id = k.venue_id
-    where ${inYear} and v.category is not null group by v.category order by n desc limit 5`);
+    where ${inYear} and v.category is not null group by v.category order by n desc limit 10`);
   const months = await rows(tx, `select extract(month from ${LOCAL})::int m, count(*)::int n from checkins k where ${inYear} group by m order by m`);
   const [sticker] = await rows(tx, `select cs.sticker_id, s.name, s.image, count(*)::int n from checkin_stickers cs join checkins k on k.id = cs.checkin_id
     left join stickers s on s.id = cs.sticker_id where ${inYear} group by cs.sticker_id, s.name, s.image order by n desc limit 1`).catch(() => [] as any[]);

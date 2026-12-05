@@ -9,9 +9,9 @@ import { Card, CardContent, CardHeader } from "~/components/ui/card";
 /** A slice of Your story for other pages; always links back to the full story. */
 export function StoryTeaser(props: { show: "places" | "cities" | "eras"; title?: string; class?: string }) {
   const q = useQuery(() => ({ queryKey: ["story"], queryFn: () => get("/api/v1/story"), staleTime: 600_000 }));
-  const top = () => q.data?.lists?.find((l: any) => l.key === "top20")?.places?.slice(0, 5) ?? [];
+  const top = () => q.data?.lists?.find((l: any) => l.key === "top20")?.places?.slice(0, 10) ?? [];
   const rows = (): [string, string][] => props.show === "places" ? top().map((p: any) => [p.name, `${p.city ?? ""} · ${n(p.checkins)}×`])
-    : props.show === "cities" ? (q.data?.cities ?? []).slice(0, 5).map((c: any) => [`${c.name}, ${c.country}`, `${c.trips} trips`])
+    : props.show === "cities" ? (q.data?.cities ?? []).slice(0, 10).map((c: any) => [`${c.name}, ${c.country}`, `${c.trips} trips`])
     : [...(q.data?.eras ?? [])].reverse().slice(0, 4).map((e: any) => [e.home, `${e.from.slice(0, 4)}–${e.to.slice(0, 4)} · ${e.cities[0]?.city ?? ""}`]);
   const title = () => props.title ?? (props.show === "places" ? "Your top places" : props.show === "cities" ? "Cities you keep going back to" : "Eras of your story");
   return (

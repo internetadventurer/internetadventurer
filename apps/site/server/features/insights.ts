@@ -2,6 +2,7 @@
 import { BEST_SQL } from "./best.js";
 import { SAVED_OR_LIKED } from "../fsq/lists.js";
 import { sql } from "drizzle-orm";
+import { topList } from "./toplists.js";
 import type { Tx } from "../db/client.js";
 import { categoryGroup, countries, countryName, km, regionOf } from "../geo/taxonomy.js";
 
@@ -76,18 +77,9 @@ export async function overview(tx: Tx): Promise<any> {
   out.new_place_share = Math.round((1000 * t.venues) / t.checkins) / 10;
 
   const top = (text: string, n = 50) => q(tx, `${text} limit ${n}`);
-  out.top_venues = await top(`select v.id, v.name, v.city, v.cc, v.category, count(*) n, min(k.created_at) first,
-    max(k.created_at) last from checkins k join venues v on v.id = k.venue_id where v.is_private = 0
-    group by v.user_id, v.id order by n desc, v.id`);
-  out.top_cities = await top(`select v.city, min(v.state) state, v.cc, count(*) n, count(distinct v.id) venues from checkins k
-    join venues v on v.id = k.venue_id where v.city is not null group by v.cc, v.city order by n desc, v.city`);
-  out.top_countries = await top(`select v.cc, count(*) n, count(distinct v.id) venues, count(distinct v.city) cities
-    from checkins k join venues v on v.id = k.venue_id where v.cc is not null group by v.cc order by n desc, v.cc`);
-  out.top_categories = await top(`select v.category, count(*) n, count(distinct v.id) venues from checkins k
-    join venues v on v.id = k.venue_id where v.category is not null and v.is_private = 0 group by v.category order by n desc, v.category`);
-  out.top_chains = await top(`select v.name, count(*) n, count(distinct v.id) locations, count(distinct v.cc) countries
-    from checkins k join venues v on v.id = k.venue_id where v.is_private = 0 group by v.name
-    having count(distinct v.id) >= 3 order by locations desc, n desc, v.name`);
+  // each list's top 10 for the snapshot; the rest come in pages from features/toplists.ts (GET /api/v1/top/:kind)
+  for (const [kind, key] of [["places", "top_venues"], ["cities", "top_cities"], ["countries", "top_countries"], ["categories", "top_categories"], ["chains", "top_chains"]] as const)
+    out[key] = (await topList(tx, kind, 0, 10)).rows;
   const groups = new Map<string, number>();
   for (const r of await q(tx, `select v.category, cat.top_name, count(*) n from checkins k join venues v on v.id = k.venue_id
       left join categories cat on cat.id = v.category_id where v.is_private = 0 group by v.category, cat.top_name`)) {

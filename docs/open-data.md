@@ -44,6 +44,21 @@ its criteria. A missing value is skipped, and a place with less than half the we
 every place inherits from the same parent is dropped, because it tells them apart in nothing. Results are cached for 10
 minutes per profile, level and weights. The pure `score()` is shared with the tests.
 
+## The world's best
+
+`/worlds-best` ranks the places of every open collection (wonders, World Heritage, national parks, gardens, museums,
+landmarks and the Wikidata sets) into one list, served by `GET /api/v1/public/worlds-best` in pages of 100 to the top
+2,000 (`server/features/worlds-best.ts`). The method is simple on purpose, so anyone can check it:
+
+1. Each collection keeps its own order: its curated rank, or for a Wikidata set its notability (the number of Wikipedia
+   editions about the place, the rank the set was fetched with).
+2. The collections take turns, the canonical lists first (the wonders, the 50 greatest, UNESCO World Heritage, national
+   parks), then the broader open sets.
+3. A place in several collections counts once, under the first that names it.
+
+Every row says which collection it came from, and each collection names its source. Members see which they've been to,
+matched the same way as Wonders (`server/features/collections.ts`).
+
 ## Moving
 
 `suggest({ passports, home, profile, weights, userId })` starts from the fresh-start ranking of countries. It then adds:

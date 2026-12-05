@@ -6,6 +6,7 @@
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import * as world from "../features/world.js";
+import * as best from "../features/worlds-best.js";
 import { cdn, member } from "./helpers.js";
 import type { Env } from "./types.js";
 
@@ -19,6 +20,12 @@ export function worldRoutes() {
   const app = new Hono<Env>();
 
   // ------------------------------------------------------------------------------------------------- public
+  // the world's best, across every open collection: a ranked list in pages of 100 to the top 2,000 (features/worlds-best.ts)
+  app.get("/api/v1/public/worlds-best", async (c) => {
+    cdn(c, 600);
+    return c.json(await best.view(Number(c.req.query("offset") ?? 0) || 0, Number(c.req.query("limit") ?? 100) || 100));
+  });
+  app.get("/api/v1/worlds-best/seen", (c) => member(c, async (tx) => { c.header("Cache-Control", "private, no-store"); return c.json(await best.seen(tx)); }));
   app.get("/api/v1/public/world/heritage", async (c) => { cdn(c, 600); return c.json(await world.heritage()); });
   app.get("/api/v1/public/world/heritage/:category", async (c) => {
     const r = await world.heritageList(c.req.param("category"), ccOf(c.req.query("cc")));

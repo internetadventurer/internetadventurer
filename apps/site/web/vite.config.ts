@@ -12,8 +12,18 @@ const SERVED_BY_API = ["llms.txt", "humans.txt", "og.png", "favicon.svg", "apple
 const servedByApi = { name: "served-by-api", apply: "build" as const,
   closeBundle() { for (const f of SERVED_BY_API) rmSync(new URL(`dist/${f}`, import.meta.url), { force: true }); } };
 
+/** Preload the two regular-weight brand fonts (Latin), so the first headline and text draw in the right face without a
+ * swap. Only these two: about 75 KB together; other weights and scripts load as text needs them. */
+const preloadFonts = {
+  name: "preload-brand-fonts",
+  transformIndexHtml: { order: "post" as const, handler(_html: string, ctx: any) {
+    const files = Object.keys(ctx.bundle ?? {}).filter((f) => /(bricolage-grotesque|atkinson-hyperlegible-next)-latin-wght-normal-[\w-]+\.woff2$/.test(f));
+    return files.map((f) => ({ tag: "link", attrs: { rel: "preload", href: `/${f}`, as: "font", type: "font/woff2", crossorigin: "" }, injectTo: "head" as const }));
+  } },
+};
+
 export default defineConfig({
-  plugins: [solid(), tailwindcss(), servedByApi],
+  plugins: [solid(), tailwindcss(), servedByApi, preloadFonts],
   resolve: { alias: { "~": "/src" } },
   server: {
     // `mise run dev` at the repository root starts this on :8000 and the API on :8001.

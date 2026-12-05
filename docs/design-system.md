@@ -65,7 +65,7 @@ screen readers (`ChartJS`). Ramps are one hue each (`ramp("sky")`, `ramp("sea")`
 - **Bricolage Grotesque** (display): every `h1` and `h2`, and `.font-display`.
 - **Atkinson Hyperlegible Next** (body): everything else. Both are self-hosted (`@fontsource-variable/*`), never from
   Google Fonts.
-- **JetBrains Mono** for code, keys and IDs only (`code`, `kbd` and `pre` pick it up).
+- **The system's monospace face** for code, keys and IDs (`code`, `kbd` and `pre` pick it up): nothing to download.
 
 | Class | Size / line height / weight | Use |
 |---|---|---|

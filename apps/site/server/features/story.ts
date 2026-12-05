@@ -131,11 +131,11 @@ async function compute(tx: Tx) {
   const eras = homes.map((h, i) => ({ home: h.name, cc: h.cc, country: h.country, from: h.from, to: h.to,
     months: monthsBetween(h.from, h.to), checkins: perEra[i].n, countries: perEra[i].countries.size,
     cities: top(perEra[i].cities), travel: top(perEra[i].away),
-    spots: [...perEra[i].venues].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, n]) => ({ ...place(venues.get(id)!), era_checkins: n })),
+    spots: [...perEra[i].venues].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([id, n]) => ({ ...place(venues.get(id)!), era_checkins: n })),
     trips: t.trips.filter((x: any) => !x.hidden && x.start >= `${h.from}-01` && x.start <= `${h.to}-31`).length,
     // favourites of the era, at home and away, and what you did most
-    favourites: [...perEra[i].all].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([id, n]) => ({ ...place(venues.get(id)!), era_checkins: n })),
-    categories: [...perEra[i].cats].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, n]) => ({ name, checkins: n })),
+    favourites: [...perEra[i].all].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([id, n]) => ({ ...place(venues.get(id)!), era_checkins: n })),
+    categories: [...perEra[i].cats].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([name, n]) => ({ name, checkins: n })),
     new_share: perEra[i].n ? Math.round((100 * perEra[i].fresh) / perEra[i].n) : 0 }));
   const tripYears = new Map((t.years as any[]).map((y) => [y.year, y]));
   const trends = [...trend].sort((a, b) => a[0] - b[0]).map(([y, x]) => {
@@ -157,7 +157,7 @@ async function compute(tx: Tx) {
     lived.set(h.name, x);
   });
   for (const x of lived.values()) x.spots = listable.filter((v) => v.n >= 2 && km(x.lat, x.lng, v.lat, v.lng) <= HOME_KM)
-    .sort((a, b) => b.n * b.years.size - a.n * a.years.size).slice(0, 8).map(place);
+    .sort((a, b) => b.n * b.years.size - a.n * a.years.size).slice(0, 10).map(place);
   // cities you loved: where you keep returning and spend the most days
   const lovedCities = [...cities.values()].filter((c) => c.trips.size >= 1 || c.home)
     .map((c) => ({ ...placeRow(c), days: c.days.size, love: c.days.size + 5 * c.trips.size + 2 * c.years.size }))

@@ -121,6 +121,7 @@ const Licences = page(() => import("./routes/Licences"));
 const LicenceTopic = page(() => import("./routes/Licences"), "LicenceTopic");
 const OpenPlacesData = page(() => import("./routes/OpenPlacesData"));
 const HeritageCategory = page(() => import("./routes/World"), "HeritageCategory");
+const WorldsBest = page(() => import("./routes/WorldsBest"));
 const Parks = page(() => import("./routes/World"), "Parks");
 const ParkSystem = page(() => import("./routes/World"), "ParkSystem");
 const ParkCountry = page(() => import("./routes/World"), "ParkCountry");
@@ -247,6 +248,7 @@ const routes = {
   sharedPlan: r("/t/$token", SharedPlanPage),
   seasons: r("/seasons", Seasons, true),
   heritage: r("/places/heritage", Heritage),
+  worldsBest: r("/worlds-best", WorldsBest),
   bestPlaces: r("/places/best", BestPlaces, true),
   movePlaces: r("/places/move", MovePlaces, true),
   streetLookup: r("/places/street", StreetLookup),
@@ -265,7 +267,7 @@ const routeTree = root.addChildren([routes.timeline, routes.circles, routes.circ
   routes.games, routes.guess, routes.room, routes.challenge, routes.higherLower,
   routes.passport, routes.year, routes.timeMachine, routes.day, routes.bingo, routes.labs, routes.location,
   routes.sharedPlan, routes.seasons,
-  routes.heritage, routes.heritageCategory, routes.bestPlaces, routes.movePlaces, routes.streetLookup, routes.licences, routes.licenceTopic, routes.openPlacesData, routes.parks, routes.parkSystem, routes.parkCountry, routes.trails]);
+  routes.heritage, routes.heritageCategory, routes.worldsBest, routes.bestPlaces, routes.movePlaces, routes.streetLookup, routes.licences, routes.licenceTopic, routes.openPlacesData, routes.parks, routes.parkSystem, routes.parkCountry, routes.trails]);
 /** Any page that fails to load or render: a stale build after a deploy, no network, or a plain failure. */
 function ErrorView(props: { error: Error; reset: () => void }) {
   const e = props.error as Error & { requestId?: string | null };

@@ -126,7 +126,7 @@ export function communityRoutes() {
           countries: userStats.countries, cities: userStats.cities, checkins: userStats.checkins, travel_score: userStats.travelScore,
           culture_score: userStats.cultureScore, interest_score: userStats.interestScore })
           .from(user).innerJoin(userStats, eq(userStats.userId, user.id)).where(PUBLIC_MEMBER)
-          .orderBy(desc(sql`coalesce(${userStats.countries}, 0)`), desc(sql`coalesce(${userStats.checkins}, 0)`)).limit(8),
+          .orderBy(desc(sql`coalesce(${userStats.countries}, 0)`), desc(sql`coalesce(${userStats.checkins}, 0)`)).limit(10),
         db().select({ members: count(), checkins: sql<number>`coalesce(sum(${userStats.checkins}), 0)` })
           .from(user).innerJoin(userStats, eq(userStats.userId, user.id)).where(PUBLIC_MEMBER),
         db().select({ n: sql<number>`count(distinct ${userCountries.cc})` }).from(userCountries)
@@ -195,14 +195,16 @@ export function communityRoutes() {
   });
 
   app.get("/api/v1/community/leaderboard", async (c) => {
-    const by = c.req.query("by") ?? "countries", limit = Math.max(1, Math.min(Number(c.req.query("limit") ?? 50), 200));
+    // the top 100 by default, then pages (?offset=) to the top 2,000, the most any board shows
+    const by = c.req.query("by") ?? "countries", offset = Math.max(0, Math.min(Number(c.req.query("offset") ?? 0) || 0, 1999));
+    const limit = Math.max(1, Math.min(Number(c.req.query("limit") ?? 100) || 100, 100, 2000 - offset));
     if (!(BOARD_METRICS as readonly string[]).includes(by)) throw new HTTPException(400, { message: `by must be one of ${BOARD_METRICS.join(", ")}` });
     cdn(c);
-    const rows = await communityCached(`board:${by}:${limit}`, async () => (await db().select({ handle: user.handle, name: user.name,
+    const rows = await communityCached(`board:${by}:${offset}:${limit}`, async () => (await db().select({ handle: user.handle, name: user.name,
       photo: user.image, home_city: user.homeCity, ...statCols }).from(user).innerJoin(userStats, eq(userStats.userId, user.id)).where(PUBLIC_MEMBER)
-      .orderBy(desc(sql`coalesce(${(statCols as any)[by]}, 0)`), desc(sql`coalesce(${userStats.checkins}, 0)`), asc(user.handle)).limit(limit))
-      .map((r, i) => ({ ...r, rank: i + 1 })));
-    return c.json({ by, metrics: BOARD_METRICS, rows });
+      .orderBy(desc(sql`coalesce(${(statCols as any)[by]}, 0)`), desc(sql`coalesce(${userStats.checkins}, 0)`), asc(user.handle)).limit(limit + 1).offset(offset))
+      .map((r, i) => ({ ...r, rank: offset + i + 1 })));
+    return c.json({ by, metrics: BOARD_METRICS, offset, rows: rows.slice(0, limit), more: rows.length > limit && offset + limit < 2000 });
   });
 
   app.get("/api/v1/community/globe", async (c) => {

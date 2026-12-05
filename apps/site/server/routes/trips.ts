@@ -18,8 +18,17 @@ export function tripRoutes() {
     if (!t) throw new HTTPException(404, { message: "No such trip (it may have changed after an edit or a settings change)." });
     return t;
   };
+  // ?view=summary: the homes, the latest trip and the totals, for the home page and the atlas, without every trip (a member
+  // with decades of travel has thousands, megabytes of them)
   app.get("/api/v1/trips", (c) => member(c, async (tx, uid) => {
-    const data = await trips.cached(tx), shared = await shares(uid);
+    const data = await trips.cached(tx);
+    if (c.req.query("view") === "summary") {
+      const latest = data.trips.filter((t: any) => !t.hidden).reduce((a: any, t: any) => (!a || t.start_ts > a.start_ts ? t : a), null);
+      return c.json({ homes: data.homes, totals: data.totals, years: data.years, count: data.trips.length,
+        latest: latest ? { id: latest.id, name: latest.name, start: latest.start, end: latest.end, start_ts: latest.start_ts, days: latest.days,
+          countries: latest.countries, cities: latest.cities } : null });
+    }
+    const shared = await shares(uid);
     return c.json({ ...data, trips: data.trips.map((t) => ({ ...t, shared: t.id in shared })) });
   }));
   app.post("/api/v1/trips/settings", async (c) => {

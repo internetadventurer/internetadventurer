@@ -6,7 +6,8 @@ import { CommunityLevels } from "~/components/Progress";
 import { useQuery } from "@tanstack/solid-query";
 import { venueUrl } from "~/lib/fsq";
 import { Link } from "@tanstack/solid-router";
-import { createSignal, For, Show } from "solid-js";
+import { createEffect, createSignal, For, Show } from "solid-js";
+import { Button } from "~/components/ui/button";
 import { ArrowRight, Check, Compass, Lock, LogIn, Map as MapIcon, Trophy, Users } from "@lucide/solid";
 import { get } from "~/lib/api";
 import { approved, SIGNUP, useSession } from "~/lib/session";
@@ -58,6 +59,20 @@ export default function Community() {
   const continent = () => (by().startsWith("continent:") ? by().slice(10) : null);
   const board = useQuery(() => ({ queryKey: ["board", by()], staleTime: 300_000,
     queryFn: () => continent() ? get(`/api/v1/community/leaderboard/continent/${continent()}`) : get("/api/v1/community/leaderboard", { by: by() }) }));
+  const [shown, setShown] = createSignal(10);
+  const [extra, setExtra] = createSignal<any[]>([]);
+  const [moreExtra, setMoreExtra] = createSignal(false);
+  const [loadingMore, setLoadingMore] = createSignal(false);
+  createEffect(by, () => { setShown(10); setExtra([]); setMoreExtra(false); });
+  const loadMore = async () => {
+    const have = (board.data?.rows.length ?? 0) + extra().length;
+    if (have > shown()) { setShown(Math.min(2000, shown() + 100)); return; }
+    setLoadingMore(true);
+    try {
+      const r = await get("/api/v1/community/leaderboard", { by: by(), offset: have, limit: 100 });
+      setExtra([...extra(), ...r.rows]); setMoreExtra(Boolean(r.more)); setShown(Math.min(2000, shown() + 100));
+    } finally { setLoadingMore(false); }
+  };
   const globe = useQuery(() => ({ queryKey: ["community-globe"], queryFn: () => get("/api/v1/community/globe"), staleTime: 300_000 }));
   const metric = () => METRICS.find((m) => m.key === by())
     ?? { key: "countries", label: `Countries in ${CONTINENTS.find(([c]) => c === continent())?.[1] ?? ""}`, unit: "countries" };
@@ -118,7 +133,7 @@ export default function Community() {
         <Show when={board.data} fallback={<div class="mt-5 h-48 animate-pulse rounded-2xl bg-surface" />}>
           {(b) => (
             <ol class="mt-5 divide-y">
-              <For each={b().rows} fallback={<li class="py-8 text-center text-sm text-muted">No public explorers yet — be the first.</li>}>{(r: any) => (
+              <For each={[...b().rows, ...extra()].slice(0, shown())} fallback={<li class="py-8 text-center text-sm text-muted">No public explorers yet — be the first.</li>}>{(r: any) => (
                 <li class="flex items-center gap-3 py-3">
                   <span class={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-bold ${r.rank === 1 ? "bg-sea text-navy" : r.rank === 2 ? "bg-sky text-navy" : r.rank === 3 ? "bg-sky-soft text-sky-ink" : "bg-surface text-muted"}`}>{r.rank}</span>
                   <Avatar photo={r.photo} name={r.name} />
@@ -134,6 +149,16 @@ export default function Community() {
               )}</For>
             </ol>
           )}
+        </Show>
+        {/* the top 10 at a glance, then the top 100, then 100 more at a time to the top 2,000 */}
+        <Show when={board.data && !continent()}>
+          <div class="mt-3 flex flex-wrap items-center gap-3 text-sm">
+            <Show when={shown() < 100 && board.data!.rows.length > shown()}>
+              <Button variant="outline" size="sm" onClick={() => setShown(100)}>Show the top 100</Button></Show>
+            <Show when={shown() >= 100 && (board.data!.more || moreExtra()) && shown() < 2000}>
+              <Button variant="outline" size="sm" disabled={loadingMore()} onClick={loadMore}>{loadingMore() ? "Loading…" : "Show the next 100"}</Button></Show>
+            <span class="text-muted">Showing {n(Math.min(shown(), board.data!.rows.length + extra().length))}{shown() >= 2000 ? ", the most a board shows" : ""}.</span>
+          </div>
         </Show>
         </Reveal>
       </section>
