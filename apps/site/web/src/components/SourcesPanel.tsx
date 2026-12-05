@@ -46,12 +46,10 @@ export function SourcesPanel() {
         <CardContent class="space-y-3 text-sm">
           <div class="flex flex-wrap items-center gap-2">
             <Button size="sm" disabled={busy()} onClick={() => act(async () => {
-              // the world's places first (failed steps retried now), then a slice of the rest; each is one request under a minute
-              const w = (await send("/api/v1/admin/world/refresh", {})) as { ran: string[] };
-              await send("/api/v1/admin/reference/refresh", {});
+              const r = (await send("/api/v1/admin/reference/refresh", {})) as { ran: string[] };
               qc.invalidateQueries({ queryKey: ["admin-world"] });
-              return w.ran;
-            }, (ran) => ran.length ? `Refreshed. The world's places: ${ran.join(" · ")}` : "Refreshed a slice of the reference.")}>Refresh the reference now</Button>
+              return r.ran.filter((l) => l.startsWith("world "));
+            }, (world) => world.length ? `Refreshed. ${world.join(" · ")}` : "Refreshed a slice of the reference.")}>Refresh the reference now</Button>
             <Link to="/places/world" class="text-sky-ink hover:underline">Open the world index →</Link>
           </div>
           <Show when={world.data}>{(w) => (

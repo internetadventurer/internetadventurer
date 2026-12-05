@@ -18,6 +18,7 @@ import { byId, levels, SOURCES, type Place as CardPlace } from "./sources.js";
 import * as mapping from "./mapping.js";
 import { simplify } from "../geo/shape.js";
 import * as content from "./content.js";
+import { wktPoint } from "../geo/wkt.js";
 
 const nowS = () => Math.floor(Date.now() / 1000);
 export type Claim = { property: string; value: unknown; unit?: string | null; asOf?: string | null; sourceId: string;
@@ -119,7 +120,7 @@ export async function sparql(query: string) {
 }
 const qid = (uri?: string) => uri?.split("/").pop() ?? "";
 const num = (v?: string) => (v == null || v === "" ? null : Number(v));
-const point = (wkt?: string) => { const m = wkt?.match(/Point\(([-\d.]+) ([-\d.]+)\)/); return m ? { lng: Number(m[1]), lat: Number(m[2]) } : null; };
+const point = (wkt?: string) => wktPoint(wkt);
 const year = (d?: string) => d ? d.slice(0, 4) : null;
 
 // Wikidata statements read through their best rank (truthy or BestRank), with the item's revision for every claim.

@@ -73,8 +73,10 @@ export const TOUR_DEFS: TourDef[] = [
   { key: "presidential-libraries", title: "Presidential libraries", theme: "History", ordered: false,
     blurb: "The libraries and museums of the presidents of the United States.",
     source: "Wikidata (presidential libraries)", sourceUrl: "https://www.archives.gov/presidential-libraries",
+    // Wikidata has no presidential-library class any more: the libraries are part of (P361) the system NARA runs
     from: { wikidata: wd("presidential-libraries", `SELECT ?item ?itemLabel ?coord ?iso ?links WHERE {
-      ${ofClasses(["presidential library", "presidential museum"], "Q30", 1)} ${ISO} ${LABEL} } ORDER BY DESC(?links) LIMIT 100`), r: 0.5, limit: 60 } },
+      ?sys rdfs:label "Presidential libraries system"@en. ?item wdt:P361 ?sys; wdt:P625 ?coord; wikibase:sitelinks ?links.
+      ${ISO} ${LABEL} } ORDER BY DESC(?links) LIMIT 100`), r: 0.5, limit: 60 } },
   { key: "new-england-lighthouses", title: "Lighthouses of New England", theme: "Coast", ordered: false,
     blurb: "The lighthouses of Maine, New Hampshire, Massachusetts, Rhode Island and Connecticut.",
     source: "Wikidata (lighthouses in New England)", sourceUrl: "https://www.wikidata.org",
@@ -119,7 +121,7 @@ export const TOUR_DEFS: TourDef[] = [
   { key: "nps-monuments", title: "US national monuments", theme: "Parks", ordered: false,
     blurb: "National monuments of the United States, from Devils Tower to the Statue of Liberty.",
     source: "National Park Service and other US designations, via Wikidata", sourceUrl: "https://www.nps.gov/aboutus/national-park-system.htm",
-    from: { wikidata: npsQ("nps-monuments", ["national monument of the United States", "National Monument", "U.S. National Monument"]), r: 3, limit: 300 } },
+    from: { wikidata: npsQ("nps-monuments", ["National Monument of the United States", "national monument of the United States", "National Monument", "U.S. National Monument"]), r: 3, limit: 300 } },
   // ── Long-distance trails and scenic byways (OpenStreetMap route relations, via Overpass)
   { key: "appalachian-trail", title: "The Appalachian Trail", theme: "Walks", ordered: true,
     blurb: "One leg of the hiking Triple Crown: from Springer Mountain in Georgia to Katahdin in Maine, in stretches of about 40 km.",

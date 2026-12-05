@@ -15,6 +15,7 @@ import { countryName, km } from "../geo/taxonomy.js";
 import { TOUR_SOURCES } from "./tourdefs.js";
 import { labelsQ, lookupQ, setQuery, WD_SET, WD_SETS } from "./wdsets.js";
 import * as content from "./content.js";
+import { wktPoint } from "../geo/wkt.js";
 
 type Curated = { version: number; collections: { key: string; title: string; group: string; source: string; drill?: string;
   sites: { name: string; cc: string; state?: string; lat: number; lng: number; r: number; group?: string; rank?: number }[] }[] };
@@ -89,7 +90,7 @@ export async function staleSources(tx: Tx): Promise<string[]> {
 /** Area (m², from Wikidata) to a match radius in km: the radius of a circle that size, a little generous. */
 const radiusOf = (m2: number | null | undefined, fallback: number) =>
   m2 && m2 > 0 ? Math.min(80, Math.max(1, 1.1 * Math.sqrt(m2 / 1e6 / Math.PI))) : fallback;
-const point = (wkt: string) => { const m = /Point\(([-\d.eE]+) ([-\d.eE]+)\)/.exec(wkt ?? ""); return m ? [Number(m[2]), Number(m[1])] : null; };
+const point = (wkt: string) => { const p = wktPoint(wkt); return p ? [p.lat, p.lng] : null; };
 
 const UNESCO_Q = `SELECT ?item ?itemLabel ?whs ?coord ?iso WHERE {
   ?item wdt:P757 ?whs; wdt:P625 ?coord.

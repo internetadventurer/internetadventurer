@@ -47,7 +47,7 @@ const SETTINGS: Def[] = [
   { key: "foursquare.venue_details", group: "foursquare", label: "Fetch full venue details", help: "One extra Foursquare call per new place (hours, price, photos count). Uses more of the API quota.", type: "bool", default: false },
   { key: "services.nominatim", group: "services", label: "Nominatim (place search)", help: "OpenStreetMap search endpoint.", type: "url", default: "https://nominatim.openstreetmap.org/search" },
   { key: "services.overpass", group: "services", label: "Overpass", help: "OpenStreetMap query endpoint.", type: "url", default: "https://overpass-api.de/api/interpreter" },
-  { key: "services.wikidata", group: "services", label: "Wikidata SPARQL", help: "Wikidata query endpoint.", type: "url", default: "https://query.wikidata.org/sparql" },
+  { key: "services.wikidata", group: "services", label: "Wikidata SPARQL", help: "Wikidata query endpoint (WDQS v2, the QLever backend; v1 at query.wikidata.org ends in June 2027).", type: "url", default: "https://query-next.wikidata.org/sparql" },
   { key: "services.geoboundaries", group: "services", label: "geoBoundaries", help: "Country boundaries metadata; {iso3} is replaced by the country code.", type: "url", default: "https://www.geoboundaries.org/api/current/gbOpen/{iso3}/ALL/" },
   { key: "services.worldbank", group: "services", label: "World Bank API", help: "World Development Indicators API (CC BY 4.0).", type: "url", default: "https://api.worldbank.org/v2" },
   { key: "services.factbook", group: "services", label: "World Factbook archive", help: "Raw files of the final CIA World Factbook edition (factbook.json on GitHub).", type: "url", default: "https://raw.githubusercontent.com/factbook/factbook.json" },

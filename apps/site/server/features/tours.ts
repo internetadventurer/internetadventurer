@@ -22,6 +22,7 @@ import { matchSites, visitedVenues, type VisitedVenue } from "./collections.js";
 import * as seasons from "./seasons.js";
 import { levels } from "./sources.js";
 import { TOUR_DEF, TOUR_DEFS, type TourDef } from "./tourdefs.js";
+import { wktPoint } from "../geo/wkt.js";
 
 const MAX_OWN = 50, MAX_STOPS = 1000;
 const now = () => Math.floor(Date.now() / 1000);
@@ -132,7 +133,7 @@ export async function season(stops: Stop[]) {
 }
 
 // ------------------------------------------------------------------------------------------------- building
-const point = (wkt: string) => { const m = /Point\(([-\d.eE]+) ([-\d.eE]+)\)/.exec(wkt ?? ""); return m ? [Number(m[2]), Number(m[1])] : null; };
+const point = (wkt: string) => { const p = wktPoint(wkt); return p ? [p.lat, p.lng] : null; };
 /** Build one Wikidata or Overpass tour into tour_stops (called from collections.build, under its lock). Returns the stop count. */
 export async function build(client: FsqClient, _tx: Tx, key: string): Promise<number> {
   const d = TOUR_DEF.get(key);

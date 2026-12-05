@@ -16,7 +16,7 @@ export const PARTIES: Record<string, Party> = {
   domain: { name: "Google Cloud DNS", site: "https://cloud.google.com/dns", console: "https://console.cloud.google.com/net-services/dns/zones" },
   openfreemap: { name: "OpenFreeMap", site: "https://openfreemap.org" },
   protomaps: { name: "Protomaps", site: "https://protomaps.com", console: "https://maps.protomaps.com/builds/" },
-  wikidata: { name: "Wikidata", site: "https://www.wikidata.org", console: "https://query.wikidata.org" },
+  wikidata: { name: "Wikidata", site: "https://www.wikidata.org", console: "https://query-next.wikidata.org" },
   openstreetmap: { name: "OpenStreetMap", site: "https://www.openstreetmap.org", console: "https://nominatim.org" },
   overture: { name: "Overture Maps", site: "https://overturemaps.org" },
   geoboundaries: { name: "geoBoundaries", site: "https://www.geoboundaries.org" },

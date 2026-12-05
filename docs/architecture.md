@@ -447,7 +447,10 @@ comparing and a member's progress.
   from them.
 - **Sources** (`server/features/sources.ts`):
   - Wikidata (CC0) is the hub for identity, hierarchy, identifiers and counts: World Heritage sites, national parks and
-    botanical gardens.
+    botanical gardens. Queries go to the v2 query service (`query-next.wikidata.org`, QLever; v1 ends June 2027) as plain
+    SPARQL 1.1 plus the label service: no `mwapi`, query hints, `wikibase:around` or Blazegraph date maths. Points are read
+    by one reader (`server/geo/wkt.ts`), since v2 writes `POINT(…)`. The world's places load in their own hourly job
+    (`/api/v1/vercel/reference`, up to 300 s).
   - The World Bank (CC BY 4.0) supplies yearly statistics.
   - The final CIA World Factbook edition (public domain, pinned to the factbook.json commit, frozen) supplies geography
     and slow-changing details.

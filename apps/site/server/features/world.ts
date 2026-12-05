@@ -27,11 +27,12 @@ import * as mapping from "./mapping.js";
 import { assertMany, fetchJson, putIdsMany, slugify, sparql, type Claim } from "./reference.js";
 import { stateGet, stateSet } from "./settings.js";
 import * as sup from "./superlatives.js";
+import { wktPoint } from "../geo/wkt.js";
 
 const nowS = () => Math.floor(Date.now() / 1000);
 const qid = (uri?: string) => uri?.split("/").pop() ?? "";
 const num = (v?: string) => (v == null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
-const point = (wkt?: string) => { const m = wkt?.match(/Point\(([-\d.eE]+) ([-\d.eE]+)\)/); return m ? { lat: Number(m[2]), lng: Number(m[1]) } : null; };
+const point = (wkt?: string) => wktPoint(wkt);
 const yearOf = (d?: string) => { const m = d?.match(/^[+-]?0*(\d{3,4})-/); return m ? Number(m[1]) : null; };
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const inList = (xs: string[]) => sql.join(xs.map((x) => sql`${x}`), sql`, `);
