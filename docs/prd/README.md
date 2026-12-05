@@ -98,6 +98,8 @@ Partial = some of it exists · Backlog = not started.
 | [mobile.md](mobile.md) | The phone app | Partial |
 | [place-index.md](place-index.md) | Overture, GERS and the concordance | Partial |
 | [giving-back.md](giving-back.md) | Last seen open, OSM notes, Wikidata | Partial (Wikidata audit, review queue and bot built; needs the bot account) |
+| [tours-and-outdoors.md](tours-and-outdoors.md) | More niches (birding, walks, trails, climbing, paddling, boating, fishing, hunting), a tour builder for every major city, interest circles, conditions now, spot pages, trails, governing bodies, access law, guides and packing lists, transit | Draft, backlog |
+| [safety-and-emergencies.md](safety-and-emergencies.md) | Outdoor friendliness and search and rescue in the country rankings, crime by place, disasters by region, things going wrong abroad, high-risk travel, getting home, death abroad, insurance | Draft, backlog |
 | [sports-explore.md](sports-explore.md) | Explore by sport: niche landing pages (paragliding, surf, sailing, diving, ski, golf…), our own best-of lists at world, country and region level, custom lists, niche journeys (island chains by ferry, sailing routes), niche circles, prepare, paragliding safety | Draft, backlog |
 | [adventurers-academy.md](adventurers-academy.md) | Outbound travel (exit, transit, return) and the Adventurers Academy: guides for every kind of traveller, what to do when things go wrong, scenario cards tied to the tools | Draft, backlog |
 | [travel-ready.md](travel-ready.md) | Visas and entry for every country by traveler profile, group visa checks, step-by-step processes, moving and business guides, insurance, emergency information | Backlog, TR1 research next |
