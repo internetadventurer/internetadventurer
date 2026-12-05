@@ -210,7 +210,7 @@ export function referenceRoutes() {
     return c.json({ saved: true });
   });
   // a slice of the reference, then the world's designated places (failed steps retried now), within one request
-  app.post("/api/v1/admin/reference/refresh", async (c) => { admin(c); return c.json(await ref.longTick(50_000, { retry: true })); });
+  app.post("/api/v1/admin/reference/refresh", async (c) => { admin(c); return c.json(await ref.longTick(45_000, { retry: true })); });
   // where the world's load stands (Admin › Sources)
   app.get("/api/v1/admin/world/status", async (c) => { admin(c); return c.json(await (await import("../features/world.js")).status()); });
   app.get("/api/v1/admin/claims/pending", async (c) => {

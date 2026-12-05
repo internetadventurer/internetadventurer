@@ -602,8 +602,12 @@ async function runTick(end: number) {
 export async function longTick(budgetMs = 240_000, opts: { retry?: boolean } = {}) {
   const end = Date.now() + budgetMs;
   const rest = await tick(Math.min(60_000, budgetMs / 2));
-  const world = await (await import("./world.js")).tick(end - 5_000, opts).catch((e) => ({ ran: [`error: ${String(e?.message ?? e).slice(0, 120)}`] }));
-  return { ran: [...rest.ran, ...world.ran.map((l) => `world ${l}`)] };
+  // the world's Wikidata calls share the job's deadline, so one slow query can't outlast the function
+  deadline = end;
+  try {
+    const world = await (await import("./world.js")).tick(end - 5_000, opts).catch((e) => ({ ran: [`error: ${String(e?.message ?? e).slice(0, 120)}`] }));
+    return { ran: [...rest.ran, ...world.ran.map((l) => `world ${l}`)] };
+  } finally { deadline = Infinity; }
 }
 
 // ----------------------------------------------------------------------------------------------------- reading
