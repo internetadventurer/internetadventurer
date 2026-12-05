@@ -19,5 +19,17 @@ export const cli = defineCommand({
   },
 });
 
+/** The shared flags may come anywhere (`ia --direct status`, as before citty): move them after the command. */
+export function hoist(args: string[]) {
+  const rest: string[] = [], flags: string[] = [];
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === "--json" || args[i] === "--direct") flags.push(args[i]);
+    else if (args[i] === "--url" && i + 1 < args.length) flags.push(args[i], args[++i]);
+    else if (args[i].startsWith("--url=")) flags.push(args[i]);
+    else rest.push(args[i]);
+  }
+  return [...rest, ...flags];
+}
+
 /** Run the command line; a failure prints its reason and exits 1. */
-export const run = (rawArgs = process.argv.slice(2)) => runMain(cli, { rawArgs });
+export const run = (rawArgs = process.argv.slice(2)) => runMain(cli, { rawArgs: hoist(rawArgs) });

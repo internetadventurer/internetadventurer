@@ -4,7 +4,7 @@
  */
 import { runCommand } from "citty";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cli, useTransport } from "../src/index.js";
+import { cli, hoist, useTransport } from "../src/index.js";
 
 let calls: [string, string, unknown][] = [];
 const reply: Record<string, unknown> = {
@@ -47,6 +47,9 @@ describe("ia", () => {
     await ia("wikidata", "approve", "a1", "b2");
     expect(calls[0]).toEqual(["POST", "/api/v1/admin/contributions/decide", { ids: ["a1", "b2"], state: "approved" }]);
     expect(out).toContain("Approved 2.");
+  });
+  it("takes the shared flags before the command too, as it always has", () => {
+    expect(hoist(["--direct", "content", "get", "x", "--url", "https://a.test"])).toEqual(["content", "get", "x", "--direct", "--url", "https://a.test"]);
   });
   it("keeps the member's reason when approving", async () => {
     reply["POST /api/v1/admin/users/u1/status"] = { user: { name: "Ann", status: "approved" } };
