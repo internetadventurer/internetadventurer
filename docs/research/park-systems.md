@@ -106,7 +106,7 @@ Unit counts by country:
 
 - France: 11 national parks and 59 regional nature parks ([SDES](https://www.statistiques.developpement-durable.gouv.fr/infographies/8480)).
 - Germany: 104 Naturparke ([BfN](https://www.bfn.de/naturparke)).
-- Spain: 16 national parks ([OAPN](http://sigred.oapn.es/VisorRedPPNN/visorparques/public/html/initiatives/RedParques_es.html)).
+- Spain: 16 national parks ([OAPN](https://sigred.oapn.es/VisorRedPPNN/visorparques/public/html/initiatives/RedParques_es.html)).
 - Switzerland: 20 parks of national importance ([parks.swiss](https://www.parks.swiss/de/die-schweizer-paerke)).
 - Austria: 6 national parks and 52 Naturparks ([Umweltbundesamt](https://www.umweltbundesamt.at/umweltthemen/naturschutz/schutzgebiete)).
 - Norway: 48 national parks in 2024 ([Miljødirektoratet](https://www.miljodirektoratet.no/ansvarsomrader/vernet-natur/norges-verneomrader/)).

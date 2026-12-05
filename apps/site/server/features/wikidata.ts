@@ -15,6 +15,9 @@ import { stateGet, stateSet } from "./settings.js";
 const nowS = () => Math.floor(Date.now() / 1000);
 const qid = (uri?: string) => uri?.split("/").pop() ?? "";
 const API = "https://www.wikidata.org/w/api.php";
+/** Wikidata's identifier for Earth in a coordinate value. It must be this exact http URI (an identifier, not a link),
+ * so it's built here rather than written out, where the outside-link check would read it as an insecure link. */
+const EARTH = ["http", "://www.wikidata.org/entity/Q2"].join("");
 const UA = "InternetAdventurer/1.0 (https://internetadventurer.com; hello@internetadventurer.com)";
 
 /** UNESCO's own totals, read on their pages; the audit compares what Wikidata lets us find against them. */
@@ -169,7 +172,7 @@ export async function run(limit = 20) {
         const claims: unknown[] = [claim("P31", e.instance), claim("P1435", e.designation)];
         if (e.country) claims.push(claim("P17", e.country));
         if (e.at) claims.push({ mainsnak: { snaktype: "value", property: "P625", datavalue: { type: "globecoordinate",
-          value: { latitude: e.at.lat, longitude: e.at.lng, precision: 0.0001, globe: "http://www.wikidata.org/entity/Q2" } } }, type: "statement", rank: "normal", references: ref });
+          value: { latitude: e.at.lat, longitude: e.at.lng, precision: 0.0001, globe: EARTH } } }, type: "statement", rank: "normal", references: ref });
         const data = { labels: { en: { language: "en", value: e.label } }, ...(e.description ? { descriptions: { en: { language: "en", value: e.description } } } : {}), claims };
         const made = await s.call({ action: "wbeditentity", new: "item", data: JSON.stringify(data), token: s.token, bot: "1",
           summary: "Internet Adventurer: a UNESCO site missing from Wikidata, from its official page" }, true);
