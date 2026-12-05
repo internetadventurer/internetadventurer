@@ -105,6 +105,43 @@ function FactRow(p: { prop: string; f: Fact; wide?: boolean }) {
   );
 }
 
+/** A US national park's visit essentials from the National Park Service: fees, passes, hours and today's alerts. */
+function Visiting(p: { facts: Record<string, Fact> }) {
+  const unit = () => p.facts.nps_unit.value as { code: string; name: string; url: string };
+  const fees = () => (p.facts.entrance_fees?.value ?? []) as { title: string; cost: number | null; description: string | null }[];
+  const passes = () => (p.facts.entrance_passes?.value ?? []) as { title: string; cost: number | null; description: string | null }[];
+  const hours = () => (p.facts.operating_hours?.value ?? []) as { name: string; description: string | null }[];
+  const alerts = () => (p.facts.nps_alerts?.value?.items ?? []) as { title: string; category: string; description: string | null; url: string | null; date: string | null }[];
+  const cost = (c: number | null) => (c == null ? "" : c === 0 ? "Free" : `$${c % 1 ? c.toFixed(2) : c}`);
+  const seen = () => p.facts.nps_unit.claims[0]?.retrieved_at;
+  return (
+    <Section title="Visiting" id="visiting" note="From the National Park Service">
+      <div class="grid gap-3 lg:grid-cols-2" data-testid="visiting">
+        <div class="space-y-2 rounded-3xl border bg-paper p-4">
+          <h3 class="text-sm font-semibold">Entrance fees</h3>
+          <Show when={fees().length} fallback={<p class="text-sm text-muted">No entrance fee listed.</p>}>
+            <ul class="space-y-2 text-sm"><For each={fees()}>{(f) => <li><div class="flex justify-between gap-3 font-medium"><span>{f.title}</span><span class="tabular-nums">{cost(f.cost)}</span></div>
+              <Show when={f.description}><p class="text-xs text-muted">{f.description}</p></Show></li>}</For></ul></Show>
+          <Show when={passes().length}><h3 class="pt-2 text-sm font-semibold">Passes</h3>
+            <ul class="space-y-1 text-sm"><For each={passes()}>{(f) => <li class="flex justify-between gap-3"><span>{f.title}</span><span class="tabular-nums">{cost(f.cost)}</span></li>}</For></ul></Show>
+        </div>
+        <div class="space-y-3">
+          <div class={`rounded-3xl border p-4 ${alerts().length ? "border-warning/40 bg-surface" : "bg-paper"}`} data-testid="nps-alerts">
+            <h3 class="text-sm font-semibold">{alerts().length ? `Alerts (${alerts().length})` : "Alerts"}</h3>
+            <Show when={alerts().length} fallback={<p class="mt-1 text-sm text-muted">No alerts posted.</p>}>
+              <ul class="mt-2 space-y-2 text-sm"><For each={alerts()}>{(a) => <li><span class="font-medium">{a.category}: </span>{a.title}
+                <Show when={a.url}> <a href={a.url!} target="_blank" rel="noopener" class="text-sky-ink hover:underline">More ↗</a></Show></li>}</For></ul></Show>
+          </div>
+          <Show when={hours().length}><div class="rounded-3xl border bg-paper p-4"><h3 class="text-sm font-semibold">Hours</h3>
+            <ul class="mt-1 space-y-1 text-sm"><For each={hours().slice(0, 4)}>{(h) => <li><span class="font-medium">{h.name}</span><Show when={h.description}><span class="text-muted">: {h.description}</span></Show></li>}</For></ul></div></Show>
+        </div>
+      </div>
+      <p class="text-xs text-muted">From the <a href={unit().url} target="_blank" rel="noopener" class="text-sky-ink hover:underline">National Park Service page for {unit().name} ↗</a>
+        {seen() ? `, checked ${when(seen())}` : ""}. Fees and rules change: check there before you go. A ticket inside a national park is handled by the federal Central Violations Bureau.</p>
+    </Section>
+  );
+}
+
 const Section = (p: { title: string; icon?: any; children: any; id?: string; note?: string }) => (
   <section id={p.id} class="space-y-3">
     <div class="flex items-baseline gap-2"><h2 class="text-lg font-semibold tracking-tight">{p.title}</h2><Show when={p.note}><span class="text-xs text-muted">{p.note}</span></Show></div>
@@ -186,6 +223,7 @@ export default function PlacePage() {
             </Section>
           </Show>
           <Awards awards={facts().awards} />
+          <Show when={facts().nps_unit}><Visiting facts={facts()} /></Show>
           <Show when={have(NATURE).length}><Section title="Nature and heritage" note="Counted from Wikidata"><div class="grid gap-3 sm:grid-cols-3"><For each={have(NATURE)}>{(k) => <FactRow prop={k} f={facts()[k]} />}</For></div></Section></Show>
           <Show when={have(LAND).length}><Section title="The land" note="Wikidata and the final World Factbook"><div class="grid gap-3 sm:grid-cols-2"><For each={have(LAND)}>{(k) => <FactRow prop={k} f={facts()[k]} wide={String(facts()[k].value).length > 80} />}</For></div></Section></Show>
           <Show when={LIFE.some(([, ks]) => have(ks).length)}>

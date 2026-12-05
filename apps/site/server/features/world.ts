@@ -20,7 +20,7 @@
  */
 import { sql } from "drizzle-orm";
 import { db, queryOne, queryRows, type Tx } from "../db/client.js";
-import { OVERPASS } from "../env.js";
+import { env, OVERPASS } from "../env.js";
 import { countryName, km } from "../geo/taxonomy.js";
 import { gridOf, myVenues } from "./discover.js";
 import * as mapping from "./mapping.js";
@@ -444,6 +444,12 @@ export async function tick(end: number) {
     st.parks = parksAt; st.parks_failed = parksFailed; await save();
   }
   if (due("trail_lengths", 1)) await step("trail_lengths", () => loadTrailLengths(st));
+  // US national parks from the National Park Service: fees, passes and hours weekly, alerts daily (needs NPS_API_KEY)
+  if (env("NPS_API_KEY")) {
+    const nps = await import("./nps.js");
+    if (due("nps_units", 7)) await step("nps_units", nps.loadUnits);
+    if (due("nps_alerts", 1)) await step("nps_alerts", nps.loadAlerts);
+  }
   if (st.dirty || due("counts", 1)) { if (await step("counts", loadCounts)) { st.dirty = false; await save(); } }
   return { ran };
 }

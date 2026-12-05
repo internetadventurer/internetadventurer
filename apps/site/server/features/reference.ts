@@ -647,6 +647,7 @@ function recordUrl(r: ClaimRow) {
   if (r.source_id === "wikidata" && r.source_ref && /^Q\d+$/.test(r.source_ref)) return r.revision ? `https://www.wikidata.org/w/index.php?oldid=${r.revision}` : `https://www.wikidata.org/wiki/${r.source_ref}`;
   if (r.source_id === "worldbank" && r.source_ref) return `https://data.worldbank.org/indicator/${r.source_ref}`;
   if (r.source_id === "factbook" && r.source_ref) return `https://github.com/factbook/factbook.json/blob/${r.revision ?? "master"}/${r.source_ref}`;
+  if (r.source_id === "nps" && r.source_ref?.startsWith("https://www.nps.gov/")) return r.source_ref;
   if (byId.get(r.source_id)?.kind === "aggregate") return r.source_ref;
   if ((r.source_id === "research" || r.source_id === "community") && r.qualifiers?.url) return r.qualifiers.url;
   return null;
