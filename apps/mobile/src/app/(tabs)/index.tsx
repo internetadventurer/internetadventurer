@@ -1,6 +1,6 @@
 /**
  * Your atlas, the app's home: your totals (GET /stats), your top 10 countries by days (GET /stats/countries), your
- * latest trips (GET /trips) and latest check-ins, kept current while you look. The full lists are on the web.
+ * latest trips (GET /trips) and latest check-ins, kept current while you look; your trips and lists open in the app.
  */
 import { useRouter } from "expo-router";
 import { useCallback, useState } from "react";
@@ -86,12 +86,12 @@ export default function AtlasHome() {
         <Card testID="atlas-trips">
           <Heading>Your latest trips</Heading>
           {atlas.trips.map((t) => (
-            <View key={t.id}>
+            <Pressable key={t.id} accessibilityRole="button" onPress={() => router.push({ pathname: "/trips/[id]", params: { id: t.id, name: t.name, start: t.start, end: t.end } })}>
               <Text style={{ color: c.ink, fontWeight: "600" }}>{t.name}</Text>
               <Text style={{ color: c.muted, fontSize: 13 }}>{t.start}{t.end !== t.start ? ` to ${t.end}` : ""} · {t.days} {t.days === 1 ? "day" : "days"}</Text>
-            </View>
+            </Pressable>
           ))}
-          <Link label="Every trip on the web" url={`${ORIGIN}/trips`} />
+          <InApp label="Every trip" onPress={() => router.push("/trips")} />
         </Card>
       ) : null}
 
@@ -104,9 +104,21 @@ export default function AtlasHome() {
         </Card>
       ) : atlas && !atlas.stats?.checkins ? <Text style={{ color: c.muted }}>No check-ins yet. Check in, or bring your history in on the web.</Text> : null}
 
+      <Card testID="atlas-lists"><Heading>Your lists</Heading><Text style={{ color: c.muted }}>Saved and liked places, and the lists you made or follow.</Text>
+        <InApp label="Open your lists" onPress={() => router.push("/lists")} /></Card>
+
       {atlas?.latest.some((k) => k.source === "foursquare") ? <PoweredByFoursquare /> : null}
       <Sources>From your own check-ins and trips. Countries count a day once, wherever you were that day.</Sources>
     </ScrollView>
+  );
+}
+
+function InApp(props: { label: string; onPress: () => void }) {
+  const { c } = useTheme();
+  return (
+    <Pressable accessibilityRole="button" onPress={props.onPress} style={{ paddingTop: 4, minHeight: 32, justifyContent: "center" }}>
+      <Text style={{ color: c.skyInk, fontWeight: "600" }}>{props.label} →</Text>
+    </Pressable>
   );
 }
 

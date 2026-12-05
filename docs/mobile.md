@@ -16,6 +16,8 @@ can do. It's a public client: OAuth 2.1 with PKCE in the system browser, no clie
 | Atlas (home): your totals, top 10 countries by days, latest trips and check-ins, kept current; full lists link to the web | `src/app/(tabs)/index.tsx` | `GET /stats`, `GET /stats/countries`, `GET /trips`, `GET /checkins?limit=5` |
 | Check-ins: search, Made here / Foursquare / this year, pull to refresh, more as you scroll, new ones appear while open | `src/app/(tabs)/checkins.tsx` | `GET /checkins?q=&source=&from=&before=` |
 | Check in: your position, places near it, a note, or a new place | `src/app/(tabs)/check-in.tsx` | `GET /checkins/places`, `POST /checkins` |
+| Trips: every trip, newest first, a hundred at a time; a trip's check-ins in order | `src/app/trips/` | `GET /trips`, `GET /checkins?from=&to=` |
+| Lists: saved, liked, yours and followed; a list's places, each opening in Maps | `src/app/lists/` | `GET /lists`, `GET /lists/{id}` |
 | A check-in: edit the note or remove one made here | `src/app/checkin/[id].tsx` | `GET`, `PATCH`, `DELETE /checkins/{id}` |
 | Account: who you are, what the app may do, appearance (follow the device, Daylight, Night watch), sign out | `src/app/(tabs)/account.tsx` | `GET /me` |
 
@@ -29,7 +31,7 @@ can do. It's a public client: OAuth 2.1 with PKCE in the system browser, no clie
 - **The API** (`src/lib/api.ts`): the bearer token, an `Idempotency-Key` on POST, retries for 429 and 5xx (not PATCH),
   problem details as errors; a 401 signs out. It follows the same rules as the [client libraries](sdks.md).
 - **Config** (`src/lib/config.ts`): the site's address and the client id come from the environment
-  (`EXPO_PUBLIC_IA_ORIGIN`, `EXPO_PUBLIC_IA_CLIENT_ID` in `apps/mobile/.env`), never the code. The app asks for `checkins`, `checkin`, `places`, `stats` and `trips`; a member can untick
+  (`EXPO_PUBLIC_IA_ORIGIN`, `EXPO_PUBLIC_IA_CLIENT_ID` in `apps/mobile/.env`), never the code. The app asks for `checkins`, `checkin`, `places`, `stats`, `trips` and `lists`; a member can untick
   any, and the atlas says what's missing.
 - **Theme** (`src/lib/theme.tsx`): the brand's Daylight and Night watch, from `src/lib/palette.json`, a copy of the
   site's tokens that a site test (`brand-tokens`) keeps identical. The member follows the device or pins one; the

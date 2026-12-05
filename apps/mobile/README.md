@@ -9,6 +9,8 @@ your check-ins. It is an ordinary API client, so everything it does is open to a
 | Atlas | Your totals, top 10 countries by days, latest trips and check-ins; kept current while open; the full lists open on the web | `GET /stats`, `GET /stats/countries`, `GET /trips`, `GET /checkins?limit=5` |
 | Check-ins | Newest first; search notes and place names; Made here / Foursquare / this year; pull to refresh; older pages as you scroll | `GET /checkins?q=&source=&from=&before=` |
 | Check in | Your position (only while the app is open), your places nearby then the open reference, a note; or name a new place | `GET /checkins/places`, `POST /checkins` |
+| Trips | Every trip, newest first; a trip's check-ins in order | `GET /trips`, `GET /checkins?from=&to=` |
+| Lists | Saved, liked, yours and followed; a list's places open in Maps | `GET /lists`, `GET /lists/{id}` |
 | A check-in | Where and when (in its own local time), with whom; edit the note or remove one made here | `GET`, `PATCH`, `DELETE /checkins/{id}` |
 | Account | Who you are and what the app may do; appearance (follow the device, Daylight, Night watch); sign out | `GET /me` |
 

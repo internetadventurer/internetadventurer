@@ -8,8 +8,8 @@ import Constants from "expo-constants";
 export const ORIGIN: string = process.env.EXPO_PUBLIC_IA_ORIGIN ?? (Constants.expoConfig?.extra?.origin as string) ?? "https://internetadventurer.com";
 export const API = `${ORIGIN}/api/external/v1`;
 export const CLIENT_ID = process.env.EXPO_PUBLIC_IA_CLIENT_ID ?? "";
-/** What the app asks for on the consent screen; the member can untick any of them. Stats and trips feed the atlas. */
-export const SCOPES = ["checkins", "checkin", "places", "stats", "trips"];
+/** What the app asks for on the consent screen; the member can untick any of them. Stats, trips and lists feed the atlas. */
+export const SCOPES = ["checkins", "checkin", "places", "stats", "trips", "lists"];
 
 export const DISCOVERY = {
   authorizationEndpoint: `${ORIGIN}/oauth/authorize`,

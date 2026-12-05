@@ -22,6 +22,10 @@ function Root() {
         <Stack.Protected guard={signedIn} redirectTo="/sign-in">
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="checkin/[id]" options={{ title: "Check-in" }} />
+          <Stack.Screen name="trips/index" options={{ title: "Trips" }} />
+          <Stack.Screen name="trips/[id]" options={{ title: "Trip" }} />
+          <Stack.Screen name="lists/index" options={{ title: "Lists" }} />
+          <Stack.Screen name="lists/[id]" options={{ title: "List" }} />
         </Stack.Protected>
       </Stack>
     </>
