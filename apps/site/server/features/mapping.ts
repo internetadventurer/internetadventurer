@@ -4,9 +4,11 @@
  * ship in server/data/mappings.json (Admin › Content can replace that file), administrators add or override entries, and any word the translator hasn't seen is
  * written down for review instead of being guessed.
  */
+import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { db, queryRows } from "../db/client.js";
 import * as content from "./content.js";
+import { stateGet, stateSet } from "./settings.js";
 
 type Seed = { domains: Record<string, { what: string; source: string; map: Record<string, unknown> }> };
 /** The reviewed defaults: Admin › Content's version of mappings.json when there is one, else the file. */
@@ -31,11 +33,24 @@ export async function seed() {
   seeded = true; cache = null;
 }
 
-/** Start a refresh from the table as it is now (and seed it if it's empty). */
+const hash = (text: string) => createHash("sha256").update(text).digest("hex").slice(0, 16);
+
+/** Start a refresh from the table as it is now. The defaults are written again whenever mappings.json changes (a new
+ * release or Admin › Content), so a default added later reaches a table that already has rows. */
 export async function reload() {
   cache = null;
+  const now = hash(await content.text("mappings"));
   const [r] = await queryRows<{ n: number }>(db(), sql`select count(*)::int n from value_map where origin = 'seed'`);
-  if (!r?.n) await seed(); else seeded = true;
+  if (!r?.n || (await stateGet<string>("mapping_seed", "")) !== now) { await seed(); await stateSet("mapping_seed", now); }
+  else seeded = true;
+}
+
+/** A short fingerprint of what some domains map to now, so a cached lookup built from them knows when to rebuild. */
+export async function signature(domainNames: string[]) {
+  const rows = await queryRows<{ domain: string; raw: string; canonical: unknown }>(db(),
+    sql`select domain, raw, canonical from value_map where domain in (${sql.join(domainNames.map((d) => sql`${d}`), sql`, `)})
+      and canonical is not null and canonical <> 'null'::jsonb order by domain, raw`);   // "needs mapping" rows change nothing
+  return hash(JSON.stringify(rows));
 }
 
 async function table() {

@@ -122,6 +122,24 @@ describe("the world's designated places", () => {
     expect((await world.tick(Date.now() + 60_000, { retry: true })).ran.join("\n")).toMatch(/heritage_geopark: error: no Wikidata item found/);
   });
 
+  it("a default mapping added in a release reaches a table that has rows, and the classes rebuild when it does", async () => {
+    await load();
+    const world = await import("../server/features/world.js");
+    const { stateSet } = await import("../server/features/settings.js");
+    const seedRows = async () => (await exec((sql) => sql`select count(*)::int n from value_map where origin = 'seed' and domain = 'designation'`))[0].n;
+    const before = await seedRows();
+    // nothing changed: the classes stay cached
+    expect((await world.tick(Date.now() + 60_000)).ran.join("\n")).not.toMatch(/classes:/);
+    // a default goes missing (as one added after the table was first filled would be): the classes rebuild without it
+    await exec((sql) => sql`delete from value_map where origin = 'seed' and domain = 'designation' and canonical = '"unesco_tentative"'::jsonb`);
+    expect(await seedRows()).toBeLessThan(before);
+    expect((await world.tick(Date.now() + 60_000)).ran.join("\n")).toMatch(/classes:/);
+    // mappings.json differs from what was last written (a new release): the defaults go in again, and the classes follow
+    await stateSet("mapping_seed", "an older release");
+    expect((await world.tick(Date.now() + 60_000)).ran.join("\n")).toMatch(/classes:/);
+    expect(await seedRows()).toBe(before);
+  });
+
   it("members see their progress through every list", async () => {
     expect((await h.newClient().req("/api/v1/world/progress")).status).toBe(401);
     await h.signIn("owner");

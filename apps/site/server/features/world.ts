@@ -422,9 +422,11 @@ export async function tick(end: number, opts: { retry?: boolean } = {}) {
     finally { await save(); }
   };
   await mapping.reload();
-  if (due("classes", 7) || !st.class_map) await step("classes", async () => {
+  // the classes are looked up by their mapped labels: a changed mapping (a new spelling on Wikidata) rebuilds them now
+  const sig = await mapping.signature(["designation", "park_class", "park_system", "trail_class"]);
+  if (due("classes", 7) || !st.class_map || st.class_sig !== sig) await step("classes", async () => {
     const c = await resolveClasses();
-    st.class_map = c;
+    st.class_map = c; st.class_sig = sig;
     return { designations: Object.keys(c.designation).length, national: c.national.length, equivalent: c.equivalent.length, trails: c.trail.length,
       unresolved: c.unresolved.length ? c.unresolved.slice(0, 8) : undefined };
   });
