@@ -29,6 +29,13 @@ only costs money. The app knows the trip and (privately) the traveller; it can c
 | TD11 | Best apps and communities | Per niche, a canonical list of the best apps, sites and communities (Surfline, Slopes and the like), linked out, never paid placement | S |
 | TD12 | Help here, now | Give an address or a point: everything for an emergency there (emergency numbers, nearest hospital, search and rescue for that terrain or coast, mountain and sea rescue services, the member's embassy), from the safety research | M |
 
+## Crossing borders by mode
+
+| # | Slice | What a member sees | Effort |
+| --- | --- | --- | --- |
+| TD13 | Border crossings | Per land, sea and air crossing: what each mode needs (on foot or by bike vs car vs flying): for a car, ownership papers, insurance valid across the border (green card and equivalents), international driving permit, temporary import permits, carnet de passage, tolls and vignettes, rental contract limits; crossing hours, typical waits, and which crossings accept which travellers | L |
+| TD14 | Trips shaped by mode and niche | The dossier and planner adapt to how the trip moves (thru-hike, long-distance bike, road trip, sailing, flying) and to niche tours (group bike, hike or paraglide tours, golf and surf trips): resupply, permits, gear transport, what's expected at each place | M |
+
 ## Rules
 
 The profile is private and encrypted, never shared or used for ranking; groups see statuses only. Weapons and customs

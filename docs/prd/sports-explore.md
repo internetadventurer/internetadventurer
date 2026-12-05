@@ -32,6 +32,14 @@ Paragliding and hang gliding · surfing · windsurfing and kitesurfing · skiing
 | SX8 | Prepare | Adventurers Academy track for extreme and outdoor sports: training and certification, gear, weather, insurance that covers the sport, local rules, rescue services | M |
 | SX9 | Safety and rescue (paragliding first) | Live location to your circle during a flight or session, a check-in timer ("I should be down by 17:00"), an alert to your circle if you don't check in, and the local rescue numbers and services for that spot; never a replacement for official rescue or devices like PLBs, said plainly | M |
 
+## Local rules, etiquette and deep guides
+
+- **SX10 Local rules and customs** per site, resort and course: dress codes, tee-time and booking norms, surf
+  etiquette and localism, lift and piste rules, dive-centre requirements (certification, logbook), site fees.
+- **SX11 Deep guides per niche:** doing the sport well, end to end, in the Adventurers Academy; linking to the best
+  existing resources, and drawing our own data and guides from them where the licence allows (facts and open data
+  stored with sources; closed content linked, never copied).
+
 ## Data and licences
 
 Open first: OpenStreetMap (sport and leisure tags, ODbL), Wikidata (CC0), government data (marine parks, ski areas,
