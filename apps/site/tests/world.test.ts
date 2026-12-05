@@ -42,7 +42,12 @@ describe("the world's designated places", () => {
 
     // the hub and a category, with UNESCO linked (never copied)
     const hub = await h.client.json("/api/v1/public/world/heritage");
-    expect(hub.categories.map((c: any) => [c.key, c.total])).toEqual([["cultural", 2], ["natural", 2], ["mixed", 1], ["danger", 1], ["tentative", 1], ["biosphere", 1], ["geopark", 1]]);
+    expect(hub.categories.map((c: any) => [c.key, c.total])).toEqual([["cultural", 2], ["natural", 2], ["mixed", 1], ["danger", 1], ["tentative", 1], ["biosphere", 2], ["geopark", 2]]);
+    // found by its other properties: a reserve by its UNESCO page, a geopark by its network id with no point (kept, no pin)
+    const extra = await exec((sql) => sql`select d.kind, d.place_id, p.lat, c.qualifiers->>'method' method from designations d join places p on p.id = d.place_id
+      left join claims c on c.place_id = d.place_id and c.property in ('biosphere_reserve', 'global_geopark') where d.place_id in ('Q91013', 'Q91014') order by d.place_id`);
+    expect(extra).toMatchObject([{ kind: "biosphere", place_id: "Q91013", lat: 28, method: expect.stringMatching(/P2520/) },
+      { kind: "geopark", place_id: "Q91014", lat: null, method: expect.stringMatching(/P2467/) }]);
     const nat = await h.client.json("/api/v1/public/world/heritage/natural");
     expect(nat.places.map((p: any) => p.name)).toEqual(["Sierra Natural", "Border Beechwoods"]);
     expect(nat.places[0].unesco).toBe("https://whc.unesco.org/en/list/997");

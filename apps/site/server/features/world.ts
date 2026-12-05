@@ -190,15 +190,23 @@ const HERITAGE_LOADS = [
   { step: "heritage_whs", designation: "unesco_whs", kind: "unesco" as const, type: "World Heritage Site", property: "unesco_world_heritage" },
   { step: "heritage_danger", designation: "wh_in_danger", kind: null, type: "", property: "unesco_in_danger" },
   { step: "heritage_tentative", designation: "unesco_tentative", kind: "tentative" as const, type: "Tentative List site", property: "unesco_tentative" },
-  { step: "heritage_biosphere", designation: "biosphere_reserve", kind: "biosphere" as const, type: "biosphere reserve", property: "biosphere_reserve" },
-  { step: "heritage_geopark", designation: "global_geopark", kind: "geopark" as const, type: "geopark", property: "global_geopark" },
+  // Wikidata rarely states these as a heritage designation (P1435): a reserve is known by its UNESCO page (P2520), a
+  // geopark by being one (P31) or by its Global Geoparks Network id (P2467). Dissolved or ended ones are left out.
+  { step: "heritage_biosphere", designation: "biosphere_reserve", kind: "biosphere" as const, type: "biosphere reserve", property: "biosphere_reserve",
+    instances: false, ids: ["P2520"], method: "Wikidata heritage designation (P1435) or UNESCO Biosphere Reserve page (P2520), not dissolved" },
+  { step: "heritage_geopark", designation: "global_geopark", kind: "geopark" as const, type: "geopark", property: "global_geopark",
+    instances: true, ids: ["P2467"], method: "Wikidata heritage designation (P1435), instance of (P31) or Global Geoparks Network id (P2467), not dissolved or ended" },
 ];
+type HeritageLoad = { instances?: boolean; ids?: string[]; method?: string };
 
-async function heritageRows(items: string[]) {
+async function heritageRows(items: string[], load: HeritageLoad = {}) {
+  const des = `VALUES ?des { ${items.map((q) => `wd:${q}`).join(" ")} }`;
+  const by = (p: string) => `{ ${des} ?x p:${p} ?st . ?st ps:${p} ?des . FILTER NOT EXISTS { ?st pq:P582 [] } OPTIONAL { ?st pq:P580 ?from } }`;
+  const more = [load.instances ? `UNION ${by("P31")}` : "", ...(load.ids ?? []).map((p) => `UNION { ?x wdt:${p} [] }`)].join(" ");
   return sparql(`#ia:world:heritage
 SELECT ?x ?xLabel ?des ?iso ?coord ?whs ?crit ?critLabel ?from ?area ?sl ?rev ?img ?wdpa ?osm ?enwiki WHERE {
-  VALUES ?des { ${items.map((q) => `wd:${q}`).join(" ")} } ?x p:P1435 ?st . ?st ps:P1435 ?des . FILTER NOT EXISTS { ?st pq:P582 [] }
-  OPTIONAL { ?st pq:P580 ?from } OPTIONAL { ?x wdt:P17 ?c . ?c wdt:P297 ?iso } OPTIONAL { ?x wdt:P625 ?coord } OPTIONAL { ?x wdt:P757 ?whs }
+  ${by("P1435")} ${more} ${more ? "FILTER NOT EXISTS { ?x wdt:P576 [] }" : ""}
+  OPTIONAL { ?x wdt:P17 ?c . ?c wdt:P297 ?iso } OPTIONAL { ?x wdt:P625 ?coord } OPTIONAL { ?x wdt:P757 ?whs }
   OPTIONAL { ?x wdt:P2614 ?crit } OPTIONAL { ?x p:P2046/psn:P2046/wikibase:quantityAmount ?area } OPTIONAL { ?x wikibase:sitelinks ?sl }
   OPTIONAL { ?x schema:version ?rev } OPTIONAL { ?x wdt:P18 ?img } OPTIONAL { ?x wdt:P809 ?wdpa } OPTIONAL { ?x wdt:P402 ?osm } ${ENWIKI}
   ${LABELS} }`);
@@ -209,7 +217,7 @@ SELECT ?x ?xLabel ?des ?iso ?coord ?whs ?crit ?critLabel ?from ?area ?sl ?rev ?i
 async function loadHeritage(load: (typeof HERITAGE_LOADS)[number], classes: Classes) {
   const items = classes.designation[load.designation] ?? [];
   if (!items.length) throw new Error(`no Wikidata item found for ${load.designation}: check the designation mapping`);
-  const all = gather(await heritageRows(items)).filter((it) => nameOf(it));
+  const all = gather(await heritageRows(items, load as HeritageLoad)).filter((it) => nameOf(it));
   if (!all.length) throw new Error("Wikidata returned nothing for this designation");
   if (!load.kind) {   // in danger: flag the World Heritage sites (by place, or by the site's id for a part); a site with no id is false, never null
     const refs = [...new Set(all.flatMap((it) => it.all("whs").map((w) => w.replace(/-\d+$/, ""))))], ids = all.map((it) => it.id);
@@ -247,7 +255,7 @@ async function loadHeritage(load: (typeof HERITAGE_LOADS)[number], classes: Clas
       meta: { criteria: criteria.length ? criteria : undefined, parts: its.length > 1 ? its.length : undefined, area_km2: area != null ? Math.round(area / 1e4) / 100 : undefined },
       type: load.type, rev: head.one("rev") ?? null, ids: { unesco_whs: ref, wdpa: head.one("wdpa"), enwiki: head.one("enwiki"), osm_relation: head.one("osm") },
       claims: [{ property: load.property, value, asOf: year ? String(year) : null, sourceId: "wikidata", sourceRef: head.id, revision: head.one("rev") ?? null,
-        qualifiers: { method: load.kind === "unesco" ? "Wikidata heritage designation (P1435), with its selection criteria (P2614)" : "Wikidata heritage designation (P1435)" } }],
+        qualifiers: { method: load.kind === "unesco" ? "Wikidata heritage designation (P1435), with its selection criteria (P2614)" : (load as HeritageLoad).method ?? "Wikidata heritage designation (P1435)" } }],
       facts: facts(head) });
   }
   return write(load.kind, sites);

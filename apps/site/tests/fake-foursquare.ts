@@ -666,8 +666,11 @@ function worldFixtures(kind: string, q: string): Record<string, string>[] {
       H("Q91006", "Unnumbered Hill Town", { iso: "IT", coord: "POINT(12.5 42.5)", critLabel: "(iii)", from: "2000-01-01T00:00:00Z", sl: "7" })];
     if (/wd:Q1065371\b/.test(q)) return [H("Q91002", "Far Temple", { iso: "JO", whs: "998", from: "2016-01-01T00:00:00Z" })];
     if (/wd:Q1456286\b/.test(q)) return [H("Q91010", "Hopeful Hill", { iso: "ES", coord: "Point(-4 41)", from: "2002-01-01T00:00:00Z", sl: "4" })];
-    if (/wd:Q158454\b/.test(q)) return [H("Q91011", "Valley Biosphere Reserve", { iso: "ES", coord: "Point(-5 42)", from: "1993-01-01T00:00:00Z", sl: "6", area: "900000000" })];
-    if (/wd:Q1531478\b/.test(q)) return [H("Q91012", "Fossil Coast Geopark", { iso: "PT", coord: "Point(-9 39)", sl: "5" })];
+    // a reserve known only by its UNESCO page (P2520), and a geopark known only by its network id (P2467), with no point
+    if (/wd:Q158454\b/.test(q)) return [H("Q91011", "Valley Biosphere Reserve", { iso: "ES", coord: "Point(-5 42)", from: "1993-01-01T00:00:00Z", sl: "6", area: "900000000" }),
+      ...(/wdt:P2520\b/.test(q) ? [H("Q91013", "Gulf Islands Biosphere Reserve", { iso: "MX", coord: "POINT(-112 28)", sl: "8" })] : [])];
+    if (/wd:Q1531478\b/.test(q)) return [H("Q91012", "Fossil Coast Geopark", { iso: "PT", coord: "Point(-9 39)", sl: "5" }),
+      ...(/wdt:P2467\b/.test(q) ? [H("Q91014", "Old Volcano Geopark", { iso: "JP", sl: "2" })] : [])];
     return [];
   }
   if (kind === "world:parks") return [
