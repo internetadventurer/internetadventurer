@@ -82,6 +82,7 @@ Partial = some of it exists · Backlog = not started.
 
 | PRD | What | Status |
 | --- | --- | --- |
+| [map-home.md](map-home.md) | The map home, live activity, timelines, what's popular, the privacy view near home, haunts | Building |
 | [history-imports.md](history-imports.md) | Import sources, Timeline rescue, Strava terms | Partial |
 | [live-tracking.md](live-tracking.md) | OwnTracks, Overland, background recording, live sharing | Backlog |
 | [multi-witness-merge.md](multi-witness-merge.md) | One visit, many sources | Backlog |

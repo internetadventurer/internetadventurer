@@ -263,6 +263,12 @@
                   "value": "",
                   "description": "The previous page's next_cursor.",
                   "disabled": true
+                },
+                {
+                  "key": "privacy",
+                  "value": "",
+                  "description": "filtered (default): leaves out what the member chose to keep private near home (their privacy zones, or a wider area around them). raw: everything, only if the member allows apps the unfiltered view.",
+                  "disabled": true
                 }
               ],
               "variable": []
@@ -352,6 +358,57 @@
           ]
         },
         {
+          "name": "The map around a box: your layers and the community's",
+          "request": {
+            "method": "GET",
+            "description": "Scope: places. GET /map",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/map?bbox=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "map"
+              ],
+              "query": [
+                {
+                  "key": "bbox",
+                  "value": "",
+                  "description": "west,south,east,north in degrees.",
+                  "disabled": false
+                },
+                {
+                  "key": "layers",
+                  "value": "",
+                  "description": "Comma-separated layers (default visited,saved,todo,discover).",
+                  "disabled": true
+                },
+                {
+                  "key": "privacy",
+                  "value": "",
+                  "description": "filtered (default): leaves out what the member chose to keep private near home (their privacy zones, or a wider area around them). raw: everything, only if the member allows apps the unfiltered view.",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"box\": {\n    \"w\": -9.2,\n    \"s\": 38.69,\n    \"e\": -9.1,\n    \"n\": 38.75\n  },\n  \"layers\": {\n    \"visited\": [\n      {\n        \"id\": \"4adcda09f964a520af3521e3\",\n        \"name\": \"Time Out Market\",\n        \"lat\": 38.7069,\n        \"lng\": -9.1459,\n        \"n\": 3\n      }\n    ],\n    \"live\": [\n      {\n        \"lat\": 38.71,\n        \"lng\": -9.14,\n        \"n\": 4\n      }\n    ]\n  },\n  \"min_people\": 3,\n  \"privacy\": \"filtered\",\n  \"filter\": \"zones\",\n  \"zones\": 1\n}"
+            }
+          ]
+        },
+        {
           "name": "One place",
           "request": {
             "method": "GET",
@@ -414,6 +471,12 @@
                   "key": "limit",
                   "value": "",
                   "description": "Page size, 1 to 500 (default 100).",
+                  "disabled": true
+                },
+                {
+                  "key": "privacy",
+                  "value": "",
+                  "description": "filtered (default): leaves out what the member chose to keep private near home (their privacy zones, or a wider area around them). raw: everything, only if the member allows apps the unfiltered view.",
                   "disabled": true
                 },
                 {
@@ -1083,14 +1146,21 @@
             "description": "Scope: stats. GET /stats",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/stats",
+              "raw": "{{baseUrl}}/stats?",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "stats"
               ],
-              "query": [],
+              "query": [
+                {
+                  "key": "privacy",
+                  "value": "",
+                  "description": "filtered (default): leaves out what the member chose to keep private near home (their privacy zones, or a wider area around them). raw: everything, only if the member allows apps the unfiltered view.",
+                  "disabled": true
+                }
+              ],
               "variable": []
             }
           },
@@ -1105,6 +1175,120 @@
                 }
               ],
               "body": "{\n  \"stats\": {\n    \"countries\": 42,\n    \"regions\": 120,\n    \"continents\": 5,\n    \"cities\": 310,\n    \"checkins\": 18234,\n    \"places\": 7410,\n    \"trips\": 96\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Your haunts: most common places and when you go",
+          "request": {
+            "method": "GET",
+            "description": "Scope: stats. GET /haunts",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/haunts?",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "haunts"
+              ],
+              "query": [
+                {
+                  "key": "privacy",
+                  "value": "",
+                  "description": "filtered (default): leaves out what the member chose to keep private near home (their privacy zones, or a wider area around them). raw: everything, only if the member allows apps the unfiltered view.",
+                  "disabled": true
+                },
+                {
+                  "key": "days",
+                  "value": "",
+                  "description": "Only the last this many days (default: all time).",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "Places, 1 to 100 (default 10).",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"privacy\": \"filtered\",\n  \"filter\": \"zones\",\n  \"zones\": 1,\n  \"checkins\": 1520,\n  \"total_places\": 610,\n  \"places\": [\n    {\n      \"id\": \"4adcda09f964a520af3521e3\",\n      \"name\": \"Time Out Market\",\n      \"category\": \"Food Court\",\n      \"city\": \"Lisboa\",\n      \"cc\": \"PT\",\n      \"visits\": 41,\n      \"first\": 1700000000,\n      \"last\": 1795000000,\n      \"share\": 2.7,\n      \"pattern\": \"Usually Saturday mornings\",\n      \"by_day\": [\n        2,\n        1,\n        3,\n        2,\n        4,\n        9,\n        20\n      ]\n    }\n  ],\n  \"kinds\": [\n    {\n      \"category\": \"Café\",\n      \"n\": 300,\n      \"places\": 41\n    }\n  ],\n  \"cities\": [\n    {\n      \"city\": \"Lisboa\",\n      \"cc\": \"PT\",\n      \"n\": 900,\n      \"months\": 30\n    }\n  ],\n  \"week\": []\n}"
+            }
+          ]
+        },
+        {
+          "name": "The most popular places this week, month or year",
+          "request": {
+            "method": "GET",
+            "description": "Scope: stats. GET /popular",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/popular?",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "popular"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "",
+                  "description": "week, month or year.",
+                  "disabled": true
+                },
+                {
+                  "key": "scope",
+                  "value": "",
+                  "description": "community (default) or me.",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "",
+                  "description": "1 to 100 (default 10).",
+                  "disabled": true
+                },
+                {
+                  "key": "offset",
+                  "value": "",
+                  "description": "For the next page, up to 2,000.",
+                  "disabled": true
+                },
+                {
+                  "key": "privacy",
+                  "value": "",
+                  "description": "filtered (default): leaves out what the member chose to keep private near home (their privacy zones, or a wider area around them). raw: everything, only if the member allows apps the unfiltered view.",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"period\": \"week\",\n  \"scope\": \"community\",\n  \"total\": 120,\n  \"unit\": \"explorers\",\n  \"min_people\": 3,\n  \"places\": [\n    {\n      \"id\": \"4adcda09f964a520af3521e3\",\n      \"name\": \"Time Out Market\",\n      \"category\": \"Food Court\",\n      \"city\": \"Lisboa\",\n      \"cc\": \"PT\",\n      \"n\": 7\n    }\n  ],\n  \"cities\": [\n    {\n      \"city\": \"Lisboa\",\n      \"cc\": \"PT\",\n      \"n\": 19\n    }\n  ]\n}"
             }
           ]
         },
@@ -1445,138 +1629,23 @@
       ]
     },
     {
-      "name": "Proposals",
+      "name": "Circles and privacy",
       "item": [
         {
-          "name": "Propose a change to a check-in",
-          "request": {
-            "method": "POST",
-            "description": "Scope: proposals. POST /checkins/{id}/proposals",
-            "header": [
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/checkins/:id/proposals",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "checkins",
-                ":id",
-                "proposals"
-              ],
-              "query": [],
-              "variable": [
-                {
-                  "key": "id",
-                  "value": "",
-                  "description": "The check-in's id."
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "response": [
-            {
-              "name": "Example",
-              "code": 201,
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"proposal\": {\n    \"id\": \"prop_8c1e…\",\n    \"kind\": \"checkin\",\n    \"target_id\": \"ia_k3J9\",\n    \"changes\": {\n      \"at\": \"2026-11-18T12:40:00Z\"\n    },\n    \"note\": \"Your watch says you arrived at 12:40.\",\n    \"state\": \"pending\"\n  }\n}"
-            }
-          ]
-        },
-        {
-          "name": "Propose a correction to a place",
-          "request": {
-            "method": "POST",
-            "description": "Scope: proposals. POST /places/{id}/proposals",
-            "header": [
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/places/:id/proposals",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "places",
-                ":id",
-                "proposals"
-              ],
-              "query": [],
-              "variable": [
-                {
-                  "key": "id",
-                  "value": "",
-                  "description": "The place's id."
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "response": [
-            {
-              "name": "Example",
-              "code": 201,
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "body": "{\n  \"proposal\": {\n    \"id\": \"prop_3f9a…\",\n    \"kind\": \"place\",\n    \"target_id\": \"4adcda09f964a520af3521e3\",\n    \"changes\": {\n      \"address\": \"Av. 24 de Julho 49\"\n    },\n    \"note\": null,\n    \"state\": \"pending\"\n  }\n}"
-            }
-          ]
-        },
-        {
-          "name": "Your app's proposals to this member, and their answers",
+          "name": "The social timeline",
           "request": {
             "method": "GET",
-            "description": "Scope: proposals. GET /proposals",
+            "description": "Scope: circles. GET /feed",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/proposals?",
+              "raw": "{{baseUrl}}/feed",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "proposals"
+                "feed"
               ],
-              "query": [
-                {
-                  "key": "state",
-                  "value": "",
-                  "description": "pending, accepted or declined.",
-                  "disabled": true
-                }
-              ],
+              "query": [],
               "variable": []
             }
           },
@@ -1590,15 +1659,10 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"proposals\": [\n    {\n      \"id\": \"prop_3f9a…\",\n      \"kind\": \"place\",\n      \"target_id\": \"4adcda09f964a520af3521e3\",\n      \"changes\": {\n        \"address\": \"Av. 24 de Julho 49\"\n      },\n      \"note\": null,\n      \"state\": \"accepted\",\n      \"created_at\": 1795000000,\n      \"decided_at\": 1795003600\n    }\n  ]\n}"
+              "body": "{\n  \"checkins\": [\n    {\n      \"id\": \"ia_x1\",\n      \"at\": 1795000000,\n      \"tz\": 0,\n      \"name\": null,\n      \"city\": \"Lisboa\",\n      \"cc\": \"PT\",\n      \"lat\": null,\n      \"lng\": null,\n      \"note\": null,\n      \"with\": [],\n      \"by\": {\n        \"id\": \"u1\",\n        \"handle\": \"ana\",\n        \"name\": \"Ana\",\n        \"photo\": null\n      }\n    }\n  ]\n}"
             }
           ]
-        }
-      ]
-    },
-    {
-      "name": "Circles and privacy",
-      "item": [
+        },
         {
           "name": "Your circles and who is in each",
           "request": {
@@ -1745,6 +1809,158 @@
                 }
               ],
               "body": "{\n  \"ok\": true\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Proposals",
+      "item": [
+        {
+          "name": "Propose a change to a check-in",
+          "request": {
+            "method": "POST",
+            "description": "Scope: proposals. POST /checkins/{id}/proposals",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/checkins/:id/proposals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "checkins",
+                ":id",
+                "proposals"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": "The check-in's id."
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"proposal\": {\n    \"id\": \"prop_8c1e…\",\n    \"kind\": \"checkin\",\n    \"target_id\": \"ia_k3J9\",\n    \"changes\": {\n      \"at\": \"2026-11-18T12:40:00Z\"\n    },\n    \"note\": \"Your watch says you arrived at 12:40.\",\n    \"state\": \"pending\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Propose a correction to a place",
+          "request": {
+            "method": "POST",
+            "description": "Scope: proposals. POST /places/{id}/proposals",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/places/:id/proposals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "places",
+                ":id",
+                "proposals"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "",
+                  "description": "The place's id."
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"proposal\": {\n    \"id\": \"prop_3f9a…\",\n    \"kind\": \"place\",\n    \"target_id\": \"4adcda09f964a520af3521e3\",\n    \"changes\": {\n      \"address\": \"Av. 24 de Julho 49\"\n    },\n    \"note\": null,\n    \"state\": \"pending\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Your app's proposals to this member, and their answers",
+          "request": {
+            "method": "GET",
+            "description": "Scope: proposals. GET /proposals",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/proposals?",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "proposals"
+              ],
+              "query": [
+                {
+                  "key": "state",
+                  "value": "",
+                  "description": "pending, accepted or declined.",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            }
+          },
+          "response": [
+            {
+              "name": "Example",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"proposals\": [\n    {\n      \"id\": \"prop_3f9a…\",\n      \"kind\": \"place\",\n      \"target_id\": \"4adcda09f964a520af3521e3\",\n      \"changes\": {\n        \"address\": \"Av. 24 de Julho 49\"\n      },\n      \"note\": null,\n      \"state\": \"accepted\",\n      \"created_at\": 1795000000,\n      \"decided_at\": 1795003600\n    }\n  ]\n}"
             }
           ]
         }

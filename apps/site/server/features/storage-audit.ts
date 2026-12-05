@@ -178,6 +178,8 @@ export async function weekly(budgetMs = 25_000) {
   const out: any = { scrub: await archive.scrubDeleted(budgetMs).catch((e) => ({ error: String(e?.message ?? e).slice(0, 200) })) };
   if ((last.at ?? 0) > now() - 7 * DAY) return out;
   out.removed = await optimize(SAFE);
+  // community activity older than the keep window (docs/prd/map-home.md)
+  out.activity = await import("./map.js").then((m) => m.sweep()).then((r: any) => r.rowCount ?? 0).catch(() => null);
   await stateSet("cleanup_weekly", { at: now(), removed: out.removed });
   return out;
 }

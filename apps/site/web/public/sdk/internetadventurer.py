@@ -114,13 +114,13 @@ class Client:
         """What this credential may do. GET /me"""
         return self.request("GET", f"/me")
 
-    def list_places(self, *, cc: str | None = None, category: str | None = None, q: str | None = None, since: str | None = None, limit: int | None = None, cursor: str | None = None) -> Any:
+    def list_places(self, *, cc: str | None = None, category: str | None = None, q: str | None = None, since: str | None = None, limit: int | None = None, cursor: str | None = None, privacy: str | None = None) -> Any:
         """Places you've checked in at. Scope: places. GET /places"""
-        return self.request("GET", f"/places", {"cc": cc, "category": category, "q": q, "since": since, "limit": limit, "cursor": cursor})
+        return self.request("GET", f"/places", {"cc": cc, "category": category, "q": q, "since": since, "limit": limit, "cursor": cursor, "privacy": privacy})
 
-    def list_places_all(self, *, cc: str | None = None, category: str | None = None, q: str | None = None, since: str | None = None, limit: int | None = None, cursor: str | None = None) -> Iterator[dict[str, Any]]:
+    def list_places_all(self, *, cc: str | None = None, category: str | None = None, q: str | None = None, since: str | None = None, limit: int | None = None, cursor: str | None = None, privacy: str | None = None) -> Iterator[dict[str, Any]]:
         """Every item of list_places, following pages."""
-        return self.paginate(f"/places", {"cc": cc, "category": category, "q": q, "since": since, "limit": limit, "cursor": cursor}, "cursor", "next_cursor", "places")
+        return self.paginate(f"/places", {"cc": cc, "category": category, "q": q, "since": since, "limit": limit, "cursor": cursor, "privacy": privacy}, "cursor", "next_cursor", "places")
 
     def list_places_geo_json(self, *, cc: str | None = None, category: str | None = None, q: str | None = None, since: str | None = None, limit: int | None = None, cursor: str | None = None) -> Any:
         """The same places as GeoJSON points. Scope: places. GET /places.geojson"""
@@ -130,13 +130,13 @@ class Client:
         """Every item of list_places_geo_json, following pages."""
         return self.paginate(f"/places.geojson", {"cc": cc, "category": category, "q": q, "since": since, "limit": limit, "cursor": cursor}, "cursor", "next_cursor", "features")
 
-    def list_checkins(self, *, limit: int | None = None, before: int | None = None, after: int | None = None, cc: str | None = None, q: str | None = None, city: str | None = None, category: str | None = None, from_: str | None = None, to: str | None = None, near: str | None = None, radius_km: float | None = None, source: str | None = None, with_: str | None = None) -> Any:
+    def list_checkins(self, *, limit: int | None = None, privacy: str | None = None, before: int | None = None, after: int | None = None, cc: str | None = None, q: str | None = None, city: str | None = None, category: str | None = None, from_: str | None = None, to: str | None = None, near: str | None = None, radius_km: float | None = None, source: str | None = None, with_: str | None = None) -> Any:
         """Your check-in history, newest first. Scope: checkins. GET /checkins"""
-        return self.request("GET", f"/checkins", {"limit": limit, "before": before, "after": after, "cc": cc, "q": q, "city": city, "category": category, "from": from_, "to": to, "near": near, "radius_km": radius_km, "source": source, "with": with_})
+        return self.request("GET", f"/checkins", {"limit": limit, "privacy": privacy, "before": before, "after": after, "cc": cc, "q": q, "city": city, "category": category, "from": from_, "to": to, "near": near, "radius_km": radius_km, "source": source, "with": with_})
 
-    def list_checkins_all(self, *, limit: int | None = None, before: int | None = None, after: int | None = None, cc: str | None = None, q: str | None = None, city: str | None = None, category: str | None = None, from_: str | None = None, to: str | None = None, near: str | None = None, radius_km: float | None = None, source: str | None = None, with_: str | None = None) -> Iterator[dict[str, Any]]:
+    def list_checkins_all(self, *, limit: int | None = None, privacy: str | None = None, before: int | None = None, after: int | None = None, cc: str | None = None, q: str | None = None, city: str | None = None, category: str | None = None, from_: str | None = None, to: str | None = None, near: str | None = None, radius_km: float | None = None, source: str | None = None, with_: str | None = None) -> Iterator[dict[str, Any]]:
         """Every item of list_checkins, following pages."""
-        return self.paginate(f"/checkins", {"limit": limit, "before": before, "after": after, "cc": cc, "q": q, "city": city, "category": category, "from": from_, "to": to, "near": near, "radius_km": radius_km, "source": source, "with": with_}, "before", "next_before", "checkins")
+        return self.paginate(f"/checkins", {"limit": limit, "privacy": privacy, "before": before, "after": after, "cc": cc, "q": q, "city": city, "category": category, "from": from_, "to": to, "near": near, "radius_km": radius_km, "source": source, "with": with_}, "before", "next_before", "checkins")
 
     def check_in(self, *, venue_id: str | None = None, place_id: str | None = None, name: str | None = None, lat: float | None = None, lng: float | None = None, note: str | None = None, circles: list[Any] | None = None, utc_offset_minutes: int | None = None) -> Any:
         """Check in. Scope: checkin. POST /checkins"""
@@ -202,9 +202,25 @@ class Client:
         """Every place, as NDJSON. Scope: places. GET /export/places.ndjson"""
         return self.stream(f"/export/places.ndjson")
 
-    def get_stats(self) -> Any:
+    def get_stats(self, *, privacy: str | None = None) -> Any:
         """Your totals. Scope: stats. GET /stats"""
-        return self.request("GET", f"/stats")
+        return self.request("GET", f"/stats", {"privacy": privacy})
+
+    def get_haunts(self, *, privacy: str | None = None, days: int | None = None, limit: int | None = None) -> Any:
+        """Your haunts: most common places and when you go. Scope: stats. GET /haunts"""
+        return self.request("GET", f"/haunts", {"privacy": privacy, "days": days, "limit": limit})
+
+    def get_map(self, *, bbox: str, layers: str | None = None, privacy: str | None = None) -> Any:
+        """The map around a box: your layers and the community's. Scope: places. GET /map"""
+        return self.request("GET", f"/map", {"bbox": bbox, "layers": layers, "privacy": privacy})
+
+    def get_popular(self, *, period: str | None = None, scope: str | None = None, limit: int | None = None, offset: int | None = None, privacy: str | None = None) -> Any:
+        """The most popular places this week, month or year. Scope: stats. GET /popular"""
+        return self.request("GET", f"/popular", {"period": period, "scope": scope, "limit": limit, "offset": offset, "privacy": privacy})
+
+    def get_feed(self) -> Any:
+        """The social timeline. Scope: circles. GET /feed"""
+        return self.request("GET", f"/feed")
 
     def propose_checkin_change(self, id: str, *, changes: dict[str, Any] | None = None, note: str | None = None) -> Any:
         """Propose a change to a check-in. Scope: proposals. POST /checkins/{id}/proposals"""

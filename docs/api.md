@@ -126,14 +126,21 @@ MCP tools and the SDKs):
 - **Places:** list, get one, nearby; **lists:** read, and create, rename, delete, add and remove places for lists made
   here (`ia_l_…`); **trips:** list, get one with its check-in ids, rename; **stats**, **days per country** by year,
   **visits** by month, the **location trail**; **circles**; **privacy zones**; **journeys**; and the export streams.
+- **The map and patterns:** `GET /map` (your visited, saved, still-to-visit and rated places in a box, plus the
+  community's places, busy areas and live activity, each community cell or place only with at least 3 people),
+  `GET /haunts` (your most visited places with when you usually go, your kinds of place, cities and week by hour),
+  `GET /popular` (this week, month or year, with everyone or yours) and `GET /feed` (the social timeline).
 - **Proposals** are how an app changes what it doesn't own: `POST /places/{id}/proposals` (name, category, address,
   city, postal code, country, position, website) and `POST /checkins/{id}/proposals` (note, time, offset, place) wait
   in the member's Account › Suggestions; nothing changes until they accept, and the app hears `proposal.decided`
   either way. `GET /proposals` lists the app's proposals to this member. At most 100 wait per app and member. Table:
   `proposals`.
 
-Rules that hold for every credential: only the connected member's data; nothing inside a privacy zone and no private
-homes; check-ins made through the API are shared with nobody unless `circles` is given; revoking a key, disconnecting
+Rules that hold for every credential: only the connected member's data; no private homes; and near home, what the
+member chose in Privacy Center › Near home: their privacy zones left out (the default), a wider area around them left
+out too, or nothing. Places, check-ins, stats, haunts, the map and popular all take `privacy=filtered` (the default) or
+`privacy=raw`, which answers 403 unless the member allows apps the unfiltered view. Stats under a filter are counted
+from the check-ins it keeps; check-ins made through the API are shared with nobody unless `circles` is given; revoking a key, disconnecting
 an app, or deleting it stops it at once.
 
 ## Requests and answers

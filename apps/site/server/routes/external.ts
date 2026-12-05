@@ -11,6 +11,7 @@
 import { createHash } from "node:crypto";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
+import * as privacy from "../features/api-privacy.js";
 import * as ext from "../features/extapi.js";
 import * as oauth from "../features/oauth.js";
 import * as hooks from "../features/webhooks.js";
@@ -59,6 +60,8 @@ export function externalRoutes() {
         }
         const sent = op.method === "POST" || op.method === "PATCH" ? await c.req.json().catch(() => ({})) : {};
         const args = { ...c.req.query(), ...c.req.param(), ...sent };
+        // the member's privacy view near home (Privacy Center): filtered by default, raw only when they allow it
+        if (who?.uid) who.view = await privacy.viewFor(who.uid, typeof args.privacy === "string" ? args.privacy : undefined, false);
         if (!op.scope) c.header("Cache-Control", "public, max-age=300");
         // a write retried with the same Idempotency-Key answers as the first one did, instead of acting twice
         const ikey = op.method === "POST" && who ? c.req.header("idempotency-key") : undefined;

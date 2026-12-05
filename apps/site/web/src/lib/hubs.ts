@@ -14,6 +14,8 @@ export const pagesOf = (h: Hub, f?: { friends?: boolean; discovery?: boolean }) 
 export const HUBS: Hub[] = [
   { id: "home", to: "/", label: "Home", short: "Home", icon: BarChart3, blurb: "Your atlas at a glance", pages: [] },
   { id: "places", to: "/places", label: "Map & places", short: "Places", icon: Compass, blurb: "Everywhere you've been, and everywhere you want to go", pages: [
+    { to: "/map", label: "Map", icon: MapIcon, blurb: "Where you are: places you've been, saved and still to visit, what's good nearby, and where it's busy right now. Check in from it.", public: true },
+    { to: "/popular", label: "What's popular", icon: Sparkles, blurb: "The most popular places this week, month and year, with everyone and for you.", public: true },
     { to: "/worlds-best", label: "The world's best", icon: Trophy, blurb: "The world's best places in one ranked list, from wonders to gardens, every name sourced, up to the top 2,000.", public: true },
     { to: "/places/world", label: "Place reference", icon: Globe2, blurb: "Every country, region, city, neighbourhood and famous street: sourced facts, rankings, fun facts and where to find more." },
     { to: "/weekend", label: "This weekend", icon: Sun, blurb: "The best places to go this weekend, from your home, your tastes and the forecast, each saying why." },
@@ -40,6 +42,7 @@ export const HUBS: Hub[] = [
     { to: "/places/licences", label: "Licences and who issues them", icon: BadgeCheck, blurb: "Driving, boating and pilot licences, paragliding and diving, residence: who does what, from official sources.", public: true },
   ] },
   { id: "you", to: "/you", label: "Story & stats", short: "Story", icon: BookOpen, blurb: "Your travels told as a story", pages: [
+    { to: "/haunts", label: "Your haunts", icon: Repeat, blurb: "The places you keep coming back to, when you usually go, and your week hour by hour." },
     { to: "/progress", label: "Progress", icon: Medal, blurb: "Your explorer level, milestones and badges, and what's next." },
     { to: "/story", label: "Your story", icon: BookOpen, blurb: "Your travel personality, milestones and collections." },
     { to: "/trips", label: "Trips", icon: Plane, blurb: "Trips found in your history, each with a journal, photos and route." },
@@ -61,6 +64,7 @@ export const HUBS: Hub[] = [
   ] },
   { id: "together", to: "/community", label: "Community", short: "Community", icon: Users, blurb: "Explorers, leaderboards and the shared globe", pages: [
     { to: "/community", label: "Community", icon: Users, blurb: "The explorers' globe, totals and top places.", public: true },
+    { to: "/social", label: "Timeline", icon: History, blurb: "Your circles' check-ins, the community's at city level, and your own." },
     { to: "/circles", label: "Circles", icon: CircleDot, blurb: "Your people, each seeing exactly as much as you choose." },
     { to: "/privacy-center", label: "Privacy center", icon: ShieldCheck, blurb: "Who sees what of yours, on one page, and every link you've shared." },
     { to: "/safety", label: "Safety", icon: LifeBuoy, blurb: "An emergency circle, back-by plans, SOS and a last-seen page." },

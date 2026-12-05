@@ -222,14 +222,14 @@ func (c *Client) GetMe(ctx context.Context) (Object, error) {
 	return c.Request(ctx, "GET", "/me", nil, nil)
 }
 
-// ListPlaces: Places you've checked in at. Scope: places. GET /places — params: cc, category, q, since, limit, cursor
+// ListPlaces: Places you've checked in at. Scope: places. GET /places — params: cc, category, q, since, limit, cursor, privacy
 func (c *Client) ListPlaces(ctx context.Context, p Params) (Object, error) {
-	return c.Request(ctx, "GET", "/places", pick(p, "cc", "category", "q", "since", "limit", "cursor"), nil)
+	return c.Request(ctx, "GET", "/places", pick(p, "cc", "category", "q", "since", "limit", "cursor", "privacy"), nil)
 }
 
 // ListPlacesAll calls each with every item of ListPlaces, following pages, until it returns false.
 func (c *Client) ListPlacesAll(ctx context.Context, p Params, each func(Object) bool) error {
-	return c.Paginate(ctx, "/places", pick(p, "cc", "category", "q", "since", "limit", "cursor"), "cursor", "next_cursor", "places", each)
+	return c.Paginate(ctx, "/places", pick(p, "cc", "category", "q", "since", "limit", "cursor", "privacy"), "cursor", "next_cursor", "places", each)
 }
 
 // ListPlacesGeoJson: The same places as GeoJSON points. Scope: places. GET /places.geojson — params: cc, category, q, since, limit, cursor
@@ -242,14 +242,14 @@ func (c *Client) ListPlacesGeoJsonAll(ctx context.Context, p Params, each func(O
 	return c.Paginate(ctx, "/places.geojson", pick(p, "cc", "category", "q", "since", "limit", "cursor"), "cursor", "next_cursor", "features", each)
 }
 
-// ListCheckins: Your check-in history, newest first. Scope: checkins. GET /checkins — params: limit, before, after, cc, q, city, category, from, to, near, radius_km, source, with
+// ListCheckins: Your check-in history, newest first. Scope: checkins. GET /checkins — params: limit, privacy, before, after, cc, q, city, category, from, to, near, radius_km, source, with
 func (c *Client) ListCheckins(ctx context.Context, p Params) (Object, error) {
-	return c.Request(ctx, "GET", "/checkins", pick(p, "limit", "before", "after", "cc", "q", "city", "category", "from", "to", "near", "radius_km", "source", "with"), nil)
+	return c.Request(ctx, "GET", "/checkins", pick(p, "limit", "privacy", "before", "after", "cc", "q", "city", "category", "from", "to", "near", "radius_km", "source", "with"), nil)
 }
 
 // ListCheckinsAll calls each with every item of ListCheckins, following pages, until it returns false.
 func (c *Client) ListCheckinsAll(ctx context.Context, p Params, each func(Object) bool) error {
-	return c.Paginate(ctx, "/checkins", pick(p, "limit", "before", "after", "cc", "q", "city", "category", "from", "to", "near", "radius_km", "source", "with"), "before", "next_before", "checkins", each)
+	return c.Paginate(ctx, "/checkins", pick(p, "limit", "privacy", "before", "after", "cc", "q", "city", "category", "from", "to", "near", "radius_km", "source", "with"), "before", "next_before", "checkins", each)
 }
 
 // CheckIn: Check in. Scope: checkin. POST /checkins — params: venue_id, place_id, name, lat, lng, note, circles, utc_offset_minutes
@@ -332,9 +332,29 @@ func (c *Client) ExportPlaces(ctx context.Context, each func(Object) bool) error
 	return c.Stream(ctx, "/export/places.ndjson", nil, each)
 }
 
-// GetStats: Your totals. Scope: stats. GET /stats
-func (c *Client) GetStats(ctx context.Context) (Object, error) {
-	return c.Request(ctx, "GET", "/stats", nil, nil)
+// GetStats: Your totals. Scope: stats. GET /stats — params: privacy
+func (c *Client) GetStats(ctx context.Context, p Params) (Object, error) {
+	return c.Request(ctx, "GET", "/stats", pick(p, "privacy"), nil)
+}
+
+// GetHaunts: Your haunts: most common places and when you go. Scope: stats. GET /haunts — params: privacy, days, limit
+func (c *Client) GetHaunts(ctx context.Context, p Params) (Object, error) {
+	return c.Request(ctx, "GET", "/haunts", pick(p, "privacy", "days", "limit"), nil)
+}
+
+// GetMap: The map around a box: your layers and the community's. Scope: places. GET /map — params: bbox, layers, privacy
+func (c *Client) GetMap(ctx context.Context, p Params) (Object, error) {
+	return c.Request(ctx, "GET", "/map", pick(p, "bbox", "layers", "privacy"), nil)
+}
+
+// GetPopular: The most popular places this week, month or year. Scope: stats. GET /popular — params: period, scope, limit, offset, privacy
+func (c *Client) GetPopular(ctx context.Context, p Params) (Object, error) {
+	return c.Request(ctx, "GET", "/popular", pick(p, "period", "scope", "limit", "offset", "privacy"), nil)
+}
+
+// GetFeed: The social timeline. Scope: circles. GET /feed
+func (c *Client) GetFeed(ctx context.Context) (Object, error) {
+	return c.Request(ctx, "GET", "/feed", nil, nil)
 }
 
 // ProposeCheckinChange: Propose a change to a check-in. Scope: proposals. POST /checkins/{id}/proposals — params: changes, note

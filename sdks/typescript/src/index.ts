@@ -83,17 +83,17 @@ export class InternetAdventurer {
   /** What this credential may do. GET /me */
   getMe(): Promise<GetMeResponse> { return this.request("GET", `/me`); }
   /** Places you've checked in at. Scope: places. GET /places */
-  listPlaces(params?: ListPlacesParams): Promise<ListPlacesResponse> { return this.request("GET", `/places`, { cc: params?.cc, category: params?.category, q: params?.q, since: params?.since, limit: params?.limit, cursor: params?.cursor }); }
+  listPlaces(params?: ListPlacesParams): Promise<ListPlacesResponse> { return this.request("GET", `/places`, { cc: params?.cc, category: params?.category, q: params?.q, since: params?.since, limit: params?.limit, cursor: params?.cursor, privacy: params?.privacy }); }
   /** Every item of listPlaces, following pages. */
-  listPlacesAll(params?: ListPlacesParams): AsyncGenerator<NonNullable<ListPlacesResponse["places"]>[number]> { return this.paginate("GET", `/places`, { cc: params?.cc, category: params?.category, q: params?.q, since: params?.since, limit: params?.limit, cursor: params?.cursor }, "cursor", "next_cursor", "places"); }
+  listPlacesAll(params?: ListPlacesParams): AsyncGenerator<NonNullable<ListPlacesResponse["places"]>[number]> { return this.paginate("GET", `/places`, { cc: params?.cc, category: params?.category, q: params?.q, since: params?.since, limit: params?.limit, cursor: params?.cursor, privacy: params?.privacy }, "cursor", "next_cursor", "places"); }
   /** The same places as GeoJSON points. Scope: places. GET /places.geojson */
   listPlacesGeoJson(params?: ListPlacesGeoJsonParams): Promise<ListPlacesGeoJsonResponse> { return this.request("GET", `/places.geojson`, { cc: params?.cc, category: params?.category, q: params?.q, since: params?.since, limit: params?.limit, cursor: params?.cursor }); }
   /** Every item of listPlacesGeoJson, following pages. */
   listPlacesGeoJsonAll(params?: ListPlacesGeoJsonParams): AsyncGenerator<NonNullable<ListPlacesGeoJsonResponse["features"]>[number]> { return this.paginate("GET", `/places.geojson`, { cc: params?.cc, category: params?.category, q: params?.q, since: params?.since, limit: params?.limit, cursor: params?.cursor }, "cursor", "next_cursor", "features"); }
   /** Your check-in history, newest first. Scope: checkins. GET /checkins */
-  listCheckins(params?: ListCheckinsParams): Promise<ListCheckinsResponse> { return this.request("GET", `/checkins`, { limit: params?.limit, before: params?.before, after: params?.after, cc: params?.cc, q: params?.q, city: params?.city, category: params?.category, from: params?.from, to: params?.to, near: params?.near, radius_km: params?.radius_km, source: params?.source, with: params?.with }); }
+  listCheckins(params?: ListCheckinsParams): Promise<ListCheckinsResponse> { return this.request("GET", `/checkins`, { limit: params?.limit, privacy: params?.privacy, before: params?.before, after: params?.after, cc: params?.cc, q: params?.q, city: params?.city, category: params?.category, from: params?.from, to: params?.to, near: params?.near, radius_km: params?.radius_km, source: params?.source, with: params?.with }); }
   /** Every item of listCheckins, following pages. */
-  listCheckinsAll(params?: ListCheckinsParams): AsyncGenerator<NonNullable<ListCheckinsResponse["checkins"]>[number]> { return this.paginate("GET", `/checkins`, { limit: params?.limit, before: params?.before, after: params?.after, cc: params?.cc, q: params?.q, city: params?.city, category: params?.category, from: params?.from, to: params?.to, near: params?.near, radius_km: params?.radius_km, source: params?.source, with: params?.with }, "before", "next_before", "checkins"); }
+  listCheckinsAll(params?: ListCheckinsParams): AsyncGenerator<NonNullable<ListCheckinsResponse["checkins"]>[number]> { return this.paginate("GET", `/checkins`, { limit: params?.limit, privacy: params?.privacy, before: params?.before, after: params?.after, cc: params?.cc, q: params?.q, city: params?.city, category: params?.category, from: params?.from, to: params?.to, near: params?.near, radius_km: params?.radius_km, source: params?.source, with: params?.with }, "before", "next_before", "checkins"); }
   /** Check in. Scope: checkin. POST /checkins */
   checkIn(params?: CheckInParams): Promise<CheckInResponse> { return this.request("POST", `/checkins`, undefined, { venue_id: params?.venue_id, place_id: params?.place_id, name: params?.name, lat: params?.lat, lng: params?.lng, note: params?.note, circles: params?.circles, utc_offset_minutes: params?.utc_offset_minutes }); }
   /** Places near a point, to check in at. Scope: checkin. GET /checkins/places */
@@ -127,7 +127,15 @@ export class InternetAdventurer {
   /** Every place, as NDJSON. Scope: places. GET /export/places.ndjson */
   exportPlaces(): AsyncGenerator<ExportPlacesResponse> { return this.stream(`/export/places.ndjson`); }
   /** Your totals. Scope: stats. GET /stats */
-  getStats(): Promise<GetStatsResponse> { return this.request("GET", `/stats`); }
+  getStats(params?: GetStatsParams): Promise<GetStatsResponse> { return this.request("GET", `/stats`, { privacy: params?.privacy }); }
+  /** Your haunts: most common places and when you go. Scope: stats. GET /haunts */
+  getHaunts(params?: GetHauntsParams): Promise<GetHauntsResponse> { return this.request("GET", `/haunts`, { privacy: params?.privacy, days: params?.days, limit: params?.limit }); }
+  /** The map around a box: your layers and the community's. Scope: places. GET /map */
+  getMap(params: GetMapParams): Promise<GetMapResponse> { return this.request("GET", `/map`, { bbox: params.bbox, layers: params.layers, privacy: params.privacy }); }
+  /** The most popular places this week, month or year. Scope: stats. GET /popular */
+  getPopular(params?: GetPopularParams): Promise<GetPopularResponse> { return this.request("GET", `/popular`, { period: params?.period, scope: params?.scope, limit: params?.limit, offset: params?.offset, privacy: params?.privacy }); }
+  /** The social timeline. Scope: circles. GET /feed */
+  getFeed(): Promise<GetFeedResponse> { return this.request("GET", `/feed`); }
   /** Propose a change to a check-in. Scope: proposals. POST /checkins/{id}/proposals */
   proposeCheckinChange(id: string, params?: ProposeCheckinChangeParams): Promise<ProposeCheckinChangeResponse> { return this.request("POST", `/checkins/${encodeURIComponent(id)}/proposals`, undefined, { changes: params?.changes, note: params?.note }); }
   /** One place. Scope: places. GET /places/{id} */
@@ -230,6 +238,8 @@ export type ListPlacesParams = {
   limit?: number;
   /** The previous page's next_cursor. */
   cursor?: string;
+  /** filtered (default): leaves out what the member chose to keep private near home (their privacy zones, or a wider area around them). raw: everything, only if the member allows apps the unfiltered view. */
+  privacy?: string;
 };
 export type ListPlacesResponse = {
   places?: {
@@ -281,6 +291,8 @@ export type ListPlacesGeoJsonResponse = {
 export type ListCheckinsParams = {
   /** Page size, 1 to 500 (default 100). */
   limit?: number;
+  /** filtered (default): leaves out what the member chose to keep private near home (their privacy zones, or a wider area around them). raw: everything, only if the member allows apps the unfiltered view. */
+  privacy?: string;
   /** Only check-ins before this Unix time: the previous page's next_before. */
   before?: number;
   /** Only check-ins after this Unix time (for syncing what's new). */
@@ -579,6 +591,10 @@ export type ExportPlacesResponse = {
   first_visit?: string;
   last_visit?: string;
 };
+export type GetStatsParams = {
+  /** filtered (default): leaves out what the member chose to keep private near home (their privacy zones, or a wider area around them). raw: everything, only if the member allows apps the unfiltered view. */
+  privacy?: string;
+};
 export type GetStatsResponse = {
   stats?: {
     countries?: number;
@@ -589,6 +605,132 @@ export type GetStatsResponse = {
     places?: number;
     trips?: number;
   };
+};
+export type GetHauntsParams = {
+  /** filtered (default): leaves out what the member chose to keep private near home (their privacy zones, or a wider area around them). raw: everything, only if the member allows apps the unfiltered view. */
+  privacy?: string;
+  /** Only the last this many days (default: all time). */
+  days?: number;
+  /** Places, 1 to 100 (default 10). */
+  limit?: number;
+};
+export type GetHauntsResponse = {
+  privacy?: string;
+  filter?: string;
+  zones?: number;
+  checkins?: number;
+  total_places?: number;
+  places?: {
+    id?: string;
+    name?: string;
+    category?: string;
+    city?: string;
+    cc?: string;
+    visits?: number;
+    first?: number;
+    last?: number;
+    share?: number;
+    pattern?: string;
+    by_day?: number[];
+  }[];
+  kinds?: {
+    category?: string;
+    n?: number;
+    places?: number;
+  }[];
+  cities?: {
+    city?: string;
+    cc?: string;
+    n?: number;
+    months?: number;
+  }[];
+  week?: unknown[];
+};
+export type GetMapParams = {
+  /** west,south,east,north in degrees. */
+  bbox: string;
+  /** Comma-separated layers (default visited,saved,todo,discover). */
+  layers?: string;
+  /** filtered (default): leaves out what the member chose to keep private near home (their privacy zones, or a wider area around them). raw: everything, only if the member allows apps the unfiltered view. */
+  privacy?: string;
+};
+export type GetMapResponse = {
+  box?: {
+    w?: number;
+    s?: number;
+    e?: number;
+    n?: number;
+  };
+  layers?: {
+    visited?: {
+      id?: string;
+      name?: string;
+      lat?: number;
+      lng?: number;
+      n?: number;
+    }[];
+    live?: {
+      lat?: number;
+      lng?: number;
+      n?: number;
+    }[];
+  };
+  min_people?: number;
+  privacy?: string;
+  filter?: string;
+  zones?: number;
+};
+export type GetPopularParams = {
+  /** week, month or year. */
+  period?: string;
+  /** community (default) or me. */
+  scope?: string;
+  /** 1 to 100 (default 10). */
+  limit?: number;
+  /** For the next page, up to 2,000. */
+  offset?: number;
+  /** filtered (default): leaves out what the member chose to keep private near home (their privacy zones, or a wider area around them). raw: everything, only if the member allows apps the unfiltered view. */
+  privacy?: string;
+};
+export type GetPopularResponse = {
+  period?: string;
+  scope?: string;
+  total?: number;
+  unit?: string;
+  min_people?: number;
+  places?: {
+    id?: string;
+    name?: string;
+    category?: string;
+    city?: string;
+    cc?: string;
+    n?: number;
+  }[];
+  cities?: {
+    city?: string;
+    cc?: string;
+    n?: number;
+  }[];
+};
+export type GetFeedResponse = {
+  checkins?: {
+    id?: string;
+    at?: number;
+    tz?: number;
+    name?: unknown;
+    city?: string;
+    cc?: string;
+    lat?: unknown;
+    lng?: unknown;
+    note?: unknown;
+    with?: unknown[];
+    by?: {
+      id?: string;
+      handle?: string;
+      name?: string;
+      photo?: unknown;
+    };
+  }[];
 };
 export type ProposeCheckinChangeParams = {
   /** The fields to change and their new values. */

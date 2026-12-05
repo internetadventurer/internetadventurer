@@ -122,6 +122,10 @@ const LicenceTopic = page(() => import("./routes/Licences"), "LicenceTopic");
 const OpenPlacesData = page(() => import("./routes/OpenPlacesData"));
 const HeritageCategory = page(() => import("./routes/World"), "HeritageCategory");
 const WorldsBest = page(() => import("./routes/WorldsBest"));
+const MapHome = page(() => import("./routes/MapHome"));
+const Popular = page(() => import("./routes/Popular"));
+const Haunts = page(() => import("./routes/Haunts"));
+const Social = page(() => import("./routes/Social"));
 const Parks = page(() => import("./routes/World"), "Parks");
 const ParkSystem = page(() => import("./routes/World"), "ParkSystem");
 const ParkCountry = page(() => import("./routes/World"), "ParkCountry");
@@ -137,6 +141,10 @@ const r = <P extends string>(path: P, component: any, search = false) =>
 const routes = {
   overview: r("/", Overview),
   explore: r("/explore", Explore),
+  map: r("/map", MapHome),
+  popular: r("/popular", Popular),
+  haunts: r("/haunts", Haunts),
+  social: r("/social", Social),
   checkins: r("/checkins", Checkins, true),
   // hubs: one shelf of pages each (see lib/hubs.ts)
   places: r("/places", PlacesHub),
@@ -262,7 +270,7 @@ const routes = {
   trails: r("/places/trails", Trails, true),
 };
 
-const routeTree = root.addChildren([routes.timeline, routes.circles, routes.circle, routes.checkIn, routes.myPlace, routes.privacyCenter, routes.myJourneys, routes.myJourney, routes.editorial, routes.journey, routes.newsletter, routes.contact, routes.countryDays, routes.platform, routes.docsHome, routes.quickstart, routes.libraries, routes.reference, routes.examples, routes.webhooksDoc, routes.guidelines, routes.devDashboard, routes.newApp, routes.appDetail, routes.appGallery, routes.caseStudy, routes.oauthConsent, routes.photoLibrary, routes.invite, routes.safety, routes.safetyPerson, routes.seen, routes.overview, routes.you, routes.play, routes.features, routes.useCases, routes.explore, routes.checkins, routes.places, routes.atlas, routes.best, routes.lists,
+const routeTree = root.addChildren([routes.timeline, routes.circles, routes.circle, routes.checkIn, routes.myPlace, routes.privacyCenter, routes.myJourneys, routes.myJourney, routes.editorial, routes.journey, routes.newsletter, routes.contact, routes.countryDays, routes.platform, routes.docsHome, routes.quickstart, routes.libraries, routes.reference, routes.examples, routes.webhooksDoc, routes.guidelines, routes.devDashboard, routes.newApp, routes.appDetail, routes.appGallery, routes.caseStudy, routes.oauthConsent, routes.photoLibrary, routes.invite, routes.safety, routes.safetyPerson, routes.seen, routes.overview, routes.you, routes.play, routes.features, routes.useCases, routes.explore, routes.map, routes.popular, routes.haunts, routes.social, routes.checkins, routes.places, routes.atlas, routes.best, routes.lists,
   routes.list, routes.account, routes.privacy, routes.terms, routes.builtWith, routes.open, routes.openPhilosophy, routes.openCommunity, routes.openData, routes.openPlatform, routes.openSource, routes.openGovernance, routes.openContribute, routes.openSolutions, routes.openFederated, routes.openImpact, routes.openVision, routes.openResearch, routes.world, routes.place, routes.placeGuide, routes.legal, routes.dataRef, routes.progress, routes.community, routes.explorer, routes.explorerShort, routes.profileSettings, routes.admin, routes.adminTab, routes.login, routes.signup, routes.reset, routes.trips, routes.journal, routes.friends, routes.habits, routes.story, routes.storyCompare, routes.wonders, routes.tastes, routes.journeys, routes.tours, routes.tour, routes.plans, routes.plan, routes.continent, routes.bestLists, routes.streets, routes.compare, routes.weekend,
   routes.games, routes.guess, routes.room, routes.challenge, routes.higherLower,
   routes.passport, routes.year, routes.timeMachine, routes.day, routes.bingo, routes.labs, routes.location,

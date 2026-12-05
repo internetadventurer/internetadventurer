@@ -79,17 +79,17 @@ export class InternetAdventurer {
   /** What this credential may do. GET /me */
   getMe() { return this.request("GET", `/me`); }
   /** Places you've checked in at. Scope: places. GET /places */
-  listPlaces(params = {}) { return this.request("GET", `/places`, { cc: params.cc, category: params.category, q: params.q, since: params.since, limit: params.limit, cursor: params.cursor }); }
+  listPlaces(params = {}) { return this.request("GET", `/places`, { cc: params.cc, category: params.category, q: params.q, since: params.since, limit: params.limit, cursor: params.cursor, privacy: params.privacy }); }
   /** Every item of listPlaces, following pages. */
-  listPlacesAll(params = {}) { return this.paginate("GET", `/places`, { cc: params.cc, category: params.category, q: params.q, since: params.since, limit: params.limit, cursor: params.cursor }, "cursor", "next_cursor", "places"); }
+  listPlacesAll(params = {}) { return this.paginate("GET", `/places`, { cc: params.cc, category: params.category, q: params.q, since: params.since, limit: params.limit, cursor: params.cursor, privacy: params.privacy }, "cursor", "next_cursor", "places"); }
   /** The same places as GeoJSON points. Scope: places. GET /places.geojson */
   listPlacesGeoJson(params = {}) { return this.request("GET", `/places.geojson`, { cc: params.cc, category: params.category, q: params.q, since: params.since, limit: params.limit, cursor: params.cursor }); }
   /** Every item of listPlacesGeoJson, following pages. */
   listPlacesGeoJsonAll(params = {}) { return this.paginate("GET", `/places.geojson`, { cc: params.cc, category: params.category, q: params.q, since: params.since, limit: params.limit, cursor: params.cursor }, "cursor", "next_cursor", "features"); }
   /** Your check-in history, newest first. Scope: checkins. GET /checkins */
-  listCheckins(params = {}) { return this.request("GET", `/checkins`, { limit: params.limit, before: params.before, after: params.after, cc: params.cc, q: params.q, city: params.city, category: params.category, from: params.from, to: params.to, near: params.near, radius_km: params.radius_km, source: params.source, with: params.with }); }
+  listCheckins(params = {}) { return this.request("GET", `/checkins`, { limit: params.limit, privacy: params.privacy, before: params.before, after: params.after, cc: params.cc, q: params.q, city: params.city, category: params.category, from: params.from, to: params.to, near: params.near, radius_km: params.radius_km, source: params.source, with: params.with }); }
   /** Every item of listCheckins, following pages. */
-  listCheckinsAll(params = {}) { return this.paginate("GET", `/checkins`, { limit: params.limit, before: params.before, after: params.after, cc: params.cc, q: params.q, city: params.city, category: params.category, from: params.from, to: params.to, near: params.near, radius_km: params.radius_km, source: params.source, with: params.with }, "before", "next_before", "checkins"); }
+  listCheckinsAll(params = {}) { return this.paginate("GET", `/checkins`, { limit: params.limit, privacy: params.privacy, before: params.before, after: params.after, cc: params.cc, q: params.q, city: params.city, category: params.category, from: params.from, to: params.to, near: params.near, radius_km: params.radius_km, source: params.source, with: params.with }, "before", "next_before", "checkins"); }
   /** Check in. Scope: checkin. POST /checkins */
   checkIn(params = {}) { return this.request("POST", `/checkins`, undefined, { venue_id: params.venue_id, place_id: params.place_id, name: params.name, lat: params.lat, lng: params.lng, note: params.note, circles: params.circles, utc_offset_minutes: params.utc_offset_minutes }); }
   /** Places near a point, to check in at. Scope: checkin. GET /checkins/places */
@@ -123,7 +123,15 @@ export class InternetAdventurer {
   /** Every place, as NDJSON. Scope: places. GET /export/places.ndjson */
   exportPlaces() { return this.stream(`/export/places.ndjson`); }
   /** Your totals. Scope: stats. GET /stats */
-  getStats() { return this.request("GET", `/stats`); }
+  getStats(params = {}) { return this.request("GET", `/stats`, { privacy: params.privacy }); }
+  /** Your haunts: most common places and when you go. Scope: stats. GET /haunts */
+  getHaunts(params = {}) { return this.request("GET", `/haunts`, { privacy: params.privacy, days: params.days, limit: params.limit }); }
+  /** The map around a box: your layers and the community's. Scope: places. GET /map */
+  getMap(params) { return this.request("GET", `/map`, { bbox: params.bbox, layers: params.layers, privacy: params.privacy }); }
+  /** The most popular places this week, month or year. Scope: stats. GET /popular */
+  getPopular(params = {}) { return this.request("GET", `/popular`, { period: params.period, scope: params.scope, limit: params.limit, offset: params.offset, privacy: params.privacy }); }
+  /** The social timeline. Scope: circles. GET /feed */
+  getFeed() { return this.request("GET", `/feed`); }
   /** Propose a change to a check-in. Scope: proposals. POST /checkins/{id}/proposals */
   proposeCheckinChange(id, params = {}) { return this.request("POST", `/checkins/${encodeURIComponent(id)}/proposals`, undefined, { changes: params.changes, note: params.note }); }
   /** One place. Scope: places. GET /places/{id} */

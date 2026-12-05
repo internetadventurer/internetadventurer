@@ -97,6 +97,24 @@ curl -sS "$IA/export/places.ndjson" \
 # Your totals
 curl -sS "$IA/stats" \
   -H "Authorization: Bearer $IA_TOKEN"
+# Your haunts: most common places and when you go
+curl -sS "$IA/haunts" \
+  -H "Authorization: Bearer $IA_TOKEN"
+
+# ---- Places
+# The map around a box: your layers and the community's
+curl -sS "$IA/map?bbox=…" \
+  -H "Authorization: Bearer $IA_TOKEN"
+
+# ---- Trips and stats
+# The most popular places this week, month or year
+curl -sS "$IA/popular" \
+  -H "Authorization: Bearer $IA_TOKEN"
+
+# ---- Circles and privacy
+# The social timeline
+curl -sS "$IA/feed" \
+  -H "Authorization: Bearer $IA_TOKEN"
 
 # ---- Proposals
 # Propose a change to a check-in

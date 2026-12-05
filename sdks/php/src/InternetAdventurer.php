@@ -81,11 +81,11 @@ final class Client
     /** What this credential may do. GET /me */
     public function getMe(): mixed { return $this->request('GET', "/me"); }
 
-    /** Places you've checked in at. Scope: places. GET /places — params: cc, category, q, since, limit, cursor */
-    public function listPlaces(array $params = []): mixed { return $this->request('GET', "/places", array_intersect_key($params, array_flip(['cc', 'category', 'q', 'since', 'limit', 'cursor']))); }
+    /** Places you've checked in at. Scope: places. GET /places — params: cc, category, q, since, limit, cursor, privacy */
+    public function listPlaces(array $params = []): mixed { return $this->request('GET', "/places", array_intersect_key($params, array_flip(['cc', 'category', 'q', 'since', 'limit', 'cursor', 'privacy']))); }
 
     /** Every item of listPlaces, following pages. */
-    public function listPlacesAll(array $params = []): \Generator { return $this->paginate("/places", array_intersect_key($params, array_flip(['cc', 'category', 'q', 'since', 'limit', 'cursor'])), 'cursor', 'next_cursor', 'places'); }
+    public function listPlacesAll(array $params = []): \Generator { return $this->paginate("/places", array_intersect_key($params, array_flip(['cc', 'category', 'q', 'since', 'limit', 'cursor', 'privacy'])), 'cursor', 'next_cursor', 'places'); }
 
     /** The same places as GeoJSON points. Scope: places. GET /places.geojson — params: cc, category, q, since, limit, cursor */
     public function listPlacesGeoJson(array $params = []): mixed { return $this->request('GET', "/places.geojson", array_intersect_key($params, array_flip(['cc', 'category', 'q', 'since', 'limit', 'cursor']))); }
@@ -93,11 +93,11 @@ final class Client
     /** Every item of listPlacesGeoJson, following pages. */
     public function listPlacesGeoJsonAll(array $params = []): \Generator { return $this->paginate("/places.geojson", array_intersect_key($params, array_flip(['cc', 'category', 'q', 'since', 'limit', 'cursor'])), 'cursor', 'next_cursor', 'features'); }
 
-    /** Your check-in history, newest first. Scope: checkins. GET /checkins — params: limit, before, after, cc, q, city, category, from, to, near, radius_km, source, with */
-    public function listCheckins(array $params = []): mixed { return $this->request('GET', "/checkins", array_intersect_key($params, array_flip(['limit', 'before', 'after', 'cc', 'q', 'city', 'category', 'from', 'to', 'near', 'radius_km', 'source', 'with']))); }
+    /** Your check-in history, newest first. Scope: checkins. GET /checkins — params: limit, privacy, before, after, cc, q, city, category, from, to, near, radius_km, source, with */
+    public function listCheckins(array $params = []): mixed { return $this->request('GET', "/checkins", array_intersect_key($params, array_flip(['limit', 'privacy', 'before', 'after', 'cc', 'q', 'city', 'category', 'from', 'to', 'near', 'radius_km', 'source', 'with']))); }
 
     /** Every item of listCheckins, following pages. */
-    public function listCheckinsAll(array $params = []): \Generator { return $this->paginate("/checkins", array_intersect_key($params, array_flip(['limit', 'before', 'after', 'cc', 'q', 'city', 'category', 'from', 'to', 'near', 'radius_km', 'source', 'with'])), 'before', 'next_before', 'checkins'); }
+    public function listCheckinsAll(array $params = []): \Generator { return $this->paginate("/checkins", array_intersect_key($params, array_flip(['limit', 'privacy', 'before', 'after', 'cc', 'q', 'city', 'category', 'from', 'to', 'near', 'radius_km', 'source', 'with'])), 'before', 'next_before', 'checkins'); }
 
     /** Check in. Scope: checkin. POST /checkins — params: venue_id, place_id, name, lat, lng, note, circles, utc_offset_minutes */
     public function checkIn(array $params = []): mixed { return $this->request('POST', "/checkins", [], array_intersect_key($params, array_flip(['venue_id', 'place_id', 'name', 'lat', 'lng', 'note', 'circles', 'utc_offset_minutes']))); }
@@ -147,8 +147,20 @@ final class Client
     /** Every place, as NDJSON. Scope: places. GET /export/places.ndjson */
     public function exportPlaces(): \Generator { return $this->stream("/export/places.ndjson"); }
 
-    /** Your totals. Scope: stats. GET /stats */
-    public function getStats(): mixed { return $this->request('GET', "/stats"); }
+    /** Your totals. Scope: stats. GET /stats — params: privacy */
+    public function getStats(array $params = []): mixed { return $this->request('GET', "/stats", array_intersect_key($params, array_flip(['privacy']))); }
+
+    /** Your haunts: most common places and when you go. Scope: stats. GET /haunts — params: privacy, days, limit */
+    public function getHaunts(array $params = []): mixed { return $this->request('GET', "/haunts", array_intersect_key($params, array_flip(['privacy', 'days', 'limit']))); }
+
+    /** The map around a box: your layers and the community's. Scope: places. GET /map — params: bbox, layers, privacy */
+    public function getMap(array $params = []): mixed { return $this->request('GET', "/map", array_intersect_key($params, array_flip(['bbox', 'layers', 'privacy']))); }
+
+    /** The most popular places this week, month or year. Scope: stats. GET /popular — params: period, scope, limit, offset, privacy */
+    public function getPopular(array $params = []): mixed { return $this->request('GET', "/popular", array_intersect_key($params, array_flip(['period', 'scope', 'limit', 'offset', 'privacy']))); }
+
+    /** The social timeline. Scope: circles. GET /feed */
+    public function getFeed(): mixed { return $this->request('GET', "/feed"); }
 
     /** Propose a change to a check-in. Scope: proposals. POST /checkins/{id}/proposals — params: changes, note */
     public function proposeCheckinChange(string $id, array $params = []): mixed { return $this->request('POST', "/checkins/" . rawurlencode($id) . "/proposals", [], array_intersect_key($params, array_flip(['changes', 'note']))); }

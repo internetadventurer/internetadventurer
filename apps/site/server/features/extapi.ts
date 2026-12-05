@@ -12,6 +12,7 @@ import { sql } from "drizzle-orm";
 import { HTTPException } from "hono/http-exception";
 import { db, queryOne, queryRows, withMember } from "../db/client.js";
 import { hide, listZones } from "./points.js";
+import * as privacy from "./api-privacy.js";
 import * as points from "./points.js";
 import * as checkin from "./checkin.js";
 import * as trips from "./trips.js";
@@ -172,7 +173,7 @@ export async function revokeKey(uid: string, id: string) {
 }
 
 // ------------------------------------------------------------------------------------------------- a request's key
-export type Caller = { id: string; uid: string; scopes: string[]; precision: string; handle: string | null; name: string; app: string | null; appId: string | null;
+export type Caller = { view?: privacy.View; id: string; uid: string; scopes: string[]; precision: string; handle: string | null; name: string; app: string | null; appId: string | null;
   rate?: Rate };
 /** This hour's budget for a credential, for the RateLimit headers (IETF draft-ietf-httpapi-ratelimit-headers). */
 export type Rate = { limit: number; remaining: number; reset: number };
@@ -267,10 +268,10 @@ function shape(c: Caller, r: Row) {
     ...(exact ? { lat: r.lat, lng: r.lng, address: r.address } : {}),
     ...(c.scopes.includes("visits") ? { visits: Number(r.visits), first_visit: day(r.first), last_visit: day(r.last) } : {}) };
 }
+/** The rows this caller may see: the member's privacy view (Privacy Center), raw only when they allow it (api-privacy.ts). */
 const visible = async (c: Caller, rows: Row[]) => {
-  const zones = await listZones(c.uid) as any[];
-  // a place with no position can't be checked against a privacy zone, so it is only shown when there are none
-  return rows.filter((r) => r.category !== "Home (private)" && (r.lat != null && r.lng != null ? hide([r as any], zones).length : !zones.length));
+  const v = c.view ?? await privacy.viewFor(c.uid, undefined, false);
+  return rows.filter((r) => privacy.keeps(v, r));
 };
 const PLACE = sql`v.id, v.name, v.lat, v.lng, v.address, v.city, v.state, v.cc, v.country, v.category`;
 
@@ -396,11 +397,48 @@ export async function myTrips(c: Caller) {
   return { trips: ts.filter((t: any) => !t.hidden).map((t: any) => ({ id: t.id, name: t.name, start: t.start, end: t.end, days: t.days, countries: t.countries ?? [],
     ...(c.precision === "exact" ? { cities: t.cities ?? [] } : {}) })) };
 }
+/** Your totals. With a privacy filter on (the default), they're counted from the check-ins it keeps; raw, the published totals. */
 export async function stats(c: Caller) {
   need(c, "stats");
-  const s = await queryOne<any>(db(), sql`select countries, regions, continents, cities, checkins, places, km, streak, years, trips, us_parks, world_parks, unesco, wonders
-    from user_stats where user_id = ${c.uid}`);
-  return { stats: s ?? {} };
+  const v = c.view ?? await privacy.viewFor(c.uid, undefined, false);
+  if (v.raw) {
+    const s = await queryOne<any>(db(), sql`select countries, regions, continents, cities, checkins, places, km, streak, years, trips, us_parks, world_parks, unesco, wonders
+      from user_stats where user_id = ${c.uid}`);
+    return { stats: s ?? {}, ...privacy.describe(v) };
+  }
+  const s = await withMember(c.uid, (tx) => privacy.stats(tx, v));
+  return { stats: { ...s, trips: (await queryOne<any>(db(), sql`select trips from user_stats where user_id = ${c.uid}`))?.trips ?? null }, ...privacy.describe(v) };
+}
+/** The map around a box: your layers through your privacy view (places scope), the community's for anyone. */
+export async function mapLayers(c: Caller, q: { bbox?: string; layers?: string }) {
+  need(c, "places");
+  const m = await import("./map.js");
+  const box = m.parseBox(q.bbox);
+  if (!box) throw bad("Send bbox=west,south,east,north in degrees.");
+  if (c.precision !== "exact") throw bad("The map needs exact precision.", 403);
+  const v = c.view ?? await privacy.viewFor(c.uid, undefined, false);
+  return { ...(await m.layers(c.uid, box, String(q.layers ?? "visited,saved,todo,discover").split(",").filter(Boolean) as any, v)), ...privacy.describe(v) };
+}
+/** The most popular places this week, month or year: with everyone, or yours (through your privacy view). */
+export async function popular(c: Caller, q: { period?: string; scope?: string; limit?: string; offset?: string }) {
+  need(c, "stats");
+  const m = await import("./map.js");
+  const period = (q.period ?? "week") as any;
+  if (!(period in m.PERIODS)) throw bad("period is week, month or year.");
+  const v = c.view ?? await privacy.viewFor(c.uid, undefined, false);
+  return m.popular(c.uid, period, q.scope === "me" ? "me" : "community", Number(q.limit) || 10, Number(q.offset) || 0, v);
+}
+/** The social timeline: your circles' check-ins in full, public members' at city level. */
+export async function feed(c: Caller) {
+  need(c, "circles");
+  return checkin.feed(c.uid);
+}
+/** Your haunts: most common places and when you go, through the same privacy view. */
+export async function haunts(c: Caller, q: { days?: string; limit?: string }) {
+  need(c, "stats");
+  const v = c.view ?? await privacy.viewFor(c.uid, undefined, false);
+  const h = await (await import("./haunts.js")).haunts(c.uid, v, { days: Number(q.days) || undefined, limit: Number(q.limit) || 10 });
+  return c.precision === "exact" ? h : { ...h, places: h.places.map((p) => ({ ...p, name: null, id: null })) };
 }
 
 // ------------------------------------------------------------------------------------------------- location trail

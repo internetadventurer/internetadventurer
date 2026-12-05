@@ -100,6 +100,8 @@ export async function publishStats(uid: string, tx?: Tx): Promise<void> {
   });
   const got = tx ? await read(tx) : await withMember(uid, read);
   await publishFavorites(uid, tx).catch((e) => console.warn("publishFavorites failed:", e?.message ?? e));
+  // the map's community activity: this member's counted check-ins (features/map.ts), outside this transaction
+  if (!tx) await import("./map.js").then((m) => m.publishActivity(uid)).catch((e) => console.warn("publishActivity failed:", e?.message ?? e));
   if (!got) return;
   const h = got.snap.data.headline ?? {}, reach = h.reach ?? {}, act = h.activity ?? {};
   const stats = { countries: reach.countries, regions: reach.regions, provinces: reach.provinces,

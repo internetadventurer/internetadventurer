@@ -35,8 +35,8 @@ const adminFor = (path: string) => ADMIN_FOR.find(([re]) => re.test(path))?.[1] 
 /** Member navigation, grouped: your story, places to go, and your data. Section is the label shown above a group. */
 const ACCOUNT = { to: "/account", label: "Account", icon: Settings };
 /** The brand header's quick links: a member's own atlas, trips and lists; a visitor's public lists. Sources last, always. */
-const MEMBER_LINKS = [{ to: "/atlas", label: "Atlas" }, { to: "/trips", label: "Trips" }, { to: "/lists", label: "Lists" }, { to: "/open/data", label: "Sources" }];
-const VISITOR_LINKS = [{ to: "/worlds-best", label: "The world's best" }, { to: "/places/lists", label: "Best-of lists" }, { to: "/open/data", label: "Sources" }];
+const MEMBER_LINKS = [{ to: "/map", label: "Map" }, { to: "/atlas", label: "Atlas" }, { to: "/trips", label: "Trips" }, { to: "/lists", label: "Lists" }, { to: "/open/data", label: "Sources" }];
+const VISITOR_LINKS = [{ to: "/map", label: "Map" }, { to: "/worlds-best", label: "The world's best" }, { to: "/popular", label: "Popular" }, { to: "/places/lists", label: "Best-of lists" }, { to: "/open/data", label: "Sources" }];
 const ADMIN = { to: "/administration", label: "Admin", icon: ShieldCheck };
 const EDITORIAL = { to: "/editorial", label: "Editorial", icon: BookOpen };
 
@@ -47,7 +47,7 @@ function useStatus() {
     refetchInterval: (q: any) => (q.state.data?.engine?.state === "running" ? 10_000 : 60_000) }));
 }
 
-const PUBLIC_PATHS = new Set(["/", "/places", "/you", "/play", "/features", "/use-cases", "/community", "/games", "/games/guess", "/games/higher-lower", "/privacy-policy", "/terms-of-use", "/built-with", "/authentication/login", "/authentication/signup", "/authentication/reset",
+const PUBLIC_PATHS = new Set(["/", "/map", "/popular", "/places", "/you", "/play", "/features", "/use-cases", "/community", "/games", "/games/guess", "/games/higher-lower", "/privacy-policy", "/terms-of-use", "/built-with", "/authentication/login", "/authentication/signup", "/authentication/reset",
   "/open", "/open/philosophy", "/open/community", "/open/data", "/open/platform", "/open/source", "/open/governance", "/open/contribute", "/open/solutions", "/open/federated", "/open/impact", "/open/vision", "/open/research", "/places/world", "/places/lists", "/places/streets", "/places/compare", "/legal", "/data"]);  // plus /u/<handle>; the rest needs an approved account
 const isPublic = (path: string) => PUBLIC_PATHS.has(path) || path.startsWith("/users/") || path.startsWith("/u/") || path.startsWith("/journey/") || path === "/newsletter" || path === "/contact" || path === "/platform" || path.startsWith("/platform/documentation") || path === "/platform/gallery" || path === "/platform/guidelines" || path.startsWith("/platform/case-studies/") || path === "/oauth/authorize" || path.startsWith("/place/") || path.startsWith("/places/world/") || /^\/places\/(heritage|parks|trails|best|move|licences|street)(\/|$)/.test(path) || path === "/open/data/places" || path === "/tours" || path.startsWith("/tours/") || path.startsWith("/j/") || path.startsWith("/games/") || path.startsWith("/invite/") || path.startsWith("/seen/") || path.startsWith("/t/") || path === "/seasons";
 

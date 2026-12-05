@@ -18,6 +18,7 @@ import { Outcome, Sure } from "~/features/social/people";
 import { WithYou } from "~/features/social/Together";
 import { ConnectedApps } from "~/components/ConnectedApps";
 import { ApiKeys } from "~/features/social/ApiKeys";
+import { NearHomeCard } from "~/components/NearHome";
 
 const go = "text-xs text-sky-ink hover:underline";
 
@@ -67,6 +68,8 @@ export default function PrivacyCenter() {
           <CardContent class="text-sm"><p>{p().zones.count ? `${p().zones.count} zone${p().zones.count === 1 ? "" : "s"}: nothing inside them is shown as an exact place, to anyone.` : "None yet. Add home or work so exact places around them never show."}</p>
             <Show when={p().devices}><p class="mt-1 text-xs text-muted">{p().devices} device{p().devices === 1 ? "" : "s"} recording your location. Your trail is never shown to anyone.</p></Show>
           </CardContent></Card>
+
+        <NearHomeCard />
 
         <Card data-testid="privacy-links"><CardHeader title="Links you've shared" subtitle="Anyone with one of these can open what it points to, until it ends or you revoke it." />
           <CardContent class="space-y-2 text-sm">

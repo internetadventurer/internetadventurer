@@ -105,14 +105,14 @@ module InternetAdventurer
       request("GET", "/me")
     end
 
-    # Places you've checked in at. Scope: places. GET /places -- params: cc, category, q, since, limit, cursor
+    # Places you've checked in at. Scope: places. GET /places -- params: cc, category, q, since, limit, cursor, privacy
     def list_places(**params)
-      request("GET", "/places", params.slice(:cc, :category, :q, :since, :limit, :cursor).transform_keys(&:to_s))
+      request("GET", "/places", params.slice(:cc, :category, :q, :since, :limit, :cursor, :privacy).transform_keys(&:to_s))
     end
 
     # Every item of list_places, following pages.
     def list_places_all(**params, &block)
-      paginate("/places", params.slice(:cc, :category, :q, :since, :limit, :cursor).transform_keys(&:to_s), "cursor", "next_cursor", "places", &block)
+      paginate("/places", params.slice(:cc, :category, :q, :since, :limit, :cursor, :privacy).transform_keys(&:to_s), "cursor", "next_cursor", "places", &block)
     end
 
     # The same places as GeoJSON points. Scope: places. GET /places.geojson -- params: cc, category, q, since, limit, cursor
@@ -125,14 +125,14 @@ module InternetAdventurer
       paginate("/places.geojson", params.slice(:cc, :category, :q, :since, :limit, :cursor).transform_keys(&:to_s), "cursor", "next_cursor", "features", &block)
     end
 
-    # Your check-in history, newest first. Scope: checkins. GET /checkins -- params: limit, before, after, cc, q, city, category, from, to, near, radius_km, source, with
+    # Your check-in history, newest first. Scope: checkins. GET /checkins -- params: limit, privacy, before, after, cc, q, city, category, from, to, near, radius_km, source, with
     def list_checkins(**params)
-      request("GET", "/checkins", params.slice(:limit, :before, :after, :cc, :q, :city, :category, :from, :to, :near, :radius_km, :source, :with).transform_keys(&:to_s))
+      request("GET", "/checkins", params.slice(:limit, :privacy, :before, :after, :cc, :q, :city, :category, :from, :to, :near, :radius_km, :source, :with).transform_keys(&:to_s))
     end
 
     # Every item of list_checkins, following pages.
     def list_checkins_all(**params, &block)
-      paginate("/checkins", params.slice(:limit, :before, :after, :cc, :q, :city, :category, :from, :to, :near, :radius_km, :source, :with).transform_keys(&:to_s), "before", "next_before", "checkins", &block)
+      paginate("/checkins", params.slice(:limit, :privacy, :before, :after, :cc, :q, :city, :category, :from, :to, :near, :radius_km, :source, :with).transform_keys(&:to_s), "before", "next_before", "checkins", &block)
     end
 
     # Check in. Scope: checkin. POST /checkins -- params: venue_id, place_id, name, lat, lng, note, circles, utc_offset_minutes
@@ -215,9 +215,29 @@ module InternetAdventurer
       stream("/export/places.ndjson", {}, &block)
     end
 
-    # Your totals. Scope: stats. GET /stats
-    def get_stats()
-      request("GET", "/stats")
+    # Your totals. Scope: stats. GET /stats -- params: privacy
+    def get_stats(**params)
+      request("GET", "/stats", params.slice(:privacy).transform_keys(&:to_s))
+    end
+
+    # Your haunts: most common places and when you go. Scope: stats. GET /haunts -- params: privacy, days, limit
+    def get_haunts(**params)
+      request("GET", "/haunts", params.slice(:privacy, :days, :limit).transform_keys(&:to_s))
+    end
+
+    # The map around a box: your layers and the community's. Scope: places. GET /map -- params: bbox, layers, privacy
+    def get_map(**params)
+      request("GET", "/map", params.slice(:bbox, :layers, :privacy).transform_keys(&:to_s))
+    end
+
+    # The most popular places this week, month or year. Scope: stats. GET /popular -- params: period, scope, limit, offset, privacy
+    def get_popular(**params)
+      request("GET", "/popular", params.slice(:period, :scope, :limit, :offset, :privacy).transform_keys(&:to_s))
+    end
+
+    # The social timeline. Scope: circles. GET /feed
+    def get_feed()
+      request("GET", "/feed")
     end
 
     # Propose a change to a check-in. Scope: proposals. POST /checkins/{id}/proposals -- params: changes, note

@@ -144,6 +144,17 @@ export const communityVotes = pgTable("community_votes", {
 }, (t) => [primaryKey({ columns: [t.userId, t.venueId] }), index().on(t.venueId), index().on(t.cc, t.state)]);
 
 /**
+ * Community activity: one row per counted check-in (member, place, time, where), for the map's activity and live layers
+ * and what's popular. Only members who are public or opted in are counted; private places and held-out check-ins never
+ * are; reads show only cells and places with enough distinct people. Rows older than 400 days are deleted.
+ */
+export const communityCheckins = pgTable("community_checkins", {
+  userId: text().notNull().references(() => user.id, { onDelete: "cascade" }),
+  checkinId: text().notNull(), venueId: text(), t: epoch().notNull(), name: text(), category: text(), city: text(), cc: text(),
+  lat: doublePrecision().notNull(), lng: doublePrecision().notNull(),
+}, (t) => [primaryKey({ columns: [t.userId, t.checkinId] }), index().on(t.t), index().on(t.venueId, t.t), index().on(t.lat, t.lng)]);
+
+/**
  * Everything the paid Foursquare Places API ever returned, shared by all members and fetched once: a paid call is made
  * only when a place or search isn't stored here (Admin › Places can clear entries to re-fetch them, after an estimate).
  */

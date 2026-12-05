@@ -41,10 +41,10 @@
       "name": "Export"
     },
     {
-      "name": "Proposals"
+      "name": "Circles and privacy"
     },
     {
-      "name": "Circles and privacy"
+      "name": "Proposals"
     },
     {
       "name": "Journeys"
@@ -355,6 +355,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "privacy",
+            "in": "query",
+            "required": false,
+            "description": "filtered (default): leaves out what the member chose to keep private near home (their privacy zones, or a wider area around them). raw: everything, only if the member allows apps the unfiltered view.",
+            "schema": {
+              "type": "string",
+              "example": "filtered"
+            }
           }
         ],
         "responses": {
@@ -587,6 +597,16 @@
             "schema": {
               "type": "integer",
               "example": 100
+            }
+          },
+          {
+            "name": "privacy",
+            "in": "query",
+            "required": false,
+            "description": "filtered (default): leaves out what the member chose to keep private near home (their privacy zones, or a wider area around them). raw: everything, only if the member allows apps the unfiltered view.",
+            "schema": {
+              "type": "string",
+              "example": "filtered"
             }
           },
           {
@@ -2167,6 +2187,7 @@
           "Trips and stats"
         ],
         "summary": "Your totals",
+        "description": "Counted from the check-ins your privacy view keeps (filtered, the default), or the published totals with privacy=raw.",
         "security": [
           {
             "bearer": [
@@ -2180,7 +2201,18 @@
           }
         ],
         "x-scope": "stats",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "privacy",
+            "in": "query",
+            "required": false,
+            "description": "filtered (default): leaves out what the member chose to keep private near home (their privacy zones, or a wider area around them). raw: everything, only if the member allows apps the unfiltered view.",
+            "schema": {
+              "type": "string",
+              "example": "filtered"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -2216,6 +2248,489 @@
                     "places": 7410,
                     "trips": 96
                   }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/haunts": {
+      "get": {
+        "operationId": "getHaunts",
+        "tags": [
+          "Trips and stats"
+        ],
+        "summary": "Your haunts: most common places and when you go",
+        "description": "The places you return to most, each with a pattern in words (\"Usually Saturday mornings\") from local times, your favourite kinds of place, your regular cities and a week-by-hour grid. Through your privacy view; place names need exact precision.",
+        "security": [
+          {
+            "bearer": [
+              "stats"
+            ]
+          },
+          {
+            "oauth": [
+              "stats"
+            ]
+          }
+        ],
+        "x-scope": "stats",
+        "parameters": [
+          {
+            "name": "privacy",
+            "in": "query",
+            "required": false,
+            "description": "filtered (default): leaves out what the member chose to keep private near home (their privacy zones, or a wider area around them). raw: everything, only if the member allows apps the unfiltered view.",
+            "schema": {
+              "type": "string",
+              "example": "filtered"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "description": "Only the last this many days (default: all time).",
+            "schema": {
+              "type": "integer",
+              "example": 365
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Places, 1 to 100 (default 10).",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "privacy": "filtered",
+                  "filter": "zones",
+                  "zones": 1,
+                  "checkins": 1520,
+                  "total_places": 610,
+                  "places": [
+                    {
+                      "id": "4adcda09f964a520af3521e3",
+                      "name": "Time Out Market",
+                      "category": "Food Court",
+                      "city": "Lisboa",
+                      "cc": "PT",
+                      "visits": 41,
+                      "first": 1700000000,
+                      "last": 1795000000,
+                      "share": 2.7,
+                      "pattern": "Usually Saturday mornings",
+                      "by_day": [
+                        2,
+                        1,
+                        3,
+                        2,
+                        4,
+                        9,
+                        20
+                      ]
+                    }
+                  ],
+                  "kinds": [
+                    {
+                      "category": "Café",
+                      "n": 300,
+                      "places": 41
+                    }
+                  ],
+                  "cities": [
+                    {
+                      "city": "Lisboa",
+                      "cc": "PT",
+                      "n": 900,
+                      "months": 30
+                    }
+                  ],
+                  "week": []
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/map": {
+      "get": {
+        "operationId": "getMap",
+        "tags": [
+          "Places"
+        ],
+        "summary": "The map around a box: your layers and the community's",
+        "description": "layers is a comma list of visited, saved, todo (saved, never visited), rated, discover (places at least 2 members have been), activity (last 30 days, cells with at least 3 people), live and hot (last 3 hours, at least 3 people) and circles. Your layers go through your privacy view; exact precision only.",
+        "security": [
+          {
+            "bearer": [
+              "places"
+            ]
+          },
+          {
+            "oauth": [
+              "places"
+            ]
+          }
+        ],
+        "x-scope": "places",
+        "parameters": [
+          {
+            "name": "bbox",
+            "in": "query",
+            "required": true,
+            "description": "west,south,east,north in degrees.",
+            "schema": {
+              "type": "string",
+              "example": "-9.2,38.69,-9.1,38.75"
+            }
+          },
+          {
+            "name": "layers",
+            "in": "query",
+            "required": false,
+            "description": "Comma-separated layers (default visited,saved,todo,discover).",
+            "schema": {
+              "type": "string",
+              "example": "visited,todo,live"
+            }
+          },
+          {
+            "name": "privacy",
+            "in": "query",
+            "required": false,
+            "description": "filtered (default): leaves out what the member chose to keep private near home (their privacy zones, or a wider area around them). raw: everything, only if the member allows apps the unfiltered view.",
+            "schema": {
+              "type": "string",
+              "example": "filtered"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "box": {
+                    "w": -9.2,
+                    "s": 38.69,
+                    "e": -9.1,
+                    "n": 38.75
+                  },
+                  "layers": {
+                    "visited": [
+                      {
+                        "id": "4adcda09f964a520af3521e3",
+                        "name": "Time Out Market",
+                        "lat": 38.7069,
+                        "lng": -9.1459,
+                        "n": 3
+                      }
+                    ],
+                    "live": [
+                      {
+                        "lat": 38.71,
+                        "lng": -9.14,
+                        "n": 4
+                      }
+                    ]
+                  },
+                  "min_people": 3,
+                  "privacy": "filtered",
+                  "filter": "zones",
+                  "zones": 1
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/popular": {
+      "get": {
+        "operationId": "getPopular",
+        "tags": [
+          "Trips and stats"
+        ],
+        "summary": "The most popular places this week, month or year",
+        "description": "scope=community counts distinct people (at least 3 a place); scope=me counts your own check-ins, through your privacy view.",
+        "security": [
+          {
+            "bearer": [
+              "stats"
+            ]
+          },
+          {
+            "oauth": [
+              "stats"
+            ]
+          }
+        ],
+        "x-scope": "stats",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "description": "week, month or year.",
+            "schema": {
+              "type": "string",
+              "example": "week"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "description": "community (default) or me.",
+            "schema": {
+              "type": "string",
+              "example": "me"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "1 to 100 (default 10).",
+            "schema": {
+              "type": "integer",
+              "example": 10
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "For the next page, up to 2,000.",
+            "schema": {
+              "type": "integer",
+              "example": 0
+            }
+          },
+          {
+            "name": "privacy",
+            "in": "query",
+            "required": false,
+            "description": "filtered (default): leaves out what the member chose to keep private near home (their privacy zones, or a wider area around them). raw: everything, only if the member allows apps the unfiltered view.",
+            "schema": {
+              "type": "string",
+              "example": "filtered"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "period": "week",
+                  "scope": "community",
+                  "total": 120,
+                  "unit": "explorers",
+                  "min_people": 3,
+                  "places": [
+                    {
+                      "id": "4adcda09f964a520af3521e3",
+                      "name": "Time Out Market",
+                      "category": "Food Court",
+                      "city": "Lisboa",
+                      "cc": "PT",
+                      "n": 7
+                    }
+                  ],
+                  "cities": [
+                    {
+                      "city": "Lisboa",
+                      "cc": "PT",
+                      "n": 19
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/feed": {
+      "get": {
+        "operationId": "getFeed",
+        "tags": [
+          "Circles and privacy"
+        ],
+        "summary": "The social timeline",
+        "description": "Check-ins your circles share with you, in full, and public members' public check-ins at city level, newest first (last 60 days, up to 100).",
+        "security": [
+          {
+            "bearer": [
+              "circles"
+            ]
+          },
+          {
+            "oauth": [
+              "circles"
+            ]
+          }
+        ],
+        "x-scope": "circles",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "RateLimit-Policy": {
+                "description": "The quota: \"hourly\";q=<requests>;w=3600",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit": {
+                "description": "What's left: \"hourly\";r=<remaining>;t=<seconds until reset>",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Request-Id": {
+                "description": "Quote it when you ask for help.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "example": {
+                  "checkins": [
+                    {
+                      "id": "ia_x1",
+                      "at": 1795000000,
+                      "tz": 0,
+                      "name": null,
+                      "city": "Lisboa",
+                      "cc": "PT",
+                      "lat": null,
+                      "lng": null,
+                      "note": null,
+                      "with": [],
+                      "by": {
+                        "id": "u1",
+                        "handle": "ana",
+                        "name": "Ana",
+                        "photo": null
+                      }
+                    }
+                  ]
                 }
               }
             }
