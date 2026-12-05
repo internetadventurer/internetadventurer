@@ -35,6 +35,7 @@ open" open dataset.
 | --- | --- | --- |
 | GB1 | Last seen open | Monthly CC0 file of `(place ids, last month seen, members ≥ 3)`; places with fewer witnesses are omitted. |
 | GB2 | OSM notes | A member's "closed" or "moved" report becomes an OSM note sent with their own account after they confirm the text. |
+| GB3a | Wikidata audit (built 5 Dec 2026) | Monthly, the world loader drafts fixes from Wikidata's own data (a reserve with a UNESCO page but no designation; a geopark with a network id but none), administrators add missing sites from the official unesco.org page, each edit is approved in Admin, and our bot account makes it (`server/features/wikidata.ts`). Never OSM or link-only data. Waits on WIKIDATA_BOT_USER/PASSWORD and, for volume, a bot flag. |
 | GB3 | Wikidata | A member can add a referenced statement (official website, coordinates) through their own Wikimedia account after confirming. |
 | GB4 | Data repository | Accepted community claims export as runs (built: Admin › Research export); add opening a pull request from Admin with a token in the environment. |
 

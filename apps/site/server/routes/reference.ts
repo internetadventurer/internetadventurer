@@ -213,6 +213,25 @@ export function referenceRoutes() {
   app.post("/api/v1/admin/reference/refresh", async (c) => { admin(c); return c.json(await ref.longTick(45_000, { retry: true })); });
   // where the world's load stands (Admin › Sources)
   app.get("/api/v1/admin/world/status", async (c) => { admin(c); return c.json(await (await import("../features/world.js")).status()); });
+  // contributions to Wikidata: the audit's drafts and administrators' additions, reviewed here and made by the bot
+  const designationMap = async () => ((await (await import("../features/settings.js")).stateGet<any>("world_progress", {})).class_map?.designation ?? {}) as Record<string, string[]>;
+  const wd = () => import("../features/wikidata.js");
+  app.get("/api/v1/admin/contributions", async (c) => { admin(c); return c.json(await (await wd()).list(c.req.query("state") || undefined)); });
+  app.post("/api/v1/admin/contributions/decide", async (c) => {
+    const who = String(admin(c)?.email ?? admin(c)?.id), b = await c.req.json().catch(() => ({}));
+    if (!Array.isArray(b.ids) || !["approved", "rejected", "draft"].includes(b.state)) return c.json({ detail: "Send ids and a state: approved, rejected or draft." }, 400);
+    return c.json(await (await wd()).decide(b.ids.filter((i: unknown) => typeof i === "string"), b.state, who, typeof b.note === "string" ? b.note : undefined));
+  });
+  app.post("/api/v1/admin/contributions/propose", async (c) => {
+    const who = String(admin(c)?.email ?? admin(c)?.id);
+    try { return c.json(await (await wd()).propose(await c.req.json().catch(() => ({})), await designationMap(), who)); }
+    catch (e: any) { return c.json({ detail: e.message }, e.status ?? 400); }
+  });
+  app.post("/api/v1/admin/contributions/audit", async (c) => { admin(c); return c.json(await (await wd()).audit(await designationMap())); });
+  app.post("/api/v1/admin/contributions/run", async (c) => {
+    admin(c);
+    try { return c.json(await (await wd()).run(20)); } catch (e: any) { return c.json({ detail: e.message }, e.status ?? 502); }
+  });
   app.get("/api/v1/admin/claims/pending", async (c) => {
     admin(c);
     return c.json({ claims: await queryRows(db(), sql`select c.id, c.place_id, p.name place, p.slug, c.property, c.value, c.qualifiers, c.retrieved_at, u.name member, u.handle

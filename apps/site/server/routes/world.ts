@@ -47,6 +47,13 @@ export function worldRoutes() {
     cdn(c, 600);
     return c.json(r);
   });
+  // designations that ended: delisted, off the danger list, withdrawn; with why where Wikidata says
+  app.get("/api/v1/public/world/former", async (c) => {
+    const kind = c.req.query("kind") || undefined;
+    if (kind && !["unesco", "danger", "tentative", "biosphere", "geopark"].includes(kind)) throw new HTTPException(400, { message: "kind is one of: unesco, danger, tentative, biosphere, geopark" });
+    cdn(c, 600);
+    return c.json({ kind: kind ?? null, sites: await world.history({ kind }) });
+  });
   app.get("/api/v1/public/world/place/:slug", async (c) => {
     const r = await world.forPlace(c.req.param("slug"));
     if (!r) throw new HTTPException(404, { message: "We don't have a page for that place yet." });

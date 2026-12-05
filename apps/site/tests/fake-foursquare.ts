@@ -653,6 +653,15 @@ function worldFixtures(kind: string, q: string): Record<string, string>[] {
   if (kind === "world:classes") return Object.entries(WORLD_CLASSES).filter(([l]) => q.includes(`"${l}"@en`))
     .flatMap(([label, xs]) => xs.map((x) => ({ label, c: E(x.q), sl: String(x.sl), isClass: String(x.cls) })));
   if (kind === "world:np_classes") return [{ cls: E("Q95021"), clsLabel: "national park of Japan", iso: "JP" }, { cls: E("Q34918903"), clsLabel: "national park of the United States", iso: "US" }];
+  // the archive: a delisted site with its reason, a reserve withdrawn (dissolved), and an ended statement on a site
+  // that holds the designation again (an extension); two rows for one end, as several values multiply rows
+  if (kind === "world:history") return [
+    { x: E("Q91040"), xLabel: "Old River Valley", des: E("Q9259"), to: "2009-06-25T00:00:00Z", from: "2004-01-01T00:00:00Z", cause: E("Q91041"),
+      causeLabel: "Valley Bridge", how: "ended", iso: "DE", coord: "POINT(13.8 51.05)" },
+    { x: E("Q91040"), xLabel: "Old River Valley", des: E("Q9259"), to: "2009-06-25T00:00:00Z", from: "2004-01-01T00:00:00Z", cause: E("Q91041"),
+      causeLabel: "Valley Bridge", how: "ended", iso: "DE", coord: "Point(13.8 51.06)" },
+    { x: E("Q91042"), xLabel: "Prairie Biosphere Reserve", des: E("Q158454"), to: "2017-01-01T00:00:00Z", how: "dissolved", now: "1", iso: "US" },
+    { x: E("Q91001"), xLabel: "Old Town of Venue One", des: E("Q9259"), to: "2008-01-01T00:00:00Z", how: "ended", now: "1", iso: "ES" }];
   if (kind === "world:heritage") {
     if (/wd:Q9259\b/.test(q)) return [
       H("Q91001", "Old Town of Venue One", { iso: "ES", coord: "Point(-2.9 40.02)", whs: "999", critLabel: "World Heritage selection criterion (ii)", from: "1985-01-01T00:00:00Z", sl: "40" }),

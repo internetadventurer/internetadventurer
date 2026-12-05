@@ -281,6 +281,20 @@
       "when": 1796455600744,
       "tag": "0039_drop_optional_mapping_misses",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796490806673,
+      "tag": "0040_designation_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796491287510,
+      "tag": "0041_wikidata_edits",
+      "breakpoints": true
     }
   ]
 }

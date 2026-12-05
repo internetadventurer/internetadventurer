@@ -28,6 +28,19 @@ describe("the world's designated places", () => {
     expect(ran).toMatch(/world trails: \{"places":3/);
     expect(ran).toMatch(/world trail_lengths: \{"checked":1,"lengths":1\}/);
     expect(ran).toMatch(/world counts: \d+/);
+    expect(ran).toMatch(/world heritage_history: \{"ended":3,"with_reason":1,"unesco":2,"danger":0,"tentative":0,"biosphere":1,"geopark":0\}/);
+
+    // the archive: a delisted site with why, a withdrawn reserve, and an ended statement on a site listed again
+    const former = await h.client.json("/api/v1/public/world/former");
+    expect(former.sites.map((s: any) => [s.id, s.kind, s.ended, s.cause, s.how, s.again])).toEqual([
+      ["Q91042", "biosphere", "2017", null, "dissolved", false], ["Q91040", "unesco", "2009-06-25", "Valley Bridge", "ended", false],
+      ["Q91001", "unesco", "2008", null, "ended", true]]);
+    expect(former.sites[1]).toMatchObject({ country: "Germany", started: 2004, lat: 51.05, source: "https://www.wikidata.org/wiki/Q91040" });
+    expect((await h.client.json("/api/v1/public/world/former?kind=biosphere")).sites.map((s: any) => s.id)).toEqual(["Q91042"]);
+    expect((await h.client.req("/api/v1/public/world/former?kind=nope")).status).toBe(400);
+    // the archive never counts as a current designation, and a place's page carries its own history
+    expect(await exec((sql) => sql`select place_id from designations where place_id in ('Q91040', 'Q91042')`)).toEqual([]);
+    expect((await h.client.json("/api/v1/public/world/place/Q91001")).former.map((f: any) => f.ended)).toEqual(["2008"]);
 
     // categories come from the selection criteria; the danger list flags its site
     const rows = await exec((sql) => sql`select kind, place_id, category, ref, danger, points, cc, ccs from designations order by kind, place_id`);

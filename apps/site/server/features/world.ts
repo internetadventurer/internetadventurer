@@ -18,6 +18,7 @@
  * Wikidata classes and designation items are found by their English label (the designation, park_class and trail_class
  * mappings), so an item that is merged or renumbered is found again; labels that find nothing are reported by the step.
  */
+import { createHash } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { db, queryOne, queryRows, type Tx } from "../db/client.js";
 import { env, OVERPASS } from "../env.js";
@@ -261,6 +262,66 @@ async function loadHeritage(load: (typeof HERITAGE_LOADS)[number], classes: Clas
   return write(load.kind, sites);
 }
 
+// ---------------------------------------------------------------------------------------------------- history
+/** Which designations the archive keeps, by their mapped name. */
+const HISTORY_KINDS: Record<string, string> = { unesco_whs: "unesco", wh_in_danger: "danger", unesco_tentative: "tentative",
+  biosphere_reserve: "biosphere", global_geopark: "geopark" };
+/** Kinds where the item is the designation itself, so the item being dissolved (P576) ends it. A World Heritage
+ * site's item is the place: Persepolis "dissolved" in 330 BC, its inscription did not. */
+const DISSOLVES = new Set(["biosphere", "geopark"]);
+
+/** Designations that ended, with why where Wikidata says: a designation statement with an end time (P582) and its end
+ * cause (P1534), or for a reserve or geopark the item dissolved (P576). Replaces the archive each run. */
+async function loadHistory(classes: Classes) {
+  const kindOf = new Map<string, string>();
+  for (const [key, kind] of Object.entries(HISTORY_KINDS)) for (const q of classes.designation[key] ?? []) kindOf.set(q, kind);
+  if (!kindOf.size) throw new Error("no designation items: check the designation mapping");
+  const all = [...kindOf.keys()].map((q) => `wd:${q}`).join(" ");
+  const dissolving = [...kindOf].filter(([, k]) => DISSOLVES.has(k)).map(([q]) => `wd:${q}`).join(", ");
+  const rows = await sparql(`#ia:world:history
+SELECT ?x ?xLabel ?des ?to ?from ?cause ?causeLabel ?how ?now ?iso ?coord WHERE {
+  VALUES ?des { ${all} }
+  { ?x p:P1435 ?st . ?st ps:P1435 ?des ; pq:P582 ?to . OPTIONAL { ?st pq:P580 ?from } OPTIONAL { ?st pq:P1534 ?cause } BIND("ended" AS ?how) }
+  UNION { ?x p:P31 ?st . ?st ps:P31 ?des ; pq:P582 ?to . OPTIONAL { ?st pq:P580 ?from } OPTIONAL { ?st pq:P1534 ?cause } BIND("ended" AS ?how) }
+  ${dissolving ? `UNION { ?x wdt:P1435|wdt:P31 ?des ; wdt:P576 ?to . FILTER(?des IN (${dissolving})) OPTIONAL { ?x wdt:P1534 ?cause } BIND("dissolved" AS ?how) }` : ""}
+  OPTIONAL { ?x p:P1435|p:P31 ?cur . ?cur ps:P1435|ps:P31 ?des . FILTER NOT EXISTS { ?cur pq:P582 [] } BIND(1 AS ?now) }
+  OPTIONAL { ?x wdt:P17/wdt:P297 ?iso } OPTIONAL { ?x wdt:P625 ?coord }
+  ${LABELS} }`);
+  const t = nowS(), by = new Map<string, Record<string, any>>();
+  for (const r of rows) {
+    const id = qid(r.x), kind = kindOf.get(qid(r.des ?? "")), name = r.xLabel && !/^Q\d+$/.test(r.xLabel) ? r.xLabel : null;
+    if (!/^Q\d+$/.test(id) || !kind || !name || !r.to) continue;
+    const ended = String(r.to).replace(/T.*$/, "").replace(/-01-01$/, "");   // a year alone where Wikidata gives only the year
+    const k = `${kind}|${id}|${ended}`, at = r.coord ? point(r.coord) : null, cause = r.causeLabel && !/^Q\d+$/.test(r.causeLabel) ? r.causeLabel : null;
+    const row = by.get(k) ?? by.set(k, { kind, place_id: id, ended, name, slug: slugify(name, id), cc: null, lat: at?.lat ?? null, lng: at?.lng ?? null,
+      started: yearOf(r.from), cause: null, cause_id: null, how: r.how, current: false, updated_at: t }).get(k)!;
+    if (!row.cc && /^[A-Z]{2}$/.test(r.iso ?? "")) row.cc = r.iso;
+    if (cause && !row.cause) { row.cause = cause; row.cause_id = qid(r.cause); }
+    if (r.now && r.how === "ended") row.current = true;   // a dissolved item keeps its old statement; that is not "again"
+  }
+  const list = [...by.values()];
+  await db().transaction(async (tx) => {
+    await tx.execute(sql`delete from designation_history`);
+    for (let i = 0; i < list.length; i += 500) await tx.execute(sql`insert into designation_history
+      (kind, place_id, ended, name, slug, cc, lat, lng, started, cause, cause_id, how, current, updated_at)
+      select * from json_to_recordset(${JSON.stringify(list.slice(i, i + 500))}::json) as x(kind text, place_id text, ended text, name text, slug text,
+        cc text, lat float8, lng float8, started int, cause text, cause_id text, how text, current bool, updated_at int8)`);
+  });
+  const n = (k: string) => list.filter((r) => r.kind === k).length;
+  return { ended: list.length, with_reason: list.filter((r) => r.cause).length, unesco: n("unesco"), danger: n("danger"), tentative: n("tentative"),
+    biosphere: n("biosphere"), geopark: n("geopark") };
+}
+
+/** The archive, for the "No longer listed" page and each place's page. */
+export async function history(filter: { kind?: string; placeId?: string } = {}) {
+  const rows = await queryRows<Record<string, any>>(db(), sql`select kind, place_id, ended, name, slug, cc, lat, lng, started, cause, cause_id, how, current
+    from designation_history where true ${filter.kind ? sql`and kind = ${filter.kind}` : sql``} ${filter.placeId ? sql`and place_id = ${filter.placeId}` : sql``}
+    order by ended desc, name`);
+  return rows.map((r) => ({ id: r.place_id, kind: r.kind, name: r.name, slug: r.slug, cc: r.cc, country: r.cc ? countryName(r.cc) : null, lat: r.lat, lng: r.lng,
+    started: r.started, ended: r.ended, cause: r.cause, cause_id: r.cause_id, how: r.how, again: r.current,
+    source: `https://www.wikidata.org/wiki/${r.place_id}` }));
+}
+
 // ---------------------------------------------------------------------------------------------------- parks
 /** The name of a park system: a mapped name, else from the class (a country's own class already says which country). */
 async function systemName(cls: { q: string; label: string | null; iso: string | null } | { q: string; name: string }, cc: string) {
@@ -408,6 +469,9 @@ async function loadCounts() {
 }
 
 // ------------------------------------------------------------------------------------------------------ the tick
+/** A short fingerprint of a load's definition. */
+const defSig = (o: unknown) => createHash("sha1").update(JSON.stringify(o)).digest("hex").slice(0, 12);
+
 /** One slice of the world refresh, inside the place-reference tick: classes weekly, each UNESCO designation and the
  * trails monthly, park systems a batch of countries at a time (monthly each), trail lengths and counts daily. */
 export async function tick(end: number, opts: { retry?: boolean } = {}) {
@@ -440,7 +504,15 @@ export async function tick(end: number, opts: { retry?: boolean } = {}) {
   });
   const classes = st.class_map as Classes | undefined;
   if (!classes) return { ran };
-  for (const load of HERITAGE_LOADS) if (due(load.step, 30)) await step(load.step, () => loadHeritage(load, classes));
+  // a load whose definition changed (a new way to find its sites) runs now rather than at its next month
+  for (const load of HERITAGE_LOADS) {
+    const def = defSig(load);
+    if (due(load.step, 30) || st[`${load.step}:def`] !== def) if (await step(load.step, () => loadHeritage(load, classes))) { st[`${load.step}:def`] = def; await save(); }
+  }
+  const histDef = defSig({ HISTORY_KINDS, dissolves: [...DISSOLVES], v: 1 });
+  if (due("heritage_history", 30) || st["heritage_history:def"] !== histDef) if (await step("heritage_history", () => loadHistory(classes))) { st["heritage_history:def"] = histDef; await save(); }
+  // the Wikidata audit: drafts fixes for review in Admin, monthly, once the designations it compares are loaded
+  if (due("wikidata_audit", 30) && st.heritage_biosphere && st.heritage_geopark) await step("wikidata_audit", async () => (await import("./wikidata.js")).audit(classes.designation));
   if (due("trails", 30)) await step("trails", () => loadTrails(classes));
   // park systems: the next countries whose parks are oldest, 15 a query, monthly each; a failed batch waits 3 hours
   const parksAt = (st.parks && typeof st.parks === "object" ? st.parks : {}) as Record<string, number>;
@@ -606,6 +678,7 @@ export async function forPlace(slugOrId: string) {
       osm: d.kind === "trail" && d.meta?.osm ? `https://www.openstreetmap.org/relation/${d.meta.osm}` : null,
       waymarked: d.kind === "trail" && d.meta?.osm ? `https://hiking.waymarkedtrails.org/#route?id=${d.meta.osm}` : null,
       start: d.meta?.start ?? null, end: d.meta?.end ?? null })),
+    former: await history({ placeId: p.id }),
     nearby: { heritage: group(["unesco", "tentative", "biosphere", "geopark"]), parks: group(["park"]), trails: group(["trail"]) } };
 }
 

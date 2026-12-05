@@ -887,6 +887,42 @@ export const designations = pgTable("designations", {
   updatedAt: epoch().notNull(),
 }, (t) => [primaryKey({ columns: [t.kind, t.placeId] }), index().on(t.kind, t.category), index().on(t.cc)]).enableRLS();
 
+/**
+ * Designations that ended: a World Heritage site taken off the List, a site that left the List in Danger, a Biosphere
+ * Reserve withdrawn, a Geopark that lost its status, a Tentative List entry withdrawn. One row per place, designation and
+ * end, with why where Wikidata says (end cause, P1534) and how we know. Kept apart from designations so nothing that
+ * counts visits or lists current sites can pick them up. Shared and public, written only by the server.
+ */
+export const designationHistory = pgTable("designation_history", {
+  kind: text().notNull(),                            // unesco | danger | tentative | biosphere | geopark
+  placeId: text().notNull(),
+  ended: text().notNull(),                           // the end date as Wikidata gives it (a year or a full date)
+  name: text().notNull(), slug: text().notNull(), cc: text(), lat: doublePrecision(), lng: doublePrecision(),
+  started: integer(),                                // the year it began, where known
+  cause: text(),                                     // why it ended, in words (the end cause's label)
+  causeId: text(),                                   // the end cause's Wikidata item
+  how: text().notNull(),                             // ended statement (P582 on the designation) or dissolved (P576)
+  current: boolean().notNull().default(false),       // it holds the designation again now (re-inscribed, back in danger)
+  updatedAt: epoch().notNull(),
+}, (t) => [primaryKey({ columns: [t.kind, t.placeId, t.ended] }), index().on(t.kind), index().on(t.cc)]).enableRLS();
+
+/**
+ * Edits we propose to Wikidata (docs/specs/contributing.md): drafted by the monthly audit from Wikidata's own data, or
+ * entered by an administrator from an official page, approved one by one in Admin, then made by our bot account. Only
+ * facts we may give away go here (never OpenStreetMap or a link-only source's data). Server-owned.
+ */
+export const wikidataEdits = pgTable("wikidata_edits", {
+  id: text().primaryKey(),                           // a hash of the target and the edits, so a redraft is the same row
+  kind: text().notNull(),                            // designation (add a missing statement) | new_site (create an item)
+  target: text(),                                    // the Wikidata item, or null for a new one
+  title: text().notNull(),                           // what it does, in words, for the reviewer
+  edits: jsonb().notNull(),                          // [{ property, value, reference }] or the new item's data
+  why: text().notNull(),                             // how the audit found it, or who entered it from what
+  state: text().notNull().default("draft"),          // draft | approved | done | rejected | failed
+  note: text(), result: jsonb(),                     // the reviewer's note; Wikidata's answer (revision, new id) or the error
+  createdAt: epoch().notNull(), decidedAt: epoch(), decidedBy: text(), doneAt: epoch(),
+}, (t) => [index().on(t.state)]).enableRLS();
+
 /** Publishing: a member's journey (one of their trips, as a frozen public snapshot) with its story, reviewed by an
  * editor before anyone else sees it. Server-owned (RLS on, no member policy): every call checks the owner or editor. */
 export const publications = pgTable("publications", {

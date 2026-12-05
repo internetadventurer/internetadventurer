@@ -32,6 +32,11 @@ Status: **Live** today · **Built** on the Discover stream, ready to ship · **N
     (P2520), and a geopark by being one (P31) or by its Global Geoparks Network id (P2467); dissolved (P576) or ended ones
     are left out. That finds about 779 of UNESCO's 797 reserves and 186 of its 241 geoparks (December 2026); the rest
     are missing from Wikidata, and the fix is to add them there (CC0). A site without coordinates is listed, not mapped.
+  - Designations that ended are kept apart, as an archive (`designation_history`, `/api/v1/public/world/former` and each
+    place's `former`): a designation statement with an end time (P582) and its end cause (P1534), or a reserve or geopark
+    that was dissolved (P576). A heritage site's own "dissolved" is ignored: Persepolis ended in 330 BC, its inscription
+    did not. Many ended statements are boundary changes, so each row says whether the place holds the designation again.
+  - A load whose definition changes runs at once, not at its next month (a fingerprint of the definition is kept).
   - UNESCO is linked only: each site's page on whc.unesco.org, a country's Tentative List, and UNESCO's own lists for Biosphere Reserves and Geoparks. Nothing is copied.
   - Counts per country (cultural, natural, mixed, in danger, Tentative List, Biosphere Reserves, Geoparks, long-distance trails) are claims that feed fun facts and the leaders on `/places/heritage`; "the most sites in danger" is never stated.
 - **Park systems:** national parks (Q46169 and every subclass, which is how Wikidata models a country's own system) and equivalent systems named in the `park_class` mapping (state, provincial and natural parks, national forests…, with articles in at least 2 Wikipedias), by country. A park in several classes counts once, in its country's own class first. Systems are named by the `park_system` mapping, else from the class. Each park links to Protected Planet by its WDPA id; each country to its Protected Planet page.
