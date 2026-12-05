@@ -1705,7 +1705,7 @@ test("the world's lists: UNESCO by category, park systems by country, trails and
 
   // signed in, your progress through each list
   await page.goto("/places/heritage/cultural");
-  await expect(page.getByTestId("world-progress")).toContainText("You've been to 1 of 1");
+  await expect(page.getByTestId("world-progress")).toContainText("You've been to 1 of 2");
   await expect(page.getByTestId("heritage-list").getByLabel("You've been")).toHaveCount(1);
   await page.goto("/places/trails");
   await expect(page.getByTestId("world-progress")).toContainText("You've been on 1 of 3");

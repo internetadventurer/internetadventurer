@@ -23,7 +23,7 @@ describe("the world's designated places", () => {
   it("loads UNESCO in full, park systems and trails as pages and an index, step by step", async () => {
     const ran = await load();
     expect(ran).toMatch(/world classes: \{"designations":5,"national":3,"equivalent":1,"trails":3/);
-    expect(ran).toMatch(/world heritage_whs: \{"places":4,"new":4,"removed":0\}/);   // a serial site's two parts are one site
+    expect(ran).toMatch(/world heritage_whs: \{"places":5,"new":5,"removed":0\}/);   // a serial site's two parts are one site
     expect(ran).toMatch(/world heritage_danger: \{"in_danger":1/);
     expect(ran).toMatch(/world trails: \{"places":3/);
     expect(ran).toMatch(/world trail_lengths: \{"checked":1,"lengths":1\}/);
@@ -37,11 +37,12 @@ describe("the world's designated places", () => {
     expect(by("Q91002").points).toEqual([[30.4, 35.5]]);
     expect(by("Q91004")).toMatchObject({ category: "natural" });
     expect(by("Q91005")).toMatchObject({ cc: "DE", ccs: ["DE", "FR"] });
+    expect(by("Q91006")).toMatchObject({ ref: null, danger: false, cc: "IT" });   // no id: still flagged false, and v2's POINT read
     expect(rows.filter((r) => r.kind === "park").map((r) => [r.place_id, r.category])).toEqual([["Q91020", "q46169-es"], ["Q91022", "q95021-jp"], ["Q91024", "q95002-es"]]);
 
     // the hub and a category, with UNESCO linked (never copied)
     const hub = await h.client.json("/api/v1/public/world/heritage");
-    expect(hub.categories.map((c: any) => [c.key, c.total])).toEqual([["cultural", 1], ["natural", 2], ["mixed", 1], ["danger", 1], ["tentative", 1], ["biosphere", 1], ["geopark", 1]]);
+    expect(hub.categories.map((c: any) => [c.key, c.total])).toEqual([["cultural", 2], ["natural", 2], ["mixed", 1], ["danger", 1], ["tentative", 1], ["biosphere", 1], ["geopark", 1]]);
     const nat = await h.client.json("/api/v1/public/world/heritage/natural");
     expect(nat.places.map((p: any) => p.name)).toEqual(["Sierra Natural", "Border Beechwoods"]);
     expect(nat.places[0].unesco).toBe("https://whc.unesco.org/en/list/997");
@@ -96,7 +97,7 @@ describe("the world's designated places", () => {
     const counts = await exec((sql) => sql`select p.cc, c.property, (c.value #>> '{}')::int n from claims c join places p on p.id = c.place_id
       where c.source_ref like 'count:%' and c.property in ('unesco_natural_sites', 'unesco_cultural_sites', 'long_distance_trails') and c.superseded_at is null order by 1, 2`);
     expect(counts.map((r) => [r.cc, r.property, r.n])).toEqual([["DE", "unesco_natural_sites", 1], ["ES", "long_distance_trails", 1],
-      ["ES", "unesco_cultural_sites", 1], ["ES", "unesco_natural_sites", 1], ["FR", "unesco_natural_sites", 1]]);
+      ["ES", "unesco_cultural_sites", 1], ["ES", "unesco_natural_sites", 1], ["FR", "unesco_natural_sites", 1], ["IT", "unesco_cultural_sites", 1]]);
   });
 
   it("a failing step is reported and waits, and nothing is fetched again before it's due", async () => {
@@ -130,7 +131,7 @@ describe("the world's designated places", () => {
     const p = await h.client.json("/api/v1/world/progress");
     expect(p.visited).toEqual(expect.arrayContaining(["Q91001", "Q91031", "Q91020"]));
     expect(p.visited).not.toContain("Q91004");
-    expect(p.counts["heritage:cultural"]).toEqual({ visited: 1, total: 1 });
+    expect(p.counts["heritage:cultural"]).toEqual({ visited: 1, total: 2 });
     expect(p.counts["heritage:natural"]).toEqual({ visited: 0, total: 2 });
     expect(p.counts["trail:long-distance trail"]).toEqual({ visited: 1, total: 1 });
     expect(p.counts["parks:ES"]).toMatchObject({ visited: 1, total: 2 });

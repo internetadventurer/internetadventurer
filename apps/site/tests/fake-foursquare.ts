@@ -661,7 +661,9 @@ function worldFixtures(kind: string, q: string): Record<string, string>[] {
       H("Q91003", "Far Temple, part 2", { iso: "JO", coord: "Point(35.50 30.40)", whs: "998-002", critLabel: "(vii)", sl: "3" }),
       H("Q91004", "Sierra Natural", { iso: "ES", coord: "Point(-6 37)", whs: "997", critLabel: "(ix)", from: "1994-01-01T00:00:00Z", sl: "30", area: "500000000" }),
       H("Q91005", "Border Beechwoods", { iso: "DE", coord: "Point(8 49)", whs: "996", critLabel: "(ix)", from: "2007-01-01T00:00:00Z", sl: "20" }),
-      H("Q91005", "Border Beechwoods", { iso: "FR", coord: "Point(8 49)", whs: "996", critLabel: "(ix)", from: "2007-01-01T00:00:00Z", sl: "20" })];
+      H("Q91005", "Border Beechwoods", { iso: "FR", coord: "Point(8 49)", whs: "996", critLabel: "(ix)", from: "2007-01-01T00:00:00Z", sl: "20" }),
+      // no World Heritage id on Wikidata, and v2's capitalised POINT: the danger flag must still leave it false, not null
+      H("Q91006", "Unnumbered Hill Town", { iso: "IT", coord: "POINT(12.5 42.5)", critLabel: "(iii)", from: "2000-01-01T00:00:00Z", sl: "7" })];
     if (/wd:Q1065371\b/.test(q)) return [H("Q91002", "Far Temple", { iso: "JO", whs: "998", from: "2016-01-01T00:00:00Z" })];
     if (/wd:Q1456286\b/.test(q)) return [H("Q91010", "Hopeful Hill", { iso: "ES", coord: "Point(-4 41)", from: "2002-01-01T00:00:00Z", sl: "4" })];
     if (/wd:Q158454\b/.test(q)) return [H("Q91011", "Valley Biosphere Reserve", { iso: "ES", coord: "Point(-5 42)", from: "1993-01-01T00:00:00Z", sl: "6", area: "900000000" })];

@@ -55,7 +55,7 @@
       "map": {
         "World Heritage Site": "unesco_whs",
         "World Heritage in Danger": "wh_in_danger", "List of World Heritage in Danger": "wh_in_danger", "World Heritage Site in Danger": "wh_in_danger",
-        "tentative World Heritage Site": "unesco_tentative", "World Heritage Tentative List": "unesco_tentative", "UNESCO World Heritage Tentative List": "unesco_tentative",
+        "Tentative World Heritage Site": "unesco_tentative", "tentative World Heritage Site": "unesco_tentative", "World Heritage Tentative List": "unesco_tentative", "UNESCO World Heritage Tentative List": "unesco_tentative",
         "biosphere reserve": "biosphere_reserve", "UNESCO biosphere reserve": "biosphere_reserve",
         "UNESCO Global Geopark": "global_geopark", "Global Geopark": "global_geopark"
       }

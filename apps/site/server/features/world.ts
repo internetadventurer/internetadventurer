@@ -211,10 +211,10 @@ async function loadHeritage(load: (typeof HERITAGE_LOADS)[number], classes: Clas
   if (!items.length) throw new Error(`no Wikidata item found for ${load.designation}: check the designation mapping`);
   const all = gather(await heritageRows(items)).filter((it) => nameOf(it));
   if (!all.length) throw new Error("Wikidata returned nothing for this designation");
-  if (!load.kind) {   // in danger: flag the World Heritage sites (by place, or by the site's id for a part)
+  if (!load.kind) {   // in danger: flag the World Heritage sites (by place, or by the site's id for a part); a site with no id is false, never null
     const refs = [...new Set(all.flatMap((it) => it.all("whs").map((w) => w.replace(/-\d+$/, ""))))], ids = all.map((it) => it.id);
     const main = new Map((await queryRows<{ ref: string; place_id: string }>(db(), sql`select ref, place_id from designations where kind = 'unesco' and ref is not null`)).map((r) => [r.ref, r.place_id]));
-    const flag = await db().execute(sql`update designations set danger = (place_id in (${inList(ids)}) ${refs.length ? sql`or ref in (${inList(refs)})` : sql``}) where kind = 'unesco'`);
+    const flag = await db().execute(sql`update designations set danger = coalesce(place_id in (${inList(ids)}) ${refs.length ? sql`or ref in (${inList(refs)})` : sql``}, false) where kind = 'unesco'`);
     await assertMany(all.map((it) => {
       const site = it.all("whs").map((w) => main.get(w.replace(/-\d+$/, ""))).find(Boolean) ?? it.id;
       return { placeId: site, property: load.property, value: { since: yearOf(it.one("from")) }, sourceId: "wikidata", sourceRef: it.id, revision: it.one("rev") ?? null,

@@ -8,9 +8,10 @@ set -uo pipefail
 log=/tmp/job.log
 : > "$log"
 export PATH="$HOME/.local/bin:$PATH"
-# uv (and the aws CLI for the tiles job) from PyPI; uv fetches the Python version each script asks for
+# uv (and the aws CLI for the jobs that upload to R2) from PyPI; uv fetches the Python version each script asks for
 if ! command -v uv >/dev/null; then python3 -m pip install --user --quiet uv >>"$log" 2>&1; fi
-if [ "${2:-}" = "ops/jobs/protomaps-to-r2.sh" ] && ! command -v aws >/dev/null; then uv tool install --quiet awscli >>"$log" 2>&1; fi
+# the R2 uploads (tiles, the worldwide places import) go through the aws CLI
+case "${JOB:-}" in tiles|fsq_os) command -v aws >/dev/null || uv tool install --quiet awscli >>"$log" 2>&1 ;; esac
 echo "$(date -u +%FT%TZ) start: $*" | tee -a "$log"
 "$@" 2>&1 | tee -a "$log"
 code=${PIPESTATUS[0]}
