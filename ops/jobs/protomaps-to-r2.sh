@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # @purpose Copy the newest Protomaps planet build into R2 as tiles/planet.pmtiles (about 120 GB, streamed, no local disk).
 # @why  Self-hosted tiles cost about $2 a month on R2 with no egress fees, against per-tile billing elsewhere; a monthly refresh keeps the map current.
-#       Runs from .github/workflows/ops-protomaps.yml into the primary bucket's tiles/ folder (TILES_BUCKET names the bucket).
+#       Runs monthly in Vercel Sandbox (ops/jobs/sandbox-run.sh) into the primary bucket's tiles/ folder (TILES_BUCKET names the bucket).
 # Copy the newest Protomaps daily planet build (~120 GB) into R2 as tiles/planet.pmtiles, streaming (no local disk needed).
 # Needs: aws CLI, R2_ACCOUNT_ID (or S3_ENDPOINT for any other S3 store), the primary bucket's S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY,
 # and TILES_BUCKET.

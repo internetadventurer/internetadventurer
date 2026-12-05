@@ -1,7 +1,7 @@
 # Production operations
 
-Infrastructure as code (`infra/`, OpenTofu and dnscontrol), the scheduled data jobs (`jobs/`, run by
-`.github/workflows/ops-*.yml`) and every operational how-to (`docs/`). Map: [README.md](README.md).
+Infrastructure as code (`infra/`, OpenTofu and dnscontrol), the scheduled data jobs (`jobs/`, run monthly in
+Vercel Sandbox by the app) and every operational how-to (`docs/`). Map: [README.md](README.md).
 
 - **Every file starts with `@purpose` (what it is) and `@why` (why it exists),** as comments at the top.
 - **Commit or push only when asked.**

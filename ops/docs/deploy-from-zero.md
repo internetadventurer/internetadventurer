@@ -288,7 +288,7 @@ After the keys are in, redeploy (`vercel --prod` or push to `main`): new environ
 Then the in-app settings that go with them:
 
 - **Map tiles of your own (optional):** upload a Protomaps `planet.pmtiles` to the primary bucket's `tiles/` folder (the
-  ops-protomaps job does this monthly; while GitHub Actions is paused, run `bash ops/jobs/protomaps-to-r2.sh` by hand), then set Admin › Settings › Map › Protomaps tiles to
+  tiles job does this monthly in Vercel Sandbox once its switch is on; or run `bash ops/jobs/protomaps-to-r2.sh` by hand), then set Admin › Settings › Map › Protomaps tiles to
   `/tiles/planet.pmtiles`.
 - **Paid APIs:** Admin › Data › Paid APIs, one switch per provider, with daily caps.
 - **Cost mode:** Admin › Costs decides when paid extras (AI drafts, paid place calls) switch off as the month's spend

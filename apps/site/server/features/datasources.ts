@@ -5,7 +5,7 @@
  *     failed one, by whichever member syncs next. Forcing marks a source stale now.
  *   - Curated collections: bundled with the app (server/data/collections.json), versioned with each deploy.
  *   - Open place facts: OpenStreetMap Nominatim (neighborhoods), Overture Maps and Foursquare Open Source Places
- *     (localities, categories, aliases), filled in by the operations repository's enrichment job (ops-places): monthly (the 7th) or a
+ *     (localities, categories, aliases), filled in by the enrichment job (ops/jobs/places/enrich.py, in Vercel Sandbox): monthly (the 7th) or a
  *     run on the Mac. Each run takes the latest Overture / FSQ OS release and re-covers places older than 180 days;
  *     forcing marks every place stale for that source, so the next run refreshes all of them.
  * Nothing here costs money; paid and commercial data are in features/paidplaces.ts.
@@ -31,7 +31,7 @@ export async function overview() {
       sources: sources.filter((s) => s.source !== "curated").map((s) => ({ ...s, at: num(s.at), count: num(s.count) })) },
     curated: sources.find((s) => s.source === "curated") ?? null,
     open_places: { refresh_days: OPEN_PLACES_REFRESH_DAYS, places: facts.places ?? 0,
-      runner: "the ops-places workflow on the 7th of each month (or Refresh here, or run it by hand), or ops/jobs/places/enrich.py on the Mac",
+      runner: "monthly on the 7th in Vercel Sandbox (Admin › Settings › Operations; or Refresh here), or ops/jobs/places/enrich.py on a Mac",
       nominatim: { covered: facts.nominatim ?? 0, oldest: num(facts.nominatim_oldest), newest: num(facts.nominatim_newest) },
       open: { covered: facts.open ?? 0, oldest: num(facts.open_oldest), newest: num(facts.open_newest),
         overture: facts.overture ?? 0, fsq_os: facts.fsq_os ?? 0 },

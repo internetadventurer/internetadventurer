@@ -100,13 +100,13 @@ export async function overview(): Promise<{ items: Item[]; offline: Awaited<Retu
   const tiles = await tilesAge();
   items.push({ id: "tiles", group: "hosted", name: "Self-hosted map tiles (Protomaps planet)", source: "Protomaps daily build of OpenStreetMap (ODbL), in the primary bucket's tiles/",
     updated: tiles, cadence_days: 31, status: setting("map.tiles_path") ? statusOf(tiles, 31) : "off",
-    detail: `map in use: ${map}${setting("map.tiles_path") ? "" : " · no Protomaps tiles path set"}`, how: "the ops-protomaps workflow on the 3rd (ia data refresh tiles)",
+    detail: `map in use: ${map}${setting("map.tiles_path") ? "" : " · no Protomaps tiles path set"}`, how: "monthly on the 3rd in Vercel Sandbox (Admin › Settings › Operations), or ops/jobs/protomaps-to-r2.sh by hand",
     action: setting("map.tiles_path") ? { kind: "workflow", label: "Refresh tiles now" } : null });
   const world = await fsqos.status();
   items.push({ id: "fsq_os", group: "hosted", name: "Foursquare Open Source Places, the whole world", source: "Foursquare OS Places on Hugging Face (Apache 2.0), as Parquet in the primary bucket's places/",
     updated: world.imported ? world.imported_at : null, cadence_days: 31, status: world.imported ? statusOf(world.imported_at, 45) : "unknown",
     detail: world.imported ? `release ${world.release} · ${world.places.toLocaleString()} places in ${world.countries} countries · ${world.categories.toLocaleString()} categories`
-      : "not imported yet", how: "the ops-fsq-os workflow on the 12th", action: { kind: "workflow", label: "Import now" } });
+      : "not imported yet", how: "monthly on the 12th in Vercel Sandbox (Admin › Settings › Operations), or ops/jobs/places/fsq_os_to_r2.py by hand", action: { kind: "workflow", label: "Import now" } });
   const backups = await archive.index().catch(() => [] as any[]);
   const lastData = backups.find((b) => b.scope !== "app");
   items.push({ id: "backups", group: "hosted", name: "Backups (database and members' archives)", source: "Cloudflare R2", updated: lastData?.at ?? null, cadence_days: 1,
@@ -122,21 +122,16 @@ export async function overview(): Promise<{ items: Item[]; offline: Awaited<Retu
   return { items, offline: off };
 }
 
-/** Start a refresh for one item. GitHub workflows need GITHUB_TOKEN (Actions: write) on the project. */
-export async function refresh(id: string, source?: string): Promise<{ ok: boolean; message: string }> {
+/** Start a refresh for one item. The long data jobs start in Vercel Sandbox (features/jobs.ts), behind its switch and cap. */
+export async function refresh(id: string, source?: string, oidc?: string | null): Promise<{ ok: boolean; message: string }> {
   if (id === "wikidata" || id === "nominatim") {
     const r = await datasources.forceRefresh(id, source);
     return { ok: true, message: `Marked ${r.marked.toLocaleString()} for refresh: ${r.when}.` };
   }
   if (id === "open" || id === "tiles" || id === "fsq_os") {
-    const workflow = { open: "ops-places.yml", tiles: "ops-protomaps.yml", fsq_os: "ops-fsq-os.yml" }[id];   // jobs live in .github/workflows (ops/jobs)
     if (id === "open") await datasources.forceRefresh("open");
-    const token = env("GITHUB_TOKEN"), repo = setting("ops.repository");
-    if (!token) return { ok: id === "open", message: `${id === "open" ? "Marked every place for refresh. " : ""}To start it now, give GITHUB_TOKEN Actions: write on ${repo}, or run: gh workflow run ${workflow} -R ${repo}` };
-    const r = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${workflow}/dispatches`, { method: "POST",
-      headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2026-03-10", "User-Agent": USER_AGENT },
-      body: JSON.stringify({ ref: "main" }), signal: AbortSignal.timeout(8000) }).catch(() => null);
-    return r?.ok ? { ok: true, message: `Started the ${workflow} workflow on GitHub.` } : { ok: false, message: `GitHub didn't start ${workflow} (${r?.status ?? "no answer"}).` };
+    const r = await (await import("./jobs.js")).start(id === "open" ? "places" : id, {}, oidc);
+    return id === "open" && !r.ok ? { ok: true, message: `Marked every place for refresh. ${r.message}` } : r;
   }
   if (id === "backups") { await archive.start("backup", { scope: "data+app", tags: ["manual"], by: "ops" }); return { ok: true, message: "Backup started." }; }
   const d = manifest().datasets.find((x) => x.id === id);

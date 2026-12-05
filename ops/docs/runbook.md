@@ -17,11 +17,11 @@ For how things work, see [operations.md](operations.md).
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| Any data looks old | Its refresh hasn't run | `ia data` lists what's due or stale; `ia data refresh <id>` (starts `ops-places`, `ops-protomaps` or `ops-fsq-os` here; while GitHub Actions is paused, run the job by hand: [operations.md › Scheduled work](operations.md#8-scheduled-work)) |
+| Any data looks old | Its refresh hasn't run | `ia data` lists what's due or stale; `ia data refresh <id>` (starts the places, tiles or Foursquare import job in Vercel Sandbox when the switch is on; otherwise run it by hand: [operations.md › Scheduled work](operations.md#8-scheduled-work)) |
 | Backups "already running" forever | A paused or stuck job holds the slot | Admin › Backups › Resume, or Stop (deletes its partial files) |
 | Backup files without a manifest | A stopped or crashed run | Admin › Costs › Storage & budget › Unfinished backups |
 | Objects still at old paths | The layout move hasn't finished | `ia storage`; `ia storage move step`; it continues every 30 minutes |
-| Protomaps map blank | No planet file yet, or the tiles path is wrong | `curl -r 0-99 -I https://internetadventurer.com/tiles/planet.pmtiles` should answer 206; run `ops-protomaps` (or `bash ops/jobs/protomaps-to-r2.sh`); set Admin › Settings › Map › Protomaps tiles to `/tiles/planet.pmtiles` |
+| Protomaps map blank | No planet file yet, or the tiles path is wrong | `curl -r 0-99 -I https://internetadventurer.com/tiles/planet.pmtiles` should answer 206; run the tiles job (Admin › Data, or `bash ops/jobs/protomaps-to-r2.sh`); set Admin › Settings › Map › Protomaps tiles to `/tiles/planet.pmtiles` |
 | Admin › Security lists "blocked" CSP reports | A page loads from a host the policy doesn't allow | A new service needs its env variable set (the policy follows it on the next deploy); anything else is worth investigating |
 | Admin › Security lists "would block" CSP reports | The stricter report-only policy found a host or an unsafe DOM write | Add the host to the strict list in the app's `server/security/csp.ts` if it's legitimate; enforce once the list stays empty |
 
@@ -29,12 +29,12 @@ For how things work, see [operations.md](operations.md).
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| `ops-places` 401 | Wrong `CRON_SECRET` in this repository's Actions secrets | Copy it from the vault into Settings › Secrets |
+| A data job's report is refused (401) | The sandbox got a different `CRON_SECRET` than the site has | Redeploy after changing `CRON_SECRET`, so both read the same value |
 | Nominatim 429 / blocked | Over one request a second, or no contact address | The job waits; set `NOMINATIM_EMAIL` |
 | Wikidata requests fail | Querying through a proxy | Wikimedia blocks proxies; the app queries from its own servers |
-| Open places API answers 404 "hasn't been imported yet" | `ops-fsq-os` hasn't run, or `places/fsq-os/latest.json` is missing | Run `ops-fsq-os` (Admin › Data › Import now); the app picks the release up within ten minutes |
-| `ops-fsq-os` runs out of disk | The release grew past the runner's `/mnt` | Set `DUCKDB_MEMORY` lower and re-run, or run it on a Hetzner box with `WORK_DIR` on a big volume |
-| `ops-protomaps` fails with parts left over | A failed multipart upload | The primary bucket's lifecycle rule (`ops/infra/storage`) aborts parts after two days; re-run |
+| Open places API answers 404 "hasn't been imported yet" | The `fsq_os` job hasn't run, or `places/fsq-os/latest.json` is missing | Run it (Admin › Data › Import now); the app picks the release up within ten minutes |
+| The `fsq_os` job runs out of disk | The release grew past the sandbox's 64 GB | Mount a Vercel Sandbox drive at `WORK_DIR` (`features/jobs.ts`), or run it on a Mac with `WORK_DIR` on a big disk |
+| The tiles job fails with parts left over | A failed multipart upload | The primary bucket's lifecycle rule (`ops/infra/storage`) aborts parts after two days; re-run |
 | Admin › Data "Refresh" can't start a job | The app's `GITHUB_TOKEN` lacks Actions: write on this repository | Give the fine-grained token access to this repository |
 
 ## Infrastructure

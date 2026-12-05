@@ -91,7 +91,9 @@ const SETTINGS: Def[] = [
   { key: "services.strava_oauth", group: "services", label: "Strava sign-in", help: "Strava's OAuth address (authorize and token live under it), for members linking Strava to import activities.", type: "url", default: "https://www.strava.com/oauth" },
   { key: "services.strava_api", group: "services", label: "Strava API", help: "Strava's API, read for linked members' activities and their GPS streams.", type: "url", default: "https://www.strava.com/api/v3" },
   { key: "limits.strava_activities", group: "limits", label: "Strava activities a sync", help: "Activities read per sync of one linked Strava account (two requests each, under Strava's 100 requests per 15 minutes); the rest follow at the next sync.", type: "int", default: 30, min: 1, max: 45 },
-  { key: "ops.repository", group: "ops", label: "Operations repository", help: "owner/name of the GitHub repository whose ops-places, ops-protomaps and ops-fsq-os workflows refresh places and map tiles.", type: "repo", default: "internetadventurer/internetadventurer" },
+  { key: "ops.repository", group: "ops", label: "Operations repository", help: "owner/name of the public GitHub repository the data jobs run from (Vercel Sandbox clones it at the deployed commit).", type: "repo", default: "internetadventurer/internetadventurer" },
+  { key: "jobs.sandbox", group: "ops", label: "Run data jobs in Vercel Sandbox", help: "Paid compute: open places enrichment, the worldwide Foursquare open places import and Protomaps tiles run monthly in Vercel Sandbox. Off: they don't run (start them by hand from a Mac with ops/jobs/).", type: "bool", default: false },
+  { key: "jobs.monthly_usd", group: "ops", label: "Data jobs monthly cap (USD)", help: "A job starts only if its worst case fits under this; each run settles to its real length when it ends. All three together can cost at most about $10 a month; real runs are usually well under that.", type: "number", default: 10, min: 0, max: 200 },
 ];
 const BY_KEY = new Map(SETTINGS.map((d) => [d.key, d]));
 
@@ -144,7 +146,9 @@ export const ENVIRONMENT: EnvVar[] = [
   { name: "STRAVA_CLIENT_ID", kind: "secret", group: "imports", why: "members link Strava to import their activities as points", from: "Strava API application", how: "https://www.strava.com/settings/api", guide: G.more, targets: "production" },
   { name: "STRAVA_CLIENT_SECRET", kind: "secret", group: "imports", why: "Strava API application secret", from: "the same Strava application", how: "https://www.strava.com/settings/api", guide: G.more, targets: "production" },
   { name: "ANTHROPIC_API_KEY", kind: "secret", group: "extras", why: "AI trip drafts with Claude, under the monthly cap in Admin › Settings › AI", from: "Claude Console API key (set a matching spend limit there too)", how: "https://console.anthropic.com/settings/keys", guide: G.more, targets: "production" },
-  { name: "GITHUB_TOKEN", kind: "secret", group: "ops", why: "source in backups; starting the data workflows", from: "GitHub fine-grained token (Contents read, Actions write), from the machine account", how: "https://github.com/settings/personal-access-tokens", guide: G.more, targets: "production" },
+  { name: "HF_TOKEN", kind: "secret", group: "ops", why: "the data jobs read Foursquare Open Source Places from Hugging Face", from: "Hugging Face read token (accept the dataset's terms once)", how: "https://huggingface.co/settings/tokens", guide: G.more, targets: "production" },
+  { name: "NOMINATIM_EMAIL", kind: "secret", group: "ops", why: "the data jobs identify themselves to OpenStreetMap Nominatim, as its usage policy asks", from: "an email address for the operator", how: "https://operations.osmfoundation.org/policies/nominatim/", guide: G.more, targets: "production" },
+  { name: "GITHUB_TOKEN", kind: "secret", group: "ops", why: "source in backups", from: "GitHub fine-grained token (Contents read), from the machine account", how: "https://github.com/settings/personal-access-tokens", guide: G.more, targets: "production" },
   { name: "VERCEL_API_TOKEN", kind: "secret", group: "ops", why: "builds, domains and billed spend in Admin (Vercel only)", from: "Vercel token, read-only, scoped to the team", how: "https://vercel.com/account/settings/tokens", guide: G.more, targets: "production and preview" },
   { name: "VERCEL_CLEANUP_TOKEN", kind: "secret", group: "ops", why: "the clean-up removing old Vercel deployments (full access, this team only; Vercel only)", from: "Vercel token, full access, scoped to the team", how: "https://vercel.com/account/settings/tokens", guide: G.more, targets: "production" },
   { name: "NEON_API_KEY", kind: "secret", group: "ops", why: "the clean-up removing old Neon branches (Neon only)", from: "Neon API key (open the Neon console from Vercel › Storage)", how: "https://neon.com/docs/manage/api-keys", guide: G.more, targets: "production and preview" },
@@ -153,7 +157,7 @@ export const ENVIRONMENT: EnvVar[] = [
 /** Names the code reads that aren't keys: set by the platform or an integration, or only used locally, in tests or by the CLI.
  * Never set these in production unless the line says so. */
 export const RUNTIME_ENV: { name: string; set_by: "Vercel" | "Kubernetes" | "an integration" | "local development" | "the tests" | "the ia CLI"; why: string }[] = [
-  ...["VERCEL", "VERCEL_ENV", "VERCEL_URL", "VERCEL_DEPLOYMENT_ID", "VERCEL_GIT_COMMIT_SHA", "VERCEL_GIT_REPO_OWNER", "VERCEL_GIT_REPO_SLUG", "VERCEL_PROJECT_ID", "VERCEL_TEAM_ID"]
+  ...["VERCEL", "VERCEL_ENV", "VERCEL_URL", "VERCEL_DEPLOYMENT_ID", "VERCEL_GIT_COMMIT_SHA", "VERCEL_GIT_REPO_OWNER", "VERCEL_GIT_REPO_SLUG", "VERCEL_PROJECT_ID", "VERCEL_TEAM_ID", "VERCEL_OIDC_TOKEN"]
     .map((name) => ({ name, set_by: "Vercel" as const, why: "system variable Vercel sets on every deployment" })),
   { name: "NODE_ENV", set_by: "Vercel", why: "production on every deployment and in the container; turns on the strict checks for members' own storage addresses" },
   { name: "KUBERNETES_SERVICE_HOST", set_by: "Kubernetes", why: "tells the self-hosted container it runs in a cluster" },
@@ -164,6 +168,7 @@ export const RUNTIME_ENV: { name: string; set_by: "Vercel" | "Kubernetes" | "an 
   { name: "API_PORT", set_by: "local development", why: "the API's port behind Vite in mise run dev (default 8001)" },
   { name: "DB_POOL_MAX", set_by: "local development", why: "connections per server process (default 5); raise it when self-hosting with few processes" },
   { name: "QUEUE_AUTORUN", set_by: "local development", why: "run queue messages in-process (dev and tests)" },
+  { name: "VERCEL_TOKEN", set_by: "local development", why: "self-hosted or local only: starts the data jobs in Vercel Sandbox, with VERCEL_TEAM_ID and VERCEL_PROJECT_ID set by hand; on Vercel the function's OIDC token does it" },
   { name: "S3_ENDPOINT", set_by: "local development", why: "seeds the local S3 store's address (compose and tests); production sets storage in Admin › Backups › Storage" },
   { name: "S3_BUCKET", set_by: "local development", why: "the same, for the bucket name" },
   { name: "S3_REGION", set_by: "local development", why: "the same, for the region" },

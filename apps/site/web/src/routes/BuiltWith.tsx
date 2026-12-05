@@ -101,7 +101,8 @@ const STACK: { group: string; items: Item[] }[] = [
     { name: "Cloudflare R2", url: "https://developers.cloudflare.com/r2/", what: "Two buckets over the S3 API: internetadventurer (media, offline cache, tiles) and internetadventurer-backup (backups, Infrequent Access), each with its own token" },
     { name: "Vercel Firewall + app limits", url: "https://vercel.com/docs/vercel-firewall", what: "Rate limits, escalating blocks and an admin Security panel; strict CSP, HSTS and cross-site write refusal" },
     { name: "Vitest, Playwright & knip", url: "https://playwright.dev", what: "Server tests against a fake Foursquare, browser tests, and an unused-code check in CI" },
-    { name: "GitHub Actions", url: "https://github.com/features/actions", what: "Monthly open-places enrichment, the monthly Protomaps planet refresh and the weekly dead-link audit, plus Dependabot keeping npm packages and Actions current" },
+    { name: "Vercel Sandbox", url: "https://vercel.com/docs/sandbox", what: "Monthly open-places enrichment, the worldwide open places import and the Protomaps planet refresh, each in a short-lived virtual machine" },
+    { name: "GitHub Actions", url: "https://github.com/features/actions", what: "The weekly dead-link audit, plus Dependabot keeping npm packages and Actions current" },
     { name: "Python & uv", url: "https://docs.astral.sh/uv/", what: "The enrichment and data scripts, each a single self-contained file run with uv" },
   ] },
 ];

@@ -32,7 +32,7 @@ ops/
     incidents.md                 severity, the first hour, objectives, restore drills, a leaked secret
     dns-migration.md             the registrar and DNS for every domain
     models/                      cost models: hosting.py (designs), forecast.py (growth), paid_places_model.py
-../.github/workflows/ops-*.yml   ops-places, ops-protomaps, ops-fsq-os (the monthly data jobs); dormant while Actions is paused
+jobs/sandbox-run.sh              runs a data job in Vercel Sandbox and reports back to the app
 ```
 
 ## Where it fits
@@ -44,12 +44,11 @@ ops/
 | Product | `apps/site` (here) | the app and its runtime operations: Admin, the `ia` CLI, cost guard, offline mode, backups, storage layout |
 
 The app never depends on `ops/` at run time: it reads its settings from Vercel and its data from Postgres and R2. `ops/` creates those
-resources and runs the long jobs; the app's Admin › Data starts the jobs through the GitHub API (the repository is set in
-Admin › Settings › Operations repository: `internetadventurer/internetadventurer`).
-
-GitHub Actions is paused (billing), so the workflows don't run: a job started from Admin › Data waits until Actions is
-back. Meanwhile run the jobs by hand (`uv run ops/jobs/places/enrich.py`, `uv run ops/jobs/places/fsq_os_to_r2.py`,
-`bash ops/jobs/protomaps-to-r2.sh`, from the repository root); [docs/operations.md](docs/operations.md) has the schedule.
+holds the long jobs; the app starts them in Vercel Sandbox, monthly by Vercel Cron or from Admin › Data. A sandbox clones the
+repository set in Admin › Settings › Operations repository (`internetadventurer/internetadventurer`) at the deployed commit, runs
+the job through `jobs/sandbox-run.sh`, and reports back, which stops it. Sandbox is paid compute: off by default, with a
+monthly cap (at most about $10 a month for all three jobs, usually far less). By hand, from the repository root: `uv run ops/jobs/places/enrich.py`,
+`uv run ops/jobs/places/fsq_os_to_r2.py`, `bash ops/jobs/protomaps-to-r2.sh`; [docs/operations.md](docs/operations.md) has the schedule.
 
 ## Where it runs
 

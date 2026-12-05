@@ -167,10 +167,12 @@ export function adminRoutes() {
   app.post("/api/v1/admin/data/refresh", async (c) => {
     const b = await c.req.json().catch(() => ({}));
     if (typeof b.id !== "string") return c.json({ detail: "Say which item." }, 400);
-    const r = await freshness.refresh(b.id, typeof b.source === "string" ? b.source : undefined);
+    const r = await freshness.refresh(b.id, typeof b.source === "string" ? b.source : undefined, c.req.header("x-vercel-oidc-token"));
     return c.json({ ...r, ...(await freshness.overview()) }, r.ok ? 200 : 409);
   });
   app.get("/api/v1/admin/offline", async (c) => c.json(await offline.summary()));
+  // the data jobs in Vercel Sandbox: switch, cap, this month's spend and each job's last run
+  app.get("/api/v1/admin/jobs", async (c) => c.json(await (await import("../features/jobs.js")).status()));
 
   // settings (everything but keys) and the getting-started checklist
   app.get("/api/v1/admin/settings", async (c) => c.json({ ...(await config.overview()), indexing: await settings.indexing() }));

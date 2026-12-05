@@ -53,7 +53,9 @@ declared for an integration that isn't built: setting it changes nothing.
 | `WIKIMEDIA_CLIENT_SECRET` | Contributors | optional | Wikimedia OAuth consumer secret | the same Wikimedia consumer | [where](https://meta.wikimedia.org/wiki/Special:OAuthConsumerRegistration/propose/oauth2) · [steps](../ops/docs/deploy-from-zero.md#12-every-integration-in-order) | production |
 | `STRAVA_CLIENT_ID` | Imports | optional | members link Strava to import their activities as points | Strava API application | [where](https://www.strava.com/settings/api) · [steps](../ops/docs/deploy-from-zero.md#12-every-integration-in-order) | production |
 | `STRAVA_CLIENT_SECRET` | Imports | optional | Strava API application secret | the same Strava application | [where](https://www.strava.com/settings/api) · [steps](../ops/docs/deploy-from-zero.md#12-every-integration-in-order) | production |
-| `GITHUB_TOKEN` | Operations | optional | source in backups; starting the data workflows | GitHub fine-grained token (Contents read, Actions write), from the machine account | [where](https://github.com/settings/personal-access-tokens) · [steps](../ops/docs/deploy-from-zero.md#12-every-integration-in-order) | production |
+| `HF_TOKEN` | Operations | optional | the data jobs read Foursquare Open Source Places from Hugging Face | Hugging Face read token (accept the dataset's terms once) | [where](https://huggingface.co/settings/tokens) · [steps](../ops/docs/deploy-from-zero.md#12-every-integration-in-order) | production |
+| `NOMINATIM_EMAIL` | Operations | optional | the data jobs identify themselves to OpenStreetMap Nominatim, as its usage policy asks | an email address for the operator | [where](https://operations.osmfoundation.org/policies/nominatim/) · [steps](../ops/docs/deploy-from-zero.md#12-every-integration-in-order) | production |
+| `GITHUB_TOKEN` | Operations | optional | source in backups | GitHub fine-grained token (Contents read), from the machine account | [where](https://github.com/settings/personal-access-tokens) · [steps](../ops/docs/deploy-from-zero.md#12-every-integration-in-order) | production |
 | `VERCEL_API_TOKEN` | Operations | optional | builds, domains and billed spend in Admin (Vercel only) | Vercel token, read-only, scoped to the team | [where](https://vercel.com/account/settings/tokens) · [steps](../ops/docs/deploy-from-zero.md#12-every-integration-in-order) | production and preview |
 | `VERCEL_CLEANUP_TOKEN` | Operations | optional | the clean-up removing old Vercel deployments (full access, this team only; Vercel only) | Vercel token, full access, scoped to the team | [where](https://vercel.com/account/settings/tokens) · [steps](../ops/docs/deploy-from-zero.md#12-every-integration-in-order) | production |
 | `NEON_API_KEY` | Operations | optional | the clean-up removing old Neon branches (Neon only) | Neon API key (open the Neon console from Vercel › Storage) | [where](https://neon.com/docs/manage/api-keys) · [steps](../ops/docs/deploy-from-zero.md#12-every-integration-in-order) | production and preview |
@@ -84,6 +86,7 @@ unless the line says so.
 | `VERCEL_GIT_REPO_SLUG` | Vercel | system variable Vercel sets on every deployment |
 | `VERCEL_PROJECT_ID` | Vercel | system variable Vercel sets on every deployment |
 | `VERCEL_TEAM_ID` | Vercel | system variable Vercel sets on every deployment |
+| `VERCEL_OIDC_TOKEN` | Vercel | system variable Vercel sets on every deployment |
 | `NODE_ENV` | Vercel | production on every deployment and in the container; turns on the strict checks for members' own storage addresses |
 | `KUBERNETES_SERVICE_HOST` | Kubernetes | tells the self-hosted container it runs in a cluster |
 | `KUBERNETES_SERVICE_PORT` | Kubernetes | the same |
@@ -93,6 +96,7 @@ unless the line says so.
 | `API_PORT` | local development | the API's port behind Vite in mise run dev (default 8001) |
 | `DB_POOL_MAX` | local development | connections per server process (default 5); raise it when self-hosting with few processes |
 | `QUEUE_AUTORUN` | local development | run queue messages in-process (dev and tests) |
+| `VERCEL_TOKEN` | local development | self-hosted or local only: starts the data jobs in Vercel Sandbox, with VERCEL_TEAM_ID and VERCEL_PROJECT_ID set by hand; on Vercel the function's OIDC token does it |
 | `S3_ENDPOINT` | local development | seeds the local S3 store's address (compose and tests); production sets storage in Admin › Backups › Storage |
 | `S3_BUCKET` | local development | the same, for the bucket name |
 | `S3_REGION` | local development | the same, for the region |

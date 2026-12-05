@@ -35,6 +35,17 @@ export function systemRoutes() {
     if (!Array.isArray(body?.facts)) return c.json({ detail: "Send {facts: [...]}" }, 400);
     return c.json({ saved: await places.save(body.facts) });
   });
+  // the monthly data jobs (Vercel Cron): each starts a Vercel Sandbox and returns; the script reports back to jobs/done
+  app.get("/api/v1/vercel/jobs/:job", async (c) => {
+    cronOnly(c);
+    return c.json(await (await import("../features/jobs.js")).start(c.req.param("job"), {}, c.req.header("x-vercel-oidc-token")));
+  });
+  app.post("/api/v1/system/jobs/done", async (c) => {
+    cronOnly(c);
+    const b = await c.req.json().catch(() => ({}));
+    if (typeof b.job !== "string" || !Number.isInteger(b.code)) return c.json({ detail: "Send {job, code, tail}." }, 400);
+    return c.json(await (await import("../features/jobs.js")).done(b.job, b.code, String(b.tail ?? ""), c.req.header("x-vercel-oidc-token")));
+  });
   // the long reference refresh (api/v1/vercel/reference.ts, up to 300 s, hourly): the world's designated places, then the rest
   app.get("/api/v1/vercel/reference", async (c) => {
     cronOnly(c);

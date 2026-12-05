@@ -754,6 +754,7 @@ function StoragePanel() {
 
 /** Admin › Operations › Open place data: what each free provider last gave us, and a way to force a refresh. */
 function OpenDataPanel() {
+  const jobs = useQuery(() => ({ queryKey: ["admin-jobs"], queryFn: () => get("/api/v1/admin/jobs") }));
   const qc = useQueryClient();
   const q = useQuery(() => ({ queryKey: ["admin-places"], queryFn: () => get("/api/v1/admin/places") }));
   const [note, setNote] = createSignal("");
@@ -788,6 +789,22 @@ function OpenDataPanel() {
           </div>
         </div>
         <p class="text-xs text-muted">Places refresh after {o().open_places.refresh_days} days on their own. Runs: {o().open_places.runner}.</p>
+        <Show when={jobs.data}>{(j) => (
+          <div class="rounded-2xl border p-3" data-testid="sandbox-jobs">
+            <div class="font-medium">Data jobs in Vercel Sandbox</div>
+            <p class="text-xs text-muted">{j().on ? `On: monthly, within a cap of $${j().cap} (Admin › Settings › Operations).` : "Off: turn on “Run data jobs in Vercel Sandbox” in Admin › Settings › Operations (paid compute, capped monthly)."}
+              {` This month (${j().month}): $${j().spent.toFixed(2)} of $${j().cap}.`}</p>
+            <ul class="mt-1 space-y-1 text-xs">
+              <For each={j().jobs}>{(x: any) => (
+                <li><span class="font-medium">{x.title}</span> · at most ${x.max_usd}
+                  {x.skip ? ` · skipped: ${x.skip}` : ""}
+                  {x.last ? (x.last.finished
+                    ? ` · last run ${ago(Math.floor(x.last.finished / 1000))}: ${x.last.error ? `didn't start (${x.last.error})` : `exit ${x.last.code}, $${x.last.cost}`}`
+                    : ` · running since ${ago(Math.floor(x.last.started / 1000))}`) : " · never run"}
+                  <Show when={x.last?.tail}><pre class="mt-1 max-h-24 overflow-auto rounded-lg bg-surface p-2 text-[11px]">{x.last.tail}</pre></Show>
+                </li>)}</For>
+            </ul>
+          </div>)}</Show>
         <Show when={q.data?.fsq_os}>{(w) => (
           <div class="rounded-2xl border p-3" data-testid="fsq-os-world">
             <div class="font-medium">Foursquare Open Source Places · the whole world</div>
@@ -900,7 +917,7 @@ function PaidPlacesPanel() {
             {` ${d().google.free.stored.toLocaleString()}`} places linked exactly</div>
         </div>
         <p class="border-t pt-4 text-xs text-muted"><b>Mapbox</b> (commercial): tiles {d().mapbox?.tiles ? "in use" : "not in use"} (see Map tiles) · world search {d().mapbox?.search ? "on" : "off"} ·
-          {` ${(d().open?.open_places.mapbox ?? 0).toLocaleString()}`} places named by its permanent geocoding (the ops-places job with --only mapbox, capped by --max-usd).</p>
+          {` ${(d().open?.open_places.mapbox ?? 0).toLocaleString()}`} places named by its permanent geocoding (the places job with --only mapbox, capped by --max-usd).</p>
         <div><div class="mb-1.5 text-xs font-semibold text-muted">Re-sync stored data</div>
           <p class="mb-2 text-xs text-muted">Nothing is ever re-fetched on its own. Re-syncing clears what's stored so each item is fetched again, once, when a member needs it, with the switches and the cap still applying.</p>
           <div class="flex flex-wrap gap-2">

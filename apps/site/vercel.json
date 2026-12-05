@@ -91,6 +91,18 @@
     {
       "path": "/api/v1/points/compact",
       "schedule": "17 4 * * *"
+    },
+    {
+      "path": "/api/v1/vercel/jobs/places",
+      "schedule": "41 5 7 * *"
+    },
+    {
+      "path": "/api/v1/vercel/jobs/fsq_os",
+      "schedule": "23 6 12 * *"
+    },
+    {
+      "path": "/api/v1/vercel/jobs/tiles",
+      "schedule": "17 4 3 * *"
     }
   ],
   "headers": [

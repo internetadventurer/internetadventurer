@@ -53,10 +53,9 @@ flowchart TB
 | [Cloudflare R2](https://developers.cloudflare.com/r2/) | object storage, two buckets | S3-compatible with **no egress fees**, so serving map tiles and downloading backups costs nothing per byte; any S3 store works instead |
 | [Foursquare](https://foursquare.com/developers/home) | identity and data | the source of each member's history; OAuth gives a token per member; push announces new checkins |
 | [Resend](https://resend.com) | email | approvals, sign-in links and notices |
-| [GitHub Actions](https://github.com/features/actions) | the monthly data jobs (paused for now, see below) | long-running work (the open-places enrichment, the 120 GB map copy) that doesn't fit in a function; the jobs live in `ops/jobs/` |
+| [Vercel Sandbox](https://vercel.com/docs/sandbox) | the monthly data jobs | long-running work (the open-places enrichment, the worldwide places import, the 120 GB map copy) that doesn't fit in a function: a microVM clones this repository at the deployed commit and runs `ops/jobs/`; paid compute behind an Admin switch and a monthly cap (`server/features/jobs.ts`) |
 
-GitHub Actions is paused (billing): the workflows stay in `.github/workflows/` but don't run, and every check runs
-locally with `mise run check` before a push.
+GitHub Actions is paused (billing), so every check runs locally with `mise run check` before a push.
 
 Vercel is the primary and only live deployment. Hetzner Cloud is the cold standby: the same app as one container on
 Kubernetes ([self-hosting](../ops/docs/self-hosting.md)), written down as code in `ops/` with nothing running, about
@@ -217,12 +216,12 @@ server serves both pages itself and fills in the token. Motion lasts a few secon
   boundaries.
 - **Best of / scores** blend ratings, the member's own visits and lists, and popularity.
 - **Wonders / collections** match venues to curated landmark sets (UNESCO, national parks, wonders…) by distance.
-- **Open places enrichment** (monthly, `ops-places`): DuckDB reads only the Parquet
+- **Open places enrichment** (monthly, the `places` job in Vercel Sandbox): DuckDB reads only the Parquet
   row groups whose bounding boxes touch our venues in Overture and Foursquare Open Source Places; Nominatim
   reverse-geocodes each venue once at one request a second. Facts are merged (sources fill gaps, never blank each
   other) into the shared `place_facts`. The job holds no database credentials: it pulls the venue list and posts facts
   back through two endpoints guarded by the cron secret.
-- **Foursquare Open Source Places, the whole world** (monthly, `ops-fsq-os`): every
+- **Foursquare Open Source Places, the whole world** (monthly, the `fsq_os` job in Vercel Sandbox): every
   place (about 100M), the category tree, what changed since the last release and merge redirects, copied into the
   primary bucket's `places/fsq-os/<release>/` as Parquet shelved twice: by id (256 files, sorted) and by country (thin
   latitude strips). It never enters Postgres: `server/features/fsqos.ts` reads a file's footer once, then only the row

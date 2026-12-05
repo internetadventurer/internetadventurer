@@ -152,7 +152,7 @@ export async function categories() {
 /** For Admin › Data: what's imported, from when, and how big. */
 export async function status() {
   const m = await manifest().catch(() => null);
-  if (!m) return { imported: false as const, runner: "GitHub Actions ops-fsq-os, monthly" };
+  if (!m) return { imported: false as const, runner: "Vercel Sandbox, monthly (the 12th)" };
   return { imported: true as const, release: m.release, imported_at: m.imported_at, places: m.places, categories: m.categories,
-    countries: Object.keys(m.countries).length, deltas: m.deltas, runner: "GitHub Actions ops-fsq-os, monthly" };
+    countries: Object.keys(m.countries).length, deltas: m.deltas, runner: "Vercel Sandbox, monthly (the 12th)" };
 }

@@ -133,12 +133,12 @@ one month of sign-ups; a quarter of them stay. Backups follow the retention belo
 | Provider | Yearly cost at 10k / 100k / 1M members | Notes |
 |---|---|---|
 | OpenFreeMap (default) | $0 / $0 / $0 | Free, hosted, no key; a third party we depend on |
-| Protomaps on R2 | ≈$22 / ≈$22 / ≈$22 | 120 GB planet × $0.015/GB-month, $0 egress from R2; served by the site itself (below); refreshed monthly by `.github/workflows/ops-protomaps.yml` |
+| Protomaps on R2 | ≈$22 / ≈$22 / ≈$22 | 120 GB planet × $0.015/GB-month, $0 egress from R2; served by the site itself (below); refreshed monthly in Vercel Sandbox |
 | Mapbox vector | ≈$8,400 / ≈$89,400 / ≈$899,400 | 200,000 vector tiles a month free, then ≈$0.25 per 1,000; ~15 vector tiles per map view, ~20 map views per member a month (estimates). Only for small audiences |
 
 Protomaps setup: the app serves the tiles itself at `internetadventurer.com/tiles/planet.pmtiles`, streaming byte ranges
 from the primary bucket's `tiles/` folder, so nothing is public, no CORS rule or public domain is needed, the
-Content-Security-Policy gains no host and DNS doesn't change. Run `ops-protomaps` once (it writes `tiles/planet.pmtiles`),
+Content-Security-Policy gains no host and DNS doesn't change. Run the tiles job once (Admin › Data › Refresh tiles now, or `bash ops/jobs/protomaps-to-r2.sh`; it writes `tiles/planet.pmtiles`),
 set the tiles path to `/tiles/planet.pmtiles` in Admin › Settings › Map, and pick Protomaps in Admin › Operations › Map
 tiles. Serving costs about one function call per tile request plus Vercel data transfer (metered as `tile_requests` and
 `tile_bytes` in Admin › Costs); minimal cost mode switches maps to OpenFreeMap.
@@ -238,13 +238,15 @@ Settings shows which are set and which old names are safe to delete.
 | `GITHUB_TOKEN`, `VERCEL_API_TOKEN` | Source in backups and starting the jobs here; builds, domains and billed spend in Admin (optional) |
 | `QUEUE_MODE` | `local` on designs B and C (the database queue); unset on Vercel |
 
-GitHub Actions secrets in this repository: `CRON_SECRET`, `HF_TOKEN`, `NOMINATIM_EMAIL`, `MAPBOX_SECRET_TOKEN` (enrichment);
-`R2_ACCOUNT_ID`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` (the primary bucket's token, for the tiles upload), and the `TILES_BUCKET`
-variable naming the primary bucket (Protomaps writes `tiles/planet.pmtiles` there, the Foursquare import `places/fsq-os/`).
+The data jobs run in Vercel Sandbox and get their keys from the app's own environment, passed to each run: `CRON_SECRET`,
+`HF_TOKEN`, `NOMINATIM_EMAIL` (enrichment; `MAPBOX_SECRET_TOKEN` only for `--only mapbox`), and the primary bucket's
+`S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` with its address and name from Admin › Backups › Storage (Protomaps writes
+`tiles/planet.pmtiles` there, the Foursquare import `places/fsq-os/`). On Vercel the function's OIDC token starts the
+sandbox; elsewhere set `VERCEL_TOKEN`, `VERCEL_TEAM_ID` and `VERCEL_PROJECT_ID`.
 The optional `FSQ_DELTAS` variable points the import at Foursquare's own delta files (a path DuckDB can read, such as a
 Places Portal download); without it the import works out what changed by comparing the new release with the last one.
 
-**Foursquare Open Source Places, the whole world.** `ops-fsq-os` copies each monthly release (about 100M places,
+**Foursquare Open Source Places, the whole world.** The `fsq_os` job copies each monthly release (about 100M places,
 10 GB, Apache 2.0) into the primary bucket's `places/fsq-os/<release>/` as Parquet, shelved twice: by id (256 files by
 the first two hex characters, sorted, 4,096-row groups) and by country (thin latitude strips run west to east), plus the
 category tree, what changed since the last release (added, updated, removed, merged) and merge redirects carried
@@ -260,15 +262,16 @@ and Data freshness has Import now.
 |---|---|---|
 | Sync steps, research, backups, master roll-up, media archive, cost meter, weekly clean-up, deleted-account scrub | Vercel Cron → `/api/v1/vercel/cron/schedule` | every 30 minutes |
 | The world's places (UNESCO in full, park systems, trails, Park Service details), then a slice of the reference | Vercel Cron → `/api/v1/vercel/reference` (its own function, up to 300 s) | hourly, at :41 |
-| Open places enrichment | `.github/workflows/ops-places.yml` (or `uv run ops/jobs/places/enrich.py` on a Mac) | monthly, 7th |
-| Protomaps planet to R2 | `.github/workflows/ops-protomaps.yml` | monthly, 3rd |
-| Foursquare Open Source Places (the whole world) to R2 | `.github/workflows/ops-fsq-os.yml` (or `uv run ops/jobs/places/fsq_os_to_r2.py`) | monthly, 12th |
+| Open places enrichment (2 vCPU, up to 5¼ h, at most $1.79) | Vercel Cron → `/api/v1/vercel/jobs/places` → Vercel Sandbox (or `uv run ops/jobs/places/enrich.py` on a Mac) | monthly, 7th |
+| Protomaps planet to R2 (2 vCPU, up to 4 h, at most $1.36; only when Admin › Settings › Map › Protomaps tiles is set) | Vercel Cron → `/api/v1/vercel/jobs/tiles` → Vercel Sandbox | monthly, 3rd |
+| Foursquare Open Source Places (the whole world) to R2 (8 vCPU, up to 5 h, at most $6.82) | Vercel Cron → `/api/v1/vercel/jobs/fsq_os` → Vercel Sandbox (or `uv run ops/jobs/places/fsq_os_to_r2.py`) | monthly, 12th |
 | External link audit | `mise run links` | before a release, by hand |
 | Tests, types, lint, e2e | `mise run check`, enforced by `.githooks/pre-push` | every push to `main` |
 
-GitHub Actions is paused for billing, so the jobs above that run on Actions (enrichment, Protomaps, Foursquare Open
-Source Places, the link audit and CI) are dormant until it's back. Run them by hand meanwhile: `mise run check` for the
-gates, `uv run ops/jobs/places/enrich.py` and `uv run ops/jobs/places/fsq_os_to_r2.py` for the data jobs.
+The data jobs need Admin › Settings › Operations › Run data jobs in Vercel Sandbox on (paid compute, off by default). A job
+starts only if its most it could cost fits under the monthly cap (default $10); when it ends, `ops/jobs/sandbox-run.sh` reports back,
+the run is charged for its real length (most are far below the most), and the sandbox stops. Admin › Data shows each
+job's last run, its exit code and the end of its log. GitHub Actions stays paused (billing): CI runs locally with `mise run check`.
 
 ## 9. The admin dashboard
 

@@ -1,6 +1,6 @@
 # @purpose Copy the newest Foursquare Open Source Places release (every place in the world, the category tree, and what changed) into the primary bucket as Parquet laid out for lookups by id and by area.
 # @why  The app answers place questions straight from R2 with ranged reads, so 100M rows never touch Postgres; reshaping 10 GB of Parquet needs DuckDB and real disk, which a scheduled job has and a 60-second function does not.
-#       Run by .github/workflows/ops-fsq-os.yml (monthly, or Admin › Data › Import now); writes only under places/fsq-os/ in the bucket.
+#       Run monthly in Vercel Sandbox (or Admin › Data › Import now); writes only under places/fsq-os/ in the bucket.
 # /// script
 # requires-python = ">=3.15"
 # dependencies = ["duckdb>=1.4"]
