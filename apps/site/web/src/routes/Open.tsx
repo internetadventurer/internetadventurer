@@ -15,6 +15,7 @@ import { n } from "~/lib/utils";
 import { PUBLIC_FLOWS as FLOWS } from "~/lib/dataflows";
 import { Overridable } from "~/components/Overridable";
 import { PoweredByFoursquare } from "~/components/Legal";
+import { External } from "~/components/Links";
 
 const SECTIONS = [
   { group: "Product", to: "/open/vision", label: "Vision", icon: Compass, blurb: "What we're building, the use cases only an open archive can solve, and the roadmap." },
@@ -22,6 +23,7 @@ const SECTIONS = [
   { group: "Product", to: "/open/community", label: "Community", icon: Users, blurb: "How the community works: private first, opt-in, trusted data." },
   { group: "Product", to: "/open/governance", label: "Governance", icon: Building2, blurb: "Who owns and runs it today, and the plan for an open places foundation." },
   { group: "Product", to: "/open/impact", label: "Impact", icon: Award, blurb: "What our community gives back to OpenStreetMap, Wikidata and open data." },
+  { group: "Product", to: "/open/research", label: "Research", icon: FlaskConical, blurb: "All our research, in the open and sourced: the market, data sources, parks, trips, and AI versus an archive." },
   { group: "Engineering", to: "/open/platform", label: "Platform", icon: Layers, blurb: "How it's built and run, in full." },
   { group: "Engineering", to: "/open/source", label: "Source", icon: Code2, blurb: "The code, its license, and running your own copy." },
   { group: "Engineering", to: "/open/federated", label: "Federated", icon: Network, blurb: "Check-ins and friends across servers, over ActivityPub." },
@@ -30,9 +32,8 @@ const SECTIONS = [
   { group: "Data", to: "/open/contribute", label: "Contribute", icon: HandHeart, blurb: "Lawyers, accountants, utility workers and locals: add who does what, with its source." },
   { group: "Data", to: "/open/solutions", label: "Solutions guide", icon: BookOpenCheck, blurb: "What makes a good contribution, how it's checked and how you're credited." },
   { group: "Data", to: "/legal", label: "Legal & data flows", icon: Scale, blurb: "Every API and dataset, what we keep, and the terms behind each." },
-  { group: "Research", to: "/open/research", label: "Research", icon: FlaskConical, blurb: "An open location project, or just ask an AI? Our honest comparison." },
 ] as const;
-const GROUPS = ["Product", "Engineering", "Data", "Research"] as const;
+const GROUPS = ["Product", "Engineering", "Data"] as const;
 
 const Badge = (p: { live?: boolean }) => (
   <span class={`ml-2 rounded-full px-2 py-0.5 align-middle text-[10px] font-semibold ${p.live ? "bg-good/15 text-good" : "bg-surface text-muted"}`}>
@@ -415,9 +416,31 @@ export function Vision() {
 }
 
 /** @public loaded by name from the router */
+/** The research reports in docs/research, newest first; each is public in the repository. */
+const RESEARCH_BASE = "https://github.com/internetadventurer/internetadventurer/blob/main/docs/research";
+const RESEARCH = [
+  { file: "trip-planning.md", title: "Trip planning and discovery", when: "December 2026", what: "Trip planners, group planning and discovery sites compared, and the features worth adopting." },
+  { file: "park-systems.md", title: "The world's park systems and their open data", when: "December 2026", what: "National park systems country by country, and the open data behind them." },
+  { file: "journeys.md", title: "Two journeys, one record", when: "December 2026", what: "The check-in tracker and the place explorer, their rivals, and what to build first." },
+  { file: "competitors.md", title: "Competitors and completeness", when: "December 2026", what: "Location history apps and \"living here\" sites, and what we still miss." },
+  { file: "us-address-data.md", title: "Free US data by address", when: "December 2026", what: "Who serves a US address and what it's like there, from free public data." },
+  { file: "place-page-data-sources.md", title: "Data sources for place pages", when: "November 2026", what: "What a canonical place page may store, store in aggregate, or only link to, at every level." },
+  { file: "open-location-vision.md", title: "Build the archive that outlives apps", when: "November 2026", what: "Privacy research, rivals, rescue imports and owned assistants: the case for an open archive." },
+];
+
 export function Research() {
   return (
     <Shell page="open-research" eyebrow="Open · Research" title="An open location project, or just ask an AI?" lead="You can hand your location export to ChatGPT, Claude or Gemini today and get a map in minutes. So why build this? Our honest comparison, written in November 2026.">
+      <Card title="Our research library" id="library">
+        <p>Everything we research is public, with a link for every outside claim. Each report is a plain file in our open repository, so you can read it, check it and suggest fixes.</p>
+        <ul class="space-y-2" data-testid="research-library">
+          <For each={RESEARCH}>{(r) => (
+            <li><External href={`${RESEARCH_BASE}/${r.file}`} class="font-medium text-sky-ink hover:underline">{r.title}</External>
+              <span class="text-muted"> · {r.when}</span><br /><span class="text-sm">{r.what}</span></li>
+          )}</For>
+        </ul>
+        <p class="text-sm text-muted">What we decide to build from it is in the open too: <External href="https://github.com/internetadventurer/internetadventurer/tree/main/docs/prd" class="text-sky-ink hover:underline">our product plans</External>.</p>
+      </Card>
       <Card title="The short answer">
         <p>If you have one question about one export, use an assistant. If you want a record that is still correct, private and useful in ten years, you need an archive. The two work best together: the archive holds the facts, and the model is a client that asks it narrow questions.</p>
         <p>Think of a calculator and a ledger. The calculator answers today's sum brilliantly. The ledger is what you still have next year.</p>
