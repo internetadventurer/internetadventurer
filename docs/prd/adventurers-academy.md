@@ -1,6 +1,6 @@
 <img src="../assets/banner-prd.svg" alt="Product requirements: what we're building next, and how." width="100%" />
 
-# PRD: Travelers Academy, and outbound travel
+# PRD: Adventurers Academy, and outbound travel
 
 5 Dec 2026 · Status: **Draft, backlog** (deep research and design later). Builds on [travel-ready.md](travel-ready.md),
 [trip-circles.md](trip-circles.md) and [trip-projects.md](trip-projects.md).
@@ -22,7 +22,7 @@ Travel-ready looks at the destination. Outbound looks at the traveller's own cou
 - **Coming back:** customs allowances, declarations, re-entry for dual citizens and residents, health rules.
 - **Multi-country trips:** each leg checked for each traveller (Schengen 90/180 days counted across the trip).
 
-## The Travelers Academy
+## The Adventurers Academy
 
 A public section of short, sourced guides, each linked to the tool that does the work in the app.
 
