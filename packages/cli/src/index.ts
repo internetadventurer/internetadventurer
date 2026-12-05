@@ -9,9 +9,28 @@ import * as p from "./commands/pipelines.js";
 
 export { useDirect, useTransport, type Call } from "./context.js";
 
+/** Common commands, for `ia help` (every command also has --help). */
+const EXAMPLES = `ia: Internet Adventurer's command line. Every command has --help; admin commands take --json, --url and --direct.
+
+  ia login                         save an ops token (Admin › Operations › Ops tokens)
+  ia status                        health, cost mode, spend, offline mode, data that needs attention
+  ia costs mode low                spend and forecast; switch the cost mode
+  ia data refresh tiles            data freshness; refresh one item (ia data refresh wikidata unesco)
+  ia members pending               sign-ups waiting; ia approve <uid> [reason]
+  ia backup start                  backups: start, pause <until>, resume, purge-old --yes, delete-all --yes
+  ia storage check backup          the buckets; check the backup bucket's keys
+  ia jobs run fsq_os               data jobs in Vercel Sandbox; ia jobs shows each one's last run and spend
+  ia world status                  the world loader; ia world refresh; ia world former
+  ia wikidata queue                edits we propose to Wikidata; ia wikidata approve <ids>; ia wikidata run
+  ia datarepo check                the open data repository's ia-data
+  ia ops job places --minutes 30   a data job on this machine
+  ia check                         every check that gates a deploy; ia deploy runs it, then pushes main
+  ia --direct status               when the site is down: the same routes in-process (from apps/site)`;
+
 export const cli = defineCommand({
   meta: { name: "ia", description: "Internet Adventurer: operations, data and checks. Every admin command takes --json, --url and --direct." },
   subCommands: {
+    help: defineCommand({ meta: { name: "help", description: "common commands, with examples" }, run: () => { console.log(EXAMPLES); } }),
     login: p.login, logout: p.logout, status: admin.status, costs: admin.costs, data: admin.data, offline: admin.offline,
     members: admin.members, approve: admin.approve, deny: admin.deny, sync: admin.sync, backup: admin.backup, storage: admin.storage,
     cleanup: admin.cleanup, tokens: admin.tokens, content: admin.content, api: admin.raw,
