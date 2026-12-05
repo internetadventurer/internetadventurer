@@ -1,0 +1,27 @@
+{
+  "name": "@internetadventurer/cli",
+  "version": "0.0.0",
+  "private": true,
+  "description": "ia: one command line for Internet Adventurer's operations, data jobs, data repository and checks.",
+  "type": "module",
+  "bin": {
+    "ia": "src/main.ts"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "citty": "0.2.2"
+  },
+  "devDependencies": {
+    "@internetadventurer/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

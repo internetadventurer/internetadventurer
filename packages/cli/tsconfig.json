@@ -1,0 +1,8 @@
+{
+  "extends": "@internetadventurer/tsconfig/base.json",
+  "compilerOptions": {
+    "target": "ES2025", "module": "NodeNext", "moduleResolution": "NodeNext", "strict": true, "noUnusedLocals": true,
+    "skipLibCheck": true, "verbatimModuleSyntax": true, "types": ["node"], "noEmit": true, "erasableSyntaxOnly": true
+  },
+  "include": ["src", "tests"]
+}

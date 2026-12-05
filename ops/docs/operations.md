@@ -301,10 +301,15 @@ and `ia offline` show how much is saved. What it can't cover: Vercel itself or R
 
 ## The `ia` command line
 
-`ia` (`apps/site/bin/ia.ts`; `mise run ia -- help`, or `pnpm --filter @internetadventurer/site link --global` for a global `ia`) does from a terminal what Admin does: `status`,
-`costs` (`mode`, `set`, `clear-spike`), `data` (`refresh <id>`), `offline`, `members`, `approve`/`deny`, `sync`,
-`backup`, `storage`, `cleanup`, `tokens`, `content`, `api` for anything else under `/api/v1/admin/`, plus `check` (the
-checks that gate a deploy, without the ops checks) and `deploy` (check, then push `main`). It authenticates with a personal ops token (Admin › Operations › Ops tokens;
+`ia` is one command line for the whole repository, built on citty in `packages/cli` (one file per group of commands;
+`mise run ia -- --help`, or `pnpm --filter @internetadventurer/site link --global` for a global `ia`; every command has
+`--help`). It does from a terminal what Admin does: `status`, `costs` (`mode`, `set`, `clear-spike`), `data`
+(`refresh <id> [source]`), `offline`, `members`, `approve`/`deny`, `sync`, `backup`, `storage`, `cleanup`, `tokens`,
+`content`, `api` for anything else under `/api/v1/admin/`. It runs the pipelines: `jobs` (Sandbox jobs' last runs and
+spend; `jobs run places|fsq_os|tiles`), `world` (`status`, `refresh`, `former`), `wikidata` (`queue`, `audit`,
+`approve`, `reject`, `run`), `datarepo` (the data repository's `ia-data`, flags passed through), `ops` (`check`, and
+`job places|fsq_os` to run a data job on this machine). And it gates shipping: `check` (the same steps as
+`mise run check`, `--only types|docs|skills|tests|ops`) and `deploy` (check, then push `main`). It authenticates with a personal ops token (Admin › Operations › Ops tokens;
 shown once, stored as a SHA-256 hash; works on the admin API only; `ia login` keeps it in the macOS keychain).
 `--url https://internetadventurer.vercel.app` targets the Vercel host; `--direct` runs the same routes in-process
 against `DATABASE_URL` for when the app itself is down.

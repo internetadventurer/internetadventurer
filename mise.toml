@@ -103,9 +103,9 @@ run = ["pnpm exec tsx scripts/docs.ts", "pnpm exec tsx scripts/env-doc.ts", "pnp
 
 # ---- operations
 [tasks.ia]
-description = "The ops command line: mise run ia -- status (deploy, backups, cost modes)"
+description = "One command line for operations, data jobs, Wikidata, the data repository and checks: mise run ia -- --help"
 dir = "apps/site"
-run = "pnpm exec tsx bin/ia.ts"
+run = "pnpm exec tsx bin/ia.ts"   # the site's entry adds --direct; the commands live in packages/cli
 
 [tasks."ops:check"]
 description = "The ops layer's checks: OpenTofu format, the jobs' Python and shell, the hosting cost table"

@@ -108,7 +108,7 @@ everywhere, then the member roadmap. Effort: S days, M weeks, L a month or more.
 
 | # | Build | Why now | Effort |
 | --- | --- | --- | --- |
-| 0a | One CLI, `ia` (TypeScript + citty): one entry point for the build pipelines (apps and ops), the data jobs (places, fsq_os, tiles, world loads, Wikidata audit) and data management (the data repository's `ia-data` commands); mise tasks and the Sandbox runner call it | one way to run everything, locally and in Vercel Sandbox; fewer scripts to keep in step | M |
+| 0a | One CLI, `ia` (TypeScript + citty, `packages/cli`): **built 5 Dec 2026** (admin commands ported; `jobs`, `world`, `wikidata`, `datarepo`, `ops`, `check`, `deploy` added). Left: the Sandbox runner and the remaining mise tasks call `ia` | one way to run everything, locally and in Vercel Sandbox | S |
 | 0 | [trip-circles.md](trip-circles.md) TC1–TC2 (date decision, iCal feed), after the design draft | the founder's next priority; small builds on the planner | M |
 | 1 | [history-imports.md](history-imports.md) H4: Strava terms compliance | legal risk today | S |
 | 2 | [claims-and-sources.md](claims-and-sources.md) S1, S11, S13 and the `Provenance` component | every later section depends on it; our clearest edge | S |

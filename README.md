@@ -147,7 +147,7 @@ internetadventurer/
 │   │   ├── server/           the API: Hono on Node 26 (app.ts, routes/, features/, sync/, db/, security/, config.ts, errors.ts, node.ts, data/)
 │   │   ├── api/              Vercel Function entry points (the API, the queue consumer)
 │   │   ├── middleware.ts     Vercel Routing Middleware: the computed security policy on every page
-│   │   ├── bin/ia.ts         the ia operations CLI
+│   │   ├── bin/ia.ts         ia with --direct (the site's routes in-process); the commands are in packages/cli
 │   │   ├── drizzle/          SQL migrations (0000 is the squashed baseline)
 │   │   ├── tests/  e2e/      Vitest against fakes · Playwright journeys and the read-only production smoke test
 │   │   ├── scripts/          setup.sh, doctor, demo, the client library generator and releases, snapshots, the docs' banners, link audit
@@ -155,11 +155,12 @@ internetadventurer/
 │   │   ├── compose.yaml      local services in containers (Postgres 18, MinIO)
 │   │   └── vercel.json       routing, headers, cron and functions; also read by the self-hosted server
 │   └── mobile/               the iPhone and Android app (Expo, React Native): sign in, check in, check-ins (apps/mobile/README.md)
+├── packages/                 cli (ia, on citty: operations, data jobs, Wikidata, the data repository, checks) and tsconfig
 ├── sdks/                     the client libraries as packages: typescript, python, php, go, ruby, plus curl and Postman (sdks/README.md)
 ├── ops/                      how it runs in production: infrastructure as code, the monthly data jobs, every operational how-to (ops/README.md)
 ├── docs/                     every product and engineering guide (start at docs/README.md); docs/assets holds the banners
 ├── .devcontainer/            the dev container: the toolchain and services, ready
-├── .github/workflows/        ops-* (the monthly data jobs) and image (the container): dormant while GitHub Actions is paused
+├── .github/workflows/        image (the container): dormant while GitHub Actions is paused; the data jobs run in Vercel Sandbox
 ├── mise.toml                 the toolchain and every task (mise tasks)
 └── package.json  pnpm-workspace.yaml  turbo.json    the pnpm workspace and Turborepo's tasks
 ```
@@ -250,6 +251,11 @@ ia data refresh tiles         # data freshness; start a refresh
 ia members pending            # sign-ups waiting; ia approve <id>
 ia backup purge-old --yes     # backups: start, pause <until>, resume, purge-old, delete-all
 ia storage check backup       # the two buckets; check the backup bucket's keys
+ia jobs run fsq_os            # data jobs in Vercel Sandbox; ia jobs shows each one's last run and spend
+ia world status               # the world loader; ia world former lists designations that ended
+ia wikidata queue             # edits we propose to Wikidata; approve, then ia wikidata run
+ia datarepo check             # the open data repository's own ia-data
+ia check                      # every check that gates a deploy; ia deploy runs it, then pushes main
 ia --direct status            # when the site itself is down: the same routes, in-process
 ```
 
