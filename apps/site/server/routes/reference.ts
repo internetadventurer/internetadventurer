@@ -210,6 +210,14 @@ export function referenceRoutes() {
     return c.json({ saved: true });
   });
   app.post("/api/v1/admin/reference/refresh", async (c) => { admin(c); return c.json(await ref.tick(45_000)); });
+  // the world's designated places: where the load stands, and a run now that retries failed steps (Admin › Sources)
+  app.get("/api/v1/admin/world/status", async (c) => { admin(c); return c.json(await (await import("../features/world.js")).status()); });
+  app.post("/api/v1/admin/world/refresh", async (c) => {
+    admin(c);
+    const world = await import("../features/world.js");
+    const r = await world.tick(Date.now() + 50_000, { retry: true });
+    return c.json({ ...r, status: await world.status() });
+  });
   app.get("/api/v1/admin/claims/pending", async (c) => {
     admin(c);
     return c.json({ claims: await queryRows(db(), sql`select c.id, c.place_id, p.name place, p.slug, c.property, c.value, c.qualifiers, c.retrieved_at, u.name member, u.handle

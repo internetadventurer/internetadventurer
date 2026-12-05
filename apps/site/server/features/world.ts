@@ -401,16 +401,23 @@ async function loadCounts() {
 // ------------------------------------------------------------------------------------------------------ the tick
 /** One slice of the world refresh, inside the place-reference tick: classes weekly, each UNESCO designation and the
  * trails monthly, park systems a batch of countries at a time (monthly each), trail lengths and counts daily. */
-export async function tick(end: number) {
+export async function tick(end: number, opts: { retry?: boolean } = {}) {
   const st = await stateGet<Record<string, any>>("world_progress", {}), ran: string[] = [];
-  const failed = (st.failed && typeof st.failed === "object" ? st.failed : {}) as Record<string, number>;
+  // a failed step waits 3 hours; `retry` (an administrator's refresh) tries it again now
+  const failed = (st.failed && typeof st.failed === "object" && !opts.retry ? st.failed : {}) as Record<string, number>;
+  const errors = (st.errors && typeof st.errors === "object" ? st.errors : {}) as Record<string, string>;
   const due = (k: string, days: number) => !st[k] || nowS() - st[k] > days * 86400;
-  const save = () => stateSet("world_progress", { ...st, failed });
+  const save = () => stateSet("world_progress", { ...st, failed, errors });
   const step = async (k: string, fn: () => Promise<unknown>) => {
-    if (Date.now() > end - 4_000 || (failed[k] && nowS() - failed[k] < 3 * 3600)) return false;
+    if (Date.now() > end - 4_000) return false;
+    // a waiting step says so, with why it failed, so a stalled load is never silent
+    if (failed[k] && nowS() - failed[k] < 3 * 3600) { ran.push(`${k}: waiting after: ${errors[k] ?? "an error"}`); return false; }
     const t = Date.now();
-    try { ran.push(`${k}: ${JSON.stringify(await fn())}`); st[k] = nowS(); delete failed[k]; st.dirty = true; return true; }
-    catch (e: any) { failed[k] = nowS(); ran.push(`${k}: error after ${Math.round((Date.now() - t) / 1000)} s: ${String(e?.message ?? e).slice(0, 120)}`); return false; }
+    try { ran.push(`${k}: ${JSON.stringify(await fn())}`); st[k] = nowS(); delete failed[k]; delete errors[k]; st.dirty = true; return true; }
+    catch (e: any) {
+      failed[k] = nowS(); errors[k] = `${String(e?.message ?? e).slice(0, 120)} (after ${Math.round((Date.now() - t) / 1000)} s)`;
+      ran.push(`${k}: error: ${errors[k]}`); return false;
+    }
     finally { await save(); }
   };
   await mapping.reload();
@@ -426,7 +433,7 @@ export async function tick(end: number) {
   if (due("trails", 30)) await step("trails", () => loadTrails(classes));
   // park systems: the next countries whose parks are oldest, 15 a query, monthly each; a failed batch waits 3 hours
   const parksAt = (st.parks && typeof st.parks === "object" ? st.parks : {}) as Record<string, number>;
-  const parksFailed = (st.parks_failed && typeof st.parks_failed === "object" ? st.parks_failed : {}) as Record<string, number>;
+  const parksFailed = (st.parks_failed && typeof st.parks_failed === "object" && !opts.retry ? st.parks_failed : {}) as Record<string, number>;
   const countryIds = (await queryRows<{ id: string }>(db(), sql`select id from places where kind = 'country' order by id`)).map((r) => r.id);
   const todo = countryIds.filter((id) => (!parksAt[id] || nowS() - parksAt[id] > 30 * 86400) && !(parksFailed[id] && nowS() - parksFailed[id] < 3 * 3600))
     .sort((a, b) => (parksAt[a] ?? 0) - (parksAt[b] ?? 0));
@@ -436,10 +443,12 @@ export async function tick(end: number) {
       const r = await loadParks(slice, classes);
       for (const id of slice) { parksAt[id] = nowS(); delete parksFailed[id]; }
       st.dirty = true;
+      delete errors.parks;
       ran.push(`parks ${slice[0]}…: ${JSON.stringify(r)}`);
     } catch (e: any) {
       for (const id of slice) parksFailed[id] = nowS();
-      ran.push(`parks ${slice[0]}…: error after ${Math.round((Date.now() - t) / 1000)} s: ${String(e?.message ?? e).slice(0, 120)}`);
+      errors.parks = `${String(e?.message ?? e).slice(0, 120)} (after ${Math.round((Date.now() - t) / 1000)} s)`;
+      ran.push(`parks ${slice[0]}…: error: ${errors.parks}`);
     }
     st.parks = parksAt; st.parks_failed = parksFailed; await save();
   }
@@ -452,6 +461,15 @@ export async function tick(end: number) {
   }
   if (st.dirty || due("counts", 1)) { if (await step("counts", loadCounts)) { st.dirty = false; await save(); } }
   return { ran };
+}
+
+/** Where the world's load stands, for Admin: each step's last run, what's waiting and why, and the parks done so far. */
+export async function status() {
+  const st = await stateGet<Record<string, any>>("world_progress", {});
+  const steps = Object.fromEntries(Object.entries(st).filter(([, v]) => typeof v === "number").map(([k, v]) => [k, v]));
+  return { steps, failed: st.failed ?? {}, errors: st.errors ?? {}, parks_done: Object.keys(st.parks ?? {}).length,
+    parks_waiting: Object.keys(st.parks_failed ?? {}).length, classes: st.class_map ? { national: st.class_map.national?.length ?? 0,
+      equivalent: st.class_map.equivalent?.length ?? 0, trails: st.class_map.trail?.length ?? 0, unresolved: st.class_map.unresolved ?? [] } : null };
 }
 
 // ------------------------------------------------------------------------------------------------------ reading

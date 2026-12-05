@@ -18,6 +18,8 @@ existingSecret: internetadventurer
 # the 30-minute scheduler (Vercel Cron on Vercel)
 scheduler:
   schedule: "*/30 * * * *"
+  # the hourly long refresh: the world's places (UNESCO, parks, trails) and the reference (/api/v1/vercel/reference)
+  reference: "41 * * * *"
 
 ingress:
   # Gateway API (preferred): an HTTPRoute attached to an existing Gateway; set enabled: false to bring your own

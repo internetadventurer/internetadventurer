@@ -22,6 +22,7 @@ export function SourcesPanel() {
   const q = useQuery(() => ({ queryKey: ["admin-sources"], queryFn: () => get("/api/v1/admin/sources") }));
   const pending = useQuery(() => ({ queryKey: ["admin-pending-claims"], queryFn: () => get("/api/v1/admin/claims/pending") }));
   const maps = useQuery(() => ({ queryKey: ["admin-mappings"], queryFn: () => get("/api/v1/admin/mappings") }));
+  const world = useQuery(() => ({ queryKey: ["admin-world"], queryFn: () => get("/api/v1/admin/world/status") }));
   const [edit, setEdit] = createSignal<Record<string, string>>({});
   const mkey = (m: any) => `${m.domain}|${m.source_id}|${m.raw}`;
   const saveMap = (m: any) => {
@@ -32,9 +33,9 @@ export function SourcesPanel() {
       .then(() => qc.invalidateQueries({ queryKey: ["admin-mappings"] }));
   };
   const [reason, setReason] = createSignal<Record<string, string>>({}), [note, setNote] = createSignal(""), [busy, setBusy] = createSignal(false);
-  const act = async (fn: () => Promise<unknown>, ok: string): Promise<void> => {
+  const act = async <R,>(fn: () => Promise<R>, ok: string | ((r: R) => string)): Promise<void> => {
     setBusy(true); setNote("");
-    try { await fn(); setNote(ok); qc.invalidateQueries({ queryKey: ["admin-sources"] }); qc.invalidateQueries({ queryKey: ["admin-pending-claims"] }); }
+    try { const r = await fn(); setNote(typeof ok === "function" ? ok(r) : ok); qc.invalidateQueries({ queryKey: ["admin-sources"] }); qc.invalidateQueries({ queryKey: ["admin-pending-claims"] }); }
     catch (e: any) { setNote(e.message); } finally { setBusy(false); }
   };
   const level = (id: string, lv: string) => act(() => send(`/api/v1/admin/sources/${id}/level`, { level: lv, reason: reason()[id] ?? "" }), `Saved: ${id} is now ${lv}.`);
@@ -44,9 +45,20 @@ export function SourcesPanel() {
       <Card><CardHeader title="Sources" subtitle="Link: a reference card only. Live: shown at view time, never stored. Store: kept and refreshed. Lowering a level hides stored values; purge deletes them." />
         <CardContent class="space-y-3 text-sm">
           <div class="flex flex-wrap items-center gap-2">
-            <Button size="sm" disabled={busy()} onClick={() => act(() => send("/api/v1/admin/reference/refresh", {}), "Refreshed a slice of the reference.")}>Refresh the reference now</Button>
+            <Button size="sm" disabled={busy()} onClick={() => act(async () => {
+              // the world's places first (failed steps retried now), then a slice of the rest; each is one request under a minute
+              const w = (await send("/api/v1/admin/world/refresh", {})) as { ran: string[] };
+              await send("/api/v1/admin/reference/refresh", {});
+              qc.invalidateQueries({ queryKey: ["admin-world"] });
+              return w.ran;
+            }, (ran) => ran.length ? `Refreshed. The world's places: ${ran.join(" · ")}` : "Refreshed a slice of the reference.")}>Refresh the reference now</Button>
             <Link to="/places/world" class="text-sky-ink hover:underline">Open the world index →</Link>
           </div>
+          <Show when={world.data}>{(w) => (
+            <p class="text-muted" data-testid="world-status">The world's places: parks loaded for {w().parks_done} countries
+              {w().parks_waiting ? `, ${w().parks_waiting} waiting` : ""}.
+              <For each={Object.entries(w().errors ?? {})}>{([k, e]) => <> {k} failed: {String(e)}.</>}</For></p>)}
+          </Show>
           <Show when={note()}><p role="status" class="rounded-xl bg-surface px-3 py-2">{note()}</p></Show>
           <div class="overflow-x-auto"><table class="w-full min-w-[760px] text-left text-xs">
             <thead><tr class="border-b"><th class="py-2 pr-3">Source</th><th class="pr-3">Licence</th><th class="pr-3">Facts</th><th class="pr-3">Level</th><th class="pr-3">Reason for a change</th><th /></tr></thead>

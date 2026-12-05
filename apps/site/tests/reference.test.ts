@@ -174,6 +174,8 @@ describe("place reference", () => {
     let maps = (await h.client.json("/api/v1/admin/mappings")).mappings;
     expect(maps.find((m: any) => m.raw === "East Asia")).toMatchObject({ domain: "continent", canonical: null, origin: "seen" });
     expect(maps[0].canonical).toBeNull();   // needs-mapping rows come first
+    // optional overrides (a better display name, another ranking id or alias) are never flagged as needing one
+    expect(maps.filter((m: any) => m.canonical == null && ["display_name", "place_id", "name_alias"].includes(m.domain))).toEqual([]);
     expect((await h.client.post("/api/v1/admin/mappings", { domain: "nope", source_id: "wikidata", raw: "x", canonical: "y" })).status).toBe(400);
     await h.client.post("/api/v1/admin/mappings", { domain: "continent", source_id: "wikidata", raw: "East Asia", canonical: ["Asia"], note: "a region of Asia" });
     maps = (await h.client.json("/api/v1/admin/mappings")).mappings;

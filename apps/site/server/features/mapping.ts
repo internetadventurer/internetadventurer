@@ -49,12 +49,15 @@ async function table() {
 const unseen = new Map<string, { domain: string; source: string; raw: string; n: number }>();
 /**
  * The canonical value for a raw one, or undefined when there's no mapping yet (the caller decides what to do: keep the
- * raw value, or skip). Unmapped values are noted and written in one go by flushUnseen().
+ * raw value, or skip). Unmapped values are noted and written in one go by flushUnseen(), unless `note` is false: an
+ * optional override (a better display name, another id for the same place) is fine without a mapping, so a miss there
+ * is not something for an administrator to fill in.
  */
-export async function lookup<T = unknown>(domain: string, source: string, raw: string | null | undefined): Promise<T | undefined> {
+export async function lookup<T = unknown>(domain: string, source: string, raw: string | null | undefined, opts: { note?: boolean } = {}): Promise<T | undefined> {
   if (raw == null || raw === "") return undefined;
   const t = await table(), k = key(domain, source, raw);
   if (t.has(k)) { const v = t.get(k); return v == null ? undefined : (v as T); }
+  if (opts.note === false) return undefined;
   const u = unseen.get(k); if (u) u.n++; else unseen.set(k, { domain, source, raw, n: 1 });
   return undefined;
 }

@@ -259,6 +259,7 @@ and Data freshness has Import now.
 | Job | Where | When |
 |---|---|---|
 | Sync steps, research, backups, master roll-up, media archive, cost meter, weekly clean-up, deleted-account scrub | Vercel Cron → `/api/v1/vercel/cron/schedule` | every 30 minutes |
+| The world's places (UNESCO in full, park systems, trails, Park Service details), then a slice of the reference | Vercel Cron → `/api/v1/vercel/reference` (its own function, up to 300 s) | hourly, at :41 |
 | Open places enrichment | `.github/workflows/ops-places.yml` (or `uv run ops/jobs/places/enrich.py` on a Mac) | monthly, 7th |
 | Protomaps planet to R2 | `.github/workflows/ops-protomaps.yml` | monthly, 3rd |
 | Foursquare Open Source Places (the whole world) to R2 | `.github/workflows/ops-fsq-os.yml` (or `uv run ops/jobs/places/fsq_os_to_r2.py`) | monthly, 12th |

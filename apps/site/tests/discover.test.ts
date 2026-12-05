@@ -16,7 +16,7 @@ async function exec(q: (sql: any) => any) {
 }
 async function load() {
   const ref = await import("../server/features/reference.js");
-  return (await ref.tick(120_000)).ran.join("\n");
+  return (await ref.longTick(120_000)).ran.join("\n");
 }
 /** Approved members who aren't signed in here, each with published favourites (community_votes). */
 async function votes(rows: { user: string; venue: string; name: string; lat: number; lng: number; category?: string; cc?: string }[]) {

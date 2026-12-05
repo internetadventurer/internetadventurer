@@ -23,6 +23,10 @@
         }
       ]
     },
+    "api/v1/vercel/reference.ts": {
+      "maxDuration": 300,
+      "includeFiles": "{server/data/**,drizzle/**}"
+    },
     "api/v1/points.ts": {
       "maxDuration": 300,
       "memory": 2048,
@@ -63,7 +67,7 @@
       "destination": "/api/index"
     },
     {
-      "source": "/api/((?!v1/vercel/queue$).*)",
+      "source": "/api/((?!v1/vercel/queue$|v1/vercel/reference$).*)",
       "destination": "/api/index"
     },
     {
@@ -79,6 +83,10 @@
     {
       "path": "/api/v1/vercel/cron/schedule",
       "schedule": "*/30 * * * *"
+    },
+    {
+      "path": "/api/v1/vercel/reference",
+      "schedule": "41 * * * *"
     },
     {
       "path": "/api/v1/points/compact",

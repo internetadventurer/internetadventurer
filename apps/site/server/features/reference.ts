@@ -162,7 +162,7 @@ SELECT ?p ?contLabel WHERE { ?p wdt:P31 wd:Q6256; wdt:P30 ?cont . ?cont rdfs:lab
     conts.set(qid(r.p), [...(conts.get(qid(r.p)) ?? []), r.contLabel]);
   const places: PlaceRow[] = [];
   for (const b of rows) {
-    const c = point(b.coord), id = qid(b.p), name = (await mapping.lookup<string>("display_name", "wikidata", id)) ?? b.name;
+    const c = point(b.coord), id = qid(b.p), name = (await mapping.lookup<string>("display_name", "wikidata", id, { note: false })) ?? b.name;
     places.push({ id, kind: "country", name, slug: slugify(name, id), parentId: null, cc: b.iso2, code: b.iso2, lat: c?.lat ?? null, lng: c?.lng ?? null, population: num(b.pop) });
   }
   await upsertPlaces(places);
@@ -499,9 +499,9 @@ async function loadRankings() {
   for (const r of file.rankings) for (const e of r.entries) {
     const raw = e.place ?? (e.city ? await inCity(e.city, e.name) : undefined);
     if (!raw) continue;
-    const id = (await mapping.lookup<string>("place_id", "rankings", raw)) ?? raw;   // the id we keep for that place
+    const id = (await mapping.lookup<string>("place_id", "rankings", raw, { note: false })) ?? raw;   // the id we keep for that place
     const name = known.get(id);   // attach only to the place we expect: the id must exist and its name match (or be a known alias)
-    const alias = await mapping.lookup<string>("name_alias", "rankings", e.name);
+    const alias = await mapping.lookup<string>("name_alias", "rankings", e.name, { note: false });
     if (!name || !(fold(name).includes(fold(e.name)) || fold(e.name).includes(fold(name)) || alias === id)) continue;
     await assert(id, [{ property: `rank.${r.source}`, value: { rank: e.rank, score: e.score ?? null, of: r.level }, asOf: r.edition, sourceId: r.source,
       sourceRef: r.citation, license: "fact (rank and year) with citation" }]); n++;
@@ -529,10 +529,6 @@ async function runTick(end: number) {
     catch (e: any) { failed[k] = nowS(); ran.push(`${k}: error after ${Math.round((Date.now() - t) / 1000)} s: ${String(e?.message ?? e).slice(0, 120)}`); }
     st.failed = failed; await stateSet("reference_progress", st);
   };
-  // the world's designations go first one tick in three: behind the regions and cities backlog they could wait for weeks
-  const worldFirst = Math.floor(Date.now() / 60_000) % 3 === 0;
-  const world = async () => { if (Date.now() < end - 8_000) ran.push(...(await (await import("./world.js")).tick(end - 5_000).catch((e) => ({ ran: [`error: ${String(e?.message ?? e).slice(0, 120)}`] }))).ran.map((l) => `world ${l}`)); };
-  if (worldFirst) await world();
   if (due("countries", 7)) await step("countries", loadCountries);
   for (const k of Object.keys(COUNTS) as (keyof typeof COUNTS)[]) if (due(`count_${k}`, 30)) await step(`count_${k}`, () => loadCount(k));
   for (const [code, prop, unit] of WB) if (due(`wb_${code}`, 30)) await step(`wb_${code}`, () => loadWorldBank(code, prop, unit));
@@ -587,13 +583,26 @@ async function runTick(end: number) {
     st.local = localAt; st.local_failed = localFailed; await stateSet("reference_progress", st);
     ran.push(`local ${id}: ${r === null ? "cut off by the deadline" : JSON.stringify(r)}`);
   }
-  // the world's designated places: UNESCO in full, park systems, trails and scenic routes (world.ts), each step on its own
-  if (!worldFirst) await world();
+  // the world's designated places (UNESCO in full, park systems, trails) run in their own long job, longTick() below:
+  // their Wikidata queries take longer than this slice has
   // boundaries: a dozen a tick, while there's time
   if (Date.now() < end - 8_000) await step("shapes", () => loadShapes(12));
   if (Date.now() < end - 6_000) ran.push(`links: ${JSON.stringify(await checkLinks(end - 3_000))}`);
   if (Date.now() < end - 4_000) ran.push(`contributors: ${await (await import("./contributors.js")).refresh(10).catch(() => 0)}`);
   return { ran };
+}
+
+/**
+ * The long refresh (its own Vercel Function, up to 300 s, hourly): a slice of the reference (at most a minute, so the
+ * countries the world's places attach to exist), then the world's designated places with all the time left. Their
+ * queries (UNESCO in full, every country's parks) need a minute or more each, which the 30-minute scheduler's 20 s slice
+ * can never give them.
+ */
+export async function longTick(budgetMs = 240_000, opts: { retry?: boolean } = {}) {
+  const end = Date.now() + budgetMs;
+  const rest = await tick(Math.min(60_000, budgetMs / 2));
+  const world = await (await import("./world.js")).tick(end - 5_000, opts).catch((e) => ({ ran: [`error: ${String(e?.message ?? e).slice(0, 120)}`] }));
+  return { ran: [...rest.ran, ...world.ran.map((l) => `world ${l}`)] };
 }
 
 // ----------------------------------------------------------------------------------------------------- reading

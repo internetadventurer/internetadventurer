@@ -35,6 +35,11 @@ export function systemRoutes() {
     if (!Array.isArray(body?.facts)) return c.json({ detail: "Send {facts: [...]}" }, 400);
     return c.json({ saved: await places.save(body.facts) });
   });
+  // the long reference refresh (api/v1/vercel/reference.ts, up to 300 s, hourly): the world's designated places, then the rest
+  app.get("/api/v1/vercel/reference", async (c) => {
+    cronOnly(c);
+    return c.json(await (await import("../features/reference.js")).longTick(240_000));
+  });
   app.get("/api/v1/vercel/cron/schedule", async (c) => {
     cronOnly(c);
     // one deadline for the whole tick (the function stops at 60 s): each step gets what's left, capped at its own

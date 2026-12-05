@@ -16,7 +16,7 @@ async function exec(q: (sql: any) => any) {
 }
 async function load() {
   const ref = await import("../server/features/reference.js");
-  return (await ref.tick(120_000)).ran.join("\n");
+  return (await ref.longTick(120_000)).ran.join("\n");
 }
 
 describe("the world's designated places", () => {
@@ -112,9 +112,13 @@ describe("the world's designated places", () => {
     delete st.heritage_geopark; delete st.trails; st.class_map.designation.global_geopark = [];
     await stateSet("world_progress", st);
     const r = await world.tick(Date.now() + 60_000);
-    expect(r.ran.join("\n")).toMatch(/heritage_geopark: error after \d+ s: no Wikidata item found for global_geopark/);
+    expect(r.ran.join("\n")).toMatch(/heritage_geopark: error: no Wikidata item found for global_geopark.*\(after \d+ s\)/);
     expect(r.ran.join("\n")).toMatch(/trails: \{"places":3/);
-    expect((await world.tick(Date.now() + 60_000)).ran.join("\n")).not.toMatch(/heritage_geopark/);   // waits 3 hours
+    // it waits 3 hours, and says why rather than going quiet
+    expect((await world.tick(Date.now() + 60_000)).ran.join("\n")).toMatch(/heritage_geopark: waiting after: no Wikidata item found/);
+    expect((await world.status()).errors.heritage_geopark).toMatch(/no Wikidata item found/);
+    // an administrator's refresh tries it again now
+    expect((await world.tick(Date.now() + 60_000, { retry: true })).ran.join("\n")).toMatch(/heritage_geopark: error: no Wikidata item found/);
   });
 
   it("members see their progress through every list", async () => {

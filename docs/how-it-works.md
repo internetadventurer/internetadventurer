@@ -72,7 +72,8 @@ sequenceDiagram
 
 * `/api/authentication/*`: sign-in and Better Auth (`/foursquare` starts sign-in, `/done` lands after it).
 * `/api/v1/integrations/swarm/callback` and `/webhook`: registered with Foursquare (OAuth redirect URI, push URL).
-* `/api/v1/vercel/cron/schedule` (Vercel Cron) and `/api/v1/vercel/queue` (Vercel Queues consumer).
+* `/api/v1/vercel/cron/schedule` (Vercel Cron), `/api/v1/vercel/reference` (the hourly long refresh of the world's places
+  and the reference, its own 300-second function) and `/api/v1/vercel/queue` (Vercel Queues consumer).
 * `/api/v1/*`: the app's own API (session, member data, sync, account export, community, public, admin).
 * The login page is `/authentication/login`; downloads keep file-like URLs (`/checkins/export.csv` …).
 

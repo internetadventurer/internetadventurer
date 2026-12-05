@@ -15,7 +15,7 @@ Like a franchise kit: the recipe (the code, `vercel.json`) is the same everywher
 | On Vercel | Self-hosted | Where |
 |---|---|---|
 | Functions + routing (`vercel.json`) | one container, `server/node.ts`, reading the same `vercel.json` (rewrites, header rules, redirects) and adding the computed CSP | `apps/site/deploy/Containerfile` |
-| Vercel Cron (`*/30 * * * *`) | a Kubernetes CronJob calling `/api/v1/vercel/cron/schedule` with `CRON_SECRET` | `apps/site/deploy/helm/…/scheduler.yaml` |
+| Vercel Cron (`*/30 * * * *` and `41 * * * *`) | two Kubernetes CronJobs calling `/api/v1/vercel/cron/schedule` and `/api/v1/vercel/reference` with `CRON_SECRET` | `apps/site/deploy/helm/…/scheduler.yaml` |
 | Vercel Queues | `QUEUE_MODE=local`: the database queue, drained in-process | set by the image |
 | Build step `pnpm run db:migrate` | an init container running the same migration | `apps/site/deploy/helm/…/deployment.yaml` |
 | Neon | CloudNativePG in the cluster (three instances, restored from the app's latest backup, WAL archived to the backup bucket) | `ops/infra/kubernetes/cnpg` |
