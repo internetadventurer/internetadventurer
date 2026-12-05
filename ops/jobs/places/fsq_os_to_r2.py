@@ -62,11 +62,25 @@ def connect(work: Path, remote: bool) -> duckdb.DuckDBPyConnection:
         con.load_extension("httpfs")
     (work / "tmp").mkdir(parents=True, exist_ok=True)
     con.execute(f"SET temp_directory = '{work / 'tmp'}'")
+    con.execute("SET preserve_insertion_order = false")   # the splits stream; each shelf's sort gives the order
     if os.environ.get("DUCKDB_MEMORY"):
         con.execute(f"SET memory_limit = '{os.environ['DUCKDB_MEMORY']}'")
     if os.environ.get("HF_TOKEN"):
         con.execute("CREATE SECRET hf (TYPE huggingface, TOKEN ?)", [os.environ["HF_TOKEN"]])
     return con
+
+
+def sort_shelves(con, root: Path, order: str, group_rows: int):
+    """Sort each partition folder's rows on their own and write them back as one file (data_0.parquet), in row groups
+    of group_rows. One shelf at a time fits in memory, where the whole release would spill tens of GB to disk."""
+    for shelf in sorted(p for p in root.iterdir() if p.is_dir()):
+        files = sorted(shelf.glob("*.parquet"))
+        tmp = shelf / "sorted.tmp"
+        con.execute(f"""COPY (SELECT * FROM read_parquet({[str(f) for f in files]}, hive_partitioning = false) ORDER BY {order})
+                        TO '{tmp}' (FORMAT parquet, COMPRESSION snappy, ROW_GROUP_SIZE {group_rows})""")
+        for f in files:
+            f.unlink()
+        tmp.rename(shelf / "data_0.parquet")
 
 
 def newest_release(con) -> str:
@@ -167,16 +181,22 @@ def main() -> int:
     total = con.execute("SELECT count(*) FROM places").fetchone()[0]
     print(f"  {total:,} places, {len(columns)} columns ({time.time() - t0:.0f} s)", flush=True)
 
-    # 2. by id: 256 shelves, sorted, small row groups (snappy: hyparquet reads it without extra code)
-    con.execute(f"""COPY (SELECT *, substr(fsq_place_id, 1, 2) AS prefix FROM places ORDER BY fsq_place_id)
-                    TO '{out / "by-id"}' (FORMAT parquet, COMPRESSION snappy, PARTITION_BY (prefix), ROW_GROUP_SIZE {ID_GROUP_ROWS}, OVERWRITE_OR_IGNORE)""")
+    # 2. by id: 256 shelves, sorted, small row groups (snappy: hyparquet reads it without extra code). The world (110
+    #    million places) can't be sorted in one go on a 64 GB disk, so it's split into its shelves unsorted (streamed, no
+    #    spill), and each shelf is sorted on its own
+    con.execute(f"""COPY (SELECT *, substr(fsq_place_id, 1, 2) AS prefix FROM places)
+                    TO '{out / "by-id"}' (FORMAT parquet, COMPRESSION snappy, PARTITION_BY (prefix), OVERWRITE_OR_IGNORE)""")
+    sort_shelves(con, out / "by-id", "fsq_place_id", ID_GROUP_ROWS)
     print(f"  by id ({time.time() - t0:.0f} s)", flush=True)
+    # from here the sorted shelves stand in for the download, which frees its disk for the next layout
+    con.execute(f"CREATE OR REPLACE VIEW places AS SELECT * FROM read_parquet('{out / 'by-id'}/**/*.parquet', hive_partitioning = false)")
+    raw.unlink(missing_ok=True)
 
     # 3. by area: per country, in east-west runs along 0.01-degree (about 1.1 km) latitude strips, so every row group spans
     #    a sliver of latitude and a stretch of longitude, and a 250 m search touches one or two strips
-    con.execute(f"""COPY (SELECT *, coalesce(nullif(upper(country), ''), 'XX') AS country_part FROM places
-                          ORDER BY country_part, floor(coalesce(latitude, 0) * 100), longitude)
-                    TO '{out / "by-country-tmp"}' (FORMAT parquet, COMPRESSION snappy, PARTITION_BY (country_part), ROW_GROUP_SIZE {AREA_GROUP_ROWS}, OVERWRITE_OR_IGNORE)""")
+    con.execute(f"""COPY (SELECT *, coalesce(nullif(upper(country), ''), 'XX') AS country_part FROM places)
+                    TO '{out / "by-country-tmp"}' (FORMAT parquet, COMPRESSION snappy, PARTITION_BY (country_part), OVERWRITE_OR_IGNORE)""")
+    sort_shelves(con, out / "by-country-tmp", "floor(coalesce(latitude, 0) * 100), longitude", AREA_GROUP_ROWS)
     (out / "by-country").mkdir()
     for d in (out / "by-country-tmp").iterdir():
         d.rename(out / "by-country" / d.name.replace("country_part=", "country="))
