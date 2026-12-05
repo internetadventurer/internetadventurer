@@ -7,6 +7,7 @@ import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { db, queryOne, queryRows } from "../db/client.js";
 import { isAdmin } from "../auth.js";
+import * as bestHere from "../features/best-here.js";
 import * as ref from "../features/reference.js";
 import * as sources from "../features/sources.js";
 import * as sup from "../features/superlatives.js";
@@ -78,7 +79,18 @@ export function referenceRoutes() {
     const ranks = await rankings.forPlace(pg.place).catch(() => []);
     const authorities = authoritiesFor.forPlace(pg.place, pg.chain);
     const record = await canonical.forPlace(pg, { research, authorities, ranks });
-    return c.json({ ...pg, superlatives, community, local, research, ranks, authorities, canonical: record });
+    const best = await bestHere.bestOf(pg.place).catch(() => null);
+    return c.json({ ...pg, superlatives, community, local, research, ranks, authorities, canonical: record, best });
+  });
+
+  // one of a page's best-of lists, deeper: up to 100 a page, to the top 2,000
+  app.get("/api/v1/public/place/:slug/best/:list", async (c) => {
+    const list = c.req.param("list") as bestHere.BestList;
+    if (!bestHere.BEST_LISTS.includes(list)) throw new HTTPException(404, { message: `The lists are ${bestHere.BEST_LISTS.join(", ")}.` });
+    const pg = await ref.page(c.req.param("slug"));
+    if (!pg) throw new HTTPException(404, { message: "We don't have a page for that place yet." });
+    cdn(c, 600);
+    return c.json(await bestHere.bestList(pg.place, list, Number(c.req.query("limit") ?? 100) || 100, Number(c.req.query("offset") ?? 0) || 0));
   });
 
   // the canonical record alone: one place, or every country (the downloadable atlas), each fact with its source and context

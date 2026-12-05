@@ -142,6 +142,52 @@ function Visiting(p: { facts: Record<string, Fact> }) {
   );
 }
 
+type BestRow = { id: string; name: string; slug: string; why: string | null };
+type Best = { total: number; method: string; rows: BestRow[] };
+const BEST_TITLES: [key: "sights" | "parks" | "eat", title: string, empty: string][] = [
+  ["sights", "Sights", "No sights recorded here yet."], ["parks", "Parks and gardens", "No parks or gardens recorded here yet."],
+  ["eat", "Places to eat", "No starred restaurants recorded here yet. Community favourites appear once enough explorers have been."]];
+
+/** The best of here: top 10 sights, parks and gardens, and places to eat, each opening to the top 100 and beyond. */
+function BestHere(p: { best: Record<string, Best>; slug: string; name: string }) {
+  const any = () => BEST_TITLES.some(([k]) => p.best[k]?.total);
+  return (
+    <Show when={any()}>
+      <Section title={`The best of ${p.name}`} id="best-here" note="Ranked from open data; open a list for its method">
+        <div class="grid gap-3 lg:grid-cols-3" data-testid="best-here">
+          <For each={BEST_TITLES}>{([key, title, empty]) => <BestColumn list={key} title={title} empty={empty} first={p.best[key]} slug={p.slug} />}</For>
+        </div>
+      </Section>
+    </Show>
+  );
+}
+
+function BestColumn(p: { list: string; title: string; empty: string; first: Best | undefined; slug: string }) {
+  const [more, setMore] = createSignal<BestRow[]>([]), [loading, setLoading] = createSignal(false);
+  const rows = () => [...(p.first?.rows ?? []), ...more()];
+  const total = () => p.first?.total ?? 0;
+  const load = async () => {
+    setLoading(true);
+    try { const r = await get(`/api/v1/public/place/${p.slug}/best/${p.list}`, { offset: rows().length, limit: rows().length < 100 ? 100 - rows().length : 100 }); setMore([...more(), ...r.rows]); }
+    finally { setLoading(false); }
+  };
+  return (
+    <div class="rounded-3xl border bg-paper p-4" data-testid={`best-${p.list}`}>
+      <h3 class="text-sm font-semibold">{p.title}<Show when={total()}><span class="font-normal text-muted"> · top {Math.min(rows().length, total())} of {n(total())}</span></Show></h3>
+      <Show when={rows().length} fallback={<p class="mt-2 text-sm text-muted">{p.empty}</p>}>
+        <ol class="mt-2 space-y-1.5 text-sm"><For each={rows()}>{(r, i) => (
+          <li class="flex gap-2"><span class="w-6 shrink-0 text-right tabular-nums text-muted">{i() + 1}.</span>
+            <span><Link to="/place/$slug" params={{ slug: r.slug }} class="font-medium hover:underline">{r.name}</Link>
+              <Show when={r.why}><span class="block text-xs text-muted">{r.why}</span></Show></span></li>)}</For></ol>
+        <Show when={rows().length < Math.min(total(), 2000)}>
+          <button type="button" class="mt-3 text-sm font-medium text-sky-ink hover:underline disabled:opacity-50" disabled={loading()} onClick={load}>
+            {loading() ? "Loading…" : rows().length < 100 ? `Show the top ${Math.min(100, total())}` : "Show the next 100"}</button></Show>
+        <Show when={p.first?.method}><p class="mt-2 text-xs text-muted">{p.first!.method}.</p></Show>
+      </Show>
+    </div>
+  );
+}
+
 const Section = (p: { title: string; icon?: any; children: any; id?: string; note?: string }) => (
   <section id={p.id} class="space-y-3">
     <div class="flex items-baseline gap-2"><h2 class="text-lg font-semibold tracking-tight">{p.title}</h2><Show when={p.note}><span class="text-xs text-muted">{p.note}</span></Show></div>
@@ -199,6 +245,7 @@ export default function PlacePage() {
 
           <PlaceRanks ranks={d().ranks ?? []} kind={d().place.kind} labels={Object.fromEntries((d().research?.groups ?? []).flatMap((g: any) => g.items.map((i: any) => [i.id, i.label])))} />
           <PlaceAtlas c={d().canonical} slug={params().slug} />
+          <Show when={d().best}><BestHere best={d().best} slug={params().slug} name={d().place.name} /></Show>
           <Show when={have(KEY).length}><Section title="At a glance" note="Wikidata, the World Bank and the final World Factbook; open any value for its source"><div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><For each={have(KEY)}>{(k) => <FactRow prop={k} f={facts()[k]} />}</For></div></Section></Show>
           <Show when={season.isSuccess && season.data && d().place.kind !== "place" && d().place.kind !== "neighbourhood"}>
             <Section title="When to go" note="From climate normals and when explorers visit" id="best-time"><BestTime season={season.data} /></Section>
