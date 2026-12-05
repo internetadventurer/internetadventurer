@@ -98,6 +98,7 @@ Partial = some of it exists · Backlog = not started.
 | [mobile.md](mobile.md) | The phone app | Partial |
 | [place-index.md](place-index.md) | Overture, GERS and the concordance | Partial |
 | [giving-back.md](giving-back.md) | Last seen open, OSM notes, Wikidata | Partial (Wikidata audit, review queue and bot built; needs the bot account) |
+| [travelers-academy.md](travelers-academy.md) | Outbound travel (exit, transit, return) and the Travelers Academy: guides for every kind of traveller, what to do when things go wrong, scenario cards tied to the tools | Draft, backlog |
 | [travel-ready.md](travel-ready.md) | Visas and entry for every country by traveler profile, group visa checks, step-by-step processes, moving and business guides, insurance, emergency information | Backlog, TR1 research next |
 | [trip-circles.md](trip-circles.md) | Trip circles (date votes, iCal, guests), Explore with friends, themed trips, CC0 hidden gems | Backlog, TC1–TC2 next |
 | [assistant.md](assistant.md) | A quiet, owned assistant | Backlog (Later) |
