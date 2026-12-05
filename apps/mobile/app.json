@@ -39,7 +39,8 @@
         {
           "locationWhenInUsePermission": "Internet Adventurer uses your location to find the places near you to check in at."
         }
-      ]
+      ],
+      "@maplibre/maplibre-react-native"
     ],
     "experiments": {
       "typedRoutes": true

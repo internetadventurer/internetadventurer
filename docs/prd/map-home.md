@@ -2,7 +2,7 @@
 
 # PRD: The map home, live activity and what's popular
 
-5 Dec 2026 · Status: **Building** · Extends: [mobile.md](mobile.md), [checkins-circles-privacy.md](checkins-circles-privacy.md),
+5 Dec 2026 · Status: **Built** · Extends: [mobile.md](mobile.md), [checkins-circles-privacy.md](checkins-circles-privacy.md),
 [circles-sharing.md](circles-sharing.md) · Research: [two journeys](../research/journeys.md)
 
 ## Problem
@@ -21,7 +21,7 @@ app opens on numbers; the website has no single map of "here".
 
 | # | Requirement | Acceptance criteria |
 |---|---|---|
-| M1 | Map home on the phone | The app opens on a full-screen map centred on you (when you allow location), with a check-in button over it and a layer switcher. Built with MapLibre and the same open basemap as the website. |
+| M1 | Map home on the phone | The app opens on a full-screen map centred on you (when you allow location), with a check-in button over it and a layer switcher. Built with MapLibre and the same open basemap as the website; it needs a development build. Built. |
 | M2 | Map page on the website | `/map`: the same map and layers, full width, with a list of what's in view beside it and a check-in button. It is the first link in the main navigation. |
 | M3 | Your layers | Visited (places you've checked in at), Saved (on your saved, liked or own lists), To visit (saved and never visited), Rated (your places with a rating). Each only you can see. |
 | M4 | Discover nearby | The community's places in view: name, category and how many explorers have been, only where at least 2 members have (the rule the rest of the site uses). |

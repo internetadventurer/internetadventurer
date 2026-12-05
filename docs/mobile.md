@@ -13,9 +13,13 @@ can do. It's a public client: OAuth 2.1 with PKCE in the system browser, no clie
 | Screen | File | API |
 |---|---|---|
 | Sign in | `src/app/sign-in.tsx` | `/oauth/authorize`, `/api/oauth/token`, `/api/oauth/revoke` |
-| Atlas (home): your totals, top 10 countries by days, latest trips and check-ins, kept current; full lists link to the web | `src/app/(tabs)/index.tsx` | `GET /stats`, `GET /stats/countries`, `GET /trips`, `GET /checkins?limit=5` |
-| Check-ins: search, Made here / Foursquare / this year, pull to refresh, more as you scroll, new ones appear while open | `src/app/(tabs)/checkins.tsx` | `GET /checkins?q=&source=&from=&before=` |
-| Check in: your position, places near it, a note, or a new place | `src/app/(tabs)/check-in.tsx` | `GET /checkins/places`, `POST /checkins` |
+| Map (home): where you are, with layers you switch on: been, to visit, saved, rated, nearby, live, busy areas and circles; tap a place; Check in sits on the map | `src/app/(tabs)/index.tsx` | `GET /map?bbox=&layers=` |
+| Atlas: your totals, top 10 countries by days, latest trips and check-ins, kept current; links to haunts and what's popular | `src/app/(tabs)/atlas.tsx` | `GET /stats`, `GET /stats/countries`, `GET /trips`, `GET /checkins?limit=5` |
+| Timeline: search, Made here / Foursquare / this year, pull to refresh, more as you scroll, new ones appear while open | `src/app/(tabs)/checkins.tsx` | `GET /checkins?q=&source=&from=&before=` |
+| Social: your circles' check-ins in full, public members' at city level | `src/app/(tabs)/feed.tsx` | `GET /feed` |
+| Check in: your position, places near it, a note, or a new place (opens from the map or the atlas) | `src/app/check-in.tsx` | `GET /checkins/places`, `POST /checkins` |
+| What's popular: this week, month or year, with everyone or for you | `src/app/popular.tsx` | `GET /popular?period=&scope=` |
+| Your haunts: the places you go back to, and when | `src/app/haunts.tsx` | `GET /haunts` |
 | Trips: every trip, newest first, a hundred at a time; a trip's check-ins in order | `src/app/trips/` | `GET /trips`, `GET /checkins?from=&to=` |
 | Lists: saved, liked, yours and followed; a list's places, each opening in Maps | `src/app/lists/` | `GET /lists`, `GET /lists/{id}` |
 | A check-in: edit the note or remove one made here | `src/app/checkin/[id].tsx` | `GET`, `PATCH`, `DELETE /checkins/{id}` |
@@ -39,6 +43,8 @@ can do. It's a public client: OAuth 2.1 with PKCE in the system browser, no clie
 - **Live updates** (`src/lib/live.ts`): a screen reloads when it comes into view, when the app returns to the
   foreground, and once a minute while open. Nothing runs in the background.
 - **Icons and splash** are drawn from the brand mark (`apps/site/web/public/favicon.svg`) on navy.
+- **The map** is MapLibre (`@maplibre/maplibre-react-native`) on OpenFreeMap tiles, with layers from `GET /map`. It
+  has native code, so it needs a development build, not Expo Go.
 - **Location** is asked for only while the app is open (`expo-location`, when-in-use); nothing runs in the background.
 - **Foursquare's credit** sits on the screens that show its place data, as its terms require.
 - **The redirect URI** is `com.internetadventurer.app:/oauth` (RFC 8252's reverse-domain form); the server also accepts
@@ -48,7 +54,7 @@ can do. It's a public client: OAuth 2.1 with PKCE in the system browser, no clie
 
 ```sh
 cp apps/mobile/.env.example apps/mobile/.env     # set EXPO_PUBLIC_IA_CLIENT_ID: an app from /platform/dashboard with the redirect URI above
-mise run mobile                        # the Expo dev server (packages come from the workspace install): scan the QR code with Expo Go, or press i / a
+mise run mobile                        # the Expo dev server (packages come from the workspace install): open it in a development build (the map needs one), or press i / a
 ```
 
 Against your local site instead of production, set `EXPO_PUBLIC_IA_ORIGIN` to your machine's address on the local

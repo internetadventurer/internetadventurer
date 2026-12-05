@@ -1,132 +1,135 @@
 /**
- * Your atlas, the app's home: your totals (GET /stats), your top 10 countries by days (GET /stats/countries), your
- * latest trips (GET /trips) and latest check-ins, kept current while you look; your trips and lists open in the app.
+ * The app opens here: a map of where you are (MapLibre, the website's open basemap), with switchable layers (places
+ * you've been, saved, still to visit and rated; what's good nearby; busy areas and live activity; your circles) and a
+ * check-in button over it. Layers come from GET /map for what's on screen, through your privacy view near home.
  */
+import { Camera, GeoJSONSource, Layer, Map, type CameraRef } from "@maplibre/maplibre-react-native";
+import * as Location from "expo-location";
 import { useRouter } from "expo-router";
-import { useCallback, useState } from "react";
-import { Linking, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
-import { ApiError, useApi, type Checkin } from "@/lib/api";
-import { ORIGIN } from "@/lib/config";
-import { useLive } from "@/lib/live";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Pressable, ScrollView, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { qs, useApi } from "@/lib/api";
 import { useTheme } from "@/lib/theme";
-import { Button, Card, CheckinRow, Heading, PoweredByFoursquare, Separator, Sources, Stat } from "@/components/ui";
+import { Button } from "@/components/ui";
 
-type Stats = { countries: number; regions: number; continents: number; cities: number; checkins: number; places: number; trips: number };
-type Country = { cc: string; country: string; days: number; years: number };
-type Trip = { id: string; name: string; start: string; end: string; days: number; countries: string[] };
-type Atlas = { stats: Stats | null; countries: Country[]; trips: Trip[]; latest: Checkin[] };
+type Key = "visited" | "todo" | "saved" | "rated" | "discover" | "activity" | "circles" | "live";
+const LAYERS: [Key, string][] = [["visited", "Been"], ["todo", "To visit"], ["saved", "Saved"], ["rated", "Rated"], ["discover", "Nearby"], ["live", "Live"], ["activity", "Busy areas"], ["circles", "Circles"]];
+type Pt = { id?: string; name?: string | null; category?: string | null; lat: number; lng: number; n?: number; rating?: number | null };
+type Picked = { name: string; detail: string };
+const STYLE = "https://tiles.openfreemap.org/styles/positron";
+const fc = (pts: Pt[] = []): GeoJSON.FeatureCollection => ({ type: "FeatureCollection", features: pts.map((p) => ({ type: "Feature",
+  geometry: { type: "Point", coordinates: [p.lng, p.lat] }, properties: { name: p.name ?? "", category: p.category ?? "", n: p.n ?? 1, rating: p.rating ?? 0 } })) });
 
-const TOP = 10;
-
-export default function AtlasHome() {
+export default function MapHome() {
   const { c } = useTheme();
   const api = useApi();
   const router = useRouter();
-  const [atlas, setAtlas] = useState<Atlas | null>(null);
-  const [missing, setMissing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
+  const camera = useRef<CameraRef>(null);
+  const [on, setOn] = useState<Set<Key>>(new Set(["visited", "todo", "discover", "live"]));
+  const [data, setData] = useState<Record<string, Pt[]>>({});
+  const [box, setBox] = useState<[number, number, number, number] | null>(null);
+  const [picked, setPicked] = useState<Picked | null>(null), [error, setError] = useState<string | null>(null);
+  const [here, setHere] = useState<[number, number] | null>(null);
 
-  const load = useCallback(async () => {
-    setError(null);
-    // a grant from before the atlas lacks stats and trips: show what it has and say how to add the rest
-    const soft = <T,>(p: Promise<T>, empty: T) => p.catch((e) => { if (e instanceof ApiError && e.status === 403) { setMissing(true); return empty; } throw e; });
-    try {
-      const [s, k, t, l] = await Promise.all([
-        soft(api<{ stats: Stats }>("GET", "/stats"), { stats: null as unknown as Stats }),
-        soft(api<{ countries: Country[] }>("GET", "/stats/countries"), { countries: [] }),
-        soft(api<{ trips: Trip[] }>("GET", "/trips"), { trips: [] }),
-        api<{ checkins: Checkin[] }>("GET", "/checkins?limit=5"),
-      ]);
-      setAtlas({ stats: s.stats ?? null, countries: [...k.countries].sort((a, b) => b.days - a.days).slice(0, TOP),
-        trips: [...t.trips].sort((a, b) => b.start.localeCompare(a.start)).slice(0, TOP), latest: l.checkins });
-    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
-    finally { setRefreshing(false); }
-  }, [api]);
-  useLive(load);
+  // where you are, while the app is open (never in the background)
+  const locate = useCallback(async () => {
+    const { granted } = await Location.requestForegroundPermissionsAsync();
+    if (!granted) { setError("Allow location to centre the map on you."); return; }
+    const l = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+    const at: [number, number] = [l.coords.longitude, l.coords.latitude];
+    setHere(at); setError(null);
+    camera.current?.flyTo({ center: at, zoom: 14, duration: 800 });
+  }, []);
+  useEffect(() => { locate(); }, [locate]);
 
-  const s = atlas?.stats;
-  const most = atlas?.countries[0]?.days ?? 1;
+  // the layers for what's on screen, a moment after the map stops moving
+  useEffect(() => {
+    if (!box) return;
+    const t = setTimeout(() => {
+      const layers = [...on].flatMap((k) => (k === "live" ? ["live", "hot"] : [k]));
+      api<{ layers: Record<string, Pt[]> }>("GET", `/map${qs({ bbox: box.map((x) => x.toFixed(4)).join(","), layers: layers.join(",") })}`)
+        .then((r) => { setData(r.layers); setError(null); })
+        .catch((e) => setError(e.status === 403 ? "Sign out and in again to allow places, so the map can show yours." : e.message));
+    }, 300);
+    return () => clearTimeout(t);
+  }, [api, box, on]);
+
+  const toggle = (k: Key) => setOn((s) => { const n = new Set(s); n.has(k) ? n.delete(k) : n.add(k); return n; });
+  const pick = (layer: string) => (e: any) => {
+    const f = e.nativeEvent?.features?.[0];
+    if (!f) return;
+    const p = f.properties ?? {};
+    const detail = [p.category, layer === "hot" ? `${p.n} people in the last 3 hours` : layer === "discover" ? `${p.n} explorers have been` : layer === "visited" ? `${p.n} check-ins` : layer === "todo" ? "Saved, not visited yet" : ""].filter(Boolean).join(" · ");
+    setPicked({ name: p.name || "A place", detail });
+  };
+  const show = (k: Key) => (on.has(k) ? "visible" : "none") as "visible" | "none";
+
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />} testID="atlas">
-      <Heading eyebrow="Your atlas">Everywhere you've been</Heading>
-      {error ? <Text accessibilityRole="alert" style={{ color: c.danger }}>{error}</Text> : null}
-      {missing ? <Text style={{ color: c.muted }}>This app can't see your totals or trips yet. Sign out and in again, and allow stats and trips.</Text> : null}
+    <View style={{ flex: 1 }} testID="map-home">
+      <Map style={{ flex: 1 }} mapStyle={STYLE} attribution attributionPosition={{ bottom: 8, left: 8 }} logo={false} compass={false}
+        onRegionDidChange={(e) => setBox(e.nativeEvent.bounds)} onPress={() => setPicked(null)}>
+        <Camera ref={camera} initialViewState={{ center: [-30, 30], zoom: 1.6 }} />
+        <GeoJSONSource id="activity" data={fc(data.activity)}>
+          <Layer type="heatmap" id="activity" layout={{ visibility: show("activity") }} paint={{ "heatmap-radius": 40, "heatmap-opacity": 0.55,
+            "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(0,0,0,0)", 0.4, c.skySoft, 1, c.skyInk] }} />
+        </GeoJSONSource>
+        <GeoJSONSource id="circles" data={fc(data.circles)}>
+          <Layer type="heatmap" id="circles" layout={{ visibility: show("circles") }} paint={{ "heatmap-radius": 30, "heatmap-opacity": 0.5,
+            "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(0,0,0,0)", 0.4, c.beaconSoft, 1, c.beacon] }} />
+        </GeoJSONSource>
+        <GeoJSONSource id="live" data={fc(data.live)}>
+          <Layer type="circle" id="live" layout={{ visibility: show("live") }} paint={{ "circle-color": c.beacon, "circle-opacity": 0.25, "circle-blur": 0.9,
+            "circle-radius": ["interpolate", ["linear"], ["get", "n"], 3, 30, 20, 70] }} />
+        </GeoJSONSource>
+        <GeoJSONSource id="discover" data={fc(data.discover)} onPress={pick("discover")}>
+          <Layer type="circle" id="discover" layout={{ visibility: show("discover") }} paint={{ "circle-color": c.navy, "circle-radius": 5, "circle-stroke-width": 1, "circle-stroke-color": c.paper }} />
+        </GeoJSONSource>
+        <GeoJSONSource id="rated" data={fc(data.rated)} onPress={pick("rated")}>
+          <Layer type="circle" id="rated" layout={{ visibility: show("rated") }} paint={{ "circle-color": c.chart3, "circle-radius": 6, "circle-stroke-width": 1, "circle-stroke-color": c.paper }} />
+        </GeoJSONSource>
+        <GeoJSONSource id="saved" data={fc(data.saved)} onPress={pick("saved")}>
+          <Layer type="circle" id="saved" layout={{ visibility: show("saved") }} paint={{ "circle-color": c.skyInk, "circle-radius": 6, "circle-stroke-width": 1.5, "circle-stroke-color": c.paper }} />
+        </GeoJSONSource>
+        <GeoJSONSource id="todo" data={fc(data.todo)} onPress={pick("todo")}>
+          <Layer type="circle" id="todo" layout={{ visibility: show("todo") }} paint={{ "circle-color": c.paper, "circle-radius": 7, "circle-stroke-width": 2.5, "circle-stroke-color": c.skyInk }} />
+        </GeoJSONSource>
+        <GeoJSONSource id="visited" data={fc(data.visited)} onPress={pick("visited")}>
+          <Layer type="circle" id="visited" layout={{ visibility: show("visited") }} paint={{ "circle-color": c.beacon, "circle-radius": 6, "circle-stroke-width": 1.5, "circle-stroke-color": c.beaconInk }} />
+        </GeoJSONSource>
+        <GeoJSONSource id="hot" data={fc(data.hot)} onPress={pick("hot")}>
+          <Layer type="circle" id="hot" layout={{ visibility: show("live") }} paint={{ "circle-color": c.beacon, "circle-radius": 10, "circle-stroke-width": 2, "circle-stroke-color": c.beaconInk }} />
+        </GeoJSONSource>
+        <GeoJSONSource id="here" data={here ? { type: "Feature", geometry: { type: "Point", coordinates: here }, properties: {} } : fc()}>
+          <Layer type="circle" id="here" paint={{ "circle-color": c.sky, "circle-radius": 8, "circle-stroke-width": 3, "circle-stroke-color": c.onNavy }} />
+        </GeoJSONSource>
+      </Map>
 
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-        <Stat label="Countries" value={s?.countries} />
-        <Stat label="Cities" value={s?.cities} />
-        <Stat label="Places" value={s?.places} />
-        <Stat label="Check-ins" value={s?.checkins} />
-        <Stat label="Trips" value={s?.trips} />
-        <Stat label="Continents" value={s?.continents} />
+      <SafeAreaView edges={["top"]} style={{ position: "absolute", top: 0, left: 0, right: 0 }} pointerEvents="box-none">
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, padding: 12 }} accessibilityLabel="Map layers">
+          {LAYERS.map(([k, label]) => (
+            <Pressable key={k} accessibilityRole="switch" accessibilityState={{ checked: on.has(k) }} onPress={() => toggle(k)}
+              style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: on.has(k) ? c.action : c.paper, borderWidth: 1, borderColor: c.line }}>
+              <Text style={{ color: on.has(k) ? c.onAction : c.ink, fontWeight: "600", fontSize: 13 }}>{label}</Text>
+            </Pressable>))}
+        </ScrollView>
+        {error ? <Text accessibilityRole="alert" style={{ marginHorizontal: 12, padding: 10, borderRadius: 12, backgroundColor: c.paper, color: c.danger }}>{error}</Text> : null}
+      </SafeAreaView>
+
+      <View style={{ position: "absolute", left: 12, right: 12, bottom: 16, gap: 10 }} pointerEvents="box-none">
+        {picked ? (
+          <View style={{ backgroundColor: c.paper, borderRadius: 16, padding: 14, borderWidth: 1, borderColor: c.line }} accessibilityLiveRegion="polite">
+            <Text style={{ fontSize: 16, fontWeight: "700", color: c.ink }}>{picked.name}</Text>
+            {picked.detail ? <Text style={{ color: c.muted, marginTop: 2 }}>{picked.detail}</Text> : null}
+          </View>) : null}
+        <View style={{ flexDirection: "row", gap: 10, alignItems: "center" }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Centre on me" onPress={locate}
+            style={{ width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: c.paper, borderWidth: 1, borderColor: c.line }}>
+            <Text style={{ fontSize: 20, color: c.ink }}>◎</Text>
+          </Pressable>
+          <Button label="Check in" onPress={() => router.push("/check-in")} style={{ flex: 1 }} testID="map-check-in" />
+        </View>
       </View>
-
-      <Button label="Check in" onPress={() => router.navigate("/check-in")} testID="atlas-check-in" />
-
-      {atlas?.countries.length ? (
-        <Card testID="atlas-countries">
-          <Heading>Your top {Math.min(TOP, atlas.countries.length)} countries</Heading>
-          {atlas.countries.map((k, i) => (
-            <View key={k.cc} style={{ gap: 4 }} accessible accessibilityLabel={`${i + 1}. ${k.country}: ${k.days} days`}>
-              <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                <Text style={{ color: c.ink, fontWeight: "600" }}>{i + 1}. {k.country}</Text>
-                <Text style={{ color: c.muted, fontVariant: ["tabular-nums"] }}>{k.days.toLocaleString()} days</Text>
-              </View>
-              <View style={{ height: 6, borderRadius: 3, backgroundColor: c.surface }}>
-                <View style={{ width: `${Math.max(4, (k.days / most) * 100)}%`, height: 6, borderRadius: 3, backgroundColor: c.chart1 }} />
-              </View>
-            </View>
-          ))}
-          <Link label="Every country, year by year, on the web" url={`${ORIGIN}/days-per-country`} />
-        </Card>
-      ) : null}
-
-      {atlas?.trips.length ? (
-        <Card testID="atlas-trips">
-          <Heading>Your latest trips</Heading>
-          {atlas.trips.map((t) => (
-            <Pressable key={t.id} accessibilityRole="button" onPress={() => router.push({ pathname: "/trips/[id]", params: { id: t.id, name: t.name, start: t.start, end: t.end } })}>
-              <Text style={{ color: c.ink, fontWeight: "600" }}>{t.name}</Text>
-              <Text style={{ color: c.muted, fontSize: 13 }}>{t.start}{t.end !== t.start ? ` to ${t.end}` : ""} · {t.days} {t.days === 1 ? "day" : "days"}</Text>
-            </Pressable>
-          ))}
-          <InApp label="Every trip" onPress={() => router.push("/trips")} />
-        </Card>
-      ) : null}
-
-      {atlas?.latest.length ? (
-        <Card style={{ padding: 0, gap: 0, overflow: "hidden" }} testID="atlas-latest">
-          <View style={{ padding: 16, paddingBottom: 8 }}><Heading>Latest check-ins</Heading></View>
-          {atlas.latest.map((k, i) => (
-            <View key={k.id}>{i ? <Separator /> : null}<CheckinRow k={k} onPress={() => router.push({ pathname: "/checkin/[id]", params: { id: k.id } })} /></View>
-          ))}
-        </Card>
-      ) : atlas && !atlas.stats?.checkins ? <Text style={{ color: c.muted }}>No check-ins yet. Check in, or bring your history in on the web.</Text> : null}
-
-      <Card testID="atlas-lists"><Heading>Your lists</Heading><Text style={{ color: c.muted }}>Saved and liked places, and the lists you made or follow.</Text>
-        <InApp label="Open your lists" onPress={() => router.push("/lists")} /></Card>
-
-      {atlas?.latest.some((k) => k.source === "foursquare") ? <PoweredByFoursquare /> : null}
-      <Sources>From your own check-ins and trips. Countries count a day once, wherever you were that day.</Sources>
-    </ScrollView>
-  );
-}
-
-function InApp(props: { label: string; onPress: () => void }) {
-  const { c } = useTheme();
-  return (
-    <Pressable accessibilityRole="button" onPress={props.onPress} style={{ paddingTop: 4, minHeight: 32, justifyContent: "center" }}>
-      <Text style={{ color: c.skyInk, fontWeight: "600" }}>{props.label} →</Text>
-    </Pressable>
-  );
-}
-
-function Link(props: { label: string; url: string }) {
-  const { c } = useTheme();
-  return (
-    <Pressable accessibilityRole="link" onPress={() => Linking.openURL(props.url)} style={{ paddingTop: 4, minHeight: 32, justifyContent: "center" }}>
-      <Text style={{ color: c.skyInk, fontWeight: "600" }}>{props.label} →</Text>
-    </Pressable>
+    </View>
   );
 }
